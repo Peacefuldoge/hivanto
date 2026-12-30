@@ -245,12 +245,15 @@ async function refresh(){
   const [state,history,project]=await Promise.all([api('status'+(selected?'?id='+selected:'')),api('history'),api('workspace')]);
   if(ticket!==version)return;
   workspace.online(project.index);
+  $('stopSharing').hidden=!project.sharing;
   if(followSession){
     const latest=history.find(t=>t.sessionId===followSession&&t.id===t.sessionStats?.currentId);
     if(latest&&latest.id!==selected)return view(latest.id,followSession);
   }
   const {status,result,running,id,sessions,readOnly}=state;
   currentId=id;
+  $('phoneOpen').hidden=!id||!project.projectId||status==='archive';
+  $('reviewOpen').hidden=!state.reviewable;
   watchControls(state);
   $('status').textContent=names[status];
   $('status').dataset.status=status;

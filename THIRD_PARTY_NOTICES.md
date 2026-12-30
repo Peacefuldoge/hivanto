@@ -1,8 +1,8 @@
 # 第三方声明 / Third-party notices
 
-本清单按 v2.0.1 的两份 npm 锁文件及本地已安装包核对。第三方权利由各自条款决定。源码仓库未跟踪 node_modules。分发包含依赖的安装包时，请同时保留实际版本的许可、版权声明、NOTICE 和适用的变更记录。
+本清单按 v2.1.0 的两份 npm 锁文件及本地已安装包核对。第三方权利由各自条款决定。源码仓库未跟踪 node_modules。分发包含依赖的安装包时，请同时保留实际版本的许可、版权声明、NOTICE 和适用的变更记录。
 
-Inventory for the root and Bridge lockfiles at v2.0.1. The source checkout does not vendor node_modules. When bundling dependencies, keep the notices, copyright statements, licenses and required change notices from the versions actually included. The links below are references, not substitutes for packaging the applicable notices.
+Inventory for the root and Bridge lockfiles at v2.1.0. The source checkout does not vendor node_modules. When bundling dependencies, keep the notices, copyright statements, licenses and required change notices from the versions actually included. The links below are references, not substitutes for packaging the applicable notices.
 
 | npm package | Version | Use | Terms |
 | --- | --- | --- | --- |
@@ -11,6 +11,8 @@ Inventory for the root and Bridge lockfiles at v2.0.1. The source checkout does 
 | @modelcontextprotocol/core | 2.6.0 | MCP dependency | [MCP transition notice and terms](LICENSES/third-party/MCP.txt) |
 | @opentelemetry/api | 1.9.1 | Indirect dependency | [Apache-2.0](LICENSES/third-party/Apache-2.0.txt) |
 | zod | 4.6.7 | Validation | [MIT · Colin McDonnell](LICENSES/third-party/Zod.txt) |
+| qrcode-generator | 2.0.4 | Offline QR generation | [MIT · Kazuhiko Arase](https://github.com/kazuhikoarase/qrcode-generator) © 2009 |
+| jsqr | 1.4.0 | Test-only QR decoding | [Apache-2.0](LICENSES/third-party/Apache-2.0.txt) |
 | playwright-core | 1.66.1 | Development and browser tests | [Apache-2.0](LICENSES/third-party/Apache-2.0.txt), bundled NOTICE and ThirdPartyNotices.txt |
 
 MCP 的两个包虽在清单中标为 Apache-2.0，随包 LICENSE 仍保留未完成重新许可的历史 MIT 贡献。文档部分另有 CC BY 4.0 说明。两个包的许可原文相同，已保留一份完整副本。

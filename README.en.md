@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.0.1"><img alt="Hivanto v2.0.1" src="https://img.shields.io/badge/Hivanto-v2.0.1-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.0"><img alt="Hivanto v2.1.0" src="https://img.shields.io/badge/Hivanto-v2.1.0-6944c8?style=flat-square"></a>
   <a href="#install"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -25,9 +25,15 @@
 
 Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
-[![Hivanto v2.0.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-20-en.png)](docs/features/workbench.en.md)
+[![Hivanto v2.1.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-21-en.png)](docs/features/workbench.en.md)
 
 *Project Workspace with sample data. Codex coordinates three agents implementing, testing and reviewing CSV export. Select a member to inspect the workflow or open Delivery to review commits and checks.*
+
+## Phone view
+
+Open a batch in Project Workspace, choose **Phone view**, select a private IPv4 interface on the phone’s subnet and enable sharing for 15, 30 or 60 minutes. Scan the one-use QR in the phone camera. The browser shows agents, progress, tests and the latest 60 messages every two seconds. Disconnect from the desktop at any time without cancelling the job.
+
+Use a trusted LAN only. HTTP is unencrypted. Messages are summarized by default. Workspace discussion text requires explicit opt-in and may be sensitive. Native chats and code always use summaries. Closing the drawer leaves sharing active. [Details and offline soak tests](docs/v2.1.md#english)
 
 ## Where to open Hivanto
 
@@ -46,7 +52,7 @@ Viewing an existing batch starts no new agents. The panel and card are read-only
 
 A **project** is a local repository root. Each **conversation** belongs to a client, such as Codex implementing reports or Antigravity refining their layout. Each new collaboration creates a **batch**. The workspace lists Hivanto activity only. Unbound batches appear separately. Pick a chat to follow the latest activity or choose a specific batch to pin its replay.
 
-![Project overview with five batches across three chats and one awaiting a decision](docs/overview-20-en.png)
+![Project overview with five batches across three chats and one awaiting a decision](docs/overview-21-en.png)
 
 Run this in the Hivanto installation directory with your project’s Git root.
 
@@ -61,11 +67,13 @@ Reopening the same project reuses its background service. When there are no conn
 <details>
 <summary>View agent messages in an Inline Card</summary>
 
-![Hivanto v2.0.0 Inline Card showing three messages about CSV export with sample data](docs/card-20-en.png)
+![Hivanto v2.1.0 Inline Card showing three messages about CSV export with sample data](docs/card-21-en.png)
 
 </details>
 
 ## Install
+
+On Windows, install Git and Node.js 22.16+ with npm, download [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.0/Install-Hivanto.cmd), double-click and select a trusted Git repository with a commit. For an existing checkout, run `node bin/hivanto.mjs setup --root "D:\Projects\MyProject"` from the installation. Setup preserves grants, adds the selected repository, repairs missing or mismatched dependencies, discovers clients, registers MCP and runs diagnostics. Preview with `--dry-run` or force a dependency rebuild with `--repair`. Sign in and restart clients when ready.
 
 You need Git, Node.js 22.16 or later, npm, and at least one signed-in client. See [client prerequisites and registration](docs/features/install.en.md). For an [existing installation](docs/features/updates.en.md), run `node bin/hivanto.mjs check-update` from the Hivanto directory.
 
@@ -116,12 +124,14 @@ Find the coordinator and agent in **Graph**. Open **Messages** to check the foll
 
 ## Check delivery
 
+Open **Review changes** on an accepted code batch to inspect the diff, annotate changed lines locally and copy feedback into the original chat. Confirm a fast-forward from a clean checkout at the original base. With authenticated GitHub CLI, check PRs, push and create a PR, monitor checks, rerun failed Actions and confirm a merge.
+
 Project Workspace, Conversation Panel and Inline Card share a Delivery tab next to Resources. Select a coding batch to review dependencies, commits, integration tests and approval. During replay, Delivery still shows the latest checks for that batch.
 
 <details>
 <summary>View the v2.0.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
 
-![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-20-en.png)
+![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-21-en.png)
 
 </details>
 
@@ -141,7 +151,7 @@ Ask “Start Watch for this batch” or select a running batch in Project Worksp
 <details>
 <summary>See Watch in dark mode and learn how the garden grows</summary>
 
-![Watch details in Project Workspace](docs/monitor-20-en.png)
+![Watch details in Project Workspace](docs/monitor-21-en.png)
 
 Expand Watch to see sprouts when the batch starts, stems during execution, buds after a member delivers or checks begin, and open flowers on completion. Review tests and approval separately in Delivery.
 
@@ -189,8 +199,8 @@ Commercial use of the code is allowed. When distributing modified covered files,
 
 ## Recent releases
 
+**New in v2.1.0** · Guided setup and repair, read-only phone view, diff and PR / CI controls, offline endurance testing.
+
 **New in v2.0.1** · Core code uses MPL-2.0, original documentation text uses CC BY 4.0, and brand artwork has [separate terms](LICENSING.md).
 
 **New in v2.0.0** · A rabbit-flower mark, updated light and dark themes, and a Watch garden that reflects batch milestones.
-
-**New in v1.10.1** · Recover historical chat links, show native titles, filter activity by source and refresh MCP tools while idle.

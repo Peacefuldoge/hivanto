@@ -45,7 +45,7 @@ export function safeSuites(suites){
     }))}:{})}));
 }
 
-function describe(e,code){
+export function describe(e,code){
   // Only fixed lifecycle labels from the observer may reach the native panel.
   if(['reported','native'].includes(e.source)){
     const safe=['原生委派','原生成员已启动','原生定向消息','原生公告板发言','原生成员完成','原生成员失败','原生成员停止',
