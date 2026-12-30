@@ -8,6 +8,15 @@
 <script src="host.js" defer></script>
 <main>
   <header><h1>Hivanto <span>联合协作</span></h1><span id="status">连接中</span></header>
+  <details id="inventory" hidden>
+    <summary>仓库工作树 <span id="inventoryCount"></span></summary>
+    <div class="row">
+      <input type="search" id="treeQuery" placeholder="筛选分支、目录名或提交" aria-label="筛选仓库工作树">
+      <button id="treeRefresh" type="button">刷新</button>
+    </div>
+    <p id="treeSummary" role="status"></p>
+    <ol id="treeList" aria-label="Git 工作树列表"></ol>
+  </details>
   <label for="history">任务记录</label>
   <select id="history"><option value="">当前批次</option></select>
   <p id="connections"></p>

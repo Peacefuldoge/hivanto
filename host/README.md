@@ -4,37 +4,32 @@
 
 ## 启动
 
-使用 Node.js 22.16+ 和 Git。将两个仓库放在同级目录，并切换到两个仓库的 `release/v0.9.0` 分支。只加载可信的 Bridge 代码与客户端配置。从 Workstation 仓库根目录执行以下命令。
+在 Hivanto 根目录按[安装说明](../README.md#新机器安装)执行一次 npm ci。Node.js 至少 22.16，建议 26。内置 Bridge 位于 bridge/，无需克隆其他仓库。使用统一命令加载 ~/.hivanto/config.json。
 
 ```powershell
-npm.cmd --prefix ../swarm-bridge ci --omit=dev --ignore-scripts
-node host/server.mjs
+node bin/hivanto.mjs start
 ```
-
-如果 Bridge 位于其他目录，先将 `SWARM_BRIDGE_HOME` 设为其绝对路径，或者把路径单独一行写入不入库的 `.swarm-local/bridge-path`。在对应 Bridge 目录安装依赖。
 
 文字模式可追加 `--lead deepseek`、`--lead antigravity` 或 `--lead codex` 指定主控。打开终端打印的私有地址。逐行选择客户端、点击「检测模型」、选择模型和思考强度，然后填写共同目标并点击「开始协作」。模型检测不提交推理任务，ACP 客户端会初始化空会话，可能写入自己的配置或日志。模型改变后重新查询可用档位，开始后该批次使用固定配置。Ctrl+C 退出。
 
 ## 原生对话
 
-完成依赖安装并登录相应客户端。下列三条命令任选需要的客户端，注册后重新打开目标项目或重启客户端。将开发目录换成自己的路径。新版注册默认允许启动目录及其子项目。每次切换对话，工作台重新识别项目，已授权目录内无需再次注册。
+启动并登录各桌面客户端一次，完全退出后在 Hivanto 根目录执行以下命令。将路径换成自己的可信项目目录。可用多个 --client 指定组合，省略时首次自动选择检测到的客户端。
 
 ```powershell
-node host/chat.mjs deepseek --register --allow-dir D:\Projects --scope src --scope tests
-node host/chat.mjs antigravity --register --allow-dir D:\Projects --scope src --scope tests
-node host/chat.mjs codex --register --allow-dir D:\Projects --scope src --scope tests
+node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 ```
 
-- DeepSeek 桌面版需先启动并登录一次。命令用自带的插件管理器将 `host/dsh-workstation` 作为本地链接安装到 desktop 配置，并在 `~/.dsh/profiles/desktop/cordis.patch.yml` 写入带标记的 MCP 配置。修改 YAML 前会保留 .bak 备份，支持 DSH_HOME。重启时请通过「应用 → 退出」完全退出。若使用自定义 CLI，需支持 `plugin --profile desktop add`。临时 Web 对话 `node host/chat.mjs deepseek` 不会安装桌面插件。
-- 卸载 DeepSeek 集成时，先退出客户端，执行 `dsh plugin --profile desktop remove dsh-workstation`，再从上述 YAML 删除 BEGIN 和 END swarm-workstation 之间的整个配置块（包括标记）。移动工作台目录后重新注册。
-- Antigravity 使用 `agy mcp add` 注册，之后可打开原生客户端或运行 `node host/chat.mjs antigravity` 启动已注册的 CLI。用 `agy mcp remove workstation` 解除绑定。
-- Codex 使用 `codex mcp add` 注册。用 `codex mcp remove workstation` 解除。只希望当前终端会话启用时，改用 `node host/chat.mjs codex`。
-- 注册会更新用户级同名条目。`--allow-dir` 可重复传入多个开发目录，不能授权整个盘符。保留 `--root` 可锁定单一仓库，两项互斥。用 `--config` 替代 `--register` 查看配置。Node 或安装路径变更后需要重新注册。
+- DeepSeek 桌面版需先启动并登录一次。命令用自带的插件管理器将 `host/dsh-workstation` 作为本地链接安装到 desktop 配置，并在 `~/.dsh/profiles/desktop/cordis.patch.yml` 写入带标记的 MCP 配置。修改 YAML 前会保留 .bak 备份，支持 DSH_HOME。重启时请通过「应用 → 退出」完全退出。若使用自定义 CLI，需支持 `plugin --profile desktop add`。临时 Web 对话 `node bin/hivanto.mjs chat deepseek` 不会安装桌面插件。
+- 卸载 DeepSeek 集成时，先退出客户端，执行 `dsh plugin --profile desktop remove dsh-hivanto`，再从上述 YAML 删除 BEGIN 和 END hivanto 之间的整个配置块（包括标记）。移动工作台目录后重新注册。
+- Antigravity 使用 `agy mcp add` 注册，之后可打开原生客户端或运行 `node bin/hivanto.mjs chat antigravity` 启动已注册的 CLI。用 `agy mcp remove hivanto` 解除绑定。
+- Codex 使用 `codex mcp add` 注册。用 `codex mcp remove hivanto` 解除，按需移走 `$CODEX_HOME/skills/hivanto`（默认在 `~/.codex/skills/hivanto`）。只希望当前终端会话启用时，改用 `node bin/hivanto.mjs chat codex`。
+- 注册会更新用户级同名条目。`--allow-dir` 可重复传入多个开发目录，不能授权整个盘符。仅希望固定单一仓库时可以用 `node host/chat.mjs 客户端 --register --root 项目目录`。用 `init --dry-run` 检查新配置，或用 `config` 查看当前配置。Node 或安装路径变更后需要重新注册。
 - `--scope` 可重复指定目录或文件，省略时默认 `.`。原生模式默认上限 4 名成员，可用 `--max-members 1` 到 `--max-members 8` 限制。对话可以再降低上限。默认成员从另外两个已安装的客户端选取，至少需要一个。DeepSeek 后台会话默认使用账户模型，可在启动前设置 `SWARM_DSH_MODEL` 为 ACP 公布的完整模型标识。客户端必须能继承这些环境变量。
 
 ### 在原生对话中使用
 
-> 用 Workstation 启动蜂群，探索当前项目，给解析器增加空输入处理并写回归测试。两家厂商分别实现和测试。等测试、审查和合并都结束后报告提交。
+> 用 Hivanto 启动蜂群，探索当前项目，给解析器增加空输入处理并写回归测试。两家厂商分别实现和测试。等测试、审查和合并都结束后报告提交。
 
 原生主控先用 `swarm_explore` 浏览允许的文件名，再通过 read 选择源码。可直接给 `swarm_start` 传入分工和测试文件路径，或者只传目标和人数上限，由同一厂商的独立会话规划。用户无需手写调用参数。原生对话、后台规划、独立审查和成员各自拥有上下文，不共享客户端的隐藏历史。测试路径必须是文件名，不能传命令。
 
@@ -53,7 +48,7 @@ Bridge 每次调用时查询客户端声明的 MCP roots。只提供一个已授
 
 `swarm_status.panel` 记录本进程最近收到的可见渲染回执，其中 `runId` 为批次，`phase` 和 `status` 为该帧状态，`events` 为事件数，`at` 为接收时间（Unix 毫秒）。页面经过绘制后才回报，浏览器隐藏或处于历史回放时不更新。刚收到的状态可能领先一帧。返回地址、请求排队或读取快照都不能证明页面可见。
 
-从 v0.8 开始，已注册的进程在探索、续作和请求侧栏时检查 Workstation 与 Bridge 的本地源码和界面资源。存在活动批次或其他调用时延后切换。空闲时先加载新实现，再关闭旧服务并释放数据库锁。客户端连接本身、MCP 工具声明和 npm 依赖仍在进程启动时加载，更新这些内容需要重启 MCP 连接。只想迁移旧客户端时可使用 [兼容监视模式](../README.md#升级后仍显示旧的摘要卡)。
+从 v0.8 开始，已注册的进程在探索、续作和请求侧栏时检查 Workstation 与 Bridge 的本地源码和界面资源。存在活动批次或其他调用时延后切换。空闲时先加载新实现，再关闭旧服务并释放数据库锁。客户端连接本身、MCP 工具声明和 npm 依赖仍在进程启动时加载，更新这些内容需要重启 MCP 连接。只想迁移旧客户端时可使用 `node bin/hivanto.mjs preview codex --root DIR --watch`。
 
 `swarm_status` 返回当前批次及检查结果。断开对话后，本地服务可能停止。重新打开同一项目，请主控查询状态并用 `swarm_resume` 继续已暂停或失败的批次。确认前请检查执行范围和可能重复的模型开销。
 
@@ -81,7 +76,7 @@ $env:SWARM_LOCAL_URL = 'http://127.0.0.1:8000/v1'
 
 ## 代码交付
 
-先阅读[动态计划](../examples/validate-metrics.json)。在 Workstation 根目录使用 `node host/server.mjs --code 计划.json 仓库根目录 --lead deepseek --max-members 3` 浏览并确认，或用 `node host/code.mjs --apply 计划.json 仓库根目录` 直接执行。省略仓库时使用当前目录。请确认目标 Git 仓库及同级目录可写、已配置提交身份。建议 Node.js 26。
+先阅读[动态计划](../examples/validate-metrics.json)。在 Workstation 根目录使用 `node bin/hivanto.mjs start --code 计划.json 仓库根目录 --lead deepseek --max-members 3` 浏览并确认，或用 `node bin/hivanto.mjs code --apply 计划.json 仓库根目录` 直接执行。省略仓库时使用当前目录。请确认目标 Git 仓库及同级目录可写、已配置提交身份。建议 Node.js 26。
 
 ### 主控与依赖图
 
@@ -116,8 +111,8 @@ Python 和 Rust 在临时副本运行。使用隔离环境和可信仓库，生�
 ### 代码断点
 
 ```sh
-node host/code.mjs --apply examples/validate-metrics.json ../validator-demo --plan-only
-node host/code.mjs --resume TASK_ID
+node bin/hivanto.mjs code --apply examples/validate-metrics.json ../validator-demo --plan-only
+node bin/hivanto.mjs code --resume TASK_ID
 ```
 
 `--plan-only` 仍会调用主控，保存计划后暂停，尚未创建成员工作树。也可以选用 `--pause-after plan`、`work`、`test` 或 `review`，或在网页暂停。将 TASK_ID 换成实际批次 ID。网页续作需用相同的 `--code` 计划、主控、人数限制和仓库重新启动，选中历史任务后继续。命令行续作用数据库中的原计划。两者不能同时调度同一数据库。
@@ -146,7 +141,7 @@ Bridge 的 serve、run 和 mcp 模式仅保存公开视图的只读快照，包�
 
 ## 离线测试
 
-在仓库根目录运行 `node --test tests/host.test.mjs`。测试使用模拟的本机 HTTP 服务与独立 ACP 进程。浏览器测试另需 Bridge 的开发依赖，设置 `SWARM_BRIDGE_HOME` 和 `CHROMIUM_EXECUTABLE` 后运行 `node tests/host-ui.mjs`。
+在仓库根目录运行 `node --test tests/host.test.mjs`。测试使用模拟的本机 HTTP 服务与独立 ACP 进程。浏览器测试需要根目录开发依赖，设置 `CHROMIUM_EXECUTABLE` 后运行 `node tests/host-ui.mjs`。
 
 ## 可选真实联调
 

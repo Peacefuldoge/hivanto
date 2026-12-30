@@ -3,15 +3,16 @@ import {readFileSync} from 'node:fs';
 
 export function options(args){
   const {values,positionals}=parseArgs({args,allowPositionals:true,options:{
-    lead:{type:'string'},'max-members':{type:'string'},'pause-after':{type:'string'},
+    root:{type:'string'},lead:{type:'string'},'max-members':{type:'string'},'pause-after':{type:'string'},
     'plan-only':{type:'boolean'},code:{type:'string'},apply:{type:'string'},resume:{type:'string'}
   }});
   const file=values.apply||values.code;
+  if(values.root&&(file||values.resume))throw Error('--root 仅供独立工作台选择仓库');
   if(values.resume){
     if(file||positionals.length||values.lead||values['max-members'])throw Error('续作使用原有计划和仓库');
     return {resume:values.resume};
   }
-  if(!file)return {lead:values.lead};
+  if(!file)return {lead:values.lead,...(values.root?{root:values.root}:{})};
   const plan=JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
   if(values.lead){
     const i=plan.team.findIndex(p=>p.id===values.lead);

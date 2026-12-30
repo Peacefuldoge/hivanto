@@ -199,3 +199,62 @@ async function init(){
   setInterval(()=>refresh().catch(fail),10000);
 }
 init().catch(fail);
+
+// Repository inventory is local to the control dashboard. Native viewers get
+// only the current run's safe checkpoint graph, never unrelated branch names.
+async function mountInventory(){
+  if(!await api('inventory-enabled'))return;
+  const box=$('inventory'), list=$('treeList'), search=$('treeQuery');
+  let rows=[],loading=false;
+  const flags={detached:'分离',locked:'锁定',prunable:'可清理',bare:'裸仓库'};
+  function render(){
+    const query=search.value.toLowerCase().trim();
+    const matches=rows.filter(t=>[t.name,t.branch,t.head].some(v=>v.toLowerCase().includes(query)));
+    list.replaceChildren();
+    for(const t of matches){
+      const item=document.createElement('li');
+      const title=document.createElement('strong');
+      title.textContent=t.branch||(t.bare?'裸仓库':'HEAD');
+      const detail=document.createElement('small');
+      detail.textContent=t.name+(t.head?' · '+t.head:'');
+      item.append(title,detail);
+      for(const [key,label] of Object.entries(flags)){
+        if(!t[key])continue;
+        const tag=document.createElement('span');
+        tag.textContent=label;
+        item.append(tag);
+      }
+      list.append(item);
+    }
+    if(!matches.length)list.textContent='没有匹配的工作树';
+  }
+  async function refresh(){
+    if(!box.open||loading)return;
+    loading=true;
+    $('treeRefresh').disabled=true;
+    try{
+      const data=await api('worktrees');
+      const {total,locked,prunable,detached}=data.stats;
+      $('inventoryCount').textContent=total;
+      $('treeSummary').textContent='共 '+total+' 棵 · '+locked+' 锁定 · '+detached+' 分离 · '+prunable+' 可清理';
+      if(JSON.stringify(rows)!==JSON.stringify(data.rows)){
+        rows=data.rows;
+        render();
+      }
+    }catch(e){
+      $('treeSummary').textContent=e.message;
+      $('inventoryCount').textContent='';
+      rows=[];
+      list.replaceChildren();
+    }finally{
+      loading=false;
+      $('treeRefresh').disabled=false;
+    }
+  }
+  box.hidden=false;
+  search.oninput=render;
+  box.ontoggle=refresh;
+  $('treeRefresh').onclick=refresh;
+  setInterval(()=>{if(!document.hidden&&box.open)refresh();},5000);
+}
+mountInventory().catch(()=>{});

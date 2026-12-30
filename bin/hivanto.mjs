@@ -11,6 +11,7 @@ const help=`Hivanto ${version}
   config                      Show shared desktop settings
   doctor                      Check dependencies and provider discovery
   start [--lead CLIENT]       Start the dashboard on loopback
+  worktrees [--root DIR] [--format json|tsv]   Inspect Git worktrees
   chat CLIENT [--root DIR]    Launch a client session
   mcp CLIENT [--root DIR]     Combined swarm_* and bridge_* MCP server
   code --apply PLAN DIR       Run a code project, or --resume ID
@@ -24,6 +25,7 @@ async function main(){
   if(command==='init')return configure(config,args);
   if(command==='doctor')return doctor(config,version);
   if(command==='config')return console.log(JSON.stringify(config,null,2));
+  if(command==='worktrees')return (await import('../host/inventory.mjs')).listWorktrees(args);
   if(command==='chat')return (await import('../host/chat.mjs')).launch(args);
   const commands=new Map([
     ['mcp','../host/native.mjs'],['code','../host/code.mjs'],['start','../host/server.mjs'],

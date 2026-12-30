@@ -17,7 +17,7 @@ const host=await serve({
     if(body.job==='分析')return '{"report":"结论","messages":[{"to":"M2","text":"请核算"}]}';
     return '{"report":"已验证","messages":[]}';
   }
-});
+},':memory:',undefined,undefined,undefined,process.cwd());
 let browser,codeHost;
 try {
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});
@@ -25,6 +25,14 @@ try {
   page.setDefaultTimeout(8000);
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(host.url);
+  await page.click('#inventory summary');
+  await page.locator('#treeList li').first().waitFor();
+  await page.fill('#treeQuery','a-nonexistent-branch-for-inventory-test');
+  await page.getByText('没有匹配的工作树').waitFor();
+  await page.fill('#treeQuery','');
+  await page.click('#treeRefresh');
+  await page.locator('#treeList li').first().waitFor();
+  await page.click('#inventory summary');
   await page.fill('#goal','对照验证');
   for(const button of await page.locator('#team button').all())await button.click();
   await page.locator('[aria-label="模型"]').first().selectOption('two');

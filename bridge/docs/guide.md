@@ -73,7 +73,7 @@ node bin/bridge.js run --root "D:\Projects\example" --plan examples/review.json
 {
   "concurrency": 3,
   "timeoutSec": 1800,
-  "panelDirectory": "D:\\Work\\swarm-workstation",
+  "panelDirectory": "D:\\Work\\hivanto",
   "agents": {
     "other": {
       "name": "其他智能体",
@@ -94,7 +94,7 @@ node bin/bridge.js setup --config "D:\Settings\agents.local.json"
 - 可选环境变量 `SWARM_CODEX` 和 `SWARM_AGY` 接受可信的绝对可执行文件路径。Windows 使用原生 `.exe`。JavaScript 入口可以显式指定 `node.exe`，将 JS 文件绝对路径和其他参数放入 `args`。不通过命令解释器执行任意字符串。
 - 定义新 provider 后，先完成对应客户端的登录。支持通过 stdio 使用 ACP v1 的智能体。桥接程序不提供文件系统、终端代理或自动 OAuth 流程。智能体必须能自行使用需要的工具。
 - 并发可设为 1–12，每次执行的超时可设为 5–86400 秒，包括同一执行中的审批和蜂群确认。等待子任务的父项不占槽位。
-- 工作台默认依次寻找当前用户的 `Work/swarm-workstation`、Codex 的 `skills/native-swarm` 和安装器校验后保存的 `.runtime/workstation`。路径可指向仓库、技能目录或 `assets/panel`。缺少资源时只关闭只读视图入口。可在 Bridge 仓库运行 `npm run install:skill` 补齐默认工作台资源。
+- 工作台默认依次寻找 Hivanto 的 `native-swarm/assets/panel`、Codex 的 `skills/native-swarm` 和本机旧版 `.runtime/workstation`。可用 panelDirectory 指定仓库、技能目录或 `assets/panel`。缺少资源时只关闭只读视图入口。
 - 只读工作台使用独立端口，连续十分钟无访问后停止，点入口可重开。关闭只读视图不会停止任务。
 
 ## 任务结构和工作树

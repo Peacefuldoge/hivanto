@@ -22,7 +22,7 @@ const pages = new Map([
   ['panel/panel.css',asset(panel+'panel.css')]
 ]);
 
-export async function serve(runtime,file=':memory:',code,lead,onSave) {
+export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRoot) {
   if(lead&&!runtime.list.some(p=>p.id===lead))throw Error('指定的主控不可用 · '+lead);
   const db=store(file);
   let current,origin,busy=false,closing=false;
@@ -57,6 +57,13 @@ export async function serve(runtime,file=':memory:',code,lead,onSave) {
           res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});
           return res.end(pages.get(route));
         }
+        if(route==='worktrees'&&inventoryRoot){
+          // Never accept a path from the browser. Only the startup project is visible.
+          const {inventory}=await import('./inventory.mjs');
+          try{return json(await inventory(inventoryRoot,{compact:true}));}
+          catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
+        }
+        if(route==='inventory-enabled')return json(!!inventoryRoot);
         if (route==='providers') return json(runtime.list);
         if(route==='lead')return json(lead||code?.plan.team[0].id||null);
         if (route==='code-plan') return json(code?{
@@ -170,7 +177,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const opts=options(process.argv.slice(2));
   const code=opts.plan?opts:undefined;
   const host=await serve(await providers(),process.env.SWARM_DB ||
-    fileURLToPath(new URL('../.swarm-local/tasks.sqlite',import.meta.url)),code,opts.lead);
+    fileURLToPath(new URL('../.swarm-local/tasks.sqlite',import.meta.url)),code,opts.lead,undefined,realpathSync.native(opts.root||process.cwd()));
   console.log('本机蜂群工作台（私有地址，请勿分享）\n'+host.url+'\nCtrl+C 停止');
   process.once('SIGINT',host.close);
   process.once('SIGTERM',host.close);

@@ -1,231 +1,148 @@
-# Swarm Workstation · 蜂群工作台
+# Hivanto
 
-## v0.9.0 在原生对话右侧跟踪蜂群
+在 **DeepSeek Harness、Antigravity 或 Codex** 的项目对话里发出一个开发目标，让不同厂商的智能体在独立 Git 工作树中完成开发、测试和审查。Hivanto 把 Swarm Workstation 和 Swarm Bridge 放进同一个仓库，用一个 CLI、一份用户配置和一个 MCP 服务启动。
 
-从 DeepSeek Harness、Antigravity 或 Codex 对话中发起开发。主控探索当前仓库、决定 1–8 名成员及文件分工。Workstation 调度独立工作树，执行测试、审查和返工，最后合入本地专用分支。可在授权目录中的不同仓库间切换，无需逐个注册。
+[新机器安装](#新机器安装) · [第一次协作](#第一次协作) · [工作树](#查看-git-工作树) · [高级配置](host/README.md) · [Bridge 任务树](bridge/README.md) · [三端实测](docs/validation-v1.0.md)
 
-### 新用户在新机器上安装
+![Hivanto 工作树标签，显示 Codex 主控下 DeepSeek 和 Antigravity 的分支及合并提交](docs/hivanto-worktrees.png)
 
-以下命令在 Windows PowerShell 中运行。本版三客户端桌面联调使用 Windows。先准备一个专门存放**可信 Git 项目**的目录。下面使用 `$HOME\Work`。如果日常项目放在别处，将后续的 `$projects` 改为那个目录。不要授权整块磁盘或包含敏感项目的上级目录。
+*图中数据来自本次 Codex 桌面验收。成员分别提交实现和测试，候选集成通过审查，目标分支快进到同一提交。*
 
-1. 安装 Git、Node.js 和 npm。Node.js 至少 22.16，建议 26，使用内置 SQLite。Git 需支持目标仓库的对象格式和 worktree。用下面命令核对版本和提交身份。若姓名或邮箱为空，用你自己的信息在目标仓库配置 `git config user.name` 和 `git config user.email`。
+## 新机器安装
 
-```powershell
-git --version
-node --version
-npm.cmd --version
-git config --get user.name
-git config --get user.email
-```
+以下流程已在 Windows 桌面环境验证。命令以 PowerShell 为例。在 macOS 和 Linux 上使用 `npm` 替换 `npm.cmd` 并按实际位置指定可执行文件，三款桌面应用在这些系统上的集成尚未完整验证。
 
-2. 安装至少两款客户端并登录，主控和成员各需一款。复现三方协作需全部安装。
+### 1. 准备环境
+
+- 安装 Git、Node.js **22.16 或以上**（本次使用 26.14.0）和随附的 npm。Git 需支持 `worktree list --porcelain -z` 和目标仓库的对象格式。
+- 使用已有提交的 Git 仓库，确认 `git config user.name` 和 `git config user.email` 已配置，仓库和工作树所在目录可写。
+- 跨厂商代码任务至少需要两款已登录的客户端。复现三方协作时请装齐下表三款。单纯查看 Git 工作树无需模型账户。
 
 | 客户端 | 准备工作 |
 | --- | --- |
-| DeepSeek Harness | 安装桌面版，启动并登录一次以创建 desktop 配置。后台使用支持 ACP 的客户端，默认账户模型 deepseek-flash。 |
-| Antigravity | 安装桌面版和支持 ACP、MCP 的 agy CLI，运行 `agy login`。 |
-| Codex | 安装桌面版和支持 app-server、MCP 的 Codex CLI，运行 `codex login`，启动一次刷新模型缓存。 |
+| Codex | 安装桌面端和支持 MCP、app-server 的 CLI，运行 `codex login`，打开桌面应用一次以生成模型缓存。 |
+| Antigravity | 安装桌面端和支持 ACP、MCP 的 `agy`，运行 `agy login`。命令行程序需要在 PATH 或已配置的位置。 |
+| DeepSeek Harness | 先运行桌面端并登录，生成 desktop 配置。需要支持 ACP 和 `dsh plugin --profile desktop` 的版本，实测 0.4.0-rc.2。 |
 
-3. 首次安装时将两个仓库克隆到同一父目录。只有 Bridge 需安装 npm 依赖，工作台直接读取相邻的 Bridge。保持这两个目录和 Node 可执行文件路径稳定。
+运行 Python 工程的测试还需 Python 3.10+ 和 unittest。Rust 工程需 Cargo、Rust 编译器、系统链接器及已缓存的依赖。普通启动无需安装 Python、Rust、Chromium 或独立数据库。
+
+### 2. 克隆并安装
+
+在可信目录长期保留这个仓库。以下例子用 `$HOME\Work` 存放项目，若其中有不应授权的仓库，请在下一步改用更小的目录。
 
 ```powershell
 $projects = Join-Path $HOME 'Work'
-New-Item -ItemType Directory -Force $projects | Out-Null
+New-Item -ItemType Directory -Path $projects -Force | Out-Null
 Set-Location $projects
-git clone --branch release/v0.9.0 https://github.com/Peacefuldoge/swarm-bridge.git
-git clone --branch release/v0.9.0 https://github.com/Peacefuldoge/swarm-workstation.git
-Set-Location swarm-bridge
-npm.cmd ci --omit=dev --ignore-scripts
-Set-Location ../swarm-workstation
+git clone https://github.com/Peacefuldoge/hivanto.git
+Set-Location hivanto
+npm.cmd ci --ignore-scripts
+node bin/hivanto.mjs doctor
 ```
 
-4. 先保存工作，完全退出要注册的客户端。按需选择以下命令。它们会更新用户级同名 `workstation` 配置。`--config` 只打印 MCP 配置，不安装插件。
+一次安装会同时解析根项目和 `bridge/` 工作区的依赖。只运行产品可改用 `npm.cmd ci --omit=dev --ignore-scripts`。可选执行 `npm.cmd link --ignore-scripts`，此后可在其他目录用 `hivanto` 代替 `node bin/hivanto.mjs`。不需要从 npm 注册表下载名为 hivanto 的包。
+
+`doctor` 检查客户端发现情况，不调用模型或校验额度。若未找到客户端，先参见[配置与升级](#配置与升级)。
+
+### 3. 注册桌面客户端
+
+保存工作并完全退出要更新的客户端。DeepSeek 使用「应用 → 退出」，关闭窗口可能仍驻留托盘。在 Hivanto 仓库根目录执行以下命令。
 
 ```powershell
-node host/chat.mjs deepseek --register --allow-dir "$projects"
-node host/chat.mjs antigravity --register --allow-dir "$projects"
-node host/chat.mjs codex --register --allow-dir "$projects"
+node bin/hivanto.mjs init --allow-dir "$projects" --dry-run
+node bin/hivanto.mjs init --allow-dir "$projects"
 ```
 
-DeepSeek 的注册命令还会使用自带的 `dsh plugin --profile desktop add` 将本仓库的 `host/dsh-workstation` 链接到桌面配置，并在修改 MCP 配置时备份原 YAML。请保持可信的工作台目录和插件路径稳定。仅关闭窗口可能仍驻留托盘，使用「应用 → 退出」后再打开。升级自 v0.8 或更早版本的 DeepSeek 也需运行一次注册。安装器若报告其他插件版本冲突，应先核对其兼容版本。
-
-多个项目目录可以在一条命令中重复加 `--allow-dir`。省略时只授权当前目录及其子目录。仍可用 `--root D:\Code\OneRepo` 固定到单仓库。用 `--scope src --scope tests` 限制每个仓库中可读写的相对路径，用 `--max-members 3` 限制成员数。默认上限 4 人。
-
-5. 打开已注册客户端，选择一个已有提交、可创建同级工作树的项目，在新对话中验证连接。可以用刚克隆的工作台。先试只读请求。
-
-> 用 workstation 的 swarm_explore 识别当前 Git 项目，只报告根目录、基线和可用成员，不启动开发。
-
-换一个已授权的项目再试一次，返回的根目录应随对话改变。客户端提供唯一工作区时可直接识别。否则原生助手会从本次会话取得项目路径。没有明确路径时会停止，避免误用上一个项目。
-
-### 第一次开发与原生进度
-
-> 用 Workstation 启动蜂群。探索当前项目，为统计校验器增加 JSON 批量检查功能。最多两名成员，分别负责实现和测试。持续跟踪测试、审查和返工，合并到专用分支后报告提交号。
-
-按界面提示检查本次工具权限。无需手写 task.json 或提前启动网页服务。真实调用消耗模型额度，授权范围内的代码会发给相应厂商，生成的测试会在本机运行，请使用隔离环境。仅把通过审查的提交快进合入 `swarm/…`，不会自行更新原分支或推送。
-
-在已注册客户端的**前台新对话**启动或继续任务，工作台会请求在原生界面打开。无需点击链接，不会在等待期间启动系统浏览器。首次工具授权与本地地址访问仍由客户端控制。
-
-| 客户端 | 打开方式与条件 |
-| --- | --- |
-| DeepSeek Harness | 桌面插件监听当前会话的 Workstation 工具结果，直接展开右侧浏览器。在同一会话重开同一任务会复用标签。实测桌面版 0.4.0-rc.2。 |
-| Antigravity | 主控调用内置浏览器显示右侧工作台。若出现访问本机地址的提示，核对目标后按客户端要求授权。 |
-| Codex | 主控通过 `open_in_codex` 在当前对话右侧展示。隐藏对话可能排队，切回该对话才能显示。 |
-
-三端使用同一只读界面。**协作图**展示主控、成员、模型和直接通信，点击节点或连线可以查看详情。**消息**可以按双方筛选。**工作流**可以回放执行过程，点击「最新」返回实时位置。**交付**展示任务依赖、提交、测试、审查和合并结果。回放不会改变交付结果。
-
-**测试依赖**按工程安装。Node 使用内置测试。Python 示例需 Python 3.10+ 和 unittest。Rust 需 Cargo、Rust 编译器、系统链接器及本地已缓存的依赖。可用 `SWARM_PYTHON`、`SWARM_CARGO` 指定程序。客户端找不到时检查 `SWARM_AGY`、`SWARM_CODEX` 或 `SWARM_DSH_BIN`，让桌面程序继承设置后再启动。若 Antigravity 未发现工具，检查「插件 → 已安装 → MCP 服务器」中 workstation 是否就绪并启用了五个工具，再开新对话。
-
-启动后工作台通过 SSE 接收更新，另有 2 秒轮询和切回前台时的刷新。若面板被关闭，在对话里说「重新打开当前蜂群的原生侧栏，不要重新启动任务」。可用 `swarm_status` 的 `panel` 核对最近一次可见渲染的批次、阶段和事件数。若主控没有执行打开动作、宿主不支持内置浏览器或访问被拒绝，开发仍可继续。工作台不会尝试外部浏览器。注册时加 `--no-open` 可关闭自动请求。
-
-[原生连接、模型、卸载与恢复](host/README.md#原生对话) · [本版桌面实测记录](docs/validation-v0.9.md) · [上一版桌面验收](docs/validation-v0.8.md)
-
-### 升级后仍显示旧的摘要卡
-
-将两个仓库都切到 `release/v0.9.0` 并更新 Bridge 依赖。DeepSeek 需按上方步骤注册桌面插件。Codex 和 Antigravity 的注册路径与范围未变化时无需重新注册。先等待活动批次结束，再完整重启客户端以刷新 MCP 工具声明。停止旧版 `preview --watch` 监视器。若旧对话报 Transport closed，请新开项目对话。请勿批量终止 Node 进程。
-
-从 v0.8 开始，注册进程在项目探索、续作或打开侧栏时检查本地实现文件。若工作台仍在执行任务，等批次结束后在下次上述操作时切换。MCP 协议本身、依赖或注册选项发生变化时仍需重启连接。旧地址可能失效，请在对话中重新请求工作台。
-
-如需保留当前进程，在 Workstation 根目录运行对应的一条命令。把项目路径换成实际 Git 根目录。使用过自定义 `--scope` 或 `--max-members` 的用户需传入与注册时相同的选项。
+首次默认选择检测到的三款客户端中的可用项。只注册指定客户端、收紧范围或限制人数，可以改用下面的命令。
 
 ```powershell
-node host/preview.mjs codex --root D:\Projects\MyRepo
-node host/preview.mjs antigravity --root D:\Projects\MyRepo
-node host/preview.mjs deepseek --root D:\Projects\MyRepo
+node bin/hivanto.mjs init --client codex --client deepseek --allow-dir "$projects" --scope src --scope tests --max-members 3
 ```
 
-前两条会打印临时只读地址，在客户端内置浏览器打开即可跟踪该项目最近的代码批次，按 Ctrl+C 停止。最后一条重新生成本地 HTML 快照，在 DeepSeek 文档预览中重新读取。以上命令只读任务库，不调用模型，不重跑开发。请勿分享本机地址或快照。
+- 每次 `init` 写入 `~/.hivanto/config.json` 并在所选客户端注册名为 `hivanto` 的 MCP。Codex 另装 `$hivanto` 技能，DeepSeek 自动链接 `dsh-hivanto` 侧栏插件并备份被修改的 `cordis.patch.yml`。无需安装两个旧仓库或启动额外服务。
+- `--allow-dir` 可以重复传入，首次省略只授权当前目录及其子项目。不要指向磁盘根目录。默认 `--scope .`，默认最多 4 名成员，上限 8。若仅授权部分路径，整仓操作的 `bridge_*` 工具会拒绝访问。切换授权范围内的项目无需重新注册。
+- 重新打开客户端，在目标 Git 项目里**新建前台对话**。各客户端可能要求确认工具使用或本机地址访问。启动和续作会请求打开原生侧栏，不会自动弹出系统浏览器。
 
-诊断期间可在上述命令末尾加 `--watch` 监视单个项目最近的批次。命令仅报告状态和本地地址，不会打开网页。日常使用无需启动监视器。
+## 第一次协作
 
-### v0.9 的指标导出
+先检查当前对话识别到的仓库和成员。
 
-本次三端协作新增 `tools/metrics_xml.py`、`metrics_yaml.py`、`metrics_prometheus.py`、`metrics_env.py` 与 `metrics_properties.py`。每个模块提供同名函数，输入统计 JSON 字符串，输出对应格式的文本。复用 `tools.validate_metrics.validate`，无效输入抛出 `ValueError`，无需第三方 Python 包。
+> 用 Hivanto 的 swarm_explore 报告当前 Git 仓库、基线、可用成员和人数上限，不开发、不改文件。
 
-### v0.8 的统计函数
+确认目录后可以直接说明目标。
 
-各函数位于同名的 `tools/metrics_*.py` 模块，参数为统计 JSON 字符串。无效输入抛出 ValueError。
+> 用 Hivanto 启动蜂群，探索当前仓库，为解析器增加空输入处理和回归测试。最多两名成员，分别实现和测试。自动打开原生工作台，测试、独立审查并合入专用分支后报告提交号。
 
-- `metrics_jsonl` 输出键名排序的紧凑 JSON 行，`metrics_compact` 返回固定顺序的五整数元组。
-- `metrics_sessions` 计算人均会话数，`metrics_density` 计算每个会话的平均消息数。分母为零时返回 0.0。
-- `metrics_pending` 判断是否有待处理消息，`metrics_html` 导出带表头的 HTML 统计表。
+**三端的操作相同，当前客户端担任主控。** 主控可以自主规划依赖图，也可以按你的指示分工。无需手写 task.json。测试或审查未通过时可以退回成员返工。通过后只更新本地 `swarm/…` 专用分支，原分支与远端保持不变。合入自己的主分支前请核对差异。
 
-### v0.7 的统计函数
-
-从仓库根目录导入下列函数，传入单个有效的统计 JSON 字符串。校验失败时均抛出 ValueError。
-
-| 函数 | 结果 |
+| 需求 | 在新对话中说 |
 | --- | --- |
-| `tools.metrics_nonpeer.metrics_nonpeer` | 消息总数减去成员间直连消息数 |
-| `tools.metrics_tsv.metrics_tsv` | 含表头和一行数据的 TSV 文本 |
-| `tools.metrics_load.metrics_load` | 每名成员平均消息数，成员为零时返回 0.0 |
+| 查进度 | 用 Hivanto 的 swarm_status 核对当前批次、测试和审查结果。 |
+| 重开面板 | 用 Hivanto 的 swarm_panel side 重新打开原生工作台，不要再派发。 |
+| 断点续作 | 用 Hivanto 确认暂停原因，然后用 swarm_resume 从该批次的检查点继续。 |
+| 原 Bridge 任务树 | 用 Hivanto 的 bridge_status 检查当前项目，再由 bridge_start 派发两个只读任务，使用 bridge_panel 查看。 |
 
-### 桌面对话开发的三个 Python 函数
+Codex 也可单独输入 `$hivanto` 检查连接。Codex 与 Antigravity 需要主控调用内置浏览器，隐藏对话可能排队。DeepSeek 插件仅响应前台会话新增的 Hivanto 工具结果。页面通过 SSE 和定期刷新同步，`swarm_status.panel` 返回最后一次可见的实时渲染回执。关闭面板不等于取消任务。
 
-从仓库根目录导入 `tools.metrics_csv.metrics_csv`、`tools.metrics_ratio.metrics_ratio` 或 `tools.metrics_markdown.metrics_markdown`，传入一个协作统计 JSON 字符串，分别得到 CSV、消息占比字典或 Markdown 表格。非法输入抛出 ValueError。
+## 查看 Git 工作树
 
-### 命令行统计工具
+**跟踪一次开发**。在协作图、消息和工作流旁选择「工作树」，查看基线、各成员分支、候选集成和目标分支。点击节点查看 HEAD、文件数、提交次数和依赖，成员可以跳转到工作流。出现返工时每次候选集成分开展示。「交付」列出测试和审查结果。时间轴回放不会改写工作树与交付的最新快照。原生侧栏隐藏本机绝对路径和其他仓库分支。纯文字任务和兼容 Bridge 任务树没有代码交付快照。
 
-从工作台根目录执行 `python -m tools.format_metrics` 可将一个 JSON 转成五行文本。`python -m tools.compare_metrics` 读取两行 JSON，计算后一批减前一批的差值。`python -m tools.merge_metrics` 按行读取互不重叠的批次，输出逐字段合计。均从标准输入读取，非法输入返回 `INVALID` 和退出码 1。
+**查看整个仓库**。下面以当前仓库为例，把 `$repo` 换成想检查的本机项目。前两条命令只读 Git，最后一条启动独立工作台。
 
-### 用独立工作台切换主控
-
-在 Workstation 根目录任选一条命令，同一个数据库只启动一个服务。Workstation 负责调度、Git 和状态保存。所选客户端负责规划和审查，文字模式可在页面切换。DeepSeek Harness 与 Antigravity 经 ACP 连接，Codex 经 app-server 连接，工作台自动启动这些连接。
-
-| 主控 | 文字协作 | 代码协作（先准备下方示例仓库） |
-| --- | --- | --- |
-| DeepSeek Harness | `node host/server.mjs --lead deepseek` | `node host/server.mjs --code examples/validate-metrics.json ../validator-demo --lead deepseek --max-members 3` |
-| Antigravity | `node host/server.mjs --lead antigravity` | `node host/server.mjs --code examples/validate-metrics.json ../validator-demo --lead antigravity --max-members 3` |
-| Codex | `node host/server.mjs --lead codex` | `node host/server.mjs --code examples/validate-metrics.json ../validator-demo --lead codex --max-members 3` |
-
-### 自动规划、开发和续作
-
-准备一个已有提交的可信 Git 仓库，配置提交姓名和邮箱，确保可写入仓库及同级目录。建议 Node.js 26。下面的[示例计划](examples/validate-metrics.json)需要三个客户端都已登录、DeepSeek 账户模型可用和 Python 3.10+。模型调用会消耗额度。新版已经包含校验工具，请用旧版作为开发目标。
-
-```sh
-git clone --branch release/v0.3.0 https://github.com/Peacefuldoge/swarm-workstation.git ../validator-demo
+```powershell
+$repo = (Get-Location).Path
+node bin/hivanto.mjs worktrees --root "$repo"
+node bin/hivanto.mjs worktrees --root "$repo" --format tsv
+node bin/hivanto.mjs start --root "$repo"
 ```
 
-运行上表中的一条代码协作命令，在浏览器核对仓库、目标和授权范围后确认。也可以关闭服务，在终端直接运行。以下示例在两名或三名成员交付后暂停，使用输出的任务 ID 继续。
+在独立模式下打开终端输出的私有本机地址。展开「仓库工作树」按分支、目录名或短提交筛选，查看分离 HEAD、锁定、可清理和裸仓库标志。展开时每 5 秒重新读取 Git，也可手动刷新。界面不执行清理。CLI 的 JSON 和 TSV 包含完整路径，分享前自行检查。Ctrl+C 停止服务。
 
-```sh
-node host/code.mjs --apply examples/validate-metrics.json ../validator-demo --lead deepseek --max-members 3 --pause-after work
-node host/code.mjs --resume TASK_ID
-```
+## 命令速查
 
-自定义计划时写明目标、候选客户端和可读写路径 `scope`。主控查看 Git 目录，自选相关文件，决定人数、分工和依赖。页面展示依赖图。成员在独立工作树提交，上游交付后立即解锁下游。Bridge 根据计划中的测试文件选择 Node、Python unittest 或 Rust Cargo，可混合执行。独立会话审查差异和测试结果，问题交回原作者修复。通过后快进合入专用 `swarm/…` 分支，保留原分支，不自动推送。
-
-`--plan-only` 可先查看规划并暂停。授权目录中的内容可能发送给多家厂商，生成的测试会在本机执行。请使用可信项目和隔离环境。[计划字段、工具链与断点限制](host/README.md#代码交付)
-
-### 离线校验协作统计
-
-在 PowerShell 中执行 `Get-Content -Raw ./swarm-metrics.json | python tools/validate_metrics.py`。工具只输出 `OK` 或 `INVALID`，退出码分别为 0 和 1。它检查字段集合、重复键、非负整数及消息数约束。[三方开发、断点续作与返工记录](docs/validation-v0.4.md)
-
-### 导出协作统计
-
-选择当前批次或历史记录，点击「导出协作统计 · JSON」。导出的五项数值分别为成员数、累计会话数、有效消息数、成员间消息数、待确认消息数。文件不含消息正文、成员名称或项目路径。
-
-统计模块和对应测试由三方真实联调产生。[查看开发、退回和复测记录](docs/code-validation.md)
-
-## Codex 原生技能（可单独使用）
-
-在 Codex 里运行多智能体任务，并在对话右侧查看谁在做什么、哪些成员交换了消息、哪些任务需要返工。一个 `native-swarm` 技能目录同时包含协作规则和本机工作台，无需安装 Swarm 插件。
-
-**[安装技能](#安装) · [试用演示](#先看演示) · [使用与排查](docs/guide.md) · [下载 v0.1.0 源码包](https://github.com/Peacefuldoge/swarm-workstation/archive/refs/tags/v0.1.0.zip)**
-
-![合成数据演示，四名成员的协作图、双向消息和最近交付](docs/preview.png)
-
-*上图来自仓库内的合成演示，未使用真实用户会话。*
-
-## 安装
-
-**在 Codex 对话里发送下面这句话。** 已经有同名技能时，先按[更新说明](docs/guide.md#更新与卸载)处理。
-
-```text
-请使用 $skill-installer 从 https://github.com/Peacefuldoge/swarm-workstation/tree/v0.1.0/native-swarm 安装 native-swarm 技能和随附的蜂群工作台。
-```
-
-安装后在新对话里发送一条小任务，确认分工与工作台都能使用。
-
-```text
-$native-swarm 打开蜂群工作台。请两名成员分别计算 [2, 5, 5, 8] 的平均数和中位数，直接交换结果并复核，最后汇总。不修改项目文件。
-```
-
-预期两个数都是 5。点成员可以看职责与进度，点连线可以看双方消息，切换到「工作流」可查看执行区间和交接阶段。只想回看历史时，在原对话里说「打开蜂群工作台」，无需发起新任务。
-
-### 离线安装
-
-下载并解压[源码包](https://github.com/Peacefuldoge/swarm-workstation/archive/refs/tags/v0.1.0.zip)，在包含 `install.py` 的目录执行以下命令。需要 Python 3.10 或更高版本，安装过程不联网。
-
-```sh
-python install.py
-```
-
-如果拿到的是只含技能的 ZIP，解压后将整个 `native-swarm` 文件夹复制到 `~/.codex/skills/`。设置了 `CODEX_HOME` 时使用其下的 `skills/`。确认目录层级为 `skills/native-swarm/SKILL.md`。以上安装方式任选一种即可。
-
-## 先看演示
-
-解压源码后运行以下命令，打开终端打印的本机地址。演示只使用虚构的「表格导入」任务，无需 Codex 账号，不读取会话，也不调用模型。结束时按 Ctrl+C 或在「⋯」中停止服务。
-
-```sh
-python demo.py
-```
-
-如果电脑上的 Python 命令为 `python3` 或 `py -3`，请相应替换。技能运行、安装和演示只需 Python 标准库，开发者的浏览器测试另需 Playwright。
-
-## 能做什么
-
-| 入口 | 用途 |
+| 命令（以下省略 `node bin/hivanto.mjs`） | 用途 |
 | --- | --- |
-| 原生协作 | 任务拆分、成员直连、独立复核、版本变更后重新验收。 |
-| 协作图 | 查看角色、职责、状态、交付摘要与消息方向。 |
-| 消息 | 按成员或双方关系筛选，区分公开内容、摘要和仅有收发记录的消息。 |
-| 工作流 | 按时间回放交接、阻塞、恢复和唤回过程，或跟随最新批次。 |
+| `config`、`doctor`、`init` | 查看配置、检查环境、应用注册 |
+| `start --lead deepseek` | 启动联合工作台，选择模型与思考强度，支持本地 Qwen 等兼容服务 |
+| `chat codex --root DIR` | 临时启动客户端，可换为 deepseek 或 antigravity。临时 Web 或 CLI 对话的显示能力取决于宿主。 |
+| `start --code PLAN DIR`、`code --apply PLAN DIR` | 使用已有计划，在界面确认或直接执行 |
+| `code --resume ID` | 继续独立模式中的代码任务 |
+| `bridge doctor`、`bridge demo`、`bridge serve` | 使用原 Bridge 诊断、演示和任务控制台 |
+| `mcp codex --root DIR` | 运行统一 stdio 服务，供自定义 MCP 客户端连接 |
 
-## 运行边界
+[协作、模型与交付](host/README.md) · [Bridge 兼容模式](bridge/README.md) · [Codex 原生技能](docs/guide.md) · [旧版指标工具](docs/metrics.md)
 
-- 多智能体协作需要当前 Codex 会话提供原生子智能体工具和相应授权。技能无法为客户端新增权限。
-- 内嵌工作台需要支持右侧浏览器的 Codex 桌面环境、可读取的本地会话记录和 Python 3.10+。以 Windows 桌面端为验证环境，其他客户端的记录格式和界面能力可能不同。
-- 工作台按需启动，只监听 `127.0.0.1`。可见时约每 2 秒检查一次本地增量，记录落盘可能稍有延迟。连续 10 分钟没有访问会退出。
-- 受保护正文保持不可见。请勿分享临时访问地址、真实会话文件或包含敏感内容的截图。详见[数据与隐私](docs/guide.md#数据与隐私)。
+## 配置与升级
 
-这是独立的社区项目。协作由 Codex 原生能力执行，视窗用于观察和回放。
+默认配置文件为 `~/.hivanto/config.json`，可用 `HIVANTO_HOME` 更换目录。若首次注册前需要指定 CLI 路径时，创建该文件并仅填写下方所需的 `env` 项。不要照抄不存在的路径。
+
+```json
+{
+  "env": {
+    "SWARM_AGY": "D:/Tools/agy.exe",
+    "SWARM_CODEX": "D:/Tools/codex.exe",
+    "SWARM_LOCAL_URL": "http://127.0.0.1:11434/v1"
+  }
+}
+```
+
+可用 `SWARM_DSH_BIN` 指定 DeepSeek CLI 的 lib/bin.js，`SWARM_BRIDGE_CONFIG` 指向[额外 ACP 配置](bridge/examples/config.json)，`SWARM_PYTHON` 和 `SWARM_CARGO` 指向测试程序。现有进程环境变量优先。只使用可信的绝对路径，不要在公开仓库中保存凭据。
+
+- 手工修改 clients、allowDirs、scope、maxMembers、autoOpen 后重新运行 `init`。重复执行沿用未指定的配置，传入列表会替换该项。省略旧客户端不会自动卸载对应注册。`--no-open` 关闭自动打开，`--open` 重新启用。
+- 从旧版迁移时可保留旧服务。对话中明确说「用 Hivanto」，避免同时派发。两个旧仓库的 SQLite 记录和已创建工作树不会自动搬迁。新任务保存在 Hivanto 的 `.swarm-local/`。该目录包含明文数据，不要上传。
+- 升级时先等待任务结束并退出客户端，再执行 `git pull --ff-only`、`npm.cmd ci --ignore-scripts`、`node bin/hivanto.mjs init`。安装路径或 Node 路径变化后也需重新注册。卸载说明见[原生对话](host/README.md#原生对话)。
+
+## 使用边界与验证
+
+真实开发会消耗模型额度，授权范围内的代码会发送给所选厂商。工作树隔离代码改动，无法隔离任意构建脚本的系统权限。仅在可信工程与隔离环境运行生成的测试。本机地址携带临时访问凭据，请勿外传。
+
+```powershell
+npm.cmd test
+python -B -m unittest discover -s tests -p 'test_*.py'
+$env:CHROMIUM_EXECUTABLE = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+npm.cmd run test:ui
+node bridge/scripts/check-ui.js
+```
+
+执行测试需要完整开发依赖。要启用需要真实 Python 和 Rust 工具链的 Bridge 测试，先设置 `$env:SWARM_TEST_LANGUAGES = '1'`。详见[发布验收记录](docs/validation-v1.0.md)。
