@@ -2,6 +2,8 @@
 
 # 命令速查
 
+**简体中文** · [English](commands.en.md)
+
 | 命令（以下省略 `node bin/hivanto.mjs`） | 用途 |
 | --- | --- |
 | `config`、`doctor`、`init` | 查看配置、检查环境、应用注册 |

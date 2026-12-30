@@ -2,6 +2,8 @@
 
 # 新机器安装
 
+**简体中文** · [English](install.en.md)
+
 以下流程已在 Windows 桌面环境验证。命令以 PowerShell 为例。在 macOS 和 Linux 上使用 `npm` 替换 `npm.cmd` 并按实际位置指定可执行文件，三款桌面应用在这些系统上的集成尚未完整验证。
 
 ## 用 AI 对话安装

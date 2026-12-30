@@ -2,6 +2,8 @@
 
 # 配置与升级
 
+**简体中文** · [English](settings.en.md)
+
 默认配置文件为 `~/.hivanto/config.json`，可用 `HIVANTO_HOME` 更换目录。若首次注册前需要指定 CLI 路径时，创建该文件并仅填写下方所需的 `env` 项。不要照抄不存在的路径。
 
 ```json

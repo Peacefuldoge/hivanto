@@ -2,6 +2,8 @@
 
 # 第一次协作
 
+**简体中文** · [English](first-task.en.md)
+
 先检查当前对话识别到的仓库和成员。
 
 > 用 Hivanto 的 swarm_explore 报告当前 Git 仓库、基线、可用成员和人数上限，不开发、不改文件。

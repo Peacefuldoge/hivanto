@@ -8,7 +8,7 @@
   <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.8.0"><img alt="Hivanto v1.8.0" src="https://img.shields.io/badge/Hivanto-v1.8.0-6554ed?style=flat-square"></a>
   <a href="#install"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
-  <a href="docs/features/worktrees.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
+  <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
 </p>
 
 <h1 align="center">Coordinate coding agents from your project chat</h1>
@@ -24,7 +24,7 @@ Describe your goal in **Codex, Antigravity, or DeepSeek Harness**. Your current 
 
 ## Install
 
-You need Git, Node.js 22.16 or later, npm, and at least one signed-in client. For an existing installation, run `node bin/hivanto.mjs check-update` from the Hivanto directory.
+You need Git, Node.js 22.16 or later, npm, and at least one signed-in client. See [client prerequisites and registration](docs/features/install.en.md). For an [existing installation](docs/features/updates.en.md), run `node bin/hivanto.mjs check-update` from the Hivanto directory.
 
 <details>
 <summary>Ask your coding assistant to install Hivanto</summary>
@@ -83,27 +83,27 @@ Expand **继承记录** (inheritance history) to see which batches received a su
 
 ## Feature guides
 
-The detailed guides below are in Chinese unless marked **EN**.
+All 15 feature guides are available in English and Simplified Chinese. Use the language links at the top of each guide to switch. The advanced references and historical test reports are in Chinese.
 
 | Coordinate a team | What you can do |
 | --- | --- |
-| [Run modes](docs/features/modes.md) | Choose solo, native, single-provider, or cross-provider execution |
-| [Native agents](docs/features/native.md) | Assign a separate worktree to each built-in agent |
-| [Delegation and messages](docs/features/messages.md) | Set reporting relationships, limit team size, and message peers |
-| [Adjust assignments](docs/features/planning.md) | Split or combine tasks and compare dependency changes |
-| [Live handoff](docs/features/handoff.md) | Transfer work in progress to Codex or Antigravity |
+| [Run modes](docs/features/modes.en.md) | Choose solo, native, single-provider, or cross-provider execution |
+| [Native agents](docs/features/native.en.md) | Assign a separate worktree to each built-in agent |
+| [Delegation and messages](docs/features/messages.en.md) | Set reporting relationships, limit team size, and message peers |
+| [Adjust assignments](docs/features/planning.en.md) | Split or combine tasks and compare dependency changes |
+| [Live handoff](docs/features/handoff.en.md) | Transfer work in progress to Codex or Antigravity |
 
 | Track delivery | What you can do |
 | --- | --- |
-| [Workbench tour](docs/features/workbench.md) | Read the team graph and check message receipts |
-| [Conversations and batches · EN](docs/features/sessions.en.md) | Follow a conversation, pin a batch, and trace a handover |
-| [Resources and quota](docs/features/resources.md) | Check token usage, account quota, and context windows |
-| [Git worktrees](docs/features/worktrees.md) | Inspect changes, preview cleanup, and restore a worktree |
-| [Delivery and recovery](docs/features/first-task.md) | Diagnose failures and resume from a checkpoint |
+| [Workbench tour](docs/features/workbench.en.md) | Read the team graph and check message receipts |
+| [Conversations and batches](docs/features/sessions.en.md) | Follow a conversation, pin a batch, and trace a handover |
+| [Resources and quota](docs/features/resources.en.md) | Check token usage, account quota, and context windows |
+| [Git worktrees](docs/features/worktrees.en.md) | Inspect changes, preview cleanup, and restore a worktree |
+| [Delivery and recovery](docs/features/first-task.en.md) | Diagnose failures and resume from a checkpoint |
 
 | Setup and maintenance | Reference |
 | --- | --- |
-| Registration | [Installation](docs/features/install.md) · [Clients and permissions](docs/features/settings.md) |
-| Maintenance | [CLI reference](docs/features/commands.md) · [Updates](docs/features/updates.md) |
+| Registration | [Installation](docs/features/install.en.md) · [Clients and permissions](docs/features/settings.en.md) |
+| Maintenance | [CLI reference](docs/features/commands.en.md) · [Updates](docs/features/updates.en.md) |
 | Advanced use | [Orchestration](host/README.md) · [Bridge task trees](bridge/README.md) · [Codex skill](docs/guide.md) |
-| Releases and tests | [Releases](https://github.com/Peacefuldoge/hivanto/releases) · [Test commands and reports](docs/features/verification.md) |
+| Releases and tests | [Releases](https://github.com/Peacefuldoge/hivanto/releases) · [Test commands and reports](docs/features/verification.en.md) |

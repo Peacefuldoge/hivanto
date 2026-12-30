@@ -25,3 +25,7 @@ Expand **继承记录** (inheritance history). Arrows show chronological order. 
 - **Code state.** Check the current branch and files before continuing. Inheritance does not switch branches, merge changes, copy worktrees, or grant permissions. Live handoffs and checkpoint recovery stay in the original batch.
 
 [Three-client verification report in Chinese](../validation-v1.8.md)
+
+---
+
+[Back to feature guides](../../README.en.md#feature-guides) · [Resources and quota](resources.en.md)

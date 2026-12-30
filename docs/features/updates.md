@@ -2,6 +2,8 @@
 
 # 检查更新与自动更新
 
+**简体中文** · [English](updates.en.md)
+
 独立工作台展开「版本与更新」即可检查 GitHub 正式版和切换自动更新。在 Hivanto 安装目录也可以分别执行以下命令。
 
 ```powershell
