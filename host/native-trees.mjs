@@ -1,8 +1,10 @@
 import {execFile} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {lstat,mkdir,readFile,realpath} from 'node:fs/promises';
-import {basename,dirname,isAbsolute,join,relative,sep} from 'node:path';
+import {homedir} from 'node:os';
+import {dirname,isAbsolute,join,relative,sep} from 'node:path';
 import {promisify} from 'node:util';
+import {load} from './providers.mjs';
 
 const exec=promisify(execFile);
 const oid=/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -19,22 +21,40 @@ async function git(cwd,...args){
   return stdout;
 }
 
-// Prefer a location the native application is already allowed to edit. Do
-// not change the user's ignore rules or silently escape an authorized root.
+// Check each component before creating children. A junction must not turn
+// an authorized folder into permission to create directories elsewhere.
+async function prepare(anchor,dir){
+  async function check(path){
+    if(!(await lstat(path)).isDirectory()||relative(path,await realpath(path)))
+      throw Error('隔离工作树目录不可使用符号链接');
+  }
+  let current=anchor;
+  await check(current);
+  for(const part of relative(anchor,dir).split(sep).filter(Boolean)){
+    current=join(current,part);
+    try{await mkdir(current,{mode:0o700});}catch(e){if(e.code!=='EEXIST')throw e;}
+    await check(current);
+  }
+  return key=>join(dir,'native-'+key);
+}
+
+// Native clients must have access to each assignment. Prefer an ignored
+// location in the project, then authorized shared storage outside it.
 async function location(root,allowed){
   let ignored=true;
   try{await git(root,'check-ignore','-q','--','.swarm-local/');}
   catch(e){if(e.code!==1)throw e;ignored=false;}
-  if(ignored){
-    const dir=join(root,'.swarm-local');
-    try{await mkdir(dir,{mode:0o700});}catch(e){if(e.code!=='EEXIST')throw e;}
-    if(!(await lstat(dir)).isDirectory()||relative(dir,await realpath(dir)))
-      throw Error('隔离工作树目录不可使用符号链接');
-    return key=>join(dir,'native-'+key);
+  if(ignored)return prepare(root,join(root,'.swarm-local'));
+  const {projectKey}=await load('worktree-store');
+  const home=process.env.HIVANTO_HOME||join(homedir(),'.hivanto');
+  for(const base of [home,join(dirname(root),'.hivanto')]){
+    if(!isAbsolute(base))continue;
+    const dir=join(base,'worktrees',projectKey(root));
+    if(within(root,dir))continue;
+    const anchor=allowed?.find(parent=>within(parent,dir));
+    if(anchor)return prepare(anchor,dir);
   }
-  const parent=dirname(root);
-  if(allowed?.some(dir=>within(dir,parent)))return key=>join(parent,basename(root)+'.swarm-'+key);
-  throw Error('请先在项目 .git/info/exclude 中忽略 /.swarm-local/ 或授权项目上级目录，再启用原生工作树');
+  throw Error('请先在项目 .git/info/exclude 中忽略 /.swarm-local/、授权 Hivanto 工作树目录或授权项目上级目录，再启用原生工作树');
 }
 
 const status=cwd=>git(cwd,'status','--porcelain=v2','--branch','-z','--no-renames',
@@ -78,7 +98,8 @@ export async function allocateNative({root,allowedRoots,scope=['.']},limit){
   if(!Number.isInteger(limit)||limit<1||limit>8)throw Error('原生工作树数量必须为 1–8');
   if(!scope.includes('.'))throw Error('原生工作树需要整仓授权');
   const top=(await git(root,'rev-parse','--show-toplevel')).trimEnd();
-  if(relative(await realpath(root),await realpath(top)))throw Error('请从 Git 根目录启用原生工作树');
+  root=await realpath(root);
+  if(relative(root,await realpath(top)))throw Error('请从 Git 根目录启用原生工作树');
   const initial=await status(root);
   const {head:base}=metadata(records(initial));
   if(!oid.test(base))throw Error('原生工作树需要项目已有提交');

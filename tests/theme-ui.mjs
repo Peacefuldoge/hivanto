@@ -57,7 +57,8 @@ try{
   assert.ok(await fit());
   await page.goto(side.url);
   await page.waitForFunction(()=>document.getElementById('releaseLine').textContent.includes('自动更新'));
-  assert.match(await page.locator('#releaseLine').innerText(),/^v1\.3\.2 · /);
+  const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+  assert.ok((await page.locator('#releaseLine').innerText()).startsWith('v'+version+' · '));
   await page.locator('#board').waitFor();
   await mark();
   assert.equal(await bg(page),dark);

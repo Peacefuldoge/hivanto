@@ -78,7 +78,7 @@ node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 
 启动时传 `{"mode":"native","driver":"conversation","isolate":true,"maxMembers":2,"goal":"两名成员各自独立完成模块和测试"}`。在同一对话内获取 `assignments`，按 M1、M2 顺序分配，核对各条目的 `cwd`、`branch`、`head`。仅在对应的工作树内保存文件和运行测试。缺少分配表时停止派发。不能对 `solo`、`reported`、`session` 或文字讨论使用该选项。成员数包含嵌套成员，未派发的预留目录仍会保留。
 
-需要 `scope=["."]`。优先选择 Git 已忽略的 `.swarm-local/native-…`，否则在授权范围内使用仓库同级目录。采集器约每 2.5 秒更新变更、未提交文件和提交数，正常结束时核对原目录的 Git 状态与成员分支。原目录状态变化、分支错位或无法核验时报告失败。状态对照无法检测所有已有脏文件的内容变更。Git 工作树不限制客户端进程可以访问的路径。未提交成果应在分配目录中查看和保存。
+需要 `scope=["."]`。优先选择 Git 已忽略的 `.swarm-local/native-…`，否则在授权范围内依次尝试 Hivanto 主目录的 `worktrees/` 和项目上级目录的 `.hivanto/worktrees/`。采集器约每 2.5 秒更新变更、未提交文件和提交数，正常结束时核对原目录的 Git 状态与成员分支。原目录状态变化、分支错位或无法核验时报告失败。状态对照无法检测所有已有脏文件的内容变更。Git 工作树不限制客户端进程可以访问的路径。未提交成果应在分配目录中查看和保存。
 
 ### 手动回报兼容接口
 
@@ -143,7 +143,7 @@ $env:SWARM_LOCAL_URL = 'http://127.0.0.1:8000/v1'
 
 ## 代码交付
 
-先阅读[动态计划](../examples/validate-metrics.json)。在 Workstation 根目录使用 `node bin/hivanto.mjs start --code 计划.json 仓库根目录 --lead deepseek --max-members 3` 浏览并确认，或用 `node bin/hivanto.mjs code --apply 计划.json 仓库根目录` 直接执行。省略仓库时使用当前目录。请确认目标 Git 仓库及同级目录可写、已配置提交身份。建议 Node.js 26。
+先阅读[动态计划](../examples/validate-metrics.json)。在 Workstation 根目录使用 `node bin/hivanto.mjs start --code 计划.json 仓库根目录 --lead deepseek --max-members 3` 浏览并确认，或用 `node bin/hivanto.mjs code --apply 计划.json 仓库根目录` 直接执行。省略仓库时使用当前目录。请确认目标 Git 仓库及 Hivanto 主目录可写、已配置提交身份。建议 Node.js 26。
 
 ### 主控与依赖图
 
@@ -183,7 +183,7 @@ Bridge 按测试路径自动选择以下工具，混合项目按组执行。每�
 
 Python 和 Rust 在临时副本运行。使用隔离环境和可信仓库，生成的代码、构建脚本和测试可实际访问系统。工作树、精简环境和离线解析依赖不能替代系统级沙箱。源码、模型回复、差异和测试失败信息可能传给多个厂商并明文保存在本地。不要授权秘密或敏感文件。
 
-每轮生成新的候选工作树，测试后由主控开新会话审查差异与报告。测试失败、跳过、没有有效通过结果、审查拒绝或提交不匹配会阻止合并。按文件返工，最多五轮。通过后仅将审查过的确切提交快进合入专用集成分支。可用 `git worktree list` 和 `git log --graph --oneline 集成分支` 检查。原分支和远端由用户管理。
+每轮生成新的候选工作树，测试后由主控开新会话审查差异与报告。测试失败、跳过、没有有效通过结果、审查拒绝或提交不匹配会阻止合并。按文件返工，最多五轮。通过后仅将审查过的确切提交快进合入专用集成分支。交付成功后自动回收本批干净的工作树，保留各分支和提交。用 `git log --graph --oneline 集成分支` 检查结果，或[从分支恢复工作树](../README.md#管理和恢复工作树)。原分支和远端由用户管理。
 
 ### 代码断点
 
@@ -194,7 +194,7 @@ node bin/hivanto.mjs code --resume TASK_ID
 
 `--plan-only` 仍会调用主控，保存计划后暂停，尚未创建成员工作树。也可以选用 `--pause-after plan`、`replan`（实际变更后）、`work`、`test` 或 `review`，或在网页暂停。将 TASK_ID 换成实际批次 ID。网页续作需用相同的 `--code` 计划、主控、人数限制和仓库重新启动，选中历史任务后继续。命令行续作用数据库中的原计划。两者不能同时调度同一数据库。
 
-保留同一个数据库、仓库路径、基线提交和各个工作树。重启后从最近已保存的分工、成员提交、测试或审查结果继续。未完成的请求可能重发和计费。进程在 Git 写入中途退出，或工作树变脏、移动、被删除时，校验可能拒绝恢复，需要检查现场。取消、已完成及旧版代码任务仅供回看。离线测试可运行 `node --test tests/code.test.mjs tests/planner.test.mjs`。
+保留同一个数据库、仓库路径、基线提交、Hivanto 主目录及交付分支。暂停时保留工作树。失败后默认保留 7 天，过期并由 Hivanto 回收的目录可在续作时从匹配检查点的分支恢复。重启后从最近已保存的分工、成员提交、测试或审查结果继续。未完成的请求可能重发和计费。进程在 Git 写入中途退出，或工作树变脏、移动、被删除时，校验可能拒绝恢复，需要检查现场。取消、已完成及旧版代码任务仅供回看。离线测试可运行 `node --test tests/code.test.mjs tests/planner.test.mjs`。
 
 ## 文字协作的消息、成本与边界
 

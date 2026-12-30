@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import {fileURLToPath} from 'node:url';
-import {readFileSync} from 'node:fs';
+import {readFileSync,realpathSync} from 'node:fs';
+import {parseArgs} from 'node:util';
 
 const [command='help',...args]=process.argv.slice(2);
 const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version;
@@ -14,12 +15,34 @@ const help=`Hivanto ${version}
   update --auto on|off        Check on desktop launch and install when idle
   start [--root DIR] [--lead CLIENT]   View this project's desktop runs, worktrees and team dashboard
   worktrees [--root DIR] [--format json|tsv]   Inspect Git worktrees
+  worktrees managed [--root DIR]               List managed worktrees, including removed ones
+  worktrees clean [--root DIR] [--id ID] [--dry-run]  Remove clean inactive worktrees, keep branches
+  worktrees restore ID [--root DIR]            Recreate a removed worktree from its branch
   chat CLIENT [--root DIR]    Launch a client session
   mcp CLIENT [--root DIR]     Combined swarm_* and bridge_* MCP server
   Desktop modes               solo, native, homogeneous, federated (per conversation)
   code --apply PLAN DIR       Run a code project, or --resume ID
   bridge COMMAND ...          Original Bridge CLI (doctor, serve, demo, run, mcp)
   preview CLIENT --root DIR   Inspect an existing native run`;
+
+async function worktrees(){
+  const action=args[0];
+  if(!['managed','clean','restore'].includes(action))
+    return (await import('../host/inventory.mjs')).listWorktrees(args);
+  const options={root:{type:'string'}};
+  if(action==='clean')Object.assign(options,{id:{type:'string'},'dry-run':{type:'boolean'}});
+  const {values,positionals}=parseArgs({args:args.slice(1),options,allowPositionals:action==='restore'});
+  const id=action==='restore'?positionals[0]:values.id;
+  if((action==='restore'&&positionals.length!==1)||(id!==undefined&&!/^[a-f0-9]{12}$/.test(id)))
+    throw Error('工作树编号应为 12 位小写十六进制字符');
+  const root=realpathSync.native(values.root??process.cwd());
+  const {managedWorktrees,cleanWorktrees,restoreWorktree}=await import('../bridge/src/workspace.js');
+  let result;
+  if(action==='managed')result=await managedWorktrees(root);
+  else if(action==='clean')result=await cleanWorktrees(root,{id,dryRun:values['dry-run']===true});
+  else result=await restoreWorktree(root,id);
+  console.log(JSON.stringify(result,null,2));
+}
 
 async function main(){
   if(['help','--help','-h'].includes(command))return console.log(help);
@@ -48,7 +71,7 @@ async function main(){
   if(command==='init')return configure(config,args);
   if(command==='doctor')return doctor(config,version);
   if(command==='config')return console.log(JSON.stringify(config,null,2));
-  if(command==='worktrees')return (await import('../host/inventory.mjs')).listWorktrees(args);
+  if(command==='worktrees')return worktrees();
   if(command==='chat')return (await import('../host/chat.mjs')).launch(args);
   const commands=new Map([
     ['mcp','../host/native.mjs'],['code','../host/code.mjs'],['start','../host/server.mjs'],

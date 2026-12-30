@@ -1,6 +1,7 @@
+import './isolated-home.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,realpath,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,readFile,realpath,rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {execFileSync} from 'node:child_process';
@@ -34,6 +35,7 @@ test('desktop and host show the same real Git refs through rework and approval',
   git('config','user.name','Test');
   git('config','user.email','test@example.invalid');
   await writeFile(join(root,'private.txt'),'Initial');
+  await writeFile(join(root,'.git','info','exclude'),'private.local\n');
   git('add','private.txt');
   git('-c','commit.gpgSign=false','commit','-qm','Base');
   const base=git('rev-parse','HEAD');
@@ -43,10 +45,17 @@ test('desktop and host show the same real Git refs through rework and approval',
   ];
   const plan={goal:'private',scope:['.'],team:['lead','builder','qa'].map(id=>({id})),
     native:{base,read:[],jobs,tests:jobs[1].files}};
-  let attempt=0;
+  let attempt=0,protectedFile;
   const rt={validate(){},scrub:String,probe:()=>({model:'local'}),open:()=>({
-    close(){},ask(prompt){
+    close(){},async ask(prompt){
       const {job,sha,test}=JSON.parse(prompt.split('\n').at(-1));
+      if(sha&&!test.passed){
+        // An ignored local file can appear between testing and review.
+        const candidate=git('worktree','list','--porcelain','-z').split('\0\0')
+          .find(block=>block.includes('HEAD '+sha+'\0'));
+        protectedFile=join(candidate.split('\0')[0].slice('worktree '.length),'private.local');
+        await writeFile(protectedFile,'preserve me');
+      }
       if(sha)return JSON.stringify({sha,approved:test.passed,issues:test.passed?[]:
         [{file:'value.mjs',reason:'private'}]});
       return JSON.stringify({files:{[job.files[0]]:job.files[0]==='value.mjs'?'export const v='+(++attempt)+';':
@@ -76,8 +85,10 @@ test('desktop and host show the same real Git refs through rework and approval',
   assert.equal(git('rev-parse','HEAD'),base);
   assert.doesNotMatch(JSON.stringify(rows),/private|example/);
   const actual=git('worktree','list','--porcelain');
-  for(const {branch,head} of rows.slice(1)){
-    assert.ok(actual.includes('branch refs/heads/'+branch));
+  assert.equal(await readFile(protectedFile,'utf8'),'preserve me');
+  assert.equal(actual.match(/^worktree /gm).length,2);
+  for(const {id,branch,head} of rows.slice(1)){
+    assert.equal(actual.includes('branch refs/heads/'+branch),id==='C1');
     assert.equal(git('rev-parse',branch).slice(0,8),head);
   }
   const status=await (await fetch(host.url+'status')).json();

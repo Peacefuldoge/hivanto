@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync,mkdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {mkdtempSync,mkdirSync,readdirSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {join,sep} from 'node:path';
 import {tmpdir} from 'node:os';
 import {allocateNative} from '../host/native-trees.mjs';
 import {controls} from '../host/native.mjs';
@@ -47,6 +47,7 @@ test('a native turn delegates into actual checkouts, shows dirty files and commi
   const [a,b]=start.assignments;
   assert.equal(a.id,'M1');
   assert.equal(b.id,'M2');
+  assert.ok(a.cwd.startsWith(join(root,'.swarm-local','native-')));
   assert.notEqual(a.cwd,b.cwd);
   assert.notEqual(a.branch,b.branch);
   assert.equal(git(a.cwd,'branch','--show-current'),a.branch);
@@ -73,13 +74,24 @@ test('a native turn delegates into actual checkouts, shows dirty files and commi
   assert.equal(readFileSync(join(root,'existing.txt'),'utf8'),'private work');
 });
 
-test('native isolation refuses an out-of-scope fallback, accepts an authorized sibling, detects source changes and replaced branches',async t=>{
+function homeForTest(t,home){
+  const prior=process.env.HIVANTO_HOME;
+  process.env.HIVANTO_HOME=home;
+  t.after(()=>{
+    if(prior===undefined)delete process.env.HIVANTO_HOME;
+    else process.env.HIVANTO_HOME=prior;
+  });
+}
+
+test('native isolation refuses an out-of-scope fallback, groups trees under an authorized parent and detects replaced branches',async t=>{
   const {root,outer}=fixture(t,false);
+  homeForTest(t,join(root,'local-home'));
   await assert.rejects(allocateNative({root,scope:['src']},1),/整仓/);
   await assert.rejects(allocateNative({root,allowedRoots:[root]},1),/授权项目上级/);
   const plan=await allocateNative({root,allowedRoots:[outer]},1);
   const {cwd}=plan.initial.slots[0];
-  assert.ok(cwd.startsWith(root+'.swarm-'));
+  assert.ok(cwd.startsWith(join(outer,'.hivanto','worktrees')+sep));
+  assert.deepEqual(readdirSync(outer).sort(),['.hivanto','a repo']);
   const before=await plan.refresh(true);
   assert.equal(before.sourceChanged,false);
   writeFileSync(join(root,'changed.txt'),'external');
@@ -88,4 +100,31 @@ test('native isolation refuses an out-of-scope fallback, accepts an authorized s
   assert.equal(after.sourceChanged,true);
   assert.equal(after.slots[0].invalid,true);
   assert.equal(readFileSync(join(root,'changed.txt'),'utf8'),'external');
+});
+
+test('native isolation prefers a separately authorized Hivanto home and keeps native branches accessible',async t=>{
+  const {root,outer}=fixture(t,false);
+  const home=join(outer,'custom home');
+  mkdirSync(home);
+  homeForTest(t,home);
+  const plan=await allocateNative({root,allowedRoots:[root,home]},2);
+  const {slots,sourceChanged}=await plan.refresh(true);
+  assert.equal(sourceChanged,false);
+  for(const {cwd,branch} of slots){
+    assert.ok(cwd.startsWith(join(home,'worktrees')+sep));
+    assert.equal(git(cwd,'branch','--show-current'),branch);
+  }
+  assert.deepEqual(readdirSync(outer).sort(),['a repo','custom home']);
+});
+
+test('native isolation rejects a redirected worktree directory before creating any nested folders',async t=>{
+  const {root,outer}=fixture(t,false);
+  const home=join(outer,'home'),outside=join(outer,'outside');
+  mkdirSync(home);
+  mkdirSync(outside);
+  homeForTest(t,home);
+  symlinkSync(outside,join(home,'worktrees'),process.platform==='win32'?'junction':'dir');
+  await assert.rejects(allocateNative({root,allowedRoots:[root,home]},1),/符号链接/);
+  assert.deepEqual(readdirSync(outside),[]);
+  assert.equal(git(root,'worktree','list','--porcelain').split('worktree ').length-1,1);
 });

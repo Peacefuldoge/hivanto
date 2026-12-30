@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { checkPlan, childResults, combine, replySchema } from './plan.js';
-import { gitBase, checkout, verifyWorktree } from './workspace.js';
+import { gitBase, checkout, verifyWorktree, resumeWorktree, finishBridgeTasks } from './workspace.js';
 import { scrub } from './process.js';
 import { runCodex } from './codex.js';
 import { memberLabel } from './members.js';
@@ -40,6 +40,7 @@ export class Engine extends EventEmitter {
     this.config = config;
     this.run = run;
     this.tasks = new Map();
+    this.heldTrees = new WeakSet();
     this.active = new Map();
     this.version = 0;
     this.stopping = false;
@@ -175,6 +176,17 @@ export class Engine extends EventEmitter {
     t.endedAt = Date.now();
     t.status = status;
     t.approvals = [];
+    // A parent may still need a child's checkout for its handoff. Release
+    // these user-facing trees for manual cleanup only after the whole plan.
+    if (!t.parentId) {
+      const held = this.tree(t).filter(node => this.heldTrees.has(node));
+      if (held.length) {
+        try {
+          finishBridgeTasks(this.config.project, held);
+          for (const node of held) this.heldTrees.delete(node);
+        } catch { this.record(t, 'progress', '工作树登记未更新，已保留目录与分支'); }
+      }
+    }
     if (status === 'failed' || status === 'blocked') t.error = scrub(note);
     this.record(t, status === 'succeeded' ? 'done' : status === 'cancelled' ? 'stop' : 'failed', note);
   }
@@ -187,10 +199,15 @@ export class Engine extends EventEmitter {
     try {
       if (t.workspace === 'worktree' && !this.config.demo && !t.branch) {
         Object.assign(t, await checkout(this.config.project, t.id, t.base));
+        this.heldTrees.add(t);
         this.record(t, 'progress', '已创建独立工作树 · ' + t.branch);
       }
       if (t.workspace === 'worktree' && !this.config.demo) {
         signal.throwIfAborted();
+        if (!this.heldTrees.has(t)) {
+          await resumeWorktree(this.config.project, t.id);
+          this.heldTrees.add(t);
+        }
         await verifyWorktree(this.config.project, t);
       }
       if (t.workspace === 'scratch' && !this.config.demo && !t.cwd) {

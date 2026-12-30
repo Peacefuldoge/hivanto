@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.3.2"><img alt="Hivanto v1.3.2" src="https://img.shields.io/badge/Hivanto-v1.3.2-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.4.0"><img alt="Hivanto v1.4.0" src="https://img.shields.io/badge/Hivanto-v1.4.0-6554ed?style=flat-square"></a>
   <a href="#新机器安装"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="#查看-git-工作树"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -34,6 +34,7 @@
 
 - **原生蜂群**支持按成员分配独立 Git 工作树。四种模式始终保留「工作树」页。
 - **同厂商及跨厂商代码编排**支持执行中增减成员、重新分配任务和调整依赖。可以指定人数上限，也可以要求固定方案。
+- **[管理和恢复工作树](#管理和恢复工作树)**。代码交付成功后，Hivanto 会回收干净的工作树并保留 Git 分支。可以用命令行预演清理、检查保留原因和恢复目录。
 - **外观主题**提供跟随系统、浅色和深色。侧栏右上角和独立工作台左上角都可切换。独立工作台和内嵌图同步切换。偏好保存在当前网页来源，临时端口变化或客户端限制存储时可能恢复为跟随系统。
 
 <details>
@@ -78,7 +79,7 @@
 
 - 隔离需要当前对话驱动、完整仓库授权和已有 Git 提交。默认按需开启。主控按预计人数传入 `isolate=true` 和 `maxMembers`，在派发前拿到从同一 HEAD 创建的工作树。未提交的本地改动不会自动带入。
 - 主控按派发顺序把各自的绝对目录和分支交给成员。包含嵌套成员时也按这个顺序分配。工作台显示每个目录的 HEAD、相对基线的变更文件数、未提交文件数和提交次数。未用到的目录显示为预留。
-- 如果仓库已经忽略 `/.swarm-local/`，隔离目录优先建在里面。否则使用已授权的项目上级目录。只授权单个仓库时，可在其 `.git/info/exclude` 中加入一行 `/.swarm-local/`。创建失败时检查权限和 `git worktree list`，不要改回原目录开发。
+- 如果仓库已经忽略 `/.swarm-local/`，隔离目录优先建在里面。否则优先使用授权范围内的 `~/.hivanto/worktrees/`（可由 `HIVANTO_HOME` 指定主目录），再尝试项目上级目录的 `.hivanto/worktrees/`。只授权单个仓库时，可在其 `.git/info/exclude` 中加入一行 `/.swarm-local/`。创建失败时检查权限和 `git worktree list`，不要改回原目录开发。
 - Git 工作树隔离文件和索引，原生工具仍受客户端权限控制。Hivanto 检查分配目录、分支及原目录开始和结束时的 Git 状态，无法阻止所有越界写入，也无法证明写入进程身份。原有脏文件继续被改写时，状态列表可能不变。原生成员的成果保留在各自目录，未提交文件请在相应工作树中查看，默认不提交、合并或清理。
 
 ![浅色工作台中两名 Codex 原生成员的独立工作树和未提交文件](docs/hivanto-v13-worktrees.png)
@@ -239,6 +240,31 @@ node bin/hivanto.mjs start --root "$repo"
 在独立工作台打开终端输出的私有本机地址。展开「仓库工作树」按分支、目录名或短提交筛选，查看分离 HEAD、锁定、可清理和裸仓库标志。展开时每 5 秒重新读取 Git，也可手动刷新。界面不执行清理。CLI 的 JSON 和 TSV 包含完整路径，分享前自行检查。Ctrl+C 停止服务。
 
 在「任务记录」里选择带「桌面」前缀的批次，可集中回放该项目在三个客户端中创建的 v1.1 及后续版本任务。此视图只读，保留成员、消息方向、工作树及交付状态。继续代码任务请回到原主控的项目对话。独立工作台也提供四种模式的文字任务选择器，独立模式会调用所选主控一次。若指定自定义 `SWARM_DB`，只显示该数据库的记录。
+
+### 管理和恢复工作树
+
+从 v1.4.0 起，代码交付和 Bridge 任务在 `~/.hivanto/worktrees/<项目名-路径摘要>/<工作树 ID>` 创建目录。设置了 `HIVANTO_HOME` 时，从该目录下的 `worktrees` 读取。同名仓库按真实路径区分。工作树登记保存在项目对应的 `worktrees.sqlite` 中，请保留它和 Git 分支。
+
+| 任务状态 | 目录如何处理 |
+|---|---|
+| 代码交付成功 | 回收本批干净的成员、历次候选和集成工作树。保留所有 `swarm/<ID>` 分支和提交。 |
+| 交付失败或取消 | 默认保留 7 天。之后在同一项目的后续交付结束时，每次最多检查 8 棵过期树。 |
+| 运行或暂停 | 运行中禁止清理。暂停时保留，只有明确指定 ID 才能手动清理。 |
+| 普通 Bridge 任务 | 保留交接和编辑现场。整组任务结束后可手动清理。 |
+| 原生蜂群、旧版同级目录及用户自行创建的树 | 继续由用户管理，不纳入回收。 |
+
+清理前会核对路径、Git 登记、仓库和分支。遇到锁定、未完成的 Git 操作、暂存或未暂存修改、未跟踪或被忽略的文件等情况会跳过。清理只调用非强制的 `git worktree remove`。请勿在清理时同时往工作树写文件。
+
+在 Hivanto 安装目录执行下列命令。将 `$repo` 指向目标仓库根目录，将示例 ID 换成 `managed` 列出的 12 位编号。
+
+```powershell
+node bin/hivanto.mjs worktrees managed --root "$repo"
+node bin/hivanto.mjs worktrees clean --root "$repo" --dry-run
+node bin/hivanto.mjs worktrees clean --root "$repo" --id 0123456789ab
+node bin/hivanto.mjs worktrees restore 0123456789ab --root "$repo"
+```
+
+省略 `--id` 的手动清理会检查所有非运行、非暂停的受管树，包括未满 7 天的失败任务。预演返回 `would-remove` 或 `skipped`。实际清理后，`managed` 中的 `removed` 表示目录已回收。手动恢复使用该分支当前指向的提交。任务续作会自动重建已回收的目录，并要求分支仍指向检查点记录的提交。分支已移动、目录被占用或校验未通过时，先检查 `git worktree list` 和 `git log`。
 
 ## 命令速查
 

@@ -3,7 +3,8 @@ import { promisify } from 'node:util';
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join, dirname } from 'node:path';
-import { checkout, verifyWorktree, gitBase } from './workspace.js';
+export { beginDelivery } from './workspace.js';
+import { checkout, verifyWorktree, gitBase, resumeWorktree } from './workspace.js';
 import { locate } from './config.js';
 import { scrub } from './process.js';
 import { language, runTests } from './runners.js';
@@ -88,7 +89,7 @@ export async function explore(root,scope){
   return {project,base,index,read,truncated:index.length<names.length};
 }
 // The integration branch is created here, never inferred from the user's checkout.
-export async function repository(root,files,testFiles,signal,prior){
+export async function repository(root,files,testFiles,signal,prior,lifecycle){
   paths(files);
   paths(testFiles);
   for(const file of testFiles){if(!files.includes(file))throw Error('测试文件越界');language(file);}
@@ -98,14 +99,17 @@ export async function repository(root,files,testFiles,signal,prior){
   if(prior&&(prior.project!==project||prior.base!==base))throw Error('恢复失败：仓库或基线已改变');
   async function restore(ref){
     if(!/^[0-9a-f]{12}$/.test(ref.id))throw Error('工作树编号错误');
-    const tree={id:ref.id,branch:'swarm/'+ref.id,cwd:join(dirname(project),project.split(/[\\/]/).pop()+'.swarm-'+ref.id),head:ref.head};
+    const {cwd,branch}=await resumeWorktree(project,ref.id,lifecycle,ref.head);
+    const tree={id:ref.id,branch,cwd,head:ref.head};
     await clean(tree,project,ref.head);
     return tree;
   }
   const make=async()=>{
     signal.throwIfAborted();
     const id=artifact();
-    return {id,...await checkout(project,id,base),head:base};
+    const tree=await checkout(project,id,base,lifecycle?.batch);
+    lifecycle?.track(id);
+    return {id,...tree,head:base};
   };
   const target=prior?.target?await restore(prior.target):await make();
   const owners=new Map();

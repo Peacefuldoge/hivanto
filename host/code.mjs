@@ -36,6 +36,19 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
   Object.assign(run,{status:'running',end:null,result:''});
   const controller=new AbortController(),stop=AbortSignal.any([signal,controller.signal]);
   const sessions=new Map(),specs={},agents=run.agents;
+  let lifecycle;
+  async function finishTrees(status){
+    if(!lifecycle)return '';
+    const active=lifecycle;
+    lifecycle=null;
+    try{
+      const {removed,retained}=await active.finish(status);
+      return status==='done'?' 本批受管工作树已回收 '+removed+' 个，保留 '+retained+' 个。所有分支均已保留。':'';
+    }catch{
+      // A maintenance failure cannot reverse a merge or erase the original error.
+      return ' 工作树回收未完成，请检查 git worktree list。';
+    }
+  }
   function log(id,kind,text,to){
     const t=Date.now();
     run.events.push({t,seq:++run.sequence,kind,text,who:who(id),to:to?who(to):'',source:'summary'});
@@ -72,6 +85,8 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
   agents['/root']??={name:team[0].id,role:'主控',parent:'',duty:'检测模型'};
   try{
     log('lead',resume?'resume':'start',(resume?'检查断点与工作树 · ':'主控 · ')+team[0].id);
+    // Protect existing checkouts even while reconnecting to a slow provider.
+    if(state.git)lifecycle=await bridge.beginDelivery(state.root,run.id);
     await connect('lead',team[0]);
     if(!state.jobs){
       if(dynamic){
@@ -99,7 +114,8 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     }
     let {jobs,files,tests}=state;
     let members=Object.keys(jobs);
-    let repo=await bridge.repository(root,files,tests,stop,state.git||(state.base?{project:state.root,base:state.base}:null));
+    lifecycle??=await bridge.beginDelivery(state.root,run.id);
+    let repo=await bridge.repository(root,files,tests,stop,state.git||(state.base?{project:state.root,base:state.base}:null),lifecycle);
     state.base=repo.base;
     state.target=repo.target.branch;
     // Preserve already allocated checkouts if interrupted during provider probes.
@@ -140,7 +156,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       let revision,replacement;
       try{
         revision=await consider(state,bridge,ask,contents,scope());
-        if(revision)replacement=await bridge.repository(root,revision.files,revision.tests,stop,state.git);
+        if(revision)replacement=await bridge.repository(root,revision.files,revision.tests,stop,state.git,lifecycle);
       }catch{
         stop.throwIfAborted();
         delete state.reconsider;
@@ -277,7 +293,8 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       }else{
         const merged=await repo.merge(sha,review);
         state.git.target.head=merged.sha;
-        run.result='已合并 '+merged.branch+' @ '+merged.sha+'，共 '+state.checks.length+' 次集成。';
+        // Keep the scheduler busy until worktree maintenance has settled.
+        run.result='已合并 '+merged.branch+' @ '+merged.sha+'，共 '+state.checks.length+' 次集成。'+await finishTrees('done');
         run.status='done';
         run.end=Date.now();
         state.phase='done';
@@ -289,11 +306,14 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       save(state);
     }
   }catch(e){
+    if(run.status==='done')throw e; // Final persistence failed after a successful merge.
     const paused=signal.aborted||controller.signal.reason?.message?.startsWith('已到达');
     controller.abort();
-    run.status=signal.reason?.message==='cancel'?'stop':paused?'paused':'failed';
+    const status=signal.reason?.message==='cancel'?'stop':paused?'paused':'failed';
+    const note=await finishTrees(status);
+    run.status=status;
     run.end=Date.now();
-    run.result=run.status==='stop'?'已取消':paused?'已暂停 · '+state.phase+' · '+run.id:rt.scrub(e.message,500);
+    run.result=(status==='stop'?'已取消':paused?'已暂停 · '+state.phase+' · '+run.id:rt.scrub(e.message,500))+note;
     log('lead',paused?'stop':'failed',run.result);
     if(paused)return state;
     throw Error(run.result);
