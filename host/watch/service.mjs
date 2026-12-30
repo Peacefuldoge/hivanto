@@ -250,10 +250,11 @@ export async function control(root,source,id,action,{notify=false,launch=wake,al
   }finally{db.close();}
 }
 
-export function list(root){
+export function list(root,executions){
   if(!existsSync(path(root)))return [];
   const db=new DatabaseSync(path(root),{readOnly:true});
   try{return db.prepare('SELECT * FROM subscriptions ORDER BY checked DESC').all()
+    .filter(row=>!executions||executions.has(row.id)&&(executions.get(row.id)??null)===row.execution)
     .map(row=>({id:row.id,...project(db,row)}));}
   finally{db.close();}
 }

@@ -18,7 +18,9 @@ const help=`Hivanto ${version}
   check-update [--json]       Check the latest stable GitHub release
   update [--json]             Fast-forward a clean official main installation
   update --auto on|off        Check on desktop launch and install when idle
-  start [--root DIR] [--lead CLIENT]   View this project's desktop runs, worktrees and team dashboard
+  start [--root DIR] [--lead CLIENT]   Project Workspace in the foreground
+  start --open [--root DIR] [--run UUID [--view delivery]]   Open or reuse a background Project Workspace
+  workspace status|stop [--root DIR]   Inspect or stop this project's idle background workspace
   worktrees [--root DIR] [--format json|tsv]   Inspect Git worktrees
   worktrees managed [--root DIR]               List managed worktrees, including removed ones
   worktrees clean [--root DIR] [--id ID] [--dry-run]  Remove clean inactive worktrees, keep branches
@@ -82,6 +84,8 @@ async function main(){
   if(command==='init')return configure(config,args);
   if(command==='doctor')return doctor(config,version);
   if(command==='config')return console.log(JSON.stringify(config,null,2));
+  if(command==='workspace'||(command==='start'&&args.includes('--open')))
+    return (await import('../host/workspace-launch.mjs')).workspaceCommand(args);
   if(command==='watch')return (await import('../host/watch/cli.mjs')).command(args);
   if(command==='worktrees')return worktrees();
   if(command==='chat')return (await import('../host/chat.mjs')).launch(args);

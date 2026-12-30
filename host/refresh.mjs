@@ -44,7 +44,7 @@ export function manage(initial,fingerprint,load,dispose=()=>{}){
     error:e=>current.error(e),
     async invoke(name,input,roots){
       // A completed run can be reopened directly without explore or resume.
-      const reopenSide=name==='panel';
+      const reopenSide=name==='panel'||name==='workspace';
       if(!refresh&&!inFlight&&(name==='context'||name==='explore'||name==='start'||name==='resume'||reopenSide)){
         const next=fingerprint();
         if(next!==version){

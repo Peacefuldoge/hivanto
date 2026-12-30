@@ -21,6 +21,7 @@ import {modes,policy,providerSpec} from './modes.mjs';
 import {startObservation,actionFor} from './observation.mjs';
 import {sessionManager,sessionFields,aggregate,sessionColumns} from './sessions.mjs';
 import {DatabaseSync} from 'node:sqlite';
+import {workspace} from './workspace-launch.mjs';
 
 export const harnesses=['deepseek','antigravity','codex'];
 // Some MCP clients filter KEY_* variables but retain Git's indexed count.
@@ -48,7 +49,7 @@ export function binding(args){
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);
@@ -387,6 +388,25 @@ export async function controls(config,rt){
       }
       return result;
     },
+    async workspace({action,id,contextKey,view=id||contextKey?'current':'overview'}){
+      if(action==='status')return workspace(root,{action});
+      if(action!=='open'||!['overview','current','delivery'].includes(view)||id&&contextKey||
+          view==='overview'&&(id||contextKey))throw Error('项目协作空间参数不匹配');
+      let session;
+      if(view!=='overview'){
+        if(process.env.SWARM_DB)throw Error('自定义 SWARM_DB 不汇总原生对话，请打开项目总览');
+        if(contextKey){
+          const {fields}=await conversations.prepare({contextKey});
+          if(!fields.sessionId||!fields.previousRunId)throw Error('未找到本对话的已绑定批次，请提供本对话的批次编号或打开项目总览');
+          session=fields.sessionId;
+        }else if(!id||!panelState(id)){
+          // MCP transports can be reused across conversations. Never select
+          // the connection's last launch or the last project row implicitly.
+          throw Error('请提供本对话的授权批次编号或新的 swarm_context 凭据');
+        }
+      }
+      return workspace(root,{action,view,id,session},rt.openBrowser);
+    },
     async panel({view='inline'}={}){
       if(!['inline','side'].includes(view))throw Error('仅支持原生面板 side 或 inline');
       const state=panelState();
@@ -461,6 +481,7 @@ export async function router(config,rt){
       const api=await sessions.get(root);
       api.verify(config.allowed?root:input.project);
       const result=await api[name](input);
+      if(name==='workspace')return result;
       return {...result,project:root,update:desktopStatus()};
     },
     active:async()=> (await Promise.all([...sessions.values()].map(async p=>(await p).active()))).some(Boolean),

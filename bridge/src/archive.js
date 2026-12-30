@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname, isAbsolute } from 'node:path';
 import { panelState } from './panel.js';
@@ -12,6 +13,9 @@ export function archive(engine, file) {
   db.exec('PRAGMA busy_timeout=2500; CREATE TABLE IF NOT EXISTS bridge_runs(id TEXT PRIMARY KEY,data TEXT NOT NULL)');
   const put = db.prepare('INSERT INTO bridge_runs VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data');
   const saved = new Map();
+  // Match the workspace's opaque project id without disclosing the root path.
+  const root = engine.config.project;
+  const projectId = root && createHash('sha256').update(process.platform === 'win32' ? root.toLowerCase() : root).digest('hex').slice(0,24);
   let timer;
   function flush() {
     clearTimeout(timer);
@@ -19,7 +23,7 @@ export function archive(engine, file) {
     try {
       const {runs} = panelState({tasks:[...engine.tasks.values()],demo:engine.config.demo,recent:Infinity});
       for (const run of runs) {
-        const data = JSON.stringify(run);
+        const data = JSON.stringify({...run,projectId});
         if (saved.get(run.id) === data) continue;
         put.run(run.id, data);
         saved.set(run.id,data);

@@ -17,6 +17,7 @@ const rows=[];
 let historyRows=[];
 window.addEventListener('hivanto-language',()=>{
   if(historyRows.length)historyMenu(historyRows);
+  workspace.translate();
   for(const input of document.querySelectorAll('[data-default-role]')){
     input.value=window.hivantoLanguage.text(input.dataset.defaultRole);
   }
@@ -106,11 +107,13 @@ function historyMenu(rows){
     return (labels[lead]||lead)+' · 对话 '+hash.slice(0,8);
   };
   const picker=$('history');
-  const signature=locale+JSON.stringify(rows.map(({id,start,status,title,sessionId})=>[id,start,status,title,sessionId]));
+  const scoped=rows.find(r=>r.id===selected)?.sessionId;
+  const batches=scoped?rows.filter(r=>r.sessionId===scoped):rows;
+  const signature=locale+JSON.stringify(batches.map(({id,start,status,title,sessionId})=>[id,start,status,title,sessionId]));
   if(picker.dataset.version!==signature){
     const groups=new Map();
-    picker.replaceChildren(new Option('当前批次',''));
-    for(const row of rows){
+    picker.replaceChildren(...(scoped?[]:[new Option('当前批次','')]));
+    for(const row of batches){
       const key=row.sessionId||(row.desktop?'unbound':'local');
       if(!groups.has(key)){
         const group=document.createElement('optgroup');
@@ -120,7 +123,7 @@ function historyMenu(rows){
       }
       const {text}=window.hivantoLanguage;
       const title=row.desktop?text(row.title):row.title;
-      const item=new Option(new Date(row.start).toLocaleString(locale)+' · '+text(names[row.status])+' · '+title,row.id);
+      const item=new Option((scoped?row.id.slice(0,8)+' · ':'')+new Date(row.start).toLocaleString(locale)+' · '+text(names[row.status])+(scoped?'':' · '+title),row.id);
       item.translate=false;
       groups.get(key).append(item);
     }
@@ -128,13 +131,15 @@ function historyMenu(rows){
   }
   picker.value=selected;
   const row=rows.find(r=>r.id===selected);
-  inheritanceHistory(rows.filter(t=>t.desktop||t.sessionId),row?.desktop||row?.sessionId?row:null,id=>view(id).catch(fail));
+  inheritanceHistory(batches,row?.sessionId?row:null,id=>view(id).catch(fail));
   $('historySession').hidden=!row?.sessionId;
+  $('historyStats').textContent='';
   if(!row?.sessionId)return;
   $('historyScope').textContent=label(row);
   $('followSession').textContent=followSession?'固定此批次':'跟随此对话';
   $('followSession').onclick=()=>{
     followSession=followSession?'':row.sessionId;
+    workspace.locationFor(selected,followSession);
     refresh().catch(fail);
   };
   const s=row.sessionStats;
@@ -209,6 +214,7 @@ function watchControls(state){
   group.hidden=!current||!state.watchAvailable;
   const dot=!group.hidden&&enabled?state.watch.dot:null;
   showDot(dot,!group.hidden&&enabled&&active&&state.status==='running');
+  workspace.watch(state);
   if(group.hidden)return;
   toggle.textContent=enabled?'关闭本批次监控':'开启本批次监控';
   mute.hidden=!enabled;
@@ -242,6 +248,7 @@ async function refresh(){
   const ticket=++version;
   const [state,history]=await Promise.all([api('status'+(selected?'?id='+selected:'')),api('history')]);
   if(ticket!==version)return;
+  workspace.online();
   if(followSession){
     const latest=history.find(t=>t.sessionId===followSession&&t.id===t.sessionStats?.currentId);
     if(latest&&latest.id!==selected)return view(latest.id,followSession);
@@ -252,13 +259,14 @@ async function refresh(){
   $('status').textContent=names[status];
   $('status').dataset.status=status;
   historyMenu(history);
+  workspace.render(history,state);
   $('connections').textContent=Object.entries(sessions).map(([k,n])=>(k==='lead'?'主控':k)+' · '+n+' 次会话').join('   ');
   const trees=state.worktrees||[];
   $('showTrees').hidden=!id;
   const workers=trees.filter(t=>t.kind==='worker').length;
   $('showTrees').textContent=workers?'查看 Git 工作树 · '+workers+' 名成员 →':'查看仓库工作树 →';
   document.querySelector('fieldset').disabled=running;
-  $('cancel').hidden=state.desktop||status!=='running';
+  $('cancel').hidden=state.desktop||state.foreignOwner||status!=='running';
   $('pause').hidden=readOnly||status!=='running';
   $('develop').disabled=running;
   const evidence=state.acceptance;
@@ -297,18 +305,24 @@ async function refresh(){
   $('result').translate=!!state.desktop;
   $('result').textContent=result;
 }
-function view(id,session=''){
+function view(id,session='',tab=''){
+  currentId=undefined;
+  workspace.enter(id,session,tab);
   $('watchControls').hidden=true;
   showDot(null,false);
   followSession=session;
   selected=id;
   $('history').value=id;
-  document.querySelector('iframe').src='panel/'+(id?'?id='+id:'');
+  const params=new URLSearchParams();
+  if(id)params.set('id',id);
+  if(tab)params.set('tab',tab);
+  frame.src='panel/'+(params.size?'?'+params:'');
   return refresh();
 }
-const fail=e=>{$('error').textContent=e.message;};
+const fail=e=>workspace.error(e.message);
 async function init(){
-  const list=await api('providers');
+  const [list,project]=await Promise.all([api('providers'),api('workspace')]);
+  workspace.boot(project);
   const code=await api('code-plan');
   if(code){
     $('codePlan').hidden=false;
@@ -348,6 +362,7 @@ async function init(){
   };
   $('history').onchange=()=>view($('history').value).catch(fail);
   $('showTrees').onclick=()=>{
+    $('details').close();
     const panel=document.querySelector('iframe');
     const tab=panel.contentDocument?.querySelector('[data-tab="worktrees"]:not([hidden])');
     if(tab){
@@ -378,9 +393,14 @@ async function init(){
     }catch(e){fail(e);}
     finally{$(action).disabled=false;}
   };
-  new EventSource('events').onmessage=()=>refresh().catch(fail);
+  const events=new EventSource('events');
+  const poll=()=>refresh().catch(workspace.offline);
+  events.onmessage=poll;
+  events.onerror=workspace.offline;
   await refresh();
-  setInterval(()=>refresh().catch(fail),10000);
+  await workspace.locate(historyRows);
+  setInterval(()=>{if(!document.hidden)poll();},10000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
 }
 init().catch(fail);
 
@@ -435,7 +455,7 @@ async function mountInventory(){
       $('treeRefresh').disabled=false;
     }
   }
-  box.hidden=false;
+  $('trees').hidden=box.hidden=false;
   search.oninput=render;
   box.ontoggle=refresh;
   $('treeRefresh').onclick=refresh;
@@ -450,6 +470,7 @@ async function updateView(route='update',body){
   try{
     const info=await api(route,body);
     $('updates').hidden=false;
+    $('release').textContent=info.current?'v'+info.current:'';
     automatic.checked=info.auto;
     $('versionInfo').textContent=(info.current?'v'+info.current+' · ':'')+info.label;
     note.textContent=info.label+(info.auto?' · 自动更新已开启':' · 自动更新已关闭')+

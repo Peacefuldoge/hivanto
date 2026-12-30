@@ -115,6 +115,12 @@ export function serveWorkstation(actions, sessions) {
         confirm:z.string().regex(/^[a-f0-9]{24}$/).optional()
       }).optional()
     });
+    tool('workspace', '项目协作空间 / Project Workspace. Use open only when the user explicitly requests the external project workspace or system browser. Opens the local project overview without starting a swarm. For this conversation or Delivery, supply its known batch id or a fresh swarm_context contextKey. Never publish private URLs. Use status to check this project’s background service without opening it. For inline cards or the conversation side panel use swarm_panel.', {
+      action:z.enum(['open','status']),
+      view:z.enum(['overview','current','delivery']).optional(),
+      id:z.string().uuid().optional().describe('Batch ID from this conversation. Do not guess.'),
+      contextKey:z.string().uuid().optional().describe('Single-use key for locating this conversation when no batch ID is known.')
+    });
     tool('panel', 'Show the interactive collaboration graph, directed messages, replay timeline and delivery checks. Default inline MCP App. Use side to restore the native panel and follow panelAction. Never share sideUrl or launch an external browser.', {
       view:z.enum(['inline','side']).optional().default('inline'),
     });

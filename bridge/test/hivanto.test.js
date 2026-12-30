@@ -86,7 +86,12 @@ test('Hivanto MCP serves both tool families and isolates Bridge state by project
   assert.equal(info.serverInfo.name,'hivanto');
   send({ method:'notifications/initialized' });
   const { tools } = await request('tools/list',{});
-  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 10);
+  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 11);
+  const workspace=tools.find(t=>t.name==='swarm_workspace');
+  assert.deepEqual(workspace.inputSchema.properties.action.enum,['open','status']);
+  assert.deepEqual(workspace.inputSchema.properties.view.enum,['overview','current','delivery']);
+  assert.equal(workspace.inputSchema.additionalProperties,false);
+  assert.equal(workspace.annotations.readOnlyHint,false);
   const reader=tools.find(t=>t.name==='swarm_dot_read');
   assert.equal(reader.annotations.readOnlyHint,true);
   assert.deepEqual(reader.inputSchema.required,['feed']);
@@ -107,6 +112,10 @@ test('Hivanto MCP serves both tool families and isolates Bridge state by project
     assert.equal(Boolean(result.isError),error,result.content[0].text);
     return error ? result.content[0].text : JSON.parse(result.content[0].text);
   }
+  const background=await call('swarm_workspace',first,{action:'status'});
+  assert.equal(background.running,false);
+  assert.equal(background.active,false);
+  await call('swarm_workspace', tmpdir(), {action:'status'}, true);
   const ticket = await call('swarm_context', first);
   assert.match(ticket.contextKey,/^[a-f0-9-]{36}$/);
   assert.match(await call('swarm_start', second, { mode:'solo',goal:'test',contextKey:ticket.contextKey,inherit:true }, true),/凭据/);

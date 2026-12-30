@@ -1,12 +1,26 @@
 import {pulses} from './watch/pulse.mjs';
 import {resources} from './resources.mjs';
 import {DatabaseSync} from 'node:sqlite';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,existsSync} from 'node:fs';
 import {dirname} from 'node:path';
+
+// A status read may probe the existing SQLite lock without becoming an
+// owner or creating a file. The explicit recovery action must lock again.
+export function schedulerIdle(file){
+  const path=file+'.owner.sqlite';
+  if(!existsSync(path))return true;
+  let db;
+  try{
+    db=new DatabaseSync(path,{readOnly:true});
+    db.prepare('SELECT count(*) FROM sqlite_schema').get();
+    return true;
+  }catch{return false;}
+  finally{db?.close();}
+}
 
 // Only one scheduler may recover work. Bridge processes can still append
 // public projections to a separate table without taking the scheduler lock.
-export function store(file=':memory:'){
+export function store(file=':memory:',scope){
   if(file!==':memory:') mkdirSync(dirname(file),{recursive:true,mode:0o700});
   const owner=new DatabaseSync(file===':memory:'?file:file+'.owner.sqlite');
   const pulse=pulses();
@@ -38,7 +52,15 @@ export function store(file=':memory:'){
       if(!run)return null;
       return {archive:true,run:{...run,id,result:'Bridge 只读快照 · '+run.title+' · '+run.status}};
     }
-    for(const {id,status} of list.all()){
+    // Existing schedulers recover their checkpoints on boot. A project browser
+    // must never recover unrelated jobs when starting a new one, even in the
+    // same project. The only recovery candidate is the explicitly chosen id.
+    let candidates=[];
+    if(!scope)candidates=list.all();
+    else if(scope.recover)candidates=db.prepare(`SELECT id,'running' AS status FROM tasks
+      WHERE id=? AND json_valid(data) AND json_extract(data,'$.root')=? AND json_extract(data,'$.run.id')=id
+      AND json_extract(data,'$.run.status')='running'`).all(scope.recover,scope.root);
+    for(const {id,status} of candidates){
       if(status!=='running')continue;
       const state=read(id);
       if(['observation','discussion'].includes(state.kind)){

@@ -40,16 +40,58 @@
   const stateBadge=key=>`<span class="state ${esc(key)}">${names[key]||'未确认'}</span>`;
   const direct=e=>e.kind==='message'&&!e.board&&e.who!==ROOT&&e.to!==ROOT;
   const state={data:null,run:null,tab:'map',follow:true,cursor:null,selected:'',route:'all',who:'',pair:null,q:'',msgLimit:24,logLimit:14};
+  // A workspace can replace its iframe on every conversation switch. Persist
+  // only viewing preferences within this browser tab, never events or grants.
+  const workspace=federated&&window!==parent;
+  const viewKey=id=>'hivanto.panel.'+id;
+  function rememberView(){
+    if(!federated||!state.run||!snap)return;
+    const {tab,cursor,selected,route,who,pair,oneWay,q,tree,treeScope,planIndex}=state;
+    const seq=cursor===null?null:snap.steps[snap.idx]?.seq;
+    try{
+      sessionStorage.setItem(viewKey(state.run.id),JSON.stringify({
+        tab,cursor,seq,selected,route,who,pair,oneWay,q:q.slice(0,1000),tree,treeScope,planIndex
+      }));
+    }catch{/* Storage is optional, e.g. in a restricted browser. */}
+  }
+  function restoreView(run){
+    let saved;
+    try{saved=JSON.parse(sessionStorage.getItem(viewKey(run.id)));}catch{}
+    const validTab=tab=>Array.from($('tabs').children).some(b=>b.dataset.tab===tab);
+    const requested=new URLSearchParams(location.search).get('tab');
+    state.tab=validTab(requested)?requested:validTab(saved?.tab)?saved.tab:'map';
+    if(!saved)return;
+    const member=k=>typeof k==='string'&&Object.hasOwn(run.agents,k);
+    if(member(saved.selected))state.selected=saved.selected;
+    if(member(saved.who))state.who=saved.who;
+    if(Array.isArray(saved.pair)&&saved.pair.length===2&&saved.pair.every(member)){
+      state.pair=saved.pair;state.oneWay=saved.oneWay===true;
+    }
+    if(['all','peer','lead','board'].includes(saved.route))state.route=saved.route;
+    if(typeof saved.q==='string')state.q=saved.q;
+    if(typeof saved.tree==='string')state.tree=saved.tree;
+    if(['run','repo'].includes(saved.treeScope))state.treeScope=saved.treeScope;
+    if(Number.isSafeInteger(saved.planIndex))state.planIndex=saved.planIndex;
+    if(state.tab!=='resources'&&Number.isSafeInteger(saved.cursor)){
+      const i=saved.seq!=null?run.events.findIndex(e=>e.seq===saved.seq):saved.cursor;
+      if(i>=0&&i<run.events.length)state.cursor=i;
+    }
+  }
   let snap=null,timer=null,etag='',loading=false,stopped=false,heartbeat=null,net='pending',lastReceived=0;
   let elements={};
   for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
   const theme=$('theme');
-  if(federated&&window!==parent){
+  if(workspace){
     // The same-origin workstation controls the iframe, including history reloads.
     theme.parentElement.hidden=true;
-    const brand=document.querySelector('.brand');
-    brand.querySelector('svg').remove();
-    brand.querySelector('h1').textContent='蜂群工作台';
+    document.documentElement.dataset.workspace='';
+    $('footnote').before(document.querySelector('.timebar'));
+    $('watch').querySelector('summary').onclick=e=>{
+      if(typeof parent.openBatchWatch==='function'&&state.run){
+        e.preventDefault();
+        parent.openBatchWatch(state.run.id,$('watchRecords').cloneNode(true));
+      }
+    };
   }else{
     const apply=value=>{
       theme.value=['dark','light'].includes(value)?value:'system';
@@ -203,7 +245,9 @@
     const modeNames={solo:'独立',native:'原生',homogeneous:'同厂商',federated:'跨厂商'};
     if(Object.hasOwn(modeNames,run.mode))$('mode').textContent=modeNames[run.mode]+' · '+$('mode').textContent;
     $('msgCount').textContent=messages.length;
-    document.querySelector('.timebar').hidden=$('roster').hidden=tab==='resources';
+    document.querySelector('.timebar').hidden=$('roster').hidden=tab==='resources'||federated&&tab==='delivery';
+    $('footnote').hidden=federated&&tab==='delivery';
+    if(workspace)$('board').dataset.view=tab;
     for(const b of $('tabs').querySelectorAll('button')){
       $(b.dataset.tab+'View').hidden=b.dataset.tab!==tab;
       b.setAttribute('aria-pressed',b.dataset.tab===tab);
@@ -285,19 +329,28 @@
     const peers=links.filter(e=>!e.lead).sort((a,b)=>b.n-a.n);
     const total=peers.reduce((a,b)=>a+b.n,0);
     $('peerCount').textContent=`${total} 条直接通信`;
-    if(!kids.length||keys.length>4||peers.length>1||w<270||kids.some(k=>elements[k].parent&&elements[k].parent!==ROOT)){
+    const spread=workspace&&w>=522&&kids.length===3;
+    if(!kids.length||keys.length>4||(!spread&&peers.length>1)||w<270||kids.some(k=>elements[k].parent&&elements[k].parent!==ROOT)){
       graph.style.height='auto';
       graph.innerHTML=treeMarkup(keys,links);
       return;
     }
     const compact=w<360;
-    const side=compact?10:Math.min(36,Math.round(w*.052));
-    const cardW=kids.length===1?176:Math.max(98,Math.min(176,Math.floor((w-side*2-(compact?54:65))/2)));
+    const side=spread?Math.round(w*.035):compact?10:Math.min(36,Math.round(w*.052));
+    const cardW=spread?Math.min(184,Math.floor((w-side*2-108)/3)):
+      kids.length===1?176:Math.max(98,Math.min(176,Math.floor((w-side*2-(compact?54:65))/2)));
     const cx=side+cardW/2,rx=w-cx;
-    const h=Math.min(393,Math.max(262,Math.round(223+w*.205)));
-    const cy=h<300?65:77,by=h-cy;
+    // Keep all three peers in a row on wide desktops. The outer pair shares a
+    // lower arc, so its label never sits behind the middle agent.
+    const outer=e=>spread&&!e.lead&&e.a!==kids[1]&&e.b!==kids[1];
+    const arc=peers.some(outer);
+    const h=Math.min(393,Math.max(262,Math.round(223+w*.205)))+(arc?40:0);
+    const cy=h<300?65:77,by=h-cy-(arc?40:0);
     const coords={[ROOT]:[cx,cy]};
-    if(kids.length===1){
+    if(spread){
+      coords[ROOT]=[w/2,cy];
+      kids.forEach((k,i)=>coords[k]=[[cx,w/2,rx][i],by]);
+    }else if(kids.length===1){
       coords[ROOT]=[w/2,cy];coords[kids[0]]=[w/2,by];
     }else if(kids.length===2){
       coords[ROOT]=[w/2,cy];coords[kids[0]]=[cx,by];coords[kids[1]]=[rx,by];
@@ -312,10 +365,11 @@
       const lit=!state.selected||[a,b].includes(state.selected);
       const col=lead?'var(--connector)':'var(--green)';
       const stroke=!lit?'var(--line)':col;
-      const midX=(x1+x2)/2,midY=(y1+y2)/2;
+      const midX=(x1+x2)/2,midY=outer(edge)?by+81:(y1+y2)/2;
       const isCurrent=!snap.atEnd&&snap.steps[snap.idx].kind==='message'&&[a,b].includes(snap.steps[snap.idx].who)&&[a,b].includes(snap.steps[snap.idx].to);
       const strength=isCurrent?2.8:lead?1.55:2;
-      const path=kids.length===2&&lead?`M${x1} ${y1} C${x1} ${midY+3}, ${x2} ${midY-3}, ${x2} ${y2}`:`M${x1} ${y1} L${x2} ${y2}`;
+      const path=outer(edge)?`M${x1} ${by} C${x1} ${by+108}, ${x2} ${by+108}, ${x2} ${by}`:
+        (spread||kids.length===2)&&lead?`M${x1} ${y1} C${x1} ${midY+3}, ${x2} ${midY-3}, ${x2} ${y2}`:`M${x1} ${y1} L${x2} ${y2}`;
       wires+=`<path d="${path}" fill="none" stroke="${stroke}" stroke-width="${strength}" stroke-linecap="round" ${!lead?'stroke-dasharray="5 4"':!n?'stroke-dasharray="2 5"':''}/>`;
       if(isCurrent&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         wires+=`<circle r="4.5" fill="${lead?'var(--blue)':'var(--green)'}"><animateMotion dur="1.15s" repeatCount="indefinite" path="${path}" ${snap.steps[snap.idx].who===b?'keyPoints="1;0" keyTimes="0;1" calcMode="linear"':''}/></circle>`;
@@ -767,12 +821,17 @@
     if(state.tab==='worktrees')worktrees();
     if(state.tab==='resources')resources();
     if(embedded)embedded.afterRender(state.run,snap.atEnd);
+    if(federated&&state.tab==='delivery'){
+      const run=state.run;
+      renderDelivery(run.delivery&&{...run.delivery,run});
+    }
   }
   function resetMessages(){
     state.q='';state.who='';state.pair=null;state.oneWay=false;state.route='all';state.msgLimit=24;
   }
   function switchTab(tab){
     state.tab=tab;
+    if(federated&&tab==='delivery')stopPlaying();
     if(tab==='resources'){
       stopPlaying();
       if(state.cursor!==null&&state.run.id!==state.data.runs.at(-1).id)state.follow=false;
@@ -801,10 +860,12 @@
   }
   function choose(run,clear){
     if(clear){
+      rememberView();
       state.tree='';
       state.treeScope='';
       state.planIndex=null;
       stopPlaying();resetMessages();state.cursor=null;state.selected='';state.logLimit=14;
+      if(federated)restoreView(run);
     }
     state.run=run;
     $('runPicker').value=run.id;
@@ -1063,6 +1124,11 @@
     }
   });
   let width=0;
+  if(federated){
+    // Input/click handles iframe removal as well as regular page navigation.
+    for(const type of ['input','click','change'])$('board').addEventListener(type,rememberView);
+    window.addEventListener('pagehide',rememberView);
+  }
   new ResizeObserver(()=>{
     if($('graph').clientWidth===width)return;
     width=$('graph').clientWidth;

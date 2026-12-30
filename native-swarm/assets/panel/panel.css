@@ -370,6 +370,7 @@ details.event-text[open] summary .reduce{display:inline}
 #watchRecords p{display:flex;align-items:baseline;gap:8px;padding:3px 0}
 #watchRecords time,#watchRecords small{color:var(--muted);flex:none}
 #watchRecords small{margin-left:auto}
+/* watch-bunny:start */
 #watch svg :is(.normal,.attention,.decision,.done,.paused,.offline),
 #watch:is([data-health=done],[data-health=paused]) .look,#watch[data-health=done] .paw{display:none}
 #watch[data-health=normal] svg .normal,#watch[data-health=attention] svg .attention,
@@ -408,6 +409,7 @@ details.event-text[open] summary .reduce{display:inline}
 @keyframes watchSleep{0%,100%{transform:scale(1,.91) rotate(-4deg)}50%{transform:scale(1.05,.79) rotate(-7deg)}}
 @keyframes watchZ{0%{opacity:0;transform:translate(-6px,9px)}25%,70%{opacity:1}100%{opacity:0;transform:translate(5px,-10px)}}
 @keyframes watchSigh{50%{transform:rotate(4deg) scaleY(.91)}}
+/* watch-bunny:end */
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -474,4 +476,41 @@ details.event-text[open] summary .reduce{display:inline}
   .mast{gap:3px}
   .tools .icon-btn{width:27px}
   .mast .appearance{padding:5px}
+}
+
+/* The enclosing Project Workspace owns the header and batch controls. */
+[data-workspace] #app{max-width:1480px;padding:0 clamp(12px,2.3vw,30px) 12px}
+[data-workspace] .mast,[data-workspace] .runbar{display:none}
+[data-workspace] #board{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+[data-workspace] #board>*{grid-column:1/-1;min-width:0}
+[data-workspace] #board .summary{grid-column:1;margin:7px 0;min-height:34px}
+[data-workspace] #mode{margin:0}
+[data-workspace] #board #watch{grid-column:2;border:0;margin:0;background:none}
+[data-workspace] #watch summary{padding:2px 8px 2px 3px;border-radius:10px;gap:3px;font-size:12px}
+[data-workspace] #watch summary:hover{background:var(--blue-soft)}
+[data-workspace] #watch summary>svg{width:42px;height:41px}
+[data-workspace] #watch strong{font-size:12px}
+[data-workspace] #watch .watch-copy{display:flex;align-items:center;gap:9px}
+[data-workspace] #watchMeta{max-width:27vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-workspace] #roster{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center}
+[data-workspace] #roster :is(.agents,.routes){display:flex;flex-wrap:wrap;margin:0}
+[data-workspace] #roster .agents button{padding:3px 7px;border-radius:6px;font-size:11px;border:none;background:var(--soft);color:var(--ink)}
+[data-workspace] #roster .agents button::before{content:"";display:inline-block;width:6px;height:6px;border-radius:3px;margin:0 6px 1px 0;background:var(--tone)}
+[data-workspace] #roster .agents button:hover{background:var(--blue-soft);color:var(--blue)}
+[data-workspace] #roster .agents span{display:none}
+[data-workspace] #board[data-view=worktrees] #roster{display:none}
+[data-workspace] .timebar{margin:12px 0 5px;position:sticky;bottom:0;background:var(--bg);padding:9px 0;z-index:2}
+[data-workspace] .footnote{margin-top:4px}
+[data-workspace] #tabs{margin-bottom:14px}
+[data-workspace] #board[data-view=map] #mapView{align-self:start}
+@media(min-width:960px){
+  [data-workspace] #mapView{grid-template-columns:minmax(0,1fr) minmax(310px,33%)}
+}
+@media(max-width:815px){
+  [data-workspace] #board #watch{grid-column:1/-1;justify-self:start}
+  [data-workspace] #watchMeta{max-width:55vw}
+}
+@media(max-width:560px){
+  [data-workspace] #watchMeta{display:none}
+  [data-workspace] #board .summary{margin-bottom:0}
 }

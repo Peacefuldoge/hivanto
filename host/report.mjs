@@ -5,7 +5,7 @@ export function report(card,documentMode=false){
   const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const clock=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false});
   const agents=run?.agents||{};
-  const m=run?.metrics||{};
+  const m=run?.metrics||card.metrics||{};
   const label=key=>esc(agents[key]?.role||key);
   const badge=(txt,mode='')=>'<strong class="mark '+mode+'">'+esc(txt)+'</strong>';
   const group=(title,html)=>'<section class="sheet"><h2>'+title+'</h2>'+html+'</section>';
@@ -59,7 +59,7 @@ export function report(card,documentMode=false){
       '</strong><p>'+esc(a.duty)+'</p></div>').join('');
     html+=group('协作图','<div class="tree">'+lead+(members?'<div class="stem"></div><div class="children">'+members+'</div>':'')+'</div>');
   }
-  if(run?.mode&&run?.kind!=='code'&&!nodes.length&&!card.branch){
+  if((run?.mode||card.discussion)&&run?.kind!=='code'&&!nodes.length&&!card.branch){
     html+=group('会话成员',Object.entries(agents).map(([key,a])=>row(label(key),esc(a.name),a.parent?'上级 · '+label(a.parent):'')).join(''));
   }else{
   html+=group('任务依赖与提交',nodes.map(n=>{

@@ -4,16 +4,17 @@ import {randomBytes} from 'node:crypto';
 import {readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {cardData} from './progress.mjs';
 import {report} from './report.mjs';
+import {deliveryClient,deliveryHtml} from './delivery.mjs';
 import {desktopStatus} from './desktop-update.mjs';
 export {cardData};
 
 const asset=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 const panel='../native-swarm/assets/panel/';
 const release=JSON.parse(asset('../package.json')).version;
-const template=asset(panel+'index.html');
+const template=deliveryHtml(asset(panel+'index.html'));
 const mark=template.match(/<svg\b[\s\S]*?<\/svg>/)?.[0]||'';
 const styles='<style>'+asset(panel+'panel.css')+'\n'+asset('report.css')+'\n'+asset('history-view.css')+'</style>';
-const client=asset(panel+'labels.js')+'\n'+asset(panel+'language.js')+'\n'+report.toString()+'\n'+asset('history-view.js')+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel.js')
+const client=asset(panel+'labels.js')+'\n'+asset(panel+'language.js')+'\n'+deliveryClient+asset('history-view.js')+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel.js')
   .replace('若服务已退出，请让 Codex 重新打开蜂群视窗。','请在当前对话中重新打开工作台。');
 
 // Package the original graph, inspector, message filters, workflow and replay
@@ -34,8 +35,6 @@ function embedded(inline){
       '<div><b id="projectStatus"></b><span id="batchStatus"></span></div>'+
       '<div id="historyNote" hidden><span id="pinnedStatus"></span><button id="goCurrent" type="button">回到当前</button></div>'+
       '</section><div class="runbar">')
-    .replace('</nav>','<button type="button" data-tab="delivery" aria-pressed="false"><span data-icon="verify"></span>交付</button></nav>')
-    .replace('<div id="mapView"', '<section id="deliveryView" hidden></section><div id="mapView"')
     .replace('</body>',()=>'<script>'+client+'</script></body>');
 }
 export const sidePage=embedded(false);

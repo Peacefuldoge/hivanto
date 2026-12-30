@@ -1,8 +1,10 @@
 ---
 name: hivanto
-description: 在当前项目使用 Hivanto 工作台，选择独立、原生、同厂商或跨厂商协作，跟踪成员、消息、嵌套委派和工作树。支持运行中说「移交给 Codex」或「移交给 Antigravity」。
+description: 在当前项目使用 Hivanto 项目协作空间（Project Workspace）、对话侧栏和嵌入卡片，选择独立、原生、同厂商或跨厂商协作，跟踪成员、消息、嵌套委派和工作树。支持运行中说「移交给 Codex」或「移交给 Antigravity」。
 ---
 <!-- managed by hivanto init -->
+
+仅当用户明确要求「打开项目协作空间」「打开 Project Workspace」或在外部浏览器查看 Hivanto 时，调用 swarm_workspace(action=open, project=当前项目绝对路径)。默认进入项目总览。定位当前对话或交付时用 view=current 或 delivery，提供本对话已知的批次 id，未知时先用 swarm_context 获取一次性的 contextKey。无法确定归属时不猜测。查询后台服务用 action=status。仅报告是否已请求默认浏览器打开，不公开地址、不另启蜂群、不将侧栏链接转交外部浏览器。此入口与下述原生对话内自动展示分开。
 
 只在用户请求 Hivanto 或其协作工作台时使用。普通单人请求直接在当前会话完成。只问用法时不派发。使用当前对话 Git 根目录作为 project，禁止猜测、切换到上次目录或公开本机 URL。单独输入 $hivanto 时先查 swarm_status，已有记录则按需用 swarm_panel side 打开，没有记录就等待任务。
 

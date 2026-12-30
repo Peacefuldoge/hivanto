@@ -1,0 +1,343 @@
+'use strict';
+// Only the foreground batch mounts a live panel. Tabs retain opaque run ids,
+// not transcripts, message contents, local addresses, or Dot capabilities.
+const workspace=(()=>{
+  const health={normal:'巡检正常',decision:'等待决策',attention:'需要关注',offline:'监控连接中断',paused:'已暂停',done:'批次完成'};
+  const vendors={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek'};
+  const text=s=>window.hivantoLanguage.text(s);
+  const key=r=>r.sessionId||r.id;
+  const chosen=r=>r.id===(selected||currentId);
+  const short=r=>r.id.slice(0,8);
+  const src=r=>vendors[r.lead]||r.lead||'Hivanto';
+  const aliases=new Map();
+  const caption=r=>r.sessionId?aliases.get(r.sessionId)||src(r)+' · '+r.sessionId.split(':')[1].slice(0,8):
+    r.desktop?src(r)+' · '+short(r):r.title||short(r);
+  const watched=r=>!!r.watch?.enabled;
+  const mood=rows=>priority
+    .find(h=>rows.some(r=>watched(r)&&r.watch.health===h));
+  const priority=['decision','attention','offline','normal','paused','done'];
+  const groupBy=rows=>Map.groupBy(rows,key);
+  const latest=group=>group.find(r=>r.sessionStats?.currentId===r.id)||group[0];
+  const clock=t=>new Date(t).toLocaleString(document.documentElement.lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  let page='home',records=[],tabs=new Map(),storageKey,last='',lastState;
+  const deepLink=new URLSearchParams(location.search);
+  const el=(tag,cls='',value='')=>{
+    const n=document.createElement(tag);
+    if(cls)n.className=cls;
+    if(value)n.textContent=value;
+    return n;
+  };
+  const literal=(tag,value)=>{
+    const n=el(tag,'',value);
+    n.translate=false;
+    return n;
+  };
+  function bunny(h){
+    const b=el('span','watch-bunny');
+    b.dataset.health=h;
+    b.append($('watchBunny').content.cloneNode(true));
+    b.title=health[h];
+    return b;
+  }
+  function status(r){
+    const dot=el('span','state');
+    dot.dataset.state=r.status;
+    dot.title=names[r.status];
+    return dot;
+  }
+  function save(){
+    try{sessionStorage.setItem(storageKey,JSON.stringify([...tabs.values()]));}catch{/* Storage is optional. */}
+  }
+  const narrow=matchMedia('(max-width:780px)');
+  function nav(open){
+    document.body.classList.toggle('navClosed',!open);
+    $('navigation').setAttribute('aria-expanded',String(open));
+    $('shade').hidden=!open||!narrow.matches;
+  }
+  function closeDrawers(){
+    for(const drawer of document.querySelectorAll('dialog[open]'))drawer.close();
+    if(narrow.matches)nav(false);
+  }
+  function openDrawer(id){
+    closeDrawers();
+    if(id==='branches')$('inventory').open=true;
+    if(id==='details'){
+      const row=records.find(chosen);
+      $('alias').hidden=!row?.sessionId;
+      $('chatName').value=aliases.get(row?.sessionId)||'';
+    }
+    const dialog=$(id);
+    dialog.showModal();
+    dialog.scrollTop=0;
+  }
+  function switchPage(next){
+    page=next;
+    closeDrawers();
+    for(const id of ['home','monitor'])$(id).setAttribute('aria-current',String(id===page));
+    $('error').textContent='';
+    $('dashboard').hidden=page==='batch';
+    $('batch').hidden=page!=='batch';
+    last='';
+  }
+  function overview(next='home'){
+    version++;
+    selected=followSession='';
+    switchPage(next);
+    if(frame.hasAttribute('src'))frame.removeAttribute('src');
+    $('filter').value='';
+    history.replaceState(null,'',location.pathname);
+    render(records,lastState);
+  }
+  function locationFor(id,session,tab){
+    const query=new URLSearchParams();
+    if(session)query.set('session',session);
+    else if(id)query.set('id',id);
+    if(tab)query.set('tab',tab);
+    history.replaceState(null,'',location.pathname+(query.size?'?'+query:''));
+  }
+  function enter(id,session,tab){
+    switchPage('batch');
+    $('watchButton').hidden=true;
+    $('separate').hidden=true;
+    $('info').disabled=true;
+    locationFor(id,session,tab);
+  }
+  function choose(r){
+    const old=tabs.get(key(r));
+    const pinned=old&&!old.follow&&records.find(x=>x.id===old.id);
+    view(pinned?pinned.id:r.id,pinned?'':r.sessionId||'').catch(fail);
+  }
+  function renderTabs(){
+    const bar=$('tabs');
+    const rows=new Map(records.map(r=>[r.id,r]));
+    bar.replaceChildren();
+    for(const [k,entry] of tabs){
+      const row=rows.get(entry.id);
+      if(!row)continue;
+      const item=el('div','openTab'),link=el('button'),close=el('button','','×');
+      const active=page==='batch'&&chosen(row);
+      item.classList.toggle('active',active);
+      link.append(status(row),literal('span',caption(row)));
+      link.setAttribute('aria-current',String(active));
+      link.onclick=()=>choose(latest(records.filter(r=>key(r)===k)));
+      close.setAttribute('aria-label',text('关闭标签页')+' '+caption(row));
+      close.onclick=()=>{
+        tabs.delete(k);
+        save();
+        if(active)overview();else renderTabs();
+      };
+      item.append(link,close);
+      bar.append(item);
+    }
+    bar.hidden=!bar.childElementCount;
+    bar.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function sidebar(groups){
+    const list=$('sessions'),q=$('search').value.trim().toLowerCase();
+    const parts=new Map();
+    for(const group of groups.values()){
+      const r=latest(group);
+      const match=group.find(x=>[x.id,x.sessionId,src(x),caption(x),x.title].join(' ').toLowerCase().includes(q));
+      if(!match)continue;
+      const label=r.sessionId?(group.some(x=>x.status==='running')?'进行中':'最近对话'):r.desktop?'未绑定对话':'空间任务';
+      if(!parts.has(label))parts.set(label,[]);
+      const button=el('button','conversation');
+      const title=literal('b',caption(r));
+      button.title=caption(r);
+      const h=mood(group);
+      button.append(status(r),title);
+      if(h)button.append(bunny(h));
+      const subtitle=el('small','',(aliases.has(r.sessionId)?src(r)+' · ':'')+text(group.length+' 个批次')+(aliases.has(r.sessionId)?'':' · '+text(names[r.status])));
+      button.append(subtitle);
+      button.setAttribute('aria-current',String(page==='batch'&&group.some(chosen)));
+      button.onclick=()=>q&&match.id!==r.id?view(match.id).catch(fail):choose(r);
+      parts.get(label).push(button);
+    }
+    list.replaceChildren();
+    for(const label of ['进行中','最近对话','未绑定对话','空间任务']){
+      const items=parts.get(label);
+      if(items)list.append(el('h4','',label+' · '+items.length),...items);
+    }
+    if(!list.childElementCount)list.append(el('p','',q?'没有匹配记录':'暂无对话'));
+  }
+  function stats(rows){
+    const measured=rows.filter(r=>Number.isSafeInteger(r.tokens));
+    const sum=measured.reduce((n,r)=>n+r.tokens,0);
+    const partial=measured.length!==rows.length||measured.some(r=>r.partial);
+    const total=$('totals');
+    total.replaceChildren();
+    const figures=[
+      ['对话',new Set(rows.map(r=>r.sessionId).filter(Boolean)).size],
+      ['批次',rows.length],['协作中',rows.filter(r=>r.status==='running').length],
+      [partial?'已知 Token':'Token',measured.length?sum.toLocaleString():'—']
+    ];
+    for(const [label,value] of figures){
+      const item=el('div');
+      item.append(el('span','',label),el('strong','',String(value)));
+      total.append(item);
+    }
+  }
+  function dashboard(){
+    const monitor=page==='monitor',rows=monitor?records.filter(watched):records;
+    $('sectionTitle').textContent=monitor?'监控中心':'项目总览';
+    $('hint').textContent=monitor?'按批次查看巡检结果。选择一行可查看监控和 Dot 设置。':'查看本项目的协作记录。选择一个批次可回放协作或查看交付。';
+    $('listTitle').textContent=monitor?'监控记录':'最近活动';
+    const h=mood(rows);
+    $('pulse').replaceChildren(...(h?[bunny(h)]:[]),el('b','',h?health[h]:'未开启监控'));
+    $('pulse').hidden=monitor;
+    stats(rows);
+    const box=$('activityList');
+    box.replaceChildren();
+    const shown=rows.filter(r=>!$('filter').value||r.status===$('filter').value);
+    $('empty').hidden=monitor||rows.length>0;
+    if(!shown.length&&$('empty').hidden)box.append(el('p','',rows.length?'没有匹配记录':'暂无监控记录'));
+    for(const r of shown){
+      const item=el('button','activity'),title=el('div'),badge=el('span','badge');
+      badge.append(status(r),text(names[r.status]));
+      title.append(literal('b',caption(r)),el('small','',(aliases.has(r.sessionId)?src(r):text('批次'))+' '+short(r)+'  ·  '+clock(r.activity||r.end||r.start)));
+      const note=el('span','note'),h=mood([r]);
+      if(h)note.append(bunny(h),text(health[h]));
+      else note.textContent='—';
+      item.append(title,badge,note,el('span','arrow','›'));
+      item.onclick=async()=>{
+        try{
+          await view(r.id);
+          if(monitor)window.openBatchWatch(r.id);
+        }catch(e){fail(e);}
+      };
+      box.append(item);
+    }
+  }
+  function render(rows,state){
+    records=rows;
+    lastState=state;
+    if(!state)return;
+    $('recover').hidden=!state.recoverable;
+    const row=rows.find(chosen);
+    $('current').hidden=!rows.some(r=>!r.desktop&&r.status!=='archive');
+    if(page==='batch'){
+      $('info').disabled=!state.id;
+      $('detailTitle').textContent=row?caption(row)+' · '+short(row):'';
+      $('separate').hidden=!state.id;
+      if(state.id){
+        const link=$('separate');
+        link.href='?id='+encodeURIComponent(state.id);
+        link.onclick=()=>{
+          const tab=frame.contentDocument?.querySelector('[data-tab][aria-pressed=true]')?.dataset.tab;
+          link.href='?id='+encodeURIComponent(state.id)+(tab?'&tab='+encodeURIComponent(tab):'');
+        };
+      }
+      if(row){
+        const old=tabs.get(key(row));
+        if(old?.id!==row.id||old.follow!==!!followSession){
+          tabs.set(key(row),{id:row.id,follow:!!followSession});
+          save();
+        }
+      }
+    }
+    // Keep keyboard focus and animations intact across unchanged polls.
+    const signature=JSON.stringify([page,selected,currentId,followSession,rows.map(r=>[r.id,r.title,r.sessionId,r.status,r.watch?.health,r.watch?.enabled,r.tokens,r.activity,r.end])]);
+    if(signature===last)return;
+    last=signature;
+    $('watchCount').textContent=String(rows.filter(watched).length);
+    sidebar(groupBy(rows));
+    renderTabs();
+    if(page!=='batch')dashboard();
+  }
+  function boot(project){
+    $('projectName').textContent=project.name||'';
+    storageKey='hivanto.workspace.'+(project.projectId||'local');
+    $('navigation').onclick=()=>nav(document.body.classList.contains('navClosed'));
+    $('shade').onclick=()=>nav(false);
+    nav(!narrow.matches);
+    narrow.onchange=()=>nav(!narrow.matches);
+    $('saveName').onclick=()=>{
+      const row=records.find(chosen);
+      if(!row?.sessionId)return;
+      const value=$('chatName').value.trim();
+      if(value)aliases.set(row.sessionId,value);
+      else aliases.delete(row.sessionId);
+      try{sessionStorage.setItem(storageKey+'.aliases',JSON.stringify([...aliases]));}catch{/* Optional. */}
+      translate();
+      $('details').close();
+    };
+    $('search').oninput=()=>sidebar(groupBy(records));
+    $('filter').onchange=dashboard;
+    $('monitor').onclick=$('pulse').onclick=()=>overview('monitor');
+    $('home').onclick=()=>overview();
+    $('current').onclick=()=>view('').catch(fail);
+    $('recover').onclick=async()=>{
+      if(!currentId||!confirm(text('确认原调度器已退出？仅整理此批次的中断状态，不启动任务。')))return;
+      try{await api('recover',{id:currentId});await refresh();}catch(e){fail(e);}
+    };
+    $('sync').onclick=()=>{
+      frame.contentDocument?.getElementById('refresh')?.click();
+      refresh().catch(offline);
+    };
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow.matches)nav(false);});
+    for(const btn of document.querySelectorAll('[data-open]'))btn.onclick=()=>openDrawer(btn.dataset.open);
+    for(const dlg of document.querySelectorAll('dialog')){
+      dlg.querySelector('[data-close]').onclick=()=>dlg.close();
+      dlg.addEventListener('close',()=>{
+        if(dlg.id==='branches')$('inventory').open=false;
+        if(dlg.contains($('error')))document.body.append($('error'));
+      });
+      dlg.addEventListener('click',e=>{if(e.target===dlg&&e.clientX<dlg.getBoundingClientRect().left)dlg.close();});
+    }
+  }
+  async function locate(rows){
+    try{
+      for(const [id,name] of JSON.parse(sessionStorage.getItem(storageKey+'.aliases')||'[]')){
+        if(typeof name==='string'&&rows.some(r=>r.sessionId===id))aliases.set(id,name.slice(0,36));
+      }
+      const saved=JSON.parse(sessionStorage.getItem(storageKey)||'[]');
+      for(const entry of saved){
+        const row=rows.find(r=>r.id===entry.id);
+        if(row)tabs.set(key(row),{id:row.id,follow:entry.follow===true});
+      }
+    }catch{/* Empty, disabled, or stale storage. */}
+    const id=deepLink.get('id'),session=deepLink.get('session'),tab=deepLink.get('tab');
+    const row=id?rows.find(r=>r.id===id):session?latest(rows.filter(r=>r.sessionId===session)):null;
+    if(row)return view(row.id,session||'',['delivery','flow','map','messages','resources','worktrees'].includes(tab)?tab:'');
+    overview();
+    if(id||session)error('本项目中找不到指定批次');
+  }
+  function watch(state){
+    const w=state.watch;
+    $('watchButton').hidden=!state.watchAvailable||!!w?.enabled;
+    $('watchHeadline').replaceChildren();
+    $('incidentLog').replaceChildren();
+    if(!state.id)return;
+    if(w?.enabled)$('watchHeadline').append(bunny(w.health));
+    $('watchHeadline').append(el('b','',(health[w?.health]||'未开启监控')+' · '+short(state)));
+    const panel=frame.contentDocument;
+    if(panel?.getElementById('watch')?.dataset.batch===state.id&&panel.getElementById('watchRecords')){
+      $('incidentLog').append(panel.getElementById('watchRecords').cloneNode(true));
+      return;
+    }
+    for(const incident of w?.incidents||[]){
+      $('incidentLog').append(el('p','',[incident.at?clock(incident.at):'',incident.member,incident.code].filter(Boolean).join(' · ')));
+    }
+  }
+  window.openBatchWatch=(id,log)=>{
+    if(page==='batch'&&id===currentId){
+      if(log)$('incidentLog').replaceChildren(log);
+      openDrawer('watchDrawer');
+    }
+  };
+  function error(message){
+    const node=$('error');
+    (document.querySelector('dialog[open]')||document.body).append(node);
+    node.textContent=message;
+  }
+  function offline(){
+    $('connection').dataset.offline='true';
+    $('connection').textContent='连接中断';
+  }
+  function online(){
+    $('connection').dataset.offline='false';
+    $('connection').textContent='已连接';
+  }
+  function translate(){last='';render(records,lastState);}
+  return {boot,enter,render,translate,watch,locate,locationFor,error,offline,online};
+})();

@@ -2,15 +2,17 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hivanto · 蜂群工作台</title>
+<title>Hivanto · 项目协作空间</title>
 <link rel="stylesheet" href="host.css">
+<link rel="stylesheet" href="workspace.css">
 <link rel="icon" href="data:,">
 <script src="labels.js" defer></script>
 <script src="language.js" defer></script>
+<script src="workspace.js" defer></script>
 <script src="host.js" defer></script>
-<main>
-  <header>
-    <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+<body>
+<header>
+  <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
         <defs>
           <linearGradient id="hive" x1="0" y1="0" x2="0.85" y2="1">
             <stop stop-color="#51c9ff"/>
@@ -25,19 +27,74 @@
         <path fill="url(#hive)" d="M2 7.8Q2 6 3.56 5.1L9.44 1.7Q11 0.8 12.56 1.7L18.44 5.1Q20 6 20 7.8L20 14.7Q20 16.5 18.44 17.4L12.56 20.8Q11 21.7 9.44 20.8L3.56 17.4Q2 16.5 2 14.7ZM2 21.3Q2 19.5 3.56 20.4L9.44 23.8Q11 24.7 12.56 23.8L18.44 20.4Q20 19.5 20 21.3L20 42.7Q20 44.5 18.44 43.6L12.56 40.2Q11 39.3 9.44 40.2L3.56 43.6Q2 44.5 2 42.7ZM2 56.2Q2 58 3.56 58.9L9.44 62.3Q11 63.2 12.56 62.3L18.44 58.9Q20 58 20 56.2L20 49.3Q20 47.5 18.44 46.6L12.56 43.2Q11 42.3 9.44 43.2L3.56 46.6Q2 47.5 2 49.3ZM62 56.2Q62 58 60.44 58.9L54.56 62.3Q53 63.2 51.44 62.3L45.56 58.9Q44 58 44 56.2L44 49.3Q44 47.5 45.56 46.6L51.44 43.2Q53 42.3 54.56 43.2L60.44 46.6Q62 47.5 62 49.3ZM62 42.7Q62 44.5 60.44 43.6L54.56 40.2Q53 39.3 51.44 40.2L45.56 43.6Q44 44.5 44 42.7L44 21.3Q44 19.5 45.56 20.4L51.44 23.8Q53 24.700000000000003 54.56 23.8L60.44 20.4Q62 19.5 62 21.3ZM62 7.8Q62 6 60.44 5.1L54.56 1.7Q53 0.7999999999999972 51.44 1.7L45.56 5.1Q44 6 44 7.8L44 14.7Q44 16.5 45.56 17.4L51.44 20.8Q53 21.700000000000003 54.56 20.8L60.44 17.4Q62 16.5 62 14.7Z"/>
         <path fill="url(#nectar)" d="M22.6 28.39Q22.6 26.595 24.16 25.7L30.44 22.09Q32 21.19 33.56 22.09L39.84 25.7Q41.4 26.595 41.4 28.39L41.4 35.61Q41.4 37.405 39.84 38.3L33.56 41.91Q32 42.81 30.44 41.91L24.16 38.3Q22.6 37.405 22.6 35.61Z"/>
       </svg>Hivanto</h1>
-    <select id="theme" aria-label="外观主题">
+  <button id="navigation" class="icon" aria-controls="sidebar" aria-label="切换导航"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
+  <span class="brandLabel">项目协作空间</span><b id="projectName" translate="no"></b>
+  <span id="connection" role="status">连接中</span>
+  <button id="sync" class="icon" aria-label="刷新" title="刷新"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-2.6 8.4M21 4v6h-6"/></svg></button>
+  <button data-open="settings" class="icon" aria-label="设置" title="设置"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M4 7h8m4 0h4M4 17h4m4 0h8M12 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></button>
+</header>
+<aside id="sidebar">
+  <button data-open="create" id="newTeam"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>新建协作</button>
+  <nav aria-label="项目导航">
+    <button id="home"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>项目总览</button>
+    <button id="trees" hidden data-open="branches"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M6 4v13m0-3q12 0 12-7M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>项目工作树</button>
+    <button id="monitor"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>监控中心<span id="watchCount"></span></button>
+  </nav>
+  <input type="search" id="search" placeholder="筛选对话和批次" aria-label="筛选对话和批次">
+  <div id="sessions"></div>
+  <div class="foot"><span id="release" translate="no"></span><button id="current" hidden>当前批次</button></div>
+</aside>
+<button id="shade" aria-label="收起导航" hidden></button>
+<main>
+  <nav id="tabs" aria-label="已打开的对话" hidden></nav>
+  <div id="dashboard">
+    <div class="intro"><div><h2 id="sectionTitle">项目总览</h2><p id="hint"></p></div>
+      <button id="pulse"></button>
+    </div>
+    <div id="totals"></div>
+    <div class="heading"><h3 id="listTitle">最近活动</h3><select id="filter" aria-label="筛选状态">
+      <option value="">全部状态</option><option value="running">协作中</option>
+      <option value="paused">已暂停</option><option value="done">已完成</option>
+      <option value="failed">执行失败</option><option value="stop">已取消</option><option value="archive">只读快照</option>
+    </select></div>
+    <div id="activityList"></div>
+    <div id="empty" hidden><h3>还没有协作记录</h3>
+      <p>在已授权的项目对话里启动 Hivanto，或在这里新建协作。</p>
+      <button data-open="create">新建协作</button></div>
+  </div>
+  <div id="batch" hidden>
+    <div id="batchBar">
+      <div class="pick"><span id="status">连接中</span>
+        <select id="history" aria-label="任务记录"><option value="">当前批次</option></select>
+      </div>
+      <div id="historySession" hidden>
+        <strong id="historyScope" hidden></strong><button id="followSession">跟随此对话</button>
+      </div>
+      <button id="watchButton" hidden data-open="watchDrawer">监控</button>
+      <button id="info" data-open="details">批次详情</button>
+      <a id="separate" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开" title="在新标签页打开"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M13 4h7v7M20 4 10 14M10 5H4v15h15v-6"/></svg></a>
+    </div>
+    <iframe title="协作图、消息、工作流、工作树、资源与交付"></iframe>
+  </div>
+</main>
+<p id="error" role="alert"></p>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="drawerHead"><h2 id="settingsTitle">设置</h2><button data-close aria-label="关闭">×</button></div>
+  <label for="theme">外观主题</label> <select id="theme" aria-label="外观主题">
           <option value="system">跟随系统</option>
           <option value="light">浅色</option>
           <option value="dark">深色</option>
         </select>
-  </header>
   <details id="updates" hidden>
     <summary>版本与更新 <span id="versionInfo"></span></summary>
     <div class="row"><button type="button" id="checkUpdate">检查更新</button>
       <label><input id="autoUpdate" type="checkbox"> 自动更新</label></div>
     <p id="updateNote" role="status"></p>
-    <small>开启后，桌面 MCP 启动时检查，空闲时安装并刷新注册。独立工作台运行期间会保留安装锁。手动升级可退出工作台后运行 <code>hivanto update</code>。</small>
+    <small>开启后，桌面 MCP 启动时检查，空闲时安装并刷新注册。项目协作空间运行期间会保留安装锁。手动升级可退出工作台后运行 <code>hivanto update</code>。</small>
   </details>
+</dialog>
+<dialog id="branches" aria-labelledby="branchesTitle">
+  <div class="drawerHead"><h2 id="branchesTitle">项目工作树</h2><button data-close aria-label="关闭">×</button></div>
   <details id="inventory" hidden>
     <summary>仓库工作树 <span id="inventoryCount"></span></summary>
     <div class="row">
@@ -47,18 +104,39 @@
     <p id="treeSummary" role="status"></p>
     <ol id="treeList" aria-label="Git 工作树列表"></ol>
   </details>
-  <div class="row"><label for="history">任务记录</label><span id="status">连接中</span></div>
-  <select id="history"><option value="">当前批次</option></select>
-  <div id="historySession" hidden>
-    <div class="row"><strong id="historyScope"></strong><button id="followSession" type="button">跟随此对话</button></div>
-    <small id="historyStats"></small>
-  </div>
-  <details id="inheritance" hidden>
-    <summary>继承记录<span></span></summary>
-    <ol aria-label="按启动时间排列的批次"></ol>
-    <small hidden></small>
+</dialog>
+<dialog id="create" aria-labelledby="createTitle">
+  <div class="drawerHead"><h2 id="createTitle">新建协作</h2><button data-close aria-label="关闭">×</button></div>
+  <details id="codePlan" hidden open>
+    <summary>代码交付 · 目标与授权范围</summary>
+    <p id="scope"></p>
+    <button id="develop">在独立分支开发并验收</button>
   </details>
-  <p id="connections"></p>
+  <fieldset>
+    <div class="row"><label for="runMode">运行模式</label>
+      <select id="runMode">
+        <option value="federated">跨厂商 · Federated</option>
+        <option value="homogeneous">同厂商 · Homogeneous</option>
+        <option value="native">原生 · Native</option>
+        <option value="solo">独立 · Solo</option>
+      </select>
+    </div>
+    <p id="modeHelp"></p>
+    <div id="nativeOptions" hidden>
+      <label>子成员上限 <input id="nativeLimit" type="number" min="1" max="8" value="2"></label>
+      <label><input id="nativeNested" type="checkbox"> 嵌套委派</label>
+    </div>
+    <label for="goal">共同目标</label>
+    <textarea id="goal" rows="3" maxlength="1200" placeholder="例如，分别估算和复核两种方案的成本，直接交换假设，再汇总差异。"></textarea>
+    <div id="team"></div>
+    <div id="memberControls"><div class="row"><button id="add">＋ 添加成员</button><button id="remove">移除末位</button></div></div>
+    <p>仅文字任务。任务与消息保存在本机，调用可能产生费用。配置在下批生效。</p>
+    <button id="start">开始协作</button>
+  </fieldset>
+</dialog>
+<dialog id="watchDrawer" aria-labelledby="watchDrawerTitle">
+  <div class="drawerHead"><h2 id="watchDrawerTitle">批次监控</h2><button data-close aria-label="关闭">×</button></div>
+  <div id="watchHeadline"></div>
   <div id="watchControls" class="row" hidden>
     <button type="button" id="watchToggle">开启本批次监控</button>
     <button type="button" id="watchMute" hidden>静默通知</button>
@@ -101,44 +179,34 @@
       </div>
     </section>
   </div>
+  <div id="incidentLog"></div>
+</dialog>
+<dialog id="details" aria-labelledby="detailsTitle">
+  <div class="drawerHead"><h2 id="detailsTitle">批次详情</h2><button data-close aria-label="关闭">×</button></div>
+  <b id="detailTitle" translate="no"></b>
+  <div id="alias" hidden>
+    <label for="chatName">对话别名</label>
+    <div class="row"><input id="chatName" maxlength="36" autocomplete="off"><button id="saveName">保存</button></div>
+    <small>仅保存在当前浏览器标签页，留空可恢复默认名称。</small>
+  </div>
+  <small id="historyStats"></small>
+  <details id="inheritance" hidden>
+    <summary>继承记录<span></span></summary>
+    <ol aria-label="按启动时间排列的批次"></ol>
+    <small hidden></small>
+  </details>
+  <p id="connections"></p>
   <div id="checks" hidden></div>
   <button id="showTrees" type="button" hidden>查看 Git 工作树</button>
   <section id="dependencies" hidden aria-label="任务依赖图"></section>
-  <details id="codePlan" hidden open>
-    <summary>代码交付 · 目标与授权范围</summary>
-    <p id="scope"></p>
-    <button id="develop">在独立分支开发并验收</button>
-  </details>
   <button id="export" hidden>导出协作统计 · JSON</button>
   <p id="privacy" hidden>只导出数量，不含成员身份、任务目标或消息正文。</p>
+  <button id="recover" hidden>整理中断批次</button>
   <button id="resume" hidden>从检查点继续</button>
-  <fieldset>
-    <div class="row"><label for="runMode">运行模式</label>
-      <select id="runMode">
-        <option value="federated">跨厂商 · Federated</option>
-        <option value="homogeneous">同厂商 · Homogeneous</option>
-        <option value="native">原生 · Native</option>
-        <option value="solo">独立 · Solo</option>
-      </select>
-    </div>
-    <p id="modeHelp"></p>
-    <div id="nativeOptions" hidden>
-      <label>子成员上限 <input id="nativeLimit" type="number" min="1" max="8" value="2"></label>
-      <label><input id="nativeNested" type="checkbox"> 嵌套委派</label>
-    </div>
-    <label for="goal">共同目标</label>
-    <textarea id="goal" rows="3" maxlength="1200" placeholder="例如，分别估算和复核两种方案的成本，直接交换假设，再汇总差异。"></textarea>
-    <div id="team"></div>
-    <div id="memberControls"><div class="row"><button id="add">＋ 添加成员</button><button id="remove">移除末位</button></div></div>
-    <p>仅文字任务。任务与消息保存在本机，调用可能产生费用。配置在下批生效。</p>
-    <button id="start">开始协作</button>
-  </fieldset>
   <button id="pause" hidden>暂停并保存</button>
   <button id="cancel" hidden>取消当前协作</button>
-  <p id="error" role="alert"></p>
   <article translate="no" id="result" aria-live="polite"></article>
-</main>
-<iframe src="panel/" title="协作图、消息、工作流、Git 工作树与资源"></iframe>
+</dialog>
 <template>
   <section>
     <div class="row"><strong></strong><input aria-label="职责" maxlength="32"></div>
@@ -147,4 +215,5 @@
     <small></small>
   </section>
 </template>
+</body>
 </html>

@@ -87,16 +87,11 @@
   const frame=document.querySelector('iframe');
   function sync(){frame?.contentWindow?.hivantoLanguage?.apply(language);}
   if(frame){
-    // The standalone workbench stacks its two panes on small screens.
-    const narrow=matchMedia('(max-width:780px)');
-    function placeControl(){
-      const panelControl=frame.contentDocument?.querySelector('.language');
-      control.hidden=!!panelControl&&!narrow.matches;
-      if(panelControl)panelControl.hidden=narrow.matches;
-    }
-    frame.addEventListener('load',placeControl);
-    narrow.addEventListener('change',placeControl);
-    placeControl();
+    // Keep the workspace switcher reachable even with no active batch.
+    frame.addEventListener('load',()=>{
+      const child=frame.contentDocument?.querySelector('.language');
+      if(child)child.hidden=true;
+    });
   }
   function apply(id){
     language=Object.hasOwn(locales,id)?id:'zh-CN';

@@ -1,0 +1,37 @@
+import {readFileSync} from 'node:fs';
+import {cardData} from './progress.mjs';
+import {summarize} from './metrics.mjs';
+import {report} from './report.mjs';
+
+export const deliveryStyle=readFileSync(new URL('./report.css',import.meta.url),'utf8');
+export const deliveryClient=report.toString()+'\n'+renderDelivery.toString()+'\n';
+export function deliveryHtml(html){
+  return html
+    .replace('</nav>','<button type="button" data-tab="delivery" aria-controls="deliveryView" aria-pressed="false"><span data-icon="verify"></span>交付</button></nav>')
+    .replace('<div id="mapView"', '<section id="deliveryView" hidden></section><div id="mapView"');
+}
+
+// Injected into both panel clients. Compare the untranslated source to avoid
+// resetting selection, scrolling or localized text during background refresh.
+function renderDelivery(card){
+  const box=document.getElementById('deliveryView');
+  const html=card?report(card):'';
+  if(html!==box.source)box.innerHTML=box.source=html;
+}
+
+// Send the same allow-listed fields as a chat card. The selected run already
+// carries events, members and acceptance, so never duplicate the checkpoint.
+export function workspaceDelivery(state){
+  if(!state?.run)return;
+  const {run}=state;
+  const code=state.kind==='code';
+  const card=cardData({
+    status:run.status,phase:state.phase,lead:state.lead??state.plan?.team?.[0]?.id??run.agents?.['/root']?.name,
+    ...(code?{graph:run.graph,branch:state.target,pending:Object.keys(state.pending||{}),commits:state.commits,
+      checks:(state.checks||[]).map(({sha,test,review})=>({sha,passed:test.passed,suites:test.suites,
+        contractPassed:test.acceptance?.passed,approved:review?.approved,issues:review?.issues}))}:{})
+  });
+  if(!code)card.discussion=true;
+  if(!run.metrics)card.metrics=summarize(run);
+  return card;
+}

@@ -129,7 +129,7 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   await request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'offline',version:'1'}});
   proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   const {tools}=await request('tools/list',{});
-  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_context','swarm_dot_read','swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status','swarm_watch']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_context','swarm_dot_read','swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status','swarm_watch','swarm_workspace']);
   assert.deepEqual(tools.find(t=>t.name==='swarm_start').inputSchema.properties.mode.enum,['solo','native','homogeneous','federated']);
   const uri=tools.find(t=>t.name==='swarm_panel')._meta.ui.resourceUri;
   for(const name of ['swarm_start','swarm_resume','swarm_handoff']){
@@ -153,6 +153,15 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   const call=(params)=>request('tools/call',{name:'swarm_explore',arguments:params});
   assert.ok((await call({project:tmpdir()})).isError);
   const project=process.cwd();
+  const workspace=(args)=>request('tools/call',{name:'swarm_workspace',arguments:{action:'status',project,...args}});
+  assert.ok((await workspace({project:tmpdir()})).isError);
+  assert.ok((await workspace({action:'stop'})).isError);
+  assert.ok((await workspace({url:'file:///private'})).isError);
+  assert.ok((await workspace({action:'open',view:'current'})).isError);
+  const info=await workspace({});
+  assert.equal(info.structuredContent,undefined);
+  assert.equal(typeof JSON.parse(info.content[0].text).running,'boolean');
+  assert.doesNotMatch(info.content[0].text,/127\.0\.0\.1|adminKey/);
   const data=JSON.parse((await call({project})).content[0].text);
   assert.deepEqual(data.index,['host/metrics.mjs']);
   assert.ok((await call({project,read:['README.md']})).isError);

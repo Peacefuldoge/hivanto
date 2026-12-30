@@ -1,14 +1,18 @@
 import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
+import {basename} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
-import {control,watchSnapshot} from './watch/service.mjs';
-import {store} from './store.mjs';
+import {control,watchSnapshot,list as watchList} from './watch/service.mjs';
+import {bunnySvg,bunnyCss} from './watch/bunny.mjs';
+import {deliveryHtml,deliveryClient,deliveryStyle,workspaceDelivery} from './delivery.mjs';
+import {store,schedulerIdle} from './store.mjs';
 import {summarize} from './metrics.mjs';
 import {worktrees} from './worktrees.mjs';
 import {repositorySnapshot} from './inventory.mjs';
 import {taskMaps} from './graph-stats.mjs';
-import {desktopHistory} from './desktop-history.mjs';
+import {desktopHistory,workspaceHistory} from './desktop-history.mjs';
+import {projectId} from './sessions.mjs';
 import {resources,quotasFor} from './resources.mjs';
 import {progress,safeSuites} from './progress.mjs';
 import {develop} from './code.mjs';
@@ -24,39 +28,77 @@ const asset = path => readFileSync(new URL(path,import.meta.url),'utf8');
 const panel = '../native-swarm/assets/panel/';
 const pages = new Map([
   ...['labels.js','language.js'].flatMap(file=>[[file,asset(panel+file)],['panel/'+file,asset(panel+file)]]),
-  ['',asset('index.html')],['host.css',asset('host.css')+'\n'+asset('history-view.css')],
+  ['',asset('index.html').replace('</html>',()=>'<template id="watchBunny">'+bunnySvg+'</template></html>')],
+  ['host.css',asset('host.css')+'\n'+asset('history-view.css')+'\n'+bunnyCss],
+  ['workspace.js',asset('workspace.js')],['workspace.css',asset('workspace.css')],
   ['host.js',asset('host.js')+'\n'+asset('history-view.js')],
-  ['panel/',asset(panel+'index.html').replace('<html ','<html data-federated ').replace(' · Codex',' · 联合协作')
+  ['panel/',deliveryHtml(asset(panel+'index.html')).replace('<html ','<html data-federated ').replace(' · Codex',' · 联合协作')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
       '<section id="about" hidden class="info">本机联合协作 · 仅显示本次分工、定向消息和交付。<span id="checked"></span><button id="closeAbout">收起</button><button hidden id="shutdown"></button></section>')],
-  ['panel/panel.js',asset(panel+'panel.js').replace('等待本对话启动蜂群','等待派发任务')
+  ['panel/panel.js',deliveryClient+'\n'+asset(panel+'panel.js').replace('等待本对话启动蜂群','等待派发任务')
     .replace('每 2 秒检查本机记录 · 可见性受事件落盘时间影响','实时同步 · 断线后定时刷新')],
-  ['panel/panel.css',asset(panel+'panel.css')]
+  ['panel/panel.css',asset(panel+'panel.css')+'\n'+deliveryStyle]
 ]);
 
-export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRoot,desktopDir) {
+export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRoot,desktopDir,{adminKey,onClose}={}) {
   if(lead&&!runtime.list.some(p=>p.id===lead))throw Error('指定的主控不可用 · '+lead);
-  const db=store(file);
+  // Internal schedulers keep the original exclusive owner lifecycle. A project
+  // browser only leases the local scheduler for a job it actually starts.
+  const scoped=!!inventoryRoot&&file!==':memory:';
+  const db=scoped?workspaceHistory(file,inventoryRoot,runtime.scrub):store(file);
+  let writer;
+  function acquire(recover){
+    if(!scoped)return;
+    if(writer)throw Error('请先结束当前批次');
+    try{writer=store(file,{root:inventoryRoot,recover});}
+    catch(error){
+      if(error.errcode===5)throw Error('已有其他调度器正在使用此任务库，请稍后再试');
+      throw error;
+    }
+  }
+  function release(){
+    writer?.close();
+    writer=undefined;
+  }
+  function track(job){
+    current=job;
+    if(scoped)job.finished.then(release,release);
+  }
   const desktop=desktopHistory(desktopDir,inventoryRoot);
   const repository=repositorySnapshot(inventoryRoot||code?.root);
   function history(){
     const local=db.list();
-    if(!desktop)return local;
     const ids=new Set(local.map(t=>t.id));
-    return local.concat(desktop.list().filter(t=>!ids.has(t.id))).sort((a,b)=>b.start-a.start);
+    const rows=desktop?local.concat(desktop.list().filter(t=>!ids.has(t.id))):local;
+    if(scoped||desktop)rows.sort((a,b)=>(b.activity||b.end||b.start)-(a.activity||a.end||a.start));
+    if(!inventoryRoot||!rows.length)return rows;
+    const executions=new Map(rows.map(t=>[t.id,t.executionId]));
+    for(const row of rows)delete row.executionId;
+    try{
+      const watches=new Map(watchList(inventoryRoot,executions).map(({id,...watch})=>[id,watch]));
+      for(const row of rows)if(watches.has(row.id))row.watch=watches.get(row.id);
+    }catch{/* An unavailable Watch database must not hide project history. */}
+    return rows;
   }
-  let current,origin,busy=false,closing=false;
+  let current,origin,busy=false,closing=false,lastAccess=Date.now();
+  const active=()=>!!(busy||writer||current?.run.status==='running');
   const compatible=state=>!!code&&state?.schema===4&&state.root===realpathSync.native(code.root)
     &&JSON.stringify(state.plan)===JSON.stringify(code.plan);
   const clients=new Set();
   function persist(state){
     if(inventoryRoot&&!state.root)state.root=inventoryRoot;
-    db.save(state);
+    if(scoped){
+      if(state.root!==inventoryRoot||!writer)throw Error('批次与当前项目不匹配');
+      state.run.projectId=projectId(inventoryRoot);
+    }
+    (scoped?writer:db).save(state);
     if(onSave)onSave(state);
     for(const res of clients)res.write('data: '+state.run.sequence+'\n\n');
   }
-  const latest=db.list().find(t=>t.status!=='archive');
-  if(latest)current={run:db.read(latest.id).run};
+  if(!scoped){
+    const latest=db.list().find(t=>t.status!=='archive');
+    if(latest)current={run:db.read(latest.id).run};
+  }
   const prefix='/'+randomBytes(24).toString('hex')+'/';
   const server=createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
@@ -67,8 +109,23 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});
       res.end(JSON.stringify(data));
     };
-    if ('http://'+req.headers.host!==origin || !req.url.startsWith(prefix) ||
+    if('http://'+req.headers.host!==origin)return json({},403);
+    // Separate process capability for the local launcher. Never exposed to
+    // the browser, never accepted with an Origin, never part of the page URL.
+    if(adminKey&&req.method==='POST'&&req.url.startsWith('/admin/')){
+      if(req.headers.origin!==undefined||req.headers['x-hivanto-admin']!=='1'||
+        req.headers.authorization!=='Bearer '+adminKey)return json({},403);
+      if(req.url==='/admin/status')return json({active:active(),clients:clients.size,url:origin+prefix});
+      if(req.url==='/admin/stop'){
+        if(active())return json({active:true},409);
+        res.once('finish',()=>void close());
+        return json({stopped:true});
+      }
+      return json({},404);
+    }
+    if (closing||!req.url.startsWith(prefix) ||
         (req.headers.origin && req.headers.origin!==origin)) return json({},403);
+    lastAccess=Date.now();
     const [route,query]=req.url.slice(prefix.length).split('?');
     const selected=new URLSearchParams(query).get('id');
     try {
@@ -85,6 +142,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
         }
         if(route==='inventory-enabled')return json(!!inventoryRoot);
+        if(route==='workspace')return json(inventoryRoot?{name:basename(inventoryRoot),projectId:projectId(inventoryRoot)}:{});
         if(route==='update'&&inventoryRoot)return json(desktopStatus());
         if (route==='providers') return json(runtime.list);
         if(route==='lead')return json(lead||code?.plan.team[0].id||null);
@@ -101,10 +159,11 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           return;
         }
         if(route==='history')return json(history());
-        const local=selected?db.read(selected):null;
+        const localId=selected||current?.run.id||db.latest?.();
+        const local=localId?db.read(localId):null;
         const remote=selected&&!local?desktop?.read(selected):null;
         const entry=local||remote;
-        const view=selected?entry?.run:current?.run;
+        const view=entry?.run;
         const watch=watchSnapshot(inventoryRoot,view?.id,view?.executionId,route==='status');
         if(route==='metrics')return view?json(summarize(view)):json({error:'没有可导出的批次'},404);
         if(route==='panel/quota'&&req.headers['x-swarm-view']==='1'){
@@ -117,20 +176,21 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const {result,...run}=remote?progress(remote):view;
           if(watch)run.watch=watch;
           run.repository=await repository.refresh();
-          if(!remote&&!entry?.archive&&run.kind!=='code')run.resources=resources(entry||db.read(run.id));
+          if(!remote&&!entry.archive&&run.kind!=='code')run.resources=resources(entry);
           if(!remote&&run.kind==='code'){
-            const safe=progress(entry||db.read(run.id));
+            const safe=progress(entry);
             Object.assign(run,{resources:safe.resources,worktrees:safe.worktrees,acceptance:safe.acceptance,pendingJobs:safe.pendingJobs,
               rejections:safe.rejections,reassignments:safe.reassignments,
               events:run.events.map((e,i)=>safe.events[i]?.rejection||safe.events[i]?.text==='复用原集成分支'?safe.events[i]:e)});
             run.plans=taskMaps(run);
           }
           if(run.status==='paused')run.status='stop';
+          run.delivery=workspaceDelivery(entry);
           return json({runs:[run]});
         }
         if (route==='status') {
           const {id,status='idle',result='',sessions={}}=view||{};
-          const record=entry||(id&&db.read(id));
+          const record=entry;
           const isCode=record?.kind==='code';
           const safe=isCode?progress(record):null;
           const watchAvailable=!!(inventoryRoot&&record?.root===inventoryRoot&&!record.archive&&(remote||file!==':memory:')&&(status==='running'||watch));
@@ -140,7 +200,9 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           })):[];
           if(remote)return json({id,status,desktop:true,readOnly:true,...diagnostics,watch,watchAvailable,checks,sessions,worktrees:worktrees(remote),
             result:'桌面对话记录 · 只读 · 请在原对话查看正文或继续任务',running:current?.run.status==='running'});
-          return json({id,status:entry?.archive?'archive':status,result,sessions,readOnly:record?.kind==='observation'||isCode&&!compatible(record),
+          const foreignOwner=status==='running'&&(current?.run.status!=='running'||current.run.id!==id);
+          const recoverable=scoped&&foreignOwner&&!entry.archive&&!active()&&schedulerIdle(file);
+          return json({id,status:entry?.archive?'archive':status,result,sessions,foreignOwner,recoverable,readOnly:!!entry?.archive||foreignOwner||record?.kind==='observation'||isCode&&!compatible(record),
             graph:view?.graph,pending:isCode?Object.keys(record.pending||{}):[],phase:record?.phase,
             ...diagnostics,watch,watchAvailable,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
@@ -154,6 +216,14 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         if (body.length>16000) return json({},413);
       }
       const data=JSON.parse(body);
+      if(scoped&&route==='recover'){
+        const record=db.read(data.id);
+        if(!record||record.archive||record.run.status!=='running'||active()||closing||!schedulerIdle(file))
+          return json({error:'当前批次无法整理，请刷新后重试'},409);
+        acquire(data.id);
+        try{return json({id:data.id,status:db.read(data.id)?.run.status});}
+        finally{release();}
+      }
       if(inventoryRoot&&route==='watch'){
         const record=db.read(data.id);
         const source=record?file:desktop?.source(data.id);
@@ -165,33 +235,38 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       if(inventoryRoot&&route==='check-update'){await checkUpdate();return json(desktopStatus());}
       if(inventoryRoot&&route==='auto-update'){setAutoUpdate(data.enabled);return json(desktopStatus());}
       if (route==='probe') return json(await runtime.probe(data.id,data.model));
-      const prior=route==='resume'?db.read(data.id):null;
+      let prior=route==='resume'?db.read(data.id):null;
+      if(route==='resume'&&(!prior||prior.archive))throw Error('任务不可恢复');
       if(code&&(route==='code'||(route==='resume'&&prior?.kind==='code'))){
-        if(busy||closing||current?.run.status==='running')return json({error:'已有任务运行'},409);
-        if(prior&&(!compatible(prior)||!['paused','failed'].includes(prior.run.status)))throw Error('原计划或仓库不匹配');
-        if(prior&&code.reassign)applyReassignment(prior,code.reassign,runtime.list.map(p=>p.id));
-        const ctrl=new AbortController();
-        const job={pause:()=>ctrl.abort(),cancel:()=>ctrl.abort(Error('cancel'))};
-        const ready=Promise.withResolvers();
+        if(active()||closing)return json({error:'已有任务运行'},409);
+        acquire();
         busy=true;
-        job.finished=develop(code.plan,runtime,state=>{
-          if(code.session)Object.assign(state.run,code.session.fields);
-          job.run=state.run;
-          persist(state);
-          ready.resolve();
-        },ctrl.signal,code.root,prior,prior?undefined:code.pauseAfter,job).catch(e=>{
-          ready.reject(e);
-          console.error(runtime.scrub(e.message,300));
-        });
-        try{
+        try {
+          if(prior&&scoped)prior=db.read(data.id);
+          if(route==='resume'&&!prior)throw Error('任务不可恢复');
+          if(prior&&(!compatible(prior)||!['paused','failed'].includes(prior.run.status)))throw Error('原计划或仓库不匹配');
+          if(prior&&code.reassign)applyReassignment(prior,code.reassign,runtime.list.map(p=>p.id));
+          const ctrl=new AbortController();
+          const job={pause:()=>ctrl.abort(),cancel:()=>ctrl.abort(Error('cancel'))};
+          const ready=Promise.withResolvers();
+          job.finished=develop(code.plan,runtime,state=>{
+            if(code.session)Object.assign(state.run,code.session.fields);
+            job.run=state.run;
+            persist(state);
+            ready.resolve();
+          },ctrl.signal,code.root,prior,prior?undefined:code.pauseAfter,job).catch(e=>{
+            ready.reject(e);
+            console.error(runtime.scrub(e.message,300));
+          });
           await ready.promise;
-          if(closing){job.pause();throw Error('服务正在关闭');}
-          current=job;
+          if(closing){job.pause();await job.finished;throw Error('服务正在关闭');}
+          track(job);
           return json({id:job.run.id});
-        }finally{busy=false;}
+        }catch(error){release();throw error;}finally{busy=false;}
       }
       if (route==='start'||route==='resume') {
-        if (busy||closing||current?.run.status==='running') return json({error:'请先结束当前批次'},409);
+        if (active()||closing) return json({error:'请先结束当前批次'},409);
+        acquire();
         busy=true;
         try {
           let checkpoint;
@@ -211,11 +286,11 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
               throw Error('成员上限应为 1–8，嵌套至少需要两名成员');
             const observer=await startObservation({lead:spec.id,root:inventoryRoot},runtime,data,
               {mode:'native',driver:'session',spec,maxMembers,nested:data.nested===true},()=>{},{save:persist});
-            current={run:observer.snapshot().run,finished:observer.finished,cancel:()=>observer.close()};
-          }else current=startTeam(checkpoint||data,runtime,persist,checkpoint);
+            track({run:observer.snapshot().run,finished:observer.finished,cancel:()=>observer.close()});
+          }else track(startTeam(checkpoint||data,runtime,persist,checkpoint));
           current.finished.catch(()=>console.error('未能保存任务，请检查数据库与磁盘空间'));
           return json({id:current.run.id});
-        } finally {busy=false;}
+        }catch(error){release();throw error;}finally{busy=false;}
       }
       if (route==='cancel'||route==='pause') {
         if(current?.run.status!=='running'||data.id!==current.run.id)throw Error('当前批次已改变，请刷新');
@@ -229,29 +304,39 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
   });
   await new Promise((ok,fail)=>server.once('error',fail).listen(0,'127.0.0.1',ok));
   origin='http://127.0.0.1:'+server.address().port;
-  return {url:origin+prefix,
-    async handoff(input){
-      if(closing||current?.run.status!=='running'||!current.handoff)throw Error('没有运行中的代码交付');
-      return current.handoff(input);
-    },
-    get finished(){return current?.finished;},snapshot:()=>current?.run.id?db.read(current.run.id):null,async close(){
+  async function close(){
     if(closing)return;
     closing=true;
     if(current?.run.status==='running')(current.pause||current.cancel)();
     server.close();
     for(const res of clients)res.end();
     server.closeAllConnections();
-    try{await current?.finished;}finally{db.close();}
-  }};
+    try{await current?.finished;}finally{
+      release();
+      db.close?.();
+      onClose?.();
+    }
+  }
+  return {url:origin+prefix,close,
+    get active(){return active();},get clients(){return clients.size;},get lastAccess(){return lastAccess;},
+    async handoff(input){
+      if(closing||current?.run.status!=='running'||!current.handoff)throw Error('没有运行中的代码交付');
+      return current.handoff(input);
+    },
+    get finished(){return current?.finished;},snapshot:()=>current?.run.id?db.read(current.run.id):null};
+}
+
+export async function serveProject(root,lead,code,config){
+  return serve(await providers(),process.env.SWARM_DB ||
+    fileURLToPath(new URL('../.swarm-local/tasks.sqlite',import.meta.url)),code,lead,undefined,realpathSync.native(root),
+    process.env.SWARM_DB?undefined:fileURLToPath(new URL('../.swarm-local/',import.meta.url)),config);
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const opts=options(process.argv.slice(2));
   const code=opts.plan?opts:undefined;
-  const host=await serve(await providers(),process.env.SWARM_DB ||
-    fileURLToPath(new URL('../.swarm-local/tasks.sqlite',import.meta.url)),code,opts.lead,undefined,realpathSync.native(opts.root||process.cwd()),
-    process.env.SWARM_DB?undefined:fileURLToPath(new URL('../.swarm-local/',import.meta.url)));
-  console.log('本机蜂群工作台（私有地址，请勿分享）\n'+host.url+'\nCtrl+C 停止');
+  const host=await serveProject(opts.root||process.cwd(),opts.lead,code);
+  console.log('本机项目协作空间（私有地址，请勿分享）\n'+host.url+'\nCtrl+C 停止');
   process.once('SIGINT',host.close);
   process.once('SIGTERM',host.close);
 }

@@ -31,19 +31,14 @@
       first.resolve();
       poll?.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.9.2'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.10.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   const cards=new WeakMap();
-  let previous='',frame,paint,latest;
+  let frame,paint,latest;
   function afterRender(run,live){
     // Always render the report for the selected run, including a pinned one.
-    const card=cards.get(run);
-    const delivery=card&&report(card);
-    if(delivery&&delivery!==previous){
-      document.getElementById('deliveryView').innerHTML=delivery;
-      previous=delivery;
-    }
+    renderDelivery(cards.get(run));
     if(inline)return;
     cancelAnimationFrame(paint);
     if(!live||!frame||run!==latest)return;
