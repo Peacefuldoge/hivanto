@@ -44,7 +44,8 @@ test('App binds the Hivanto start receipt only, ignores the browser helper and r
   write(randomUUID(),[...start(randomUUID(),root),result(id),...spawn(first)]);
   write(randomUUID(),[planning({name:'read_file'}),start(id,root)[1]]);
   assert.deepEqual(await watcher.poll(),{bound:false});
-  const rows=[...spawn(randomUUID()),...start(id,root),...spawn(randomUUID(),'browser'),...spawn(first)];
+  const browser=randomUUID();
+  const rows=[...spawn(randomUUID()),...start(id,root),...spawn(browser,'browser'),receipt(browser),...spawn(first)];
   write(main,rows);
   write(first,[...spawn(second),...message(main)]);
   write(second,[...message(first),final]);
@@ -94,18 +95,45 @@ test('A quiet lead can finish with an unconfirmed member, but no terminal is fab
   assert.equal(events.length,1);
 });
 
+test('A lead yielding to a slower worker must not close the observation before it resumes',async t=>{
+  const {opts,main,first,id,root,write}=fixture(t);
+  const watcher=createWatcher(opts);
+  const rows=[...start(id,root),...spawn(first),final];
+  write(main,rows);
+  write(first,[{...final,created_at:new Date(1690000005000)}]);
+  assert.equal((await watcher.poll()).done,false);
+  write(main,[...rows,receipt(first),final]);
+  assert.equal((await watcher.poll()).done,true);
+});
+
+test('A desktop status list confirms terminal states but does not equate idle to completion',async t=>{
+  const {opts,main,first,id,root,write,events}=fixture(t);
+  const watcher=createWatcher(opts);
+  const status=state=>[planning({name:'manage_subagents',args:{Action:'"list"'}}),
+    result('You have 1 active subagent(s):\n'+JSON.stringify([{conversationId:first,state}]))];
+  const rows=[...start(id,root),...spawn(first),...status('idle')];
+  write(main,rows);
+  assert.equal((await watcher.poll()).done,false);
+  assert.equal(events.length,1);
+  write(main,[...rows,...status('completed'),final]);
+  assert.equal((await watcher.poll()).done,true);
+  assert.deepEqual(events.at(-1),{kind:'done',id:'M1'});
+});
+
 test('CLI reconciliation requires matching creation count and structured board delivery',async t=>{
   const {opts,main,first,events,second,write}=fixture(t);
   const tool=key=>[planning({name:'swarm',args:{action:'"add"'}}),
-    result(JSON.stringify({conversation_id:key,status:'added'}))];
+    result(JSON.stringify({conversation_id:key,status:'added',name:key===first?'alpha':'beta'}))];
   write(main,[...tool(first),...tool(second),...board('private'),final]);
   write(first,board('@coordinator [done] tested private file'));
   write(second,[...board('this merely mentions [done]'),{type:'SYSTEM_MESSAGE',source:'SYSTEM',content:'@coordinator [done]'}]);
-  const read=expectedCount=>reconcileSession({...opts,sessionId:main,expectedCount});
+  const read=(expectedCount,expectedNames)=>reconcileSession({...opts,sessionId:main,expectedCount,expectedNames});
   assert.equal((await read(1)).matched,false);
+  assert.equal((await read(2)).matched,false);
+  assert.equal((await read(2,['alpha','Alpha'])).matched,false);
   assert.equal(events.length,0);
-  assert.equal((await read(2)).matched,true);
-  assert.deepEqual(events,[{kind:'broadcast',id:'M1'},{kind:'done',id:'M1',evidence:'declared'},
-    {kind:'broadcast',id:'M2'}]);
+  assert.equal((await read(2,['@BETA','alpha'])).matched,true);
+  assert.deepEqual(events,[{kind:'broadcast',id:'M1'},{kind:'broadcast',id:'M2'},
+    {kind:'done',id:'M2',evidence:'declared'}]);
   assert.equal((await reconcileSession({...opts,sessionId:'../../etc',expectedCount:2})).matched,false);
 });

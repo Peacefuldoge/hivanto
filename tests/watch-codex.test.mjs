@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {mkdtempSync,mkdirSync,writeFileSync,appendFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,writeFileSync,appendFileSync,rmSync,utimesSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createWatcher} from '../host/watch-codex.mjs';
@@ -25,6 +25,7 @@ test('Codex binds exact start receipt, ignores inherited transcripts and follows
   const seen=[],watch=createWatcher({root,id,home,start,emit:e=>seen.push(e)});
   assert.equal((await watch.poll()).bound,false);
   appendFileSync(file(thread),'\n'+spawn+msg('/root/c','/root','FINAL_ANSWER'));
+  utimesSync(file(thread),new Date(0),new Date(0));
   const active=createWatcher({root,id,home,start,emit:e=>seen.push(e)});
   assert.equal((await active.poll()).bound,true);
   appendFileSync(file(thread),row('event_msg',{type:'task_complete',turn_id:'t'}));

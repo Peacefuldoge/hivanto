@@ -14,7 +14,7 @@ export const nativeActions={
 export function actionFor(run){
   if(run.driver==='reported')return nativeActions.reported;
   const lead=run.agents['/root'].name;
-  const tools={codex:'spawn_agent / send_message / wait_agent',deepseek:'subagent / send_message / wait_agent',
+  const tools={codex:'spawn_agent / send_message / wait_agent',deepseek:'subagent (omit provider and model to inherit defaults) / send_message / wait_agent',
     antigravity:'invoke_subagent for code work, send_message / manage_subagents'};
   return nativeActions[run.mode]+(run.mode==='native'?' Tools: '+tools[lead]+'. Maximum '+run.limit+' descendants. '+(run.nested?'Nested delegation requested.':'Do not delegate further.'):'');
 }

@@ -111,8 +111,8 @@ function actions(e){
     return out;
   }
   if(e.name==='manage_subagents'||e.name==='swarm'){
-    const data=parse(e.result);
-    const list=data?.members||data?.subagents;
+    const data=parse(e.result.replace(/^You have \d+ active subagent\(s\):\s*/,''));
+    const list=Array.isArray(data)?data:data?.members||data?.subagents;
     if(!Array.isArray(list))return [];
     return list.flatMap(row=>{
       const status=row?.killed===true?'stop':terminal(String(row?.state??row?.status).toLowerCase());
@@ -125,7 +125,7 @@ function actions(e){
 export function createWatcher({root,id,start=Date.now(),emit,brain=defaults('antigravity'),now=Date.now,graceMs=45000}){
   const aliases=new Map(),seen=new Set(),ended=new Map(),touched=new Map();
   const browsers=new Set();
-  let bound,anchor,closed=false,missing=0,failed=false,quietFrom;
+  let bound,anchor,closed=false,missing=0,failed=false,quietFrom,lastChild=0;
   async function bind(){
     if(!uuid.test(id))return;
     const dirs=await readdir(brain,{withFileTypes:true}).catch(()=>[]);
@@ -165,7 +165,7 @@ export function createWatcher({root,id,start=Date.now(),emit,brain=defaults('ant
     if(!bound)await bind();
     if(!bound)return {bound:false};
     const events=[];
-    let final=false,interrupted=false;
+    let final=false,interrupted=false,finalAt=0,cutoff=Infinity;
     // Only follow descendants whose UUIDs come from actual creation receipts.
     // The map iterator also visits newly added children in the same poll.
     for(const [key,owner] of aliases){
@@ -175,13 +175,15 @@ export function createWatcher({root,id,start=Date.now(),emit,brain=defaults('ant
       for(const e of rows){
         if(key===bound){
           if(e.index<=anchor)continue;
-          if(e.kind==='input'){interrupted=true;break;}
+          if(e.kind==='input'){interrupted=true;cutoff=e.time;break;}
           final=e.kind==='turn';
+          if(final)finalAt=e.time;
           if(e.kind==='failed')failed=true;
-        }
+        }else if(e.kind==='input'||e.time>=cutoff)break;
         const token=key+':'+e.index;
         if(seen.has(token))continue;
         seen.add(token);
+        if(owner.id!=='lead')lastChild=Math.max(lastChild,e.time);
         for(const a of actions(e)){
           if(a.kind==='browser')browsers.add(a.key);
           else if(a.kind==='spawn'){
@@ -224,8 +226,8 @@ export function createWatcher({root,id,start=Date.now(),emit,brain=defaults('ant
     // feed time to advance, and never fabricate a completion for an idle child.
     if(!final||events.length)quietFrom=undefined;
     if(final)quietFrom??=now();
-    const grace=browsers.size?Math.max(120000,graceMs):graceMs;
-    const done=final&&(count>0&&ended.size===count||now()-quietFrom>=grace);
+    const grace=!count&&browsers.size?Math.max(120000,graceMs):graceMs;
+    const done=final&&(count>0&&ended.size===count&&finalAt>=lastChild||now()-quietFrom>=grace);
     return {bound:true,missing:missing+(done?count-ended.size:0),done,
       failed:failed||interrupted&&!done||done&&[...ended.values()].some(x=>x==='failed')};
   }
@@ -234,12 +236,23 @@ export function createWatcher({root,id,start=Date.now(),emit,brain=defaults('ant
 
 // An isolated /swarm ACP transport already reports parent tools. Cross-check
 // the exact session and creation order before adding child-only observations.
-export async function reconcileSession({sessionId,emit,expectedCount,brain=defaults('antigravity-cli')}){
+export async function reconcileSession({sessionId,emit,expectedCount,expectedNames,brain=defaults('antigravity-cli')}){
   const empty={matched:false,missing:0,failed:false};
   if(!uuid.test(sessionId)||!Number.isInteger(expectedCount)||expectedCount<1||expectedCount>8)return empty;
   const main=records(await transcript(await locate(brain,sessionId)));
-  const members=main.flatMap(actions).filter(e=>e.kind==='spawn');
+  let members=main.flatMap(actions).filter(e=>e.kind==='spawn');
   if(members.length!==expectedCount||members.some(m=>m.key===sessionId)||new Set(members.map(m=>m.key)).size!==expectedCount)return empty;
+  // Concurrent tool callbacks may finish out of order. Require a bijection
+  // between the ACP aliases and transcript identities before attributing work.
+  if(expectedCount>1){
+    if(!Array.isArray(expectedNames)||expectedNames.length!==expectedCount)return empty;
+    const normalize=x=>typeof x==='string'?x.trim().replace(/^@/,'').toLowerCase():'';
+    const names=expectedNames.map(normalize);
+    if(names.includes('')||new Set(names).size!==expectedCount)return empty;
+    const lookup=new Map(members.map(m=>[normalize(m.name),m]));
+    if(names.some(name=>!lookup.has(name)))return empty;
+    members=names.map(name=>lookup.get(name));
+  }
   const ids=new Map([[sessionId,'lead'],...members.map((m,i)=>[m.key,'M'+(i+1)])]);
   let missing=0,failed=false;
   for(const member of members){

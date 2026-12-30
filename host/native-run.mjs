@@ -81,7 +81,7 @@ export async function runNative(rt,{lead,goal,limit,nested=false,model,effort},s
     }
     if(!members&&events.failed)throw Error(events.failed);
     if(lead==='antigravity'){
-      const extra=await reconcileSession({sessionId,expectedCount:count,emit:collect});
+      const extra=await reconcileSession({sessionId,expectedCount:count,expectedNames:events.names,emit:collect});
       if(extra.failed)throw Error('Antigravity 子会话失败');
       missing+=extra.missing;
       allDone=allDone||completed.size===count;

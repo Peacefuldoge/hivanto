@@ -2,7 +2,7 @@
 // The public graph contains only per-run ordinals and observed event categories.
 export function nativeEvents({provider,limit,nested,emit}){
   const ids=new Map(),paths=new Map(),seen=new Set(),calls=new Map(),ended=new Set();
-  const root='lead',aliases=new Map();
+  const root='lead',aliases=new Map(),names=[];
   const get=key=>key==null?undefined:ids.get(key);
   let missing=0,failed=false;
   function spawn(key,parent=root,path){
@@ -83,14 +83,26 @@ export function nativeEvents({provider,limit,nested,emit}){
       }
       const id=spawn(key);
       const alias=normalize(name);
+      names.push(alias);
       if(alias)aliases.set(alias,[...(aliases.get(alias)||[]),id]);
+      if(type==='swarm'){
+        for(const item of u.content||[]){
+          const raw=item.content?.text;
+          if(typeof raw!=='string')continue;
+          try{
+            const result=JSON.parse(raw);
+            if(result.status==='added'&&typeof result.conversation_id==='string')
+              aliases.set(normalize(result.conversation_id),[id]);
+          }catch{}
+        }
+      }
     }else if(type==='send_message'||type==='swarm'&&['send','message'].includes(action)){
       message(root,recipient(name));
     }else if(type==='post_message')emit({kind:'broadcast',id:root});
     else if(type==='swarm'&&action==='kill')finish(recipient(name),'stop');
     else if(['wait_agent','read_board','swarm_wait'].includes(type))emit({kind:'progress',id:root,step:'wait'});
   }
-  return {item,tool,get count(){return ids.size;},get missing(){return missing;},
+  return {item,tool,get names(){return names.slice();},get count(){return ids.size;},get missing(){return missing;},
     get allDone(){return ids.size>0&&ids.size===ended.size;},
     get failed(){return ids.size===0?'没有收到 '+provider+' 原生子智能体的创建回执':
       failed?'原生子智能体执行失败，未确认完整交付':'';}};

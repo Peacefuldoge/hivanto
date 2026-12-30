@@ -48,7 +48,7 @@ function header(path){
 export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||join(homedir(),'.codex')}){
   const base=join(home,'sessions');
   let main,turn,terminal,missing=0,retryAt=0;
-  const paths=new Map([['/root','lead']]),feeds=new Map(),seen=new Set(),waiting=[],ended=new Set();
+  const paths=new Map([['/root','lead']]),feeds=new Map(),seen=new Set(),waiting=[],ended=new Set(),checked=new Map();
   function candidates(key){
     const files=new Set();
     // The index is optional and is used only to locate the matching JSONL file.
@@ -68,12 +68,17 @@ export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||j
     const result=[];
     for(const file of files)try{
       const info=lstatSync(file);
-      if(!info.isFile()||info.mtimeMs<start-5000)continue;
+      // On Windows LastWriteTime may stay at creation until the writer closes.
+      // File size and a matching MCP receipt are reliable while a turn is live.
+      if(!info.isFile()||!key&&checked.get(file)===info.size)continue;
       const path=realpathSync.native(file),rel=relative(realpathSync.native(base),path);
       if(isAbsolute(rel)||rel.startsWith('..')||!path.endsWith('.jsonl'))continue;
-      result.push([path,info.mtimeMs]);
+      result.push([path,info.mtimeMs,info.size]);
     }catch{}
-    return result.sort((a,b)=>b[1]-a[1]).slice(0,48).map(x=>x[0]);
+    return result.sort((a,b)=>b[1]-a[1]).slice(0,48).map(([path,,size])=>{
+      if(!key)checked.set(path,size);
+      return path;
+    });
   }
   function bind(){
     if(Date.now()<retryAt)return;
