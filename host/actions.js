@@ -19,7 +19,7 @@
         $('phoneNote').textContent=tr(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+new Date(active.expires).toLocaleTimeString();
       }else{
         const selected=$('nic').value;
-        $('nic').replaceChildren(...interfaces.map(x=>new Option(x.name+' · '+x.address,x.address)));
+        $('nic').replaceChildren(...interfaces.map(x=>new Option(x.address+' · '+x.name,x.address)));
         if(interfaces.some(x=>x.address===selected))$('nic').value=selected;
         $('phoneNote').textContent=interfaces.length?tr('当前批次')+' · '+shareId.slice(0,8):tr('未发现可用的私有 IPv4 地址');
       }

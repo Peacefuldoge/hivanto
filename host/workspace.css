@@ -50,7 +50,7 @@ aside button[aria-current=true]{background:var(--tint);color:var(--accent)}
 #historySettings{margin:20px 0;padding:16px;overflow-wrap:anywhere}
 #historySettings h3{margin:0 0 12px}
 #historySettings label{display:flex;align-items:center;gap:8px;cursor:pointer}
-#nativeTitles{flex:none;width:16px;height:16px;margin:0;padding:0}
+dialog input[type=checkbox]{flex:none;width:16px;height:16px;margin:0;padding:0}
 #historySettings small{margin:4px 0 0 24px}
 #historySettings .indexActions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 #scanStatus{margin:0;min-width:0}
@@ -104,7 +104,33 @@ h3{font-size:16px}
 #status{white-space:nowrap;flex:none}
 #historySession{background:none;padding:0}
 #reviewDrawer{width:min(850px,100%)}
-#phoneForm label{display:block;margin:16px 0}
+#phoneForm label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
+#phoneForm label:has(input){flex-wrap:nowrap;align-items:baseline}
+#nic{flex-basis:100%;max-width:100%;text-overflow:ellipsis}
+#ttl{flex:none}
+#stopSharing{flex:none;white-space:nowrap}
+#nativeOptions,#nativeOptions label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#nativeOptions label+label{margin:0}
+#nativeOptions{justify-content:space-between}
+#nativeLimit{flex:none}
+#updates .row,#inventory .row,#watchFilter .row,#memberControls .row{flex-wrap:wrap}
+#versionInfo,#inventoryCount{float:none;display:inline-block;max-width:100%;margin-inline-start:4px}
+#treeQuery{flex-basis:130px}
+dialog{overflow-wrap:anywhere}
+dialog :is(select,button){max-width:100%}
+#watchHeadline b,#watchControls>*{min-width:0}
+@media(max-width:360px){
+  header:has(#stopSharing:not([hidden])) h1{display:none}
+  body header{padding-inline:6px;gap:4px}
+}
+@media(max-width:440px){
+  header:has(#stopSharing:not([hidden])) h1{font-size:0;gap:0}
+  header:has(#stopSharing:not([hidden])) .brandZh{display:none}
+  #stopSharing{font-size:12px;padding-inline:6px}
+  #team .row:has(select+select){flex-wrap:wrap}
+  #team .row select+select,#team .row:has(select+select) select{flex:1 1 100%}
+  #updates .row{justify-content:flex-start;gap:12px}
+}
 #shareQR{width:min(100%,300px);margin:20px auto;image-rendering:pixelated}
 #shareQR:not([hidden]){display:block}
 #shareStop,#stopSharing,#reviewNote{color:var(--bad)}
@@ -179,7 +205,11 @@ body>#error{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-ind
   .note,.badge{justify-self:end}
   .note svg,.note .watch-bunny{width:19px;height:19px}
   .arrow{display:none}
-  .pick{flex-basis:100%}
+  .pick{flex-basis:calc(100% - 38px);order:-2}
+  #separate{order:-1}
+  #history{text-overflow:ellipsis}
   #batchBar{gap:5px}
+  #batchBar :is(#followSession,#watchButton,#phoneOpen,#reviewOpen,#info){padding-inline:7px}
+  #batchBar #historySession{min-width:0;max-width:100%}
   dialog{padding-inline:13px}
 }

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.0"><img alt="Hivanto v2.1.0" src="https://img.shields.io/badge/Hivanto-v2.1.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.1"><img alt="Hivanto v2.1.1" src="https://img.shields.io/badge/Hivanto-v2.1.1-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -78,7 +78,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## 安装与升级
 
-Windows 可下载 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.0/Install-Hivanto.cmd)，安装 Git 与 Node.js 22.16+ 后双击，选择一个有提交的可信 Git 项目。它会克隆到本机应用目录，安装依赖、发现客户端、注册 MCP 并运行诊断。已有安装请在原安装目录执行：
+Windows 可下载 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.1/Install-Hivanto.cmd)，安装 Git 与 Node.js 22.16+ 后双击，选择一个有提交的可信 Git 项目。它会克隆到本机应用目录，安装依赖、发现客户端、注册 MCP 并运行诊断。已有安装请在原安装目录执行：
 
 ```powershell
 node bin/hivanto.mjs setup --root "D:\Projects\MyProject"
@@ -222,8 +222,8 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## 最近更新
 
+**v2.1.1 新增** · 修复协作空间在窄屏下的控件错位、抽屉溢出和手机只读面板的长文本换行问题。
+
 **v2.1.0 新增** · 一键安装与修复、扫码只读查看、Diff 与 PR / CI 操作、离线耐久测试。
 
 **v2.0.1 新增** · 核心代码采用 MPL-2.0，原创文档正文采用 CC BY 4.0，品牌图形单独授权。详见[授权范围](LICENSING.md)。
-
-**v2.0.0 新增** · 中文名暂定「[万朵集](docs/brand-zh.md)」。项目协作空间、对话侧栏与嵌入卡片采用兔耳花标志，Watch 用小兔和花园展示巡检状态与批次进展。

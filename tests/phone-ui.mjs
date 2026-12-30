@@ -67,6 +67,21 @@ try{
   await page.emulateMedia({colorScheme:'dark'});
   await page.reload();
   await page.getByText('1 / 3',{exact:false}).waitFor();
+  // Stress long unbroken messages and localized timestamps without reusing the pairing ticket.
+  for(const locale of ['zh-TW','en-US','zh-CN']){
+    const narrow=await browser.newPage({viewport:{width:320,height:650},locale,isMobile:true,colorScheme:locale==='zh-TW'?'dark':'light'});
+    await narrow.route(address.origin+'/snapshot',r=>r.fulfill({json:{status:'running',phase:'review',tested:true,approved:null,total:1,
+      agents:[{id:'M2',name:'antigravity',status:'running'}],expires:now+900000,
+      messages:[{from:'M1',to:'M2',t:now,visible:true,text:'W'.repeat(320)}]}}));
+    await narrow.addInitScript(()=>sessionStorage.setItem('session','fixture'));
+    await narrow.goto(address.origin);
+    await narrow.getByText('W'.repeat(320),{exact:true}).waitFor({timeout:4000});
+    for(const [width,height] of [[320,650],[390,844],[844,390]]){
+      await narrow.setViewportSize({width,height});
+      assert.ok(await narrow.evaluate(()=>[document.documentElement,...document.querySelectorAll('header,article,section,section div,p')].every(e=>e.scrollWidth<=e.clientWidth+1)),locale+' '+width);
+    }
+    await narrow.close();
+  }
   await desk.click('#shareStop');
   await page.locator('main:empty').waitFor({state:'attached'});
   await assert.rejects(get('/snapshot',key));
