@@ -16,22 +16,16 @@
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
   <a href="#your-first-task">Your first task</a> ·
-  <a href="docs/features/watch.en.md#dot">What's new in v1.9.2</a> ·
+  <a href="#watch-and-dot">Watch and Dot</a> ·
+  <a href="docs/features/updates.en.md">Upgrade</a> ·
   <a href="#feature-guides">Feature guides</a>
 </p>
 
-Describe your goal in **Codex, Antigravity, or DeepSeek Harness**. Your current client coordinates the team. Use its built-in agents or split implementation, testing, and review across providers. The Hivanto workbench shows each agent’s progress, messages, and Git worktree.
+Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
-<p align="center">
-  <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="Animated Watch bunny showing monitoring, an alert, a request for input, completion, a pause and a lost connection"></a>
-  <br><em>When Watch is on, the bunny changes expression with your batch. All six states are shown here.</em>
-</p>
+[![Hivanto v1.9.2 workbench showing the team graph, messages, Watch and Dot controls](docs/workbench-192-en.png)](docs/features/workbench.en.md)
 
-**New in v1.9.2** · [Dot checks](docs/features/watch.en.md#dot) read a redacted local snapshot even in a read-only sandbox. Track which steps you have confirmed, from the first read to phone delivery.
-
-**New in v1.9.1** · [Share a summary with Dot](docs/features/watch.en.md#dot) for one execution, choose which alerts matter and revoke access at any time. Confirm the actual schedule in Dot.
-
-**New in v1.9.0** · [Watch](docs/features/watch.en.md) monitors a selected run without taking a team slot. An animated bunny shows progress, alerts and connection health.
+*Hivanto v1.9.2 with sample data. The team is adding CSV export. Select a member to inspect its work or open Messages to follow the discussion.*
 
 ## Install
 
@@ -78,23 +72,28 @@ Reopen the client, start a new chat in your authorized project, and try this rea
 
 > Use Hivanto to open the workbench and start a native swarm. Ask one agent to find the test entry point. Follow up by asking how to run a single test. Wait for its reply and report the command and supporting evidence. Do not run tests or change files.
 
-Find the coordinator and agent in **协作图** (team graph). Open **消息** (messages) to check the follow-up and reply.
+Find the coordinator and agent in **Graph**. Open **Messages** to check the follow-up and reply.
 
 > **Check the scope before starting.** Live tasks use model quota. Code tasks send relevant files within the authorized scope to the selected providers. Test scripts can access local resources. Run them in a trusted environment.
 
 ## Conversations and batches
 
-Hivanto groups batches by project and native conversation. Each new batch starts independently by default. To carry a summary forward, say “Use Hivanto to continue the previous batch and add boundary tests for its implementation.”
+New batches start independently. To carry work forward, say “Use Hivanto to continue the previous batch and add boundary tests.” Expand the inheritance history to verify which summary was used. [How inheritance works](docs/features/sessions.en.md)
 
-Expand **继承记录** (inheritance history) to see which batches received a summary. In this Antigravity example, the second batch inherited the first batch’s summary. The third started independently.
+## Watch and Dot
 
-[![Antigravity workbench showing three batches and their inheritance status](docs/sessions-v1.8.png)](docs/features/sessions.en.md)
+Ask “Start Watch for this batch” or use the workbench control. The bunny tracks this execution without taking a team slot. Switching batches changes the view. The original watch continues, and sharing stays with its batch.
 
-[How inheritance works](docs/features/sessions.en.md) · [Three-client test report in Chinese](docs/validation-v1.8.md)
+<p align="center">
+  <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="Animated Watch bunny showing monitoring, an alert, a request for input, completion, a pause and a lost connection"></a>
+  <br><em>When Watch is on, the bunny changes expression with your batch. All six states are shown here.</em>
+</p>
+
+**Optional Dot checks.** In the installation directory, run `node bin/hivanto.mjs watch dot-install`. Enable the local summary and share the copied instructions only with your own connected Dot. Verify the first read and saved schedule in Dot. The workbench lets you record what you confirmed. A chat alert alone cannot confirm phone delivery. [Set up and revoke access](docs/features/watch.en.md#dot)
 
 ## Feature guides
 
-All 15 feature guides are available in English and Simplified Chinese. Use the language links at the top of each guide to switch. The advanced references and historical test reports are in Chinese.
+The feature guides are available in English and Simplified Chinese. Use the language links at the top of each guide to switch. The advanced references and historical test reports are in Chinese.
 
 | Coordinate a team | What you can do |
 | --- | --- |
@@ -106,7 +105,7 @@ All 15 feature guides are available in English and Simplified Chinese. Use the l
 
 | Track delivery | What you can do |
 | --- | --- |
-| [Watch](docs/features/watch.en.md) | Local monitoring, heartbeat and optional HTTPS notifications |
+| [Watch](docs/features/watch.en.md) | Local checks, read-only Dot summaries and optional HTTPS notifications |
 | [Workbench tour](docs/features/workbench.en.md) | Read the team graph and check message receipts |
 | [Conversations and batches](docs/features/sessions.en.md) | Follow a conversation, pin a batch, and trace a handover |
 | [Resources and quota](docs/features/resources.en.md) | Check token usage, account quota, and context windows |
@@ -119,3 +118,11 @@ All 15 feature guides are available in English and Simplified Chinese. Use the l
 | Maintenance | [CLI reference](docs/features/commands.en.md) · [Updates](docs/features/updates.en.md) |
 | Advanced use | [Orchestration](host/README.md) · [Bridge task trees](bridge/README.md) · [Codex skill](docs/guide.md) |
 | Releases and tests | [Releases](https://github.com/Peacefuldoge/hivanto/releases) · [Test commands and reports](docs/features/verification.en.md) |
+
+## Recent releases
+
+**New in v1.9.2** · [Dot](docs/features/watch.en.md#dot) reads a redacted snapshot in read-only environments. Record confirmed notification stages in the workbench.
+
+**New in v1.9.1** · Share a single execution with Dot and filter its alerts.
+
+**New in v1.9.0** · Watch monitors a batch locally and shows its status with an animated bunny.

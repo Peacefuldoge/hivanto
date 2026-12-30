@@ -17,27 +17,71 @@
   <a href="docs/features/install.md#用-ai-对话安装"><strong>让 AI 帮我安装</strong></a> ·
   <a href="docs/features/install.md#1-准备环境">手动安装</a> ·
   <a href="#第一次协作">第一次协作</a> ·
+  <a href="#watch-与-dot">Watch 与 Dot</a> ·
   <a href="#功能指南">功能指南</a> ·
   <a href="docs/features/updates.md">升级已有安装</a>
 </p>
 
-在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。你可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。工作台实时显示成员进度、消息和 Git 工作树。
+在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
-<p align="center">
-  <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch 小兔用动画展示正常巡检、发现异常、等待决策、任务完成、暂停监控和连接中断"></a>
-  <br><em>开启 Watch 后，小兔会随本批次的状态变化。图中并排展示六种表情。</em>
-</p>
+[![Hivanto v1.9.2 工作台，左侧为本批次的 Watch 和 Dot 设置，右侧为协作图与消息](docs/workbench-192-zh.png)](docs/features/workbench.md)
 
-**v1.9.2 新增** · [Dot 巡检](docs/features/watch.md#dot) 可在只读环境中查看脱敏快照。工作台可分别记录已核实的读取、提醒和手机送达情况。
+*Hivanto v1.9.2 工作台，使用演示数据。图中三个成员分工实现、测试和审查 CSV 导出功能。点击成员可查看工作流，切到「消息」可追踪讨论。*
 
-**v1.9.1 新增** · [让 Dot 只读巡检](docs/features/watch.md#dot) 支持为单次执行开放脱敏摘要，设置通知条件，随时撤销。在已连接电脑的 Dot 中确认实际巡检计划。
+## 安装与升级
 
-**v1.9.0 新增** · [Watch 独立值班](docs/features/watch.md) 可按批次开启。小兔显示巡检、异常、等待决策、完成、暂停和失联状态，不占成员名额。
+准备 Git、Node.js 22.16+、npm 和至少一款已登录的客户端。第一次安装请把 Hivanto 放在目标项目之外，只授权需要使用的项目。[完整安装指南](docs/features/install.md) · [已有安装如何升级](docs/features/updates.md)
+
+<details>
+<summary>让 AI 帮我安装</summary>
+
+在目标项目的对话里，把下面这段话发给能使用本机终端的编程助手。
+
+```text
+请帮我在本机安装 Hivanto，并为已安装的 DeepSeek Harness、Antigravity 和 Codex 注册。
+先记下当前项目的 Git 根目录，检查 Git、Node.js 22.16+ 和 npm。
+从 https://github.com/Peacefuldoge/hivanto.git 克隆 main 到用户目录下独立的 Hivanto 文件夹。
+如果该目录已存在，先确认来源和工作区状态，保留已有配置、任务和本地改动，不覆盖其他项目。
+新克隆后在 Hivanto 安装目录执行 npm ci --ignore-scripts 和 node bin/hivanto.mjs doctor。
+首次安装只授权刚才的项目根目录。先运行 node bin/hivanto.mjs init --allow-dir "<项目根目录绝对路径>" --dry-run，
+将占位符换成实际路径，确认范围正确后去掉 --dry-run 正式注册。已有安装保留原授权，直接复用 init 配置。
+运行 node bin/hivanto.mjs update --auto on，再用 node bin/hivanto.mjs check-update --json 验证。
+汇报安装路径、版本、自动更新状态、各客户端注册结果和需要我完成的登录或重启步骤。
+不要代填凭据、关闭正在工作的客户端或修改当前项目文件。
+```
+
+</details>
+
+<details>
+<summary>在 Windows 上用 PowerShell 手动安装</summary>
+
+保存工作并退出准备注册的客户端。在目标 Git 项目中执行以下命令，确保安装目录尚未被占用。
+
+```powershell
+$project = git rev-parse --show-toplevel
+if ($LASTEXITCODE) { throw "请在目标 Git 仓库中执行" }
+git clone https://github.com/Peacefuldoge/hivanto.git "$HOME/hivanto"
+if ($LASTEXITCODE) { throw "请检查克隆目标目录" }
+Set-Location "$HOME/hivanto"
+npm.cmd ci --ignore-scripts
+node bin/hivanto.mjs doctor
+node bin/hivanto.mjs init --allow-dir "$project" --dry-run
+```
+
+预览中的项目路径和客户端列表正确后，再执行正式注册。
+
+```powershell
+node bin/hivanto.mjs init --allow-dir "$project"
+```
+
+只注册一个客户端时，给两次 `init` 都加上 `--client codex`、`--client antigravity` 或 `--client deepseek`。macOS 和 Linux 的桌面集成测试范围有限。
+
+</details>
 
 ## 第一次协作
 
-1. 准备 Git、Node.js 22.16+、npm 和至少一款已登录的客户端。按[安装指南](docs/features/install.md)注册 Hivanto，只授权要使用的项目。
-2. 重新打开客户端，在目标 Git 仓库里新建对话，发送下面这段只读任务。
+1. 注册后重新打开客户端，在已授权的 Git 仓库里新建对话。
+2. 发送下面这段只读任务。
 
    > 用 Hivanto 启动原生蜂群，打开工作台。请一名子智能体找出仓库的测试入口，再给它发消息，确认如何单独运行一个测试。等它回复后，列出命令和依据。只读，不运行测试，不修改文件。
 
@@ -47,13 +91,18 @@
 
 ## 对话与批次继承
 
-工作台按项目和原生对话整理批次。同一对话里的新任务默认独立。想沿用上次的成果，可以直接说「用 Hivanto 接着上一批的实现，补上边界测试」。
+同一对话里的新批次默认独立。想沿用已有成果，可以说「用 Hivanto 接着上一批的实现，补上边界测试」。展开「继承记录」即可核对摘要来源。[了解继承条件和范围](docs/features/sessions.md)
 
-展开「继承记录」即可看出哪些批次收到了上一批的摘要。下图中，第二批继承了第一批的摘要，第三批独立开始。
+## Watch 与 Dot
 
-[![Antigravity 工作台中的首批、已继承和未继承记录](docs/sessions-v1.8.png)](docs/features/sessions.md)
+在对话里说「为当前批次开启 Watch」，或在工作台点击「开启本批次监控」。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
 
-[了解继承条件和范围](docs/features/sessions.md) · [查看三客户端实测](docs/validation-v1.8.md)
+<p align="center">
+  <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch 小兔用动画展示正常巡检、发现异常、等待决策、任务完成、暂停监控和连接中断"></a>
+  <br><em>开启 Watch 后，小兔会随本批次的状态变化。图中并排展示六种表情。</em>
+</p>
+
+**可选的 Dot 巡检**　首次使用时，在安装目录运行 `node bin/hivanto.mjs watch dot-install`。开启本地摘要后，将复制的指令只发给自己已连接这台电脑的 Dot，核对首次读数和保存的巡检计划。工作台可手动记录确认进度，看到对话提醒后仍需另行核对手机通知。[设置与撤销授权](docs/features/watch.md#dot)
 
 ## 功能指南
 
@@ -67,7 +116,7 @@
 
 | 查看进度和交付 | 你可以做什么 |
 | --- | --- |
-| [Watch 监控](docs/features/watch.md) | 本地值班、心跳和可选的 HTTPS 通知 |
+| [Watch 监控](docs/features/watch.md) | 本地巡检、Dot 只读摘要和可选的 HTTPS 通知 |
 | [工作台导览](docs/features/workbench.md) | 查看协作图、消息回执和三端实测截图 |
 | [对话与批次](docs/features/sessions.md) | 跟随当前对话、固定历史批次、查看继承来源 |
 | [资源与额度](docs/features/resources.md) | 核对 Token 消耗、账户额度和成员上下文 |
@@ -80,3 +129,11 @@
 | 日常维护 | [命令速查](docs/features/commands.md) · [检查更新与自动更新](docs/features/updates.md) |
 | 高级用法 | [主控与代码编排](host/README.md) · [Bridge 任务树](bridge/README.md) · [Codex 原生技能](docs/guide.md) |
 | 发布与测试 | [版本记录](https://github.com/Peacefuldoge/hivanto/releases) · [测试命令与历次验收](docs/features/verification.md) |
+
+## 最近更新
+
+**v1.9.2 新增** · [Dot](docs/features/watch.md#dot) 在只读环境中也能读取脱敏快照，工作台支持手动确认通知进度。
+
+**v1.9.1 新增** · 可向 Dot 开放单次执行的摘要，并选择提醒条件。
+
+**v1.9.0 新增** · Watch 按批次在本机巡检，用小兔动画显示状态。
