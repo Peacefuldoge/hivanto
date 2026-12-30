@@ -64,6 +64,10 @@ try {
   await panel.locator('#wtGraph [data-tree="W1"]').waitFor();
   await panel.locator('[data-tab="flow"]').click();
   assert.equal(await panel.locator('.bar').count(),3);
+  await panel.locator('[data-tab="resources"]').click();
+  await panel.getByText(/部分用量缺失/).waitFor();
+  assert.equal(await panel.locator('.member-usage').count(),3);
+  assert.equal(await panel.locator('.usage-total b').textContent(),'—');
   await page.selectOption('#history',{index:1});
   await panel.locator('.edge.peer').first().waitFor();
   assert.match(await page.locator('#history').inputValue(),/^[a-f0-9-]{36}$/);
@@ -162,7 +166,15 @@ try {
   const card=cardData({lead:'antigravity',status:'running',phase:'work',commits:[],
     graph:run.graph,pending:['M1','M2'],checks:[],[visual]:progress(saved)});
   assert.doesNotMatch(JSON.stringify(card),/probe.test.mjs|metrics.mjs|check UI/);
-  const side=await sidePanel(()=>card);
+  const quotaRequests=[];
+  const side=await sidePanel(()=>card,undefined,(ids,force)=>{
+    quotaRequests.push({ids,force});
+    return {
+      codex:{plan:'Plus',windows:[{group:'Codex',label:'每周',remaining:42,resetsAt:Date.now()+3600000}]},
+      antigravity:{windows:[{group:'Gemini Models',label:'5 小时',remaining:75,resetsAt:null}]},
+      deepseek:{balances:[{currency:'CNY',normal:70,bonus:1.25,total:71.25}]}
+    };
+  });
   const view=await browser.newPage({viewport:{width:360,height:840}});
   const rendered=page=>page.waitForResponse(r=>r.url()===side.url+'rendered'&&r.status()===204);
   view.setDefaultTimeout(8000);
@@ -196,6 +208,61 @@ try {
     await view.click('#latest');
     await caughtUp;
     assert.equal(side.rendered().phase,'test');
+    assert.equal(quotaRequests.length,0);
+    card.run.resources={total:6000,partial:false,agents:{
+      '/root':{provider:'antigravity',model:'Gemini',total:1000,used:50,size:1000},
+      '/root/M1':{provider:'codex',model:'<b>test</b>',total:2000,input:1800,cached:1700,output:200,
+        reasoning:150,used:800,size:1000,estimated:true},
+      '/root/M2':{provider:'deepseek',model:'deepseek-flash',total:3000,used:1100,size:1000}
+    }};
+    const data=rendered(view);
+    side.notify();
+    await data;
+    await view.click('[data-tab="resources"]');
+    await view.getByText(/Harness 登录账户/).waitFor();
+    assert.deepEqual(quotaRequests,[{ids:['codex','deepseek','antigravity'],force:false}]);
+    assert.equal(await view.locator('.usage-total b').textContent(),'6,000');
+    assert.equal(await view.locator('.provider').count(),3);
+    assert.match(await view.locator('[data-provider="deepseek"]').innerText(),/71\.25/);
+    assert.match(await view.locator('[data-provider="codex"]').innerText(),/42%/);
+    assert.match(await view.locator('[data-provider="codex"]').innerText(),/≈ 20%/);
+    assert.match(await view.locator('[data-provider="codex"]').innerText(),/其中缓存 1,700/);
+    assert.match(await view.locator('[data-provider="codex"]').innerText(),/<b>test<\/b>/);
+    assert.match(await view.locator('[data-provider="antigravity"]').innerText(),/Gemini Models/);
+    assert.equal(await view.locator('[data-provider="deepseek"] .capacity strong').textContent(),'0%');
+    await view.click('[data-provider="codex"] summary');
+    const quotaRefresh=view.waitForResponse(r=>r.url().includes('force=1'));
+    await view.click('#refresh');
+    await quotaRefresh;
+    assert.equal(quotaRequests.length,2);
+    assert.ok(quotaRequests.at(-1).force);
+    assert.ok(await view.locator('[data-provider="codex"] .member-usage').isHidden());
+    for(const width of [320,420,481,570,620,900,360]){
+      await view.setViewportSize({width,height:840});
+      assert.ok(await view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    const usage=card.run.resources;
+    usage.agents['/root/M2@previous']={...usage.agents['/root/M2'],path:'/root/M2',label:'M2 · 交接前'};
+    usage.agents['/root/M2']={provider:'codex',model:'replacement',total:3000};
+    usage.total=9000;
+    side.notify();
+    await view.locator('.member-usage').getByText('M2 · 交接前').waitFor();
+    assert.equal(await view.locator('.usage-total b').textContent(),'9,000');
+    assert.equal(await view.locator('.member-usage').count(),4);
+    assert.match(await view.locator('.task-usage').innerText(),/3 名成员/);
+    usage.agents['/root/M4']={provider:'deepseek',model:'old',label:'M4 · 历史',total:null};
+    usage.partial=true;
+    side.notify();
+    await view.locator('.member-usage').getByText('M4 · 历史').waitFor();
+    await view.locator('.task-usage').getByText(/部分用量缺失/).waitFor();
+    delete usage.agents['/root/M4'];
+    usage.partial=false;
+    delete usage.agents['/root/M2@previous'];
+    usage.total=6000;
+    side.notify();
+    await view.locator('.usage-total b').filter({hasText:'6,000'}).waitFor();
+    await view.locator('[data-provider="codex"] summary').getByText(/5,000/).waitFor();
+    assert.equal(await view.locator('.provider').count(),2);
     const target=card.run.worktrees.at(-1);
     Object.assign(target,{branch:'swarm/12abcdef3456',head:'ab12cd34',status:'ready'});
     const candidate={kind:'candidate',id:'C1',head:'12345678',status:'testing',branch:'swarm/789abc456def',commits:2};
@@ -261,6 +328,8 @@ try {
     await view.frameLocator('iframe').locator('.edge.peer').first().waitFor();
     await view.frameLocator('iframe').locator('[data-tab="worktrees"]').click();
     await view.frameLocator('iframe').locator('#wtGraph').getByText('已合并').waitFor();
+    await view.frameLocator('iframe').locator('[data-tab="resources"]').click();
+    await view.frameLocator('iframe').getByText('请在本机侧栏查看账户额度').first().waitFor();
     await view.frameLocator('iframe').locator('[data-tab="delivery"]').click();
     await view.frameLocator('iframe').locator('#deliveryView').getByText('审查通过').waitFor();
     assert.deepEqual(errors,[]);

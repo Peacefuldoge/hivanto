@@ -3,6 +3,9 @@ import {homedir} from 'node:os';
 import {isAbsolute,join,resolve} from 'node:path';
 import {promisify} from 'node:util';
 import {zstdDecompress} from 'node:zlib';
+import {load} from './providers.mjs';
+
+const {projectKey,deepseekTokens,addUsage}=await load('usage');
 
 const decompress=promisify(zstdDecompress);
 const launch='mcp__hivanto__swarm_start';
@@ -14,11 +17,6 @@ const canonical=path=>process.platform==='win32'?resolve(path).toLowerCase():res
 
 // DSH's readable project directory is lossy. Every candidate must also have
 // the exact cwd in its v4 header and either an MCP receipt or an owned ACP id.
-function projectKey(root){
-  const key=root.replace(/[\\/:]+/g,'-').replace(/[^A-Za-z0-9_.-]/g,
-    ch=>'~'+ch.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0')).replace(/^-+/,'');
-  return '--'+(key||'root').slice(0,251)+'--';
-}
 function matches(message,id){
   if(!id||message?.isError||!Array.isArray(message?.content))return false;
   for(const block of message.content){
@@ -31,7 +29,7 @@ function matches(message,id){
   return false;
 }
 
-// Keep only lifecycle metadata. In particular, never cache model content,
+// Keep only lifecycle metadata and numeric usage. In particular, never cache model content,
 // private reasoning, tool arguments, message bodies, names or result URLs.
 function journal(raw,key,root,id){
   const lines=raw.toString('utf8').split('\n');
@@ -39,16 +37,21 @@ function journal(raw,key,root,id){
   if(header.type!=='session'||header.version!==4||header.id!==key||
      typeof header.cwd!=='string'||!isAbsolute(header.cwd)||canonical(header.cwd)!==canonical(root))return;
   const rows=[],calls=new Set();
-  let anchor;
+  let anchor,size;
   for(let i=1;i<lines.length;i++){
     const line=lines[i];
-    if(!line||!/"type"\s*:\s*"(?:turn\/(?:start|end)|subagent\/catalog|agent\/inbox\/spliced|user\/message|tool\/(?:call|result|ptc-dispatch(?:-start)?)|session\/end-seed)"/.test(line.slice(0,150)))continue;
+    if(!line||!/"type"\s*:\s*"(?:turn\/(?:start|end)|subagent\/catalog|request\/context|assistant\/message|agent\/inbox\/spliced|user\/message|tool\/(?:call|result|ptc-dispatch(?:-start)?)|session\/end-seed)"/.test(line.slice(0,150)))continue;
     const {type,seq,time,data:d}=JSON.parse(line);
     if(!Number.isSafeInteger(seq)||!Number.isFinite(time)||!d)continue;
     const add=(kind,fields={})=>rows.push({seq,time,kind,...fields});
     if(type==='session/end-seed'&&header.isSeeded){
       // A fork can contain an inherited copy of another run's start receipt.
-      rows.length=0;calls.clear();anchor=undefined;
+      rows.length=0;calls.clear();anchor=size=undefined;
+    }else if(type==='request/context'){
+      size=Number.isSafeInteger(d.contextWindow)&&d.contextWindow>0?d.contextWindow:undefined;
+    }else if(type==='assistant/message'){
+      // Only committed usage counts. Stream chunks can repeat the same totals.
+      add('usage',{usage:deepseekTokens(d.usage),size});
     }else if(type==='tool/call'||type==='tool/ptc-dispatch-start'){
       if(d.name===launch){
         if(type==='tool/call'&&d.callId)calls.add(d.callId);
@@ -85,6 +88,7 @@ export function createWatcher({root,id,start=Date.now(),sessionId,emit,
   home=process.env.DSH_HOME||join(homedir(),'.dsh')}){
   const dir=join(home,'sessions',projectKey(root));
   const cache=new Map(),members=new Map(),sent=new Set(),ended=new Map(),steps=new Map();
+  const counters=new Map();
   let current=sessionId,closed=false,terminalAt;
   async function read(key){
     if(!safeId(key))return;
@@ -190,6 +194,7 @@ export function createWatcher({root,id,start=Date.now(),sessionId,emit,
       ended.set(key,result);
       emit({kind:result,id:members.get(key)});
     }
+    const changed=new Set();
     let missing=0;
     for(const r of records){
       const {key,kind}=r;
@@ -199,7 +204,15 @@ export function createWatcher({root,id,start=Date.now(),sessionId,emit,
       if(sent.has(signature))continue;
       if(!visible.has(key)||r.sender&&!visible.has(r.sender)){missing++;continue;}
       sent.add(signature);
-      if(kind==='spawn')emit({kind,id:members.get(r.child),parent:id});
+      if(kind==='usage'){
+        // The session/sequence signature above deduplicates journal rereads.
+        const value=counters.get(id)||{};
+        if(r.usage)value.sum=addUsage(value.sum,r.usage);
+        else value.partial=true;
+        value.window=r.size&&r.usage?{size:r.size,used:r.usage.total,estimated:true}:{};
+        counters.set(id,value);
+        if(value.sum)changed.add(id);
+      }else if(kind==='spawn')emit({kind,id:members.get(r.child),parent:id});
       else if(kind==='delivery'&&r.sender!==key)emit({kind:'message',id:members.get(r.sender),to:id});
       else if(kind==='end')finish(key,r.result);
       else if(kind==='settled'&&!hasTerminal.has(r.sender)&&parents.get(r.sender)?.parent===key)finish(r.sender,r.result);
@@ -211,6 +224,10 @@ export function createWatcher({root,id,start=Date.now(),sessionId,emit,
         emit({kind,id,step:r.step});
       }
     }
+    for(const id of changed){
+      const {sum,partial,window}=counters.get(id);
+      emit({kind:'usage',id,usage:{...sum,...window,...(partial&&{partial:true})}});
+    }
     if(terminal==='stop')return {bound:true,stopped:true,missing};
     if(!terminal)terminalAt=undefined;
     else terminalAt??=Date.now();
@@ -221,5 +238,5 @@ export function createWatcher({root,id,start=Date.now(),sessionId,emit,
     const done=!!terminal&&!failed&&(ended.size===members.size-1||!awaiting&&Date.now()-terminalAt>=5000);
     return {bound:true,done,failed,missing,...(failed?{reason:members.size===1?'DeepSeek 没有公开本批的原生委派':'DeepSeek 原生回合未完成'}:{})};
   }
-  return {poll,close(){closed=true;cache.clear();members.clear();sent.clear();ended.clear();steps.clear();}};
+  return {poll,close(){closed=true;cache.clear();members.clear();sent.clear();ended.clear();steps.clear();counters.clear();}};
 }

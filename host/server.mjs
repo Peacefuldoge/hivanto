@@ -8,6 +8,7 @@ import {worktrees} from './worktrees.mjs';
 import {repositorySnapshot} from './inventory.mjs';
 import {taskMaps} from './graph-stats.mjs';
 import {desktopHistory} from './desktop-history.mjs';
+import {resources,quotasFor} from './resources.mjs';
 import {progress,safeSuites} from './progress.mjs';
 import {develop} from './code.mjs';
 import {applyReassignment} from './reassign.mjs';
@@ -101,13 +102,19 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const entry=local||remote;
         const view=selected?entry?.run:current?.run;
         if(route==='metrics')return view?json(summarize(view)):json({error:'没有可导出的批次'},404);
+        if(route==='panel/quota'&&req.headers['x-swarm-view']==='1'){
+          if(!entry||entry.archive)return json({});
+          return json(await quotasFor({resources:resources(entry)},runtime.readQuota,
+            new URLSearchParams(query).get('force')==='1'));
+        }
         if (route==='panel/state' && req.headers['x-swarm-view']==='1') {
           if (!view) return json({runs:[]});
           const {result,...run}=remote?progress(remote):view;
           run.repository=await repository.refresh();
+          if(!remote&&!entry?.archive&&run.kind!=='code')run.resources=resources(entry||db.read(run.id));
           if(!remote&&run.kind==='code'){
             const safe=progress(entry||db.read(run.id));
-            Object.assign(run,{worktrees:safe.worktrees,acceptance:safe.acceptance,pendingJobs:safe.pendingJobs,
+            Object.assign(run,{resources:safe.resources,worktrees:safe.worktrees,acceptance:safe.acceptance,pendingJobs:safe.pendingJobs,
               rejections:safe.rejections,reassignments:safe.reassignments,
               events:run.events.map((e,i)=>safe.events[i]?.rejection||safe.events[i]?.text==='复用原集成分支'?safe.events[i]:e)});
             run.plans=taskMaps(run);

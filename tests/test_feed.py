@@ -192,6 +192,46 @@ class Tests(unittest.TestCase):
         self.assertIn("第二轮",str(runs[1]))
         self.assertNotIn(QA,runs[1]["agents"])
 
+    def test_resource_totals_use_task_deltas_and_ignore_inherited_turns(self):
+        def tokens(key, at, total, used):
+            self.log.emit(key, at, "event_msg", dict(type="token_count",
+                info=dict(total_token_usage=dict(total_tokens=total, input_tokens=total-2,
+                          cached_input_tokens=10, output_tokens=2, reasoning_output_tokens=1),
+                          last_token_usage=dict(total_tokens=used), model_context_window=256),
+                rate_limits=dict(plan_type="plus", account="IGNORE_ACCOUNT",
+                                 primary=dict(window_minutes=300, used_percent=12, resets_at=1234),
+                                 secondary=dict(window_minutes=10080, used_percent=56))))
+        self.log.new(MAIN, 1)
+        tokens(MAIN, 2, 100, 100)
+        self.log.end(MAIN, 3)
+        self.log.turn = "test-2"
+        self.log.new(MAIN, 4)
+        self.log.member(A, DEV, 5)
+        self.log.emit(A, 5.2, "event_msg", dict(type="task_started", turn_id="test-1",
+                      root_turn_id="test-1", turn_attribution=dict(parent_turn_id=None)))
+        tokens(A, 5.3, 100, 100)
+        self.log.new(A, 6)
+        tokens(A, 7, 25, 25)
+        tokens(MAIN, 8, 190, 90)
+        tokens(MAIN, 9, 190, 40)
+        runs = self.tree.update()["runs"]
+        self.assertEqual(len(runs), 1)
+        view = runs[0]["resources"]
+        self.assertNotIn("IGNORE", str(view))
+        self.assertEqual(view["total"], 115)
+        self.assertFalse(view["partial"])
+        self.assertEqual(view["agents"][ROOT]["used"], 40)
+        self.assertEqual(view["agents"][ROOT]["total"], 90)
+        self.assertEqual(view["agents"][DEV]["total"], 25)
+        self.assertEqual([w["remaining"] for w in view["quotas"]["codex"]["windows"]], [88, 44])
+        self.log.new(A, 10)
+        tokens(A, 11, 55, 30)
+        self.log.member(B, QA, 12)
+        view = self.tree.update()["runs"][0]["resources"]
+        self.assertEqual(view["total"], 145)
+        self.assertTrue(view["partial"])
+        self.assertIsNone(view["agents"][QA]["total"])
+
     def test_restricted_http_and_shutdown(self):
         self.log.pair()
         with Server(self.tree) as server:

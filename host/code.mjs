@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {meteredSession} from './resources.mjs';
 import {realpathSync} from 'node:fs';
 import {options,bounds,explorePlan,schedule} from './planner.mjs';
 import {pathToFileURL,fileURLToPath} from 'node:url';
@@ -96,9 +97,9 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
   async function ask(id,instruction,context,fresh=false,signal=stop,owner=id){
     signal.throwIfAborted();
     if(fresh){await sessions.get(id)?.close();sessions.delete(id);}
-    if(!sessions.has(id))sessions.set(id,rt.open(specs[id],()=>{
+    if(!sessions.has(id))sessions.set(id,meteredSession(state,id,onUsage=>rt.open(specs[id],()=>{
       run.sessions[id]=(run.sessions[id]||0)+1;
-    },id!=='lead'));
+    },id!=='lead',onUsage),()=>save(state)));
     const build=data=>rules+'\n'+runnerRules+'\n'+instruction+'\n'+JSON.stringify({
       ...data,acceptance:state.acceptance?.context
     });

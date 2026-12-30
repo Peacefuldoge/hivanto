@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import {meteredSession} from './resources.mjs';
 
 const path = id => id==='lead' ? '/root' : '/root/'+id;
 const check = (value,max) => {
@@ -64,7 +65,8 @@ export function startTeam({goal,team,mode},runtime,save=()=>{},checkpoint) {
         log(id,'progress','已建立会话 · '+spec.id);
         flush();
       };
-      sessions.set(id,runtime.open?runtime.open(spec,connected):{
+      sessions.set(id,runtime.open?meteredSession(state,id,
+        onUsage=>runtime.open(spec,connected,false,onUsage),flush):{
         ask:(p,s)=>runtime.turn(spec,p,s),close(){}});
     }
     const answer=await sessions.get(id).ask(prompt,signal);

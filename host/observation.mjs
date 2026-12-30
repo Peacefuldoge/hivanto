@@ -1,3 +1,4 @@
+import {nativeUsage} from './resources.mjs';
 import {randomUUID} from 'node:crypto';
 import {store} from './store.mjs';
 import {runNative} from './native-run.mjs';
@@ -140,8 +141,10 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
         }catch(e){ready.reject(e);}
         finally{watcher?.close?.();}
       };
+      let measured=false;
       const emit=event=>{
         if(settled)return;
+        if(event.kind==='usage'){if(nativeUsage(state,event))measured=true;return;}
         applyEvent(state,event,'native');
       };
       const poll=async()=>{
@@ -182,7 +185,8 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
             const failed=Object.keys(run.agents).some(key=>run.events.findLast(e=>e.who===key&&['resume','done','failed','stop'].includes(e.kind))?.kind==='failed');
             return failed?end('failed','原生成员报告失败'):end('done','当前对话已结束，详见原生成员回执');
           }
-          if(run.sequence!==previous||changed)save(state);
+          if(run.sequence!==previous||changed||measured)save(state);
+          measured=false;
           pollTimer=setTimeout(poll,650);
           pollTimer.unref();
         }catch{
@@ -221,7 +225,9 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
         try{
           const outcome=await (rt.native||runNative)(rt,{lead,goal:input.goal,limit:maxMembers,nested,
             model:policy.spec?.model,effort:policy.spec?.effort},ctrl.signal,e=>{
-            applyEvent(state,e,source);save(state);
+            if(e.kind==='usage')nativeUsage(state,e);
+            else applyEvent(state,e,source);
+            save(state);
           });
           run.unattributed=outcome.missing;
           if(nested&&!Object.values(run.agents).some(a=>a.parent&&a.parent!=='/root'))

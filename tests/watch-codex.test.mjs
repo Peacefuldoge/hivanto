@@ -61,3 +61,51 @@ test('native defaults to automatic foreground monitoring, never needs manual rep
   assert.equal(latest[visual].events.filter(e=>e.kind==='resume').length,1);
   assert.ok(latest[visual].events.every(e=>e.source==='native'));
 });
+
+test('Codex foreground totals exclude pre-receipt history, repeats and inherited child records',async t=>{
+  const home=mkdtempSync(join(tmpdir(),'watch-usage-'));
+  t.after(()=>rmSync(home,{recursive:true,force:true}));
+  const now=new Date(),start=+now,root=home,id=randomUUID(),thread=randomUUID(),child=randomUUID();
+  const dir=join(home,'sessions',String(now.getFullYear()),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0'));
+  mkdirSync(dir,{recursive:true});
+  const file=key=>join(dir,'rollout-'+key+'.jsonl');
+  const row=(type,payload)=>JSON.stringify({timestamp:now,type,payload})+'\n';
+  const item=data=>row('event_msg',{type:'item_completed',turn_id:'t',thread_id:thread,item:data});
+  const receipt=item({type:'McpToolCall',server:'hivanto',tool:'swarm_start',status:'completed',
+    result:{structuredContent:{card:{run:{id}}}}});
+  const tokens=(n,extra={})=>row('event_msg',{type:'token_count',info:{
+    total_token_usage:{total_tokens:100*n,input_tokens:90*n,output_tokens:10*n,cached_input_tokens:50*n,
+      reasoning_output_tokens:4*n},last_token_usage:{total_tokens:100},model_context_window:512
+  },rate_limits:{plan_type:'private'},...extra});
+  writeFileSync(file(thread),row('session_meta',{id:thread,cwd:home})+tokens(14)+receipt+
+    item({type:'SubAgentActivity',agent_path:'/root/worker',agent_thread_id:child,kind:'started'})+
+    tokens(15)+tokens(15)+tokens(16)+tokens(999,{turn_id:'wrong'}));
+  writeFileSync(file(child),row('session_meta',{id:child,cwd:home,parent_thread_id:thread,agent_path:'/root/worker'})+
+    tokens(99)+row('response_item',{type:'agent_message',author:'/root',recipient:'/root/worker',
+      content:[{text:'Message Type: NEW_TASK\nTask name: /root/worker\nSender: /root\nPayload: secret'}]})+tokens(1));
+  const events=[],watch=createWatcher({root,id,start,home,emit:e=>events.push(e)});
+  assert.equal((await watch.poll()).bound,true);
+  appendFileSync(file(thread),tokens(16)+tokens(15));
+  appendFileSync(file(child),tokens(1));
+  await watch.poll();
+  const expected=(id,n)=>({kind:'usage',id,usage:{total:100*n,input:90*n,output:10*n,cached:50*n,reasoning:4*n,
+    used:100,size:512,estimated:true}});
+  assert.deepEqual(events.filter(e=>e.kind==='usage'),[expected('lead',2),expected('M1',1)]);
+  appendFileSync(file(thread),tokens(17)+row('event_msg',{type:'task_complete',turn_id:'t'})+tokens(999));
+  assert.equal((await watch.poll()).done,true);
+  assert.deepEqual(events.at(-1),expected('lead',3));
+  assert.doesNotMatch(JSON.stringify(events),/secret|private|root\/worker/);
+});
+
+test('native Codex telemetry belongs only to registered child threads',async()=>{
+  const {nativeEvents}=await import('../host/native-events.mjs');
+  const events=[];
+  const native=nativeEvents({provider:'codex',limit:1,emit:e=>events.push(e)});
+  const data={total:{totalTokens:15,inputTokens:12,outputTokens:3},last:{totalTokens:15},modelContextWindow:512};
+  native.usage('foreign',data);
+  native.item({type:'subAgentActivity',kind:'started',agentThreadId:'private',agentPath:'/root/a'},'root','root');
+  native.usage('private',data);
+  native.usage('private',{total:{totalTokens:1}});
+  assert.deepEqual(events,[{kind:'spawn',id:'M1',parent:'lead'},{kind:'usage',id:'M1',
+    usage:{total:15,input:12,output:3,used:15,size:512,estimated:true}}]);
+});

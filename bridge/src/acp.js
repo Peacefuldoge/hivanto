@@ -3,6 +3,7 @@ import { Readable, Writable } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { launch, scrub } from './process.js';
 import { observeMember } from './members.js';
+import { acpUsage } from './usage.js';
 import { version } from './config.js';
 
 const cancelled = { outcome: { outcome: 'cancelled' } };
@@ -54,6 +55,9 @@ export async function permission(ctx, { params, signal }) {
 
 function observe(ctx, state, u) {
   switch (u.sessionUpdate) {
+    case 'usage_update':
+      if (state.receiving) state.usage?.update(u);
+      break;
     case 'available_commands_update':
       state.commands = u.availableCommands.map((c) => c.name.replace(/^\//, ''));
       state.ready();
@@ -163,7 +167,10 @@ export async function runAcp(ctx, { probe = false } = {}) {
       }
     }
     // Effort is model-dependent. Re-read the advertised options after selection.
-    const selected = ctx.model ? await select(agent, sid, model, ctx.model) : undefined;
+    const models = model?.options?.flatMap((o) => o.options || [o]).map((o) => o.value);
+    const preferred = probe && models?.includes(ctx.preferredModel) ? ctx.preferredModel : undefined;
+    const requestedModel = ctx.model || preferred;
+    const selected = requestedModel ? await select(agent, sid, model, requestedModel) : undefined;
     const effort = (selected || options).find((o) =>
       o.type === 'select' && (o.category === 'thought_level' || o.id === 'reasoning_effort')
     );
@@ -173,13 +180,14 @@ export async function runAcp(ctx, { probe = false } = {}) {
         agent: hello.agentInfo,
         protocol: hello.protocolVersion,
         swarm: state.commands.includes('swarm'),
-        model: ctx.model || model?.currentValue,
+        model: requestedModel || model?.currentValue,
         efforts: effort?.options.flatMap((o) => o.options || [o]).map((o) => o.value).filter(Boolean) || [],
-        models: model?.options?.flatMap((o) => o.options || [o]).map((o) => o.value),
+        models,
         mode: mode?.currentValue,
         modes: mode?.options?.flatMap((o) => o.options || [o]).map((o) => o.value),
       };
     ctx.session(sid, ctx.model || model?.currentValue);
+    if (ctx.onUsage) state.usage = acpUsage(provider.id, cwd, sid, ctx.onUsage);
     if (ctx.swarm && !state.commands.includes('swarm'))
       throw new Error('当前 Antigravity 会话没有公布 /swarm。请检查版本、账户和组织设置。');
     let text = ctx.swarm ? '/swarm ' + ctx.prompt : ctx.prompt;
@@ -187,6 +195,7 @@ export async function runAcp(ctx, { probe = false } = {}) {
     do {
       signal.throwIfAborted();
       const res = await agent.request('session/prompt', { sessionId: sid, prompt: [{ type: 'text', text }] });
+      if (state.usage) await state.usage.finish(res);
       if (res.stopReason !== 'end_turn') throw new Error('ACP 回合未完成 · ' + res.stopReason);
       if (ctx.next && !ctx.swarm) {
         state.receiving = false;

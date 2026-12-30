@@ -146,3 +146,38 @@ test('CLI reconciliation requires matching creation count and structured board d
     {kind:'done',id:'M2',evidence:'declared'}]);
   assert.equal((await reconcileSession({...opts,sessionId:'../../etc',expectedCount:2})).matched,false);
 });
+
+const measured=(row,input_tokens,cache_read_tokens,output_tokens)=>
+  ({...row,input_tokens,cache_read_tokens,output_tokens});
+test('Antigravity accounts only confirmed native members, distinct model steps and the matched batch',async t=>{
+  const {opts,main,first,events,root,id,write}=fixture(t);
+  const watcher=createWatcher(opts);
+  const [delegate,created]=spawn(first);
+  const rows=[measured(final,900,0,100),...start(id,root),measured(delegate,3,40,2),created];
+  write(main,rows);
+  write(first,[measured(final,7,20,5)]);
+  await watcher.poll();
+  await watcher.poll();
+  const usage=()=>events.filter(e=>e.kind==='usage');
+  assert.deepEqual(usage(),[
+    {kind:'usage',id:'lead',usage:{total:45,input:43,cached:40,output:2}},
+    {kind:'usage',id:'M1',usage:{total:32,input:27,cached:20,output:5}}
+  ]);
+  write(main,[...rows,measured(final,1,200,3),{...measured(final,1,200,3),step_index:5},
+    {type:'USER_INPUT',source:'USER_EXPLICIT'},measured(final,300,400,3)]);
+  await watcher.poll();
+  assert.equal(usage().length,3);
+  assert.deepEqual(usage().at(-1),{kind:'usage',id:'lead',usage:{total:249,input:244,cached:240,output:5}});
+  assert.doesNotMatch(JSON.stringify(events),/private|secret|thinking/);
+});
+
+test('Antigravity CLI uses child transcripts only and never re-adds the ACP lead usage',async t=>{
+  const {opts,main,first,events,write}=fixture(t);
+  write(main,[...spawn(first),measured(final,20,100,3)]);
+  write(first,[planning({name:'send_message'}),measured(final,15,120,3)]);
+  const result=await reconcileSession({...opts,sessionId:main,expectedCount:1});
+  assert.ok(result.matched);
+  assert.deepEqual(events.filter(e=>e.kind==='usage'),[
+    {kind:'usage',id:'M1',usage:{total:138,input:135,cached:120,output:3,partial:true}}
+  ]);
+});

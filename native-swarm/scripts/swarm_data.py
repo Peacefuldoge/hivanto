@@ -95,6 +95,31 @@ def envelope(data, current):
     return match[1], author, target, "" if sealed else clean(visible)
 
 
+TOKEN_FIELDS = {"total": "total_tokens", "input": "input_tokens", "output": "output_tokens",
+                "cached": "cached_input_tokens", "reasoning": "reasoning_output_tokens"}
+
+
+def count(n):
+    return type(n) is int and 0 <= n < 2**53
+
+
+def codex_quota(limits, at):
+    windows = []
+    for key in ("primary", "secondary"):
+        window = asdict(limits.get(key))
+        used, minutes = window.get("used_percent"), window.get("window_minutes")
+        if type(used) not in (float, int) or not 0 <= used <= 100 or not count(minutes) or not minutes:
+            continue
+        label = "每周" if minutes == 10080 else (f"{minutes//60} 小时" if minutes % 60 == 0 else f"{minutes} 分钟")
+        reset = window.get("resets_at")
+        windows.append(dict(group="Codex", label=label, remaining=100-used,
+                            resetsAt=reset*1000 if count(reset) and reset < 8640000000000 else None))
+    if windows:
+        plan = limits.get("plan_type")
+        return dict(updatedAt=at, windows=windows,
+                    plan=plan if isinstance(plan, str) and re.fullmatch(r"[\w-]{1,40}", plan) else "")
+
+
 class Feed:
     def __init__(self, file, sid, parent=None, path=ROOT):
         self.file, self.sid, self.parent, self.path = file, sid, parent, path
@@ -105,6 +130,10 @@ class Feed:
         self.good = False
         self.nickname = ""
         self.turn = ""
+        self.inherited = False
+        self.counters = {}
+        self.usage = {}
+        self.quota = None
         self.rows = []
         self.links = {}
         self.seen = set()
@@ -182,6 +211,14 @@ class Feed:
         t = timestamp(obj.get("timestamp"))
         if not t:
             return
+        if sub == "task_started" and obj["type"] == "event_msg":
+            # A full-history fork replays the parent's lifecycle under the new
+            # file's timestamps. Those turns do not belong to this child.
+            attr = asdict(p.get("turn_attribution"))
+            self.inherited = bool(self.parent and attr and not attr.get("parent_turn_id")
+                                  and p.get("root_turn_id") == p.get("turn_id"))
+        if self.inherited:
+            return
         if obj["type"] == "event_msg":
             if sub == "task_started":
                 self.turn = p.get("root_turn_id") if self.parent else p.get("turn_id")
@@ -189,6 +226,10 @@ class Feed:
                 if not isinstance(self.turn, str):
                     self.turn = str(t)
                 self.rows.append((t, self.turn, "start", self.path, "", ""))
+            elif sub == "token_count":
+                self.measure(t, asdict(p.get("info")))
+                if not self.parent:
+                    self.quota = codex_quota(asdict(p.get("rate_limits")), t) or self.quota
             elif sub in ("task_complete", "turn_aborted", "task_failed"):
                 kind = {"task_complete": "done", "turn_aborted": "stop", "task_failed": "failed"}[sub]
                 text = clean(p.get("last_agent_message")) if self.parent else ""
@@ -220,6 +261,25 @@ class Feed:
             what, sender, target, text = msg
             kind = {"NEW_TASK": "assignment", "FINAL_ANSWER": "report", "MESSAGE": "message"}[what]
             self.rows.append((t, self.turn, kind, sender, target, text))
+
+    def measure(self, at, info):
+        # Thread-wide counters include earlier tasks. Repeated samples have
+        # zero delta. Context can shrink after compaction, even as totals grow.
+        raw = asdict(info.get("total_token_usage"))
+        new = {k: raw[v] for k, v in TOKEN_FIELDS.items() if count(raw.get(v))}
+        if "total" not in new or new["total"] < self.counters.get("total", 0):
+            return
+        row = self.usage.setdefault(self.turn, {})
+        for key, value in new.items():
+            delta = value - self.counters.get(key, 0)
+            if delta >= 0:
+                row[key] = row.get(key, 0) + delta
+                self.counters[key] = value
+        used = asdict(info.get("last_token_usage")).get("total_tokens")
+        size = info.get("model_context_window")
+        if count(used) and count(size) and size:
+            row.update(used=used, size=size, estimated=True)
+        row["at"] = at
 
 
 def role_for(path):
@@ -326,10 +386,31 @@ class Tree:
                 turn.update(end=starts[i+1], state="unknown")
             run = self.build_run(turn, who_names, asdict(notes.get(tid)))
             if run:
+                run["resources"] = self.resources(tid, run["agents"])
                 result.append(run)
         current = bool(keys and not turns[keys[-1]]["end"] and not turns[keys[-1]]["rows"])
         return {"runs": result[-12:], "waiting": current,
                 "skipped": self.main.errors + sum(f.errors for f in self.children.values())}
+
+    def resources(self, tid, members):
+        agents = {path: dict(provider="codex", model="", total=None) for path in members}
+        latest = {}
+        for feed in [self.main, *self.children.values()]:
+            row = feed.usage.get(tid)
+            if not feed.good or not row or feed.path not in agents:
+                continue
+            agent = agents[feed.path]
+            for key in TOKEN_FIELDS:
+                if key in row:
+                    agent[key] = (agent.get(key) or 0) + row[key]
+            if row["at"] > latest.get(feed.path, 0):
+                latest[feed.path] = row["at"]
+                for key in ("used", "size", "estimated"):
+                    agent[key] = row.get(key)
+        totals = [a["total"] for a in agents.values() if a["total"] is not None]
+        return dict(agents=agents, total=sum(totals) if totals else None,
+                    partial=len(totals) != len(agents),
+                    quotas={"codex": self.main.quota} if self.main.quota else {})
 
     def build_run(self, turn, nicknames, note):
         rows = sorted(turn["rows"], key=lambda row: row[0])

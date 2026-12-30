@@ -13,6 +13,7 @@
     more:'M5 12h.1m6.9 0h.1m6.9 0h.1 M6 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
     chat:'M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8m-8 4h5',
     flow:'M4 4h8v4H4zM12 10h8v4h-8zM6 16h8v4H6z M2 2v20',
+    gauge:'M3 18a10 10 0 1 1 18 0H3z M12 15l5-6M6 12h1m5-6v1m5 5h1',
     signal:'M4 5a10 10 0 0 0 0 14 M20 5a10 10 0 0 1 0 14 M8 8a5.7 5.7 0 0 0 0 8m8-8a5.7 5.7 0 0 1 0 8 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
     refresh:'M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5 M4 13a8 8 0 0 0 14 5l3-3m0 5v-5h-5',
     play:'M7 4l12 8-12 8Z',pause:'M8 5v14 M16 5v14',prev:'M17 5l-9 7 9 7z M5 5v14',next:'M7 5l9 7-9 7z M19 5v14',
@@ -159,6 +160,7 @@
     const modeNames={solo:'独立',native:'原生',homogeneous:'同厂商',federated:'跨厂商'};
     if(Object.hasOwn(modeNames,run.mode))$('mode').textContent=modeNames[run.mode]+' · '+$('mode').textContent;
     $('msgCount').textContent=messages.length;
+    document.querySelector('.timebar').hidden=$('roster').hidden=tab==='resources';
     for(const b of $('tabs').querySelectorAll('button')){
       $(b.dataset.tab+'View').hidden=b.dataset.tab!==tab;
       b.setAttribute('aria-pressed',b.dataset.tab===tab);
@@ -176,6 +178,7 @@
     $('follow').textContent=state.follow?'固定此批次':'跟随最新批次';
     $('follow').title=state.follow?'保留所选批次，新批次开始时不切换':'立即切换到最新批次，并自动跟随后续批次';
     $('footnote').textContent=stopped?'本地快照 · 视窗服务已停止':net==='error'?'上次连接的记录 · 暂未同步':
+      tab==='resources'?'用量按本批次累计，包含缓存读取。上下文仅显示各成员最近一次会话的剩余量。':
       !atEnd?'回放期间固定在所选事件，点“最新”返回当前批次末尾。':
       state.data.waiting&&run.end?'本轮尚无新子任务，当前显示历史协作。':
       run.end&&(embedded||federated)?'本批次已结束 · 可回放事件和查看交付结果':
@@ -566,6 +569,133 @@
       box.innerHTML=html;
     }
   }
+  const providers=new Map([['codex',['Codex','blue']],['deepseek',['DeepSeek','purp']],
+    ['antigravity',['Antigravity','green']],['local',['本机','amber']]]);
+  const tokens=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
+  const percent=n=>Number(n.toFixed(2))+'%';
+  const usage=(n,partial)=>`<b>${tokens(n)}</b> Token${partial&&Number.isFinite(n)?' · 部分':''}`;
+  function meter(title,remaining,detail='',estimated=false){
+    if(!Number.isFinite(remaining))return `<div class="spread capacity">${esc(title)}<span>暂无数据</span></div>`;
+    const pct=Math.max(0,Math.min(100,remaining));
+    const color=pct<10?'bad':pct<20?'amber':pct<=50?'caution':'green';
+    return `<div class="capacity" style="--level:var(--${color})">
+      <div class="spread"><span>${esc(title)}${estimated?'（估算）':''}</span><strong>${estimated?'≈ ':''}${percent(pct)}</strong></div>
+      <div class="capacity-bar"><i style="width:${pct}%"></i></div>${detail?`<small>${esc(detail)}</small>`:''}</div>`;
+  }
+  function account(id,q){
+    if(id==='local')return '';
+    if(!q)return `<div class="account">${quotaRequest?'正在查询账户额度…':inline?'请在本机侧栏查看账户额度':'账户额度暂不可用'}</div>`;
+    let html='';
+    for(const b of q.balances||[]){
+      const money=n=>new Intl.NumberFormat('zh-CN',{style:'currency',currency:b.currency}).format(n);
+      html+=`<div class="spread"><span>可用余额 · ${esc(b.currency)}</span><b>${money(b.total)}</b></div>
+        <small>普通钱包 ${money(b.normal)}　赠送 ${money(b.bonus)}</small>`;
+    }
+    let group;
+    for(const w of q.windows||[]){
+      if(w.group&&w.group!==group&&String(w.group).toLowerCase()!==id){group=w.group;html+=`<h3>${esc(group)}</h3>`;}
+      const reset=w.resetsAt;
+      const minutes=Math.ceil((reset-Date.now())/60000);
+      const wait=minutes>=1440?`${Math.floor(minutes/1440)} 天 ${Math.floor(minutes/60)%24} 小时`:
+        minutes>=60?`${Math.floor(minutes/60)} 小时 ${minutes%60} 分钟`:`${minutes} 分钟`;
+      html+=meter(w.label+'剩余',w.remaining,!reset?'':minutes<=0?'已到重置时间，等待刷新':
+        `${wait}后重置 · ${date(reset)} ${hh(reset).slice(0,5)}`);
+    }
+    return `<div class="account"><div class="spread"><span>${id==='deepseek'?'Harness 登录账户':'账户额度'}${q.plan?' · '+esc(q.plan):''}</span>
+      ${quotaRequest?'<small>正在更新…</small>':q.updatedAt?`<small>${date(q.updatedAt)} ${hh(q.updatedAt)} 更新</small>`:''}</div>
+      ${q.stale||q.error?`<p class="usage-note">${q.stale?'上次记录 · ':''}${esc(q.error||'更新失败')}</p>`:''}
+      ${html||(!q.error?'暂无数据':'')}</div>`;
+  }
+  function memberUsage([id,a]){
+    const key=a.path||id;
+    const status=!elements[key]?'<small>历史记录</small>':
+      key!==id&&a.provider!==elements[key].name?'<small>已交接</small>':stateBadge(snap.status[key]);
+    const size=a.size;
+    const left=size>0&&Number.isFinite(a.used)?Math.max(0,size-a.used):null;
+    const fields=[['输入',a.input],['其中缓存',a.cached],['输出',a.output],['其中思考',a.reasoning]];
+    return `<section class="member-usage">
+      <div class="role-head">${avatar(key,'mini')}<div><h3>${a.label?esc(a.label):label(key)}</h3>${a.model?`<small>${esc(a.model)}</small>`:''}</div>
+      ${status}</div>
+      ${meter('上下文剩余',left===null?null:left/size*100,`${tokens(left)} / ${tokens(size)} Token`,a.estimated)}
+      <div class="spread"><span>累计消耗</span><span>${usage(a.total,a.partial)}</span></div>
+      <div class="usage-fields">${fields.filter(([,n])=>Number.isFinite(n)).map(([k,n])=>`<small>${k} ${tokens(n)}</small>`).join('')}</div>
+    </section>`;
+  }
+  const inline=document.documentElement.hasAttribute('data-mcp');
+  let quotaKey='',quotaRequest,quotaTime=0,quotas={},lastResources='';
+  // Account data stays in the local view and is never sent through MCP or stored with a run.
+  async function queryQuotas(key,force){
+    const controller=new AbortController();
+    quotaRequest=controller;
+    const timeout=setTimeout(()=>controller.abort(),45000);
+    const url='quota?id='+encodeURIComponent(state.run.id)+(force?'&force=1':'');
+    try{
+      const response=await fetch(url,{headers:{'X-Swarm-View':'1'},cache:'no-store',signal:controller.signal});
+      if(!response.ok)throw Error();
+      const next=await response.json();
+      if(quotaRequest===controller)quotas=next;
+    }catch{
+      if(quotaRequest===controller)quotas=Object.fromEntries([...providers.keys()].map(id=>
+        [id,{...quotas[id],stale:!!quotas[id]?.updatedAt,error:'账户额度查询失败'}]));
+    }finally{
+      clearTimeout(timeout);
+      if(quotaRequest===controller){
+        quotaTime=Date.now();quotaRequest=null;
+        if(state.run&&state.tab==='resources'&&key===quotaKey)resources();
+      }
+    }
+  }
+  function resources(force=false){
+    const root=$('resourcesView'),r=state.run.resources;
+    const groups=new Map(),paths=new Set();
+    for(const [key,a] of Object.entries(r?.agents||{})){
+      paths.add(a.path||key);
+      if(!groups.has(a.provider))groups.set(a.provider,[]);
+      groups.get(a.provider).push([key,a]);
+    }
+    const key=JSON.stringify([state.run.id,...groups.keys()]);
+    if(quotaKey!==key){
+      quotaRequest?.abort();quotaRequest=null;quotaTime=0;quotas={};quotaKey=key;
+      lastResources='';root.replaceChildren();
+    }
+    if(!groups.size){
+      root.innerHTML=noResults('暂无资源记录','此批次还没有收到成员用量。');
+      return;
+    }
+    const canQuery=(side||federated)&&[...groups.keys()].some(id=>providers.has(id)&&id!=='local');
+    if(canQuery&&!document.hidden&&!quotaRequest&&(force||Date.now()-quotaTime>=60000))queryQuotas(key,force);
+    const cards=[],shares=[],legend=[];
+    for(const [id,members] of groups){
+      const [title,color]=providers.get(id)||[id,'sub'];
+      const known=members.filter(([,a])=>Number.isFinite(a.total));
+      const partial=known.length!==members.length||members.some(([,a])=>a.partial);
+      const sum=known.length?known.reduce((n,[,a])=>n+a.total,0):null;
+      if(sum>0)shares.push(`<i style="flex:${sum};background:var(--${color})"></i>`);
+      const share=!r.partial&&sum!==null&&r.total>0?` · ${percent(sum/r.total*100)}`:'';
+      legend.push(`<span><i class="dot" style="color:var(--${color})"></i>${esc(title)} ${tokens(sum)}${share}</span>`);
+      cards.push(`<details class="provider" data-provider="${esc(id)}" open>
+        <summary>${icon('chevron')}<div><h2>${esc(title)}</h2><small>${members.length} 名成员</small></div>
+        <span>${usage(sum,partial)}</span></summary>
+        ${account(id,(inline?null:r.quotas?.[id])||quotas[id])}
+        ${members.map(memberUsage).join('')}</details>`);
+    }
+    const html=`<div class="task-usage">
+      <div class="spread"><h2>本任务累计消耗</h2><small>${groups.size} 个厂商 · ${paths.size} 名成员</small></div>
+      <div class="usage-total">${usage(r.total,r.partial)}</div>
+      ${shares.length?`<div class="shares" aria-hidden="true">${shares.join('')}</div>`:''}
+      <div class="usage-fields">${legend.join('')}</div>
+      ${r.partial?'<p class="usage-note">部分用量缺失，合计仅包含已上报的 Token。</p>':''}
+    </div><div class="providers">${cards.join('')}</div>`;
+    if(html===lastResources)return;
+    lastResources=html;
+    const closed=new Set([...root.querySelectorAll('details:not([open])')].map(el=>el.dataset.provider));
+    const focus=document.activeElement?.closest('details')?.dataset.provider;
+    root.innerHTML=html;
+    for(const el of root.querySelectorAll('details')){
+      if(closed.has(el.dataset.provider))el.open=false;
+      if(el.dataset.provider===focus)el.querySelector('summary').focus({preventScroll:true});
+    }
+  }
   function render(){
     if(!state.run)return;
     elements=state.run.agents;
@@ -587,6 +717,7 @@
     if(state.tab==='messages')messages();
     if(state.tab==='flow')workflow();
     if(state.tab==='worktrees')worktrees();
+    if(state.tab==='resources')resources();
     if(embedded)embedded.afterRender(state.run,snap.atEnd);
   }
   function resetMessages(){
@@ -594,6 +725,11 @@
   }
   function switchTab(tab){
     state.tab=tab;
+    if(tab==='resources'){
+      stopPlaying();
+      if(state.cursor!==null&&state.run.id!==state.data.runs.at(-1).id)state.follow=false;
+      state.cursor=null;
+    }
     if(tab==='flow')state.logLimit=14;
     render();
   }
@@ -687,6 +823,7 @@
       }else{
         lastReceived=Date.now();
         if(snap&&state.run&&!state.run.end)frame();
+        if(snap&&state.tab==='resources')resources();
       }
       showNet('ok');
       if(snap)frame();
@@ -705,7 +842,10 @@
     $('about').hidden=!show;
     $('connection').setAttribute('aria-expanded',show);$('settings').setAttribute('aria-expanded',show);
   }
-  $('refresh').onclick=()=>pull(true);
+  $('refresh').onclick=()=>{
+    if(state.tab==='resources'&&state.run)resources(true);
+    pull(true);
+  };
   $('connection').onclick=$('settings').onclick=()=>about($('about').hidden);
   $('closeAbout').onclick=()=>about(false);
   $('shutdown').onclick=()=>$('confirm').showModal();

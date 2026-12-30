@@ -154,7 +154,7 @@ export async function controls(config,rt){
             db.exec('CREATE TABLE IF NOT EXISTS panel_frames(id TEXT,events INTEGER,status TEXT,at INTEGER,PRIMARY KEY(id,events,status))');
             db.prepare('INSERT OR IGNORE INTO panel_frames VALUES(?,?,?,?)').run(frame.runId,frame.events,frame.status,frame.at);
           }finally{db.close();}
-        }));
+        },rt.readQuota));
       }
       const panel=await panels.get(id);
       const action=panelAction(lead);

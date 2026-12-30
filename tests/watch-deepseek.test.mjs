@@ -135,3 +135,38 @@ test('DeepSeek honors stops and allows a late journal without claiming an invisi
   aborted.save('main',[...start,create(4,'waiting'),end(6,'aborted')]);
   assert.equal((await aborted.watcher.poll()).stopped,true);
 });
+
+const context=(time,size)=>[time,'request/context',{contextWindow:size}];
+function message(time,totalTokens){
+  const usage={inputTokens:1,cacheReadTokens:totalTokens-3,outputTokens:2,totalTokens};
+  return [time,'assistant/message',{usage,stream:[{usage}],message:'DO NOT EXPOSE'}];
+}
+test('DeepSeek accumulates each post-receipt message once per native session and keeps only its latest window',async t=>{
+  const {save,watcher,seen}=setup(t);
+  const lead=[context(0,100),message(0,30),...start,create(4,'child'),message(6,15)];
+  const child=[begin(5),context(5,200),message(6,20)];
+  save('lead',lead);
+  save('child',child,'lead');
+  await watcher.poll();
+  await watcher.poll();
+  const usage=()=>seen.filter(e=>e.kind==='usage');
+  assert.deepEqual(usage(),[
+    {kind:'usage',id:'lead',usage:{total:15,input:13,cached:12,output:2,size:100,used:15,estimated:true}},
+    {kind:'usage',id:'M1',usage:{total:20,input:18,cached:17,output:2,size:200,used:20,estimated:true}}
+  ]);
+  save('lead',[...lead,end(10),begin(11),message(12,60)]);
+  save('child',[...child,message(7,25),end(8),message(13,60)],'lead');
+  await watcher.poll();
+  assert.equal(usage().length,3);
+  assert.deepEqual(usage().at(-1),{kind:'usage',id:'M1',
+    usage:{total:45,input:41,cached:39,output:4,size:200,used:25,estimated:true}});
+  assert.doesNotMatch(JSON.stringify(seen),/DO NOT EXPOSE/);
+});
+
+test('DeepSeek owned ACP session excludes seeded history and marks missing usage',async t=>{
+  const {save,watcher,seen}=setup(t,{sessionId:'owned'});
+  save('owned',[message(0,100),[1,'session/end-seed',{}],begin(1),[2,'assistant/message',{}],
+    message(3,12),end(4)],undefined,{isSeeded:true},true);
+  await watcher.poll();
+  assert.deepEqual(seen,[{kind:'usage',id:'lead',usage:{total:12,input:10,cached:9,output:2,partial:true}}]);
+});

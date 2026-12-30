@@ -29,7 +29,15 @@ export async function runNative(rt,{lead,goal,limit,nested=false,model,effort},s
   const cwd=await mkdtemp(join(tmpdir(),'hivanto-native-'));
   let text='',round=0,sessionId,watcher,timer,scanning=Promise.resolve(),members=0;
   const completed=new Map();
+  let leadSnapshot;
   const collect=e=>{
+    // DeepSeek's journal can lag behind its ACP response or repeat it. Keep
+    // the direct window measurement when reconciling this same lead session.
+    if(e.kind==='usage'&&e.id==='lead'&&leadSnapshot?.size){
+      if(leadSnapshot.total!==undefined&&leadSnapshot.total>=e.usage.total)return;
+      if(leadSnapshot.total===undefined)
+        e.usage={...e.usage,used:leadSnapshot.used,size:leadSnapshot.size,estimated:false};
+    }
     if(e.kind==='spawn'&&++members>limit)throw Error('原生会话超过人数上限');
     if(e.kind==='spawn'&&!nested&&e.parent!=='lead')throw Error('本批次未启用嵌套');
     if(e.kind==='resume')completed.delete(e.id);
@@ -49,7 +57,11 @@ export async function runNative(rt,{lead,goal,limit,nested=false,model,effort},s
   };
   const ctx={provider,model:spec.model,effort:spec.effort,signal:combined,cwd,workspace:'scratch',
     prompt:policy+goal,swarm:lead==='antigravity',
-    native:{limit,nested,item:events.item},
+    native:{limit,nested,item:events.item,usage:events.usage},
+    onUsage({sessionId,...usage}){
+      leadSnapshot=usage;
+      emit({kind:'usage',id:'lead',usage});
+    },
     event(){},session(sid){
       sessionId=sid;
       emit({kind:'progress',id:'lead',step:'connected'});

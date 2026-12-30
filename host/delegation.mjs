@@ -1,3 +1,4 @@
+import {nativeUsage} from './resources.mjs';
 import {runNative} from './native-run.mjs';
 import {applyEvent} from './observation.mjs';
 
@@ -50,6 +51,7 @@ export function delegation({state,rt,ask,log,save,stop,ensure}){
       goal:'为你的文件任务向原生成员收集边界条件建议。只给简明建议，不生成代码。任务：'+task},stop,event=>{
       if(event.kind==='spawn')aliases.set(event.id,'M'+Object.keys(run.agents).length);
       const mapped={...event,id:aliases.get(event.id),parent:aliases.get(event.parent),to:aliases.get(event.to)};
+      if(mapped.kind==='usage'){if(nativeUsage(state,mapped))save(state);return;}
       applyEvent({...state,lead,nested:true,maxMembers:plan.maxMembers??4},mapped,'native');
       save(state);
     });

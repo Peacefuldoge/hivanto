@@ -3,6 +3,7 @@ import { mkdtemp, rmdir } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {createQuotaReader} from './quota.mjs';
 
 const env = process.env;
 export const bridge = env.SWARM_BRIDGE_HOME || fileURLToPath(new URL('../bridge',import.meta.url));
@@ -28,7 +29,7 @@ export async function providers() {
   const {settings} = await load('config');
   const {resident} = await load('resident');
   const {runAcp} = await load('acp');
-  const {scrub} = await load('process');
+  const {scrub,launch} = await load('process');
   const config = settings({file:env.SWARM_BRIDGE_CONFIG});
   const registry = config.providers;
   const desktop=join(homedir(),'AppData/Local/Programs/DeepSeek Harness');
@@ -81,6 +82,7 @@ export async function providers() {
       const cwd = await mkdtemp(join(tmpdir(),'swarm-probe-'));
       try {
         const info = await runAcp({provider:p, cwd, model:requested,
+          preferredModel:id==='deepseek'?(env.SWARM_DSH_MODEL||'["deepseek-account","deepseek-flash"]'):undefined,
           signal:AbortSignal.timeout(60000), event(){}}, {probe:true});
         ({models,model,efforts=[]} = info);
         source = 'ACP 会话公布';
@@ -97,10 +99,10 @@ export async function providers() {
       throw Error('请重新检测模型和思考强度');
   }
 
-  function open(spec,onSession,sourceFiles=false) {
+  function open(spec,onSession,sourceFiles=false,onUsage) {
     validate(spec);
     const {id,model,effort}=spec;
-    if (id!=='local') return resident({provider:registry.get(id),model,effort,onSession,sourceFiles,
+    if (id!=='local') return resident({provider:registry.get(id),model,effort,onSession,sourceFiles,onUsage,
       timeoutMs:config.timeoutMs});
     const history=[];
     return {
@@ -120,5 +122,7 @@ export async function providers() {
       async close(){history.length=0;}
     };
   }
-  return {list,probe,open,validate,scrub,client:id=>registry.get(id)};
+  const runtime={list,probe,open,validate,scrub,client:id=>registry.get(id)};
+  runtime.readQuota=createQuotaReader({client:runtime.client,launch});
+  return runtime;
 }

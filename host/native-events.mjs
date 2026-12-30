@@ -1,3 +1,7 @@
+import {load} from './providers.mjs';
+
+const {codexUsage}=await load('usage');
+
 // Raw tool inputs, private thread ids and untrusted provider text stay in the adapter.
 // The public graph contains only per-run ordinals and observed event categories.
 export function nativeEvents({provider,limit,nested,emit}){
@@ -62,6 +66,17 @@ export function nativeEvents({provider,limit,nested,emit}){
       }
     }
   }
+  // Native Codex sends cumulative totals for separate threads. Resolve only
+  // already-confirmed descendants and never project a private thread identifier.
+  const meters=new Map();
+  function usage(thread,data){
+    const id=get(thread);
+    if(!id||provider!=='codex')return;
+    if(!meters.has(id))meters.set(id,codexUsage(thread,({sessionId,...usage})=>{
+      emit({kind:'usage',id,usage});
+    }));
+    meters.get(id)(data);
+  }
   function tool(u){
     const key=u.toolCallId;
     if(!key||seen.has(key))return;
@@ -102,7 +117,7 @@ export function nativeEvents({provider,limit,nested,emit}){
     else if(type==='swarm'&&action==='kill')finish(recipient(name),'stop');
     else if(['wait_agent','read_board','swarm_wait'].includes(type))emit({kind:'progress',id:root,step:'wait'});
   }
-  return {item,tool,get names(){return names.slice();},get count(){return ids.size;},get missing(){return missing;},
+  return {item,tool,usage,get names(){return names.slice();},get count(){return ids.size;},get missing(){return missing;},
     get allDone(){return ids.size>0&&ids.size===ended.size;},
     get failed(){return ids.size===0?'没有收到 '+provider+' 原生子智能体的创建回执':
       failed?'原生子智能体执行失败，未确认完整交付':'';}};

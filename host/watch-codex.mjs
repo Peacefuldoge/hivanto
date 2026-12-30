@@ -8,6 +8,47 @@ const same=(a,b)=>typeof a==='string'&&relative(resolve(a.replace(/^\\\\\?\\/,''
 const day=t=>[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join(sep);
 const cap=2**21;
 
+const count=n=>Number.isSafeInteger(n)&&n>=0;
+function counts(raw){
+  if(!count(raw?.total_tokens))return;
+  const out={total:raw.total_tokens};
+  for(const [key,field] of [['input','input_tokens'],['output','output_tokens'],
+    ['cached','cached_input_tokens'],['reasoning','reasoning_output_tokens']]){
+    if(count(raw[field]))out[key]=raw[field];
+  }
+  return out;
+}
+
+// The foreground lead may have many older turns. Subtract its last snapshot
+// preceding swarm_start. Children are newly spawned and start at zero.
+function usageUpdate(feed,info){
+  const current=counts(info?.total_token_usage);
+  if(!current||current.total<=(feed.highWater??-1))return;
+  if(!feed.base){
+    const last=counts(info.last_token_usage);
+    // A large transcript may start outside the bounded read. In that case
+    // count only known increments and flag the incomplete observation.
+    feed.partial=feed.truncated&&last?.total!==current.total;
+    feed.base={};
+    if(feed.partial){
+      for(const [key,n] of Object.entries(current))
+        if(count(last?.[key])&&n>=last[key])feed.base[key]=n-last[key];
+      feed.base.total??=current.total;
+    }
+  }
+  if(current.total<=(feed.base.total??-1))return;
+  feed.highWater=current.total;
+  const usage={};
+  for(const [key,n] of Object.entries(current)){
+    const before=feed.base.total===undefined?0:feed.base[key];
+    if(count(before)&&n>=before)usage[key]=n-before;
+  }
+  if(feed.partial)usage.partial=true;
+  const used=info.last_token_usage?.total_tokens,size=info.model_context_window;
+  if(count(used)&&count(size)&&size>0)Object.assign(usage,{used,size,estimated:true});
+  feed.pendingUsage=usage;
+}
+
 // Process complete lines only. Truncated tails are re-read on the next poll.
 // The cursor never retains tool arguments, prompts or private message bodies.
 function read(file,feed,accept,needle){
@@ -17,6 +58,7 @@ function read(file,feed,accept,needle){
   const fd=openSync(file,'r');
   try{
     let offset=feed.offset??Math.max(0,stat.size-4*cap);
+    if(needle)feed.truncated=offset>0;
     const block=Buffer.alloc(Math.min(4*cap,stat.size-offset));
     const size=readSync(fd,block,0,block.length,offset);
     // Search for the unique batch marker before parsing any unrelated turns.
@@ -93,6 +135,10 @@ export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||j
       read(path,feed,row=>{
         if(main)return accept(feed,row);
         const p=row.payload,x=p.item;
+        if(row.type==='event_msg'&&p.type==='token_count'&&(!p.thread_id||p.thread_id===h.id)){
+          feed.base=counts(p.info?.total_token_usage)??feed.base;
+          return;
+        }
         if(row.type!=='event_msg'||p.type!=='item_completed'||x?.type!=='McpToolCall'||
           x.server!=='hivanto'||x.tool!=='swarm_start'||x.status!=='completed'||p.thread_id&&p.thread_id!==h.id)return;
         let key=x.result?.structuredContent?.card?.run?.id;
@@ -114,6 +160,10 @@ export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||j
     if(type==='event_msg'){
       if(p.thread_id&&p.thread_id!==feed.id)return;
       if(feed===main&&turn&&p.turn_id&&p.turn_id!==turn)return;
+      if(p.type==='token_count'){
+        if(feed===main||feed.live)usageUpdate(feed,p.info);
+        return;
+      }
       if(feed!==main&&p.type==='task_started'){
         if(turn&&p.root_turn_id&&p.root_turn_id!==turn)return;
         if(ended.delete(feed.alias))emit({kind:'resume',id:feed.alias});
@@ -167,6 +217,10 @@ export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||j
         }
       }
       if(feed.path)read(feed.path,feed,row=>accept(feed,row));
+    }
+    for(const feed of feeds.values())if(feed.pendingUsage){
+      emit({kind:'usage',id:feed.alias,usage:feed.pendingUsage});
+      delete feed.pendingUsage;
     }
     for(const msg of waiting.splice(0)){
       const sender=paths.get(msg.from);

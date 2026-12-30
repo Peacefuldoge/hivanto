@@ -4,6 +4,9 @@
 import {lstat,open,readdir} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {isAbsolute,join,relative} from 'node:path';
+import {load} from './providers.mjs';
+
+const {addUsage}=await load('usage');
 
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const defaults=name=>join(homedir(),'.gemini',name,'brain');
@@ -43,6 +46,25 @@ async function transcript(info,needle){
     if(needle&&!text.includes(needle))return [];
     return text.split('\n').map(parse).filter(row=>Number.isInteger(row?.step_index));
   }finally{await fd.close();}
+}
+
+// Planner steps report uncached input and cache reads separately. Count the
+// model response once, never the corresponding tool receipt or ACP lead echo.
+function usageFor(rows,after=-1,cutoff=Infinity){
+  const seen=new Set();
+  let sum,partial=after<0&&rows[0]?.step_index>0;
+  for(const r of rows){
+    if(r.step_index<=after||seen.has(r.step_index))continue;
+    if(r.type==='USER_INPUT'&&r.step_index!==0||Date.parse(r.created_at)>=cutoff)break;
+    if(r.source!=='MODEL'||r.type!=='PLANNER_RESPONSE'||r.status!=='DONE')continue;
+    seen.add(r.step_index);
+    const {input_tokens:fresh,cache_read_tokens:cached,output_tokens:output}=r;
+    if(![fresh,cached,output].every(n=>Number.isSafeInteger(n)&&n>=0)||
+       !Number.isSafeInteger(fresh+cached+output)){partial=true;continue;}
+    const input=fresh+cached;
+    sum=addUsage(sum,{input,cached,output,total:input+output});
+  }
+  return sum&&{...sum,...(partial&&{partial:true})};
 }
 
 // Parallel calls have GENERIC receipts in invocation order. Require a matching
@@ -171,9 +193,15 @@ export function createWatcher({root,id,start=Date.now(),emit,brain=defaults('ant
     // Only follow descendants whose UUIDs come from actual creation receipts.
     // The map iterator also visits newly added children in the same poll.
     for(const [key,owner] of aliases){
-      const rows=records(await transcript(await locate(brain,key),key===bound?id:undefined));
+      const raw=await transcript(await locate(brain,key),key===bound?id:undefined);
+      const rows=records(raw);
       if(key===bound&&!rows.some(e=>e.index===anchor&&binding(e,id,root)))
         return {bound:true,reason:'等待当前会话事件同步'};
+      const usage=usageFor(raw,key===bound?anchor:-1,cutoff);
+      if(usage&&usage.total>=(owner.usage?.total??0)&&JSON.stringify(usage)!==JSON.stringify(owner.usage)){
+        owner.usage=usage;
+        send({kind:'usage',id:owner.id,usage});
+      }
       for(const e of rows){
         if(key===bound){
           if(e.index<=anchor)continue;
@@ -259,7 +287,10 @@ export async function reconcileSession({sessionId,emit,expectedCount,expectedNam
   let missing=0,failed=false;
   for(const member of members){
     const id=ids.get(member.key);
-    const rows=records(await transcript(await locate(brain,member.key)));
+    const raw=await transcript(await locate(brain,member.key));
+    const rows=records(raw);
+    const usage=usageFor(raw);
+    if(usage)emit({kind:'usage',id,usage});
     let status,evidence;
     for(const e of rows){
       if(e.kind==='active'){status=undefined;evidence=undefined;}

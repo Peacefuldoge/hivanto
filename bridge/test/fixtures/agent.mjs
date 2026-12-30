@@ -125,7 +125,15 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
     } else {
       write('reply ' + model + ' ');
       write(text);
-      ok({ stopReason: mode === 'refusal' ? 'refusal' : 'end_turn' });
+      if (mode === 'usage') {
+        const usage = { totalTokens: 24, inputTokens: 20, outputTokens: 4, cachedReadTokens: 10, thoughtTokens: 3 };
+        const event = { sessionUpdate: 'usage_update', used: 38, size: 1024,
+          _meta: { antigravity: { turnUsage: usage }, private: 'HIDDEN' } };
+        update(event);
+        update(event);
+        update({ ...event, used: 700 }, 'other');
+        ok({ stopReason: 'end_turn', usage });
+      } else ok({ stopReason: mode === 'refusal' ? 'refusal' : 'end_turn' });
     }
   } else if (id === 700) {
     write('selected ' + result.outcome.optionId);

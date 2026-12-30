@@ -69,7 +69,7 @@ try{
   await page.reload();
   assert.equal(await page.inputValue('#theme'),'light');
   await page.selectOption('#theme','dark');
-  for(const tab of ['map','messages','flow','worktrees','delivery']){
+  for(const tab of ['map','messages','flow','worktrees','resources','delivery']){
     await page.click('[data-tab="'+tab+'"]');
     assert.ok(await fit(),tab+' overflows');
   }

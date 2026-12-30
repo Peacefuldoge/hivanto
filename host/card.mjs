@@ -1,3 +1,4 @@
+import {quotasFor} from './resources.mjs';
 import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,writeFileSync,renameSync} from 'node:fs';
@@ -52,13 +53,29 @@ export function saveDocument(file,summary){
   renameSync(temp,file);
 }
 
-export async function sidePanel(snapshot,onFrame){
+export async function sidePanel(snapshot,onFrame,readQuota){
   const prefix='/'+randomBytes(18).toString('hex')+'/';
   const peers=new Set();
   const frames=new Map();
   let address,rendered=null,page=sidePage,loaded=release;
   const server=createServer(async(req,res)=>{
-    if(req.headers.host!==address||req.method!=='GET'||![prefix,prefix+'snapshot',prefix+'events',prefix+'rendered'].includes(req.url)){
+    if(req.headers.host!==address||req.method!=='GET'||!req.url.startsWith(prefix)){
+      res.writeHead(404);res.end();return;
+    }
+    if(req.url.startsWith(prefix+'quota?')&&req.headers['x-swarm-view']==='1'){
+      const params=new URLSearchParams(req.url.split('?')[1]);
+      try{
+        const dataView=snapshot(true);
+        const run=[dataView,...(dataView.history||[])].find(c=>c.run?.id===params.get('id'))?.run;
+        if(!run){res.writeHead(404);res.end();return;}
+        const data=await quotasFor(run,readQuota,params.get('force')==='1');
+        res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store',
+          'X-Content-Type-Options':'nosniff'});
+        res.end(JSON.stringify(data));
+      }catch{res.writeHead(503);res.end();}
+      return;
+    }
+    if(![prefix,prefix+'snapshot',prefix+'events',prefix+'rendered'].includes(req.url)){
       res.writeHead(404);res.end();return;
     }
     // One-time receipt for a *served* view. No client-provided status, URLs,

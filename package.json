@@ -1,6 +1,6 @@
 {
   "name": "hivanto",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "private": true,
   "description": "Cross-harness orchestration, isolated Git worktrees and a live team dashboard",
   "type": "module",

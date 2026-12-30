@@ -1,6 +1,7 @@
 import './isolated-home.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {resources} from '../host/resources.mjs';
 import {mkdtemp,writeFile,realpath,readFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -36,7 +37,16 @@ test('explore and delegate three jobs, restart from SQLite before testing, revie
     {id:'M3',task:'test',provider:'qa',files:tests,dependsOn:['M1','M2']}
   ];
   const calls=[];
-  const rt={validate(){},scrub:String,probe:()=>({model:'p'}),open(){return {close(){},ask(prompt){
+  let turns=0,leadTurns=0;
+  const rt={validate(){},scrub:String,probe:()=>({model:'p'}),open(spec,connected,files,update){
+    let counter=0;
+    connected();
+    return {close(){},ask(prompt){
+    turns++;
+    if(spec.id==='lead')leadTurns++;
+    const snapshot={total:++counter,used:counter,size:512};
+    update(snapshot);
+    update(snapshot);
     const req=JSON.parse(prompt.split('\n').at(-1));
     if(req.checkpoint==='wave')return '{"action":"keep"}';
     if(req.index){calls.push('read');assert.deepEqual(req.index,['source.txt']);return '{"read":["source.txt"]}';}
@@ -63,6 +73,9 @@ test('explore and delegate three jobs, restart from SQLite before testing, revie
       }
       if(!stage){
         assert.equal(state.commits.length,3);
+        assert.equal(resources(state).total,turns);
+        assert.equal(resources(state).agents['/root'].total,leadTurns);
+        assert.equal(resources(state).agents['/root'].used,1);
         assert.equal(git('rev-parse',state.target),state.checks[0].sha);
       }
     }finally{db.close();}

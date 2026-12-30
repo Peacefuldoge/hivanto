@@ -7,6 +7,7 @@
   --grid:light-dark(#bfcbe3,#3e4d72);--connector:light-dark(#8998bd,#8194bf);
   --blue:light-dark(#4b43d5,#adb6ff);--blue-soft:light-dark(#e9eaff,#2c3259);
   --green:light-dark(#077664,#64e3c2);--amber:light-dark(#985210,#ffc170);
+  --caution:light-dark(#8a6c05,#e6cc66);
   --bad:light-dark(#b12a45,#ff91a6);--purp:light-dark(#823bb4,#d39aff);
   --graph:light-dark(#f0f3fe,#12182a);--shadow:0 2px 3px #151a430a,0 8px 22px #1014350a;
   --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;
@@ -208,6 +209,40 @@ details.event-text[open] summary .reduce{display:inline}
 .grid-links{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:0 12px 14px}
 .grid-links button{position:static;transform:none;min-height:27px;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
 .grid-links .edge span{min-width:0}
+#resourcesView{overflow-wrap:anywhere}
+#resourcesView small,.usage-fields{font-size:11.5px;color:var(--muted)}
+#resourcesView .spread{flex-wrap:wrap;gap:4px 10px}
+.task-usage,.provider{background:var(--surface);border-radius:15px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.task-usage{padding:14px 16px;margin-bottom:12px}
+.usage-total{margin:6px 0;color:var(--muted)}
+.usage-total b{font-size:26px;line-height:1.3;color:var(--ink);letter-spacing:-.02em}
+.usage-note{color:var(--amber);font-size:12px;margin-top:6px}
+.shares,.capacity-bar{display:flex;background:var(--ho);overflow:hidden;border-radius:4px;height:5px}
+.shares{height:8px;gap:2px;margin:10px 0}
+.usage-fields{display:flex;flex-wrap:wrap;gap:3px 14px}
+.usage-fields span{display:flex;align-items:center;gap:6px}
+.providers{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.provider{min-width:0}
+.provider summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 15px;border-radius:14px}
+.provider summary::-webkit-details-marker{display:none}
+.provider summary:hover{background:var(--soft)}
+.provider summary svg{color:var(--muted);transform:rotate(-90deg)}
+.provider[open] summary svg{transform:none}
+.provider summary span{margin-left:auto;text-align:right;font-size:12px}
+.provider summary b{font-size:14px}
+.member-usage,.account{padding:12px 15px;border-top:1px solid var(--line);font-size:12px}
+.account{background:var(--graph);color:var(--muted)}
+.account b{font-size:15px;color:var(--ink)}
+.account h3,.account .spread+.spread{margin-top:10px;color:var(--ink)}
+.member-usage .usage-fields{margin-top:4px}
+.capacity{margin-top:7px}
+.capacity strong{color:var(--level)}
+.capacity-bar{margin:4px 0}
+.capacity-bar i{background:var(--level);border-radius:inherit}
+.member-usage .capacity{margin:10px 0}
+@media(max-width:370px){
+  .task-usage,.provider summary,.member-usage,.account{padding:11px 12px}
+}
 @media(min-width:805px){
   .mast{min-height:78px}
   h1{font-size:20px}
@@ -301,6 +336,9 @@ details.event-text[open] summary .reduce{display:inline}
   #worktreesView{grid-template-columns:minmax(0,1.6fr) minmax(258px,1fr);gap:18px}
   #wtInfo{position:sticky;top:12px}
 }
+@media(max-width:600px){
+  [data-embedded] #tabs button>span[data-icon]{display:none}
+}
 @media(max-width:480px){
   #tabs{justify-content:space-between;gap:4px}
   #tabs button>span[data-icon]{display:none}
@@ -313,6 +351,7 @@ details.event-text[open] summary .reduce{display:inline}
   .wt-row code,.wt-row strong{font-size:11px}
 }
 @media(max-width:380px){.brand h1 span{display:none}.appearance{padding:6px}}
+@media(max-width:340px){[data-embedded] #tabs .pill{display:none}}
 @media(max-width:310px){#tabs .pill,.connect #net{display:none}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

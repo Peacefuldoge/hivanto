@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { launch, scrub } from './process.js';
 import { version } from './config.js';
+import { codexUsage } from './usage.js';
 import { runAcp } from './acp.js';
 import { sourceDraft } from './source-draft.js';
 
@@ -17,7 +18,7 @@ export async function codex(ctx) {
     '-c','web_search="disabled"'], cwd, {standaloneCodex:true});
   const lines = createInterface({input:child.proc.stdout,crlfDelay:Infinity});
   const pending = new Map();
-  let serial = 0, thread, active, closed;
+  let serial = 0, thread, active, closed, usage;
   function stop(reason) {
     closed ??= reason;
     for (const p of pending.values()) p.reject(closed);
@@ -60,9 +61,15 @@ export async function codex(ctx) {
       try { ctx.native.item(data.item,data.threadId,thread); }
       catch (e) { stop(e); return; }
     }
-    if (data?.threadId!==thread) return;
+    if (data?.threadId!==thread) {
+      if (msg.method==='thread/tokenUsage/updated' && data?.tokenUsage?.total)
+        ctx.native?.usage?.(data.threadId, data.tokenUsage);
+      return;
+    }
     if (msg.method==='turn/started' && data.turn?.id && !active.id) active.id=data.turn.id;
     if (!active.id || (data.turnId ?? data.turn?.id)!==active.id) return;
+    if (msg.method==='thread/tokenUsage/updated' && data.tokenUsage?.total)
+      active.usage=data.tokenUsage;
     if (msg.method==='item/agentMessage/delta' && typeof data.itemId==='string' && typeof data.delta==='string')
       ctx.preview?.(data.itemId,data.delta,false);
     if (msg.method==='item/completed' && data.item?.type==='agentMessage') {
@@ -70,6 +77,7 @@ export async function codex(ctx) {
       if (typeof active.text==='string') ctx.preview?.(data.item.id,active.text,true);
     }
     if (msg.method==='turn/completed' && data.turn) {
+      usage?.(active.usage);
       if (data.turn.status==='completed' && active.text) active.resolve(active.text);
       else active.reject(Error(scrub(data.turn.error?.message || 'Codex 未完整交付')));
       active=null;
@@ -84,6 +92,7 @@ export async function codex(ctx) {
         : 'Text only. Do not call tools, read files or spawn agents.'});
     thread=started.thread.id;
     ctx.session(thread);
+    if (ctx.onUsage) usage=codexUsage(thread,ctx.onUsage);
     let text=ctx.prompt;
     while(text) {
       const reply=Promise.withResolvers();
@@ -101,7 +110,7 @@ export async function codex(ctx) {
 }
 
 // A session is single-consumer. The owner closes it on completion, cancellation or timeout.
-export function resident({provider, model, effort, timeoutMs=180000, onSession=()=>{},sourceFiles=false}) {
+export function resident({provider, model, effort, timeoutMs=180000, onSession=()=>{},onUsage,sourceFiles=false}) {
   const ctrl=new AbortController();
   let task, pending, wake, failure, output='', preview='', item;
   const stop = reason=>{
@@ -116,7 +125,7 @@ export function resident({provider, model, effort, timeoutMs=180000, onSession=(
     try {
       const ctx={
         provider,model,effort,prompt,cwd,signal:ctrl.signal,workspace:'scratch',
-        event(){}, approve:async()=>false,session:onSession,
+        event(){}, approve:async()=>false,session:onSession,onUsage,
         write(chunk){ if(output.length<=64000) output+=chunk; },
         // Codex reports deltas separately from the authoritative final answer.
         // Keep at most one visible message and never concatenate distinct items.

@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.6.1"><img alt="Hivanto v1.6.1" src="https://img.shields.io/badge/Hivanto-v1.6.1-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.7.0"><img alt="Hivanto v1.7.0" src="https://img.shields.io/badge/Hivanto-v1.7.0-6554ed?style=flat-square"></a>
   <a href="#新机器安装"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="#查看-git-工作树"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -18,13 +18,16 @@
   <a href="#第一次协作">第一次协作</a> ·
   <a href="#四种运行模式">四种运行模式</a> ·
   <a href="#命令速查">命令速查</a> ·
-  <a href="#运行中移交">v1.6.1 运行中移交</a> ·
+  <a href="#资源与额度">v1.7.0 资源与额度</a> ·
+  <a href="#运行中移交">运行中移交</a> ·
   <a href="#真实移交回放与-h1-的创建">协作图实测</a>
 </p>
 
 在 **DeepSeek Harness、Antigravity 或 Codex** 的项目对话里，直接说这次想自己做、用客户端自带的子智能体，还是组织同厂商或跨厂商团队。工作台显示每个可见成员、上下级、消息方向和 Git 工作树。Hivanto 整合了 Swarm Workstation 和 Swarm Bridge，共用一个 CLI、一份用户配置和一个 MCP 服务。
 
-**v1.6.1 运行中移交**　成员正在写代码时，在原对话说「移交给 Codex」或「移交给 Antigravity」。接手者先判断哪些文件保留、修改或重写，再按需把独立步骤交给子智能体。原批次、工作树和其他成员继续运行。[查看移交示例和适用范围](#运行中移交)
+**[v1.7.0 资源与额度](#资源与额度)**　一个页面查看任务总消耗、各厂商剩余额度和每个智能体的上下文。复用客户端登录，支持跨厂商移交后的分开统计。
+
+**运行中移交**　成员正在写代码时，在原对话说「移交给 Codex」或「移交给 Antigravity」。接手者先判断哪些文件保留、修改或重写，再按需把独立步骤交给子智能体。原批次、工作树和其他成员继续运行。[查看移交示例和适用范围](#运行中移交)
 
 > [!TIP]
 > **第一次试用**　[安装并注册](#新机器安装)后，在项目里新建对话，直接发送下面这句话。
@@ -137,9 +140,12 @@ New-Item -ItemType Directory -Path $projects -Force | Out-Null
 Set-Location $projects
 git clone https://github.com/Peacefuldoge/hivanto.git
 Set-Location hivanto
+git merge --ff-only refs/tags/v1.7.0
 npm.cmd ci --ignore-scripts
 node bin/hivanto.mjs doctor
 ```
+
+以上命令在全新克隆的本地 `main` 上快进至 v1.7.0 标签，便于后续使用自动更新。已有安装可直接[检查更新](#检查更新与自动更新)。
 
 一次安装会同时解析根项目和 `bridge/` 工作区的依赖。只运行产品可改用 `npm.cmd ci --omit=dev --ignore-scripts`。可选执行 `npm.cmd link --ignore-scripts`，此后可在其他目录用 `hivanto` 代替 `node bin/hivanto.mjs`。不需要从 npm 注册表下载名为 hivanto 的包。
 
@@ -176,6 +182,26 @@ node bin/hivanto.mjs init --client codex --client deepseek --allow-dir "$project
 | 跨厂商 Federated | 用 Hivanto 跨厂商协作，让 DeepSeek 实现空输入处理，Antigravity 写回归测试，主控独立审查。 | 此例从 Codex 启动。也可从另外两端启动，由当前端担任主控，使用其他已登录的客户端执行分工。 |
 
 只用 Codex 时，可以直接说「只用当前对话」「用 Codex 自带的原生蜂群」或「只用多个 Codex」。普通单人请求无需唤起 Hivanto。要让同厂商或跨厂商团队只交流意见，加上「只做文字讨论，不读写仓库」。要限制人数，说「所有下级总共最多 3 名」。厂商和模式冲突时请重新说明意图，当前批次不会自动切换到别的厂商重试。
+
+## 资源与额度
+
+在独立工作台或原生对话的本机侧栏，打开「工作树」旁的「资源」。顶部显示本批次已知的 Token 总量和各厂商占比。展开厂商卡片，可按成员查看累计消耗、输入、缓存、输出、思考以及最近一次会话的上下文余量。
+
+![Hivanto 资源页，DeepSeek 主控和两名成员合计 51,236 Token](docs/resources-v1.7.png)
+
+*图中 Token 取自三方实测。为保护账户信息，余额、套餐、重置时间和额度百分比均为示例。*
+
+| 已登录客户端 | 资源页显示的账户信息 |
+| --- | --- |
+| Codex | 套餐与实际返回的额度窗口，含可用的 5 小时和每周额度、重置倒计时 |
+| DeepSeek Harness | 登录账户的普通钱包、赠送钱包和可用余额，按币种分别显示 |
+| Antigravity | 每个模型共享组的 5 小时和每周剩余额度、重置时间 |
+
+- **按任务累计**。每个成员独立计数。暂停续作和新开审查会话保留原消耗，跨厂商移交后，原来的用量留在原厂商下。缓存和思考已经计入总量。Token 占比不能直接换算成费用占比。
+- **按会话显示上下文**。压缩上下文可能增加剩余空间，累计消耗仍保留。估算项标有 ≈，没有可信数值时显示缺失。若客户端只上报部分成员，合计只含已知用量。
+- **按登录账户查额度**。资源页打开时约每分钟刷新一次，也可点右上角刷新。查看历史批次时，消耗属于所选任务，额度来自当前账户。无需再填写密钥。使用自定义 API 路线时，登录账户余额可能不适用。
+
+[统计口径、真实联调与复测命令](docs/validation-v1.7.md)
 
 ## 运行中移交
 
@@ -341,7 +367,7 @@ node bin/hivanto.mjs worktrees restore 0123456789ab --root "$repo"
 
 - 手工修改 clients、allowDirs、scope、maxMembers、autoOpen 后重新运行 `init`。重复执行沿用未指定的配置，传入列表会替换该项。省略旧客户端不会自动卸载对应注册。`--no-open` 关闭自动打开，`--open` 重新启用。
 - 从旧版迁移时可保留旧服务。对话中明确说「用 Hivanto」，避免同时派发。统一 CLI 固定使用仓库内置的 Bridge，忽略旧版 SWARM_BRIDGE_HOME。两个旧仓库的 SQLite 记录和已创建工作树不会自动搬迁。新任务保存在 Hivanto 的 `.swarm-local/`。该目录包含明文数据，不要上传。
-- 从 v1.0 或 v1.1 首次升级，先等任务结束并完全退出客户端。在安装仓库的干净 `main` 上依次执行 `git pull --ff-only`、`npm.cmd ci --ignore-scripts`、`node bin/hivanto.mjs init`，重启客户端并新建对话。从 v1.2 可直接使用下方更新命令。v1.6.1 注册使用 `--schema 1.6`，统一服务共 14 个工具。若看不到 `swarm_handoff`、补交或验收参数，请刷新注册并重启客户端。若主控仍要求手动回报原生事件，检查旧进程和注册路径。移动安装目录或 Node 后也要重新注册。卸载说明见[原生对话](host/README.md#原生对话)。
+- 从 v1.0 或 v1.1 首次升级，先等任务结束并完全退出客户端。在安装仓库的干净 `main` 上依次执行 `git pull --ff-only`、`npm.cmd ci --ignore-scripts`、`node bin/hivanto.mjs init`，重启客户端并新建对话。从 v1.2 可直接使用下方更新命令。v1.7.0 注册使用 `--schema 1.6`，统一服务共 14 个工具。若看不到 `swarm_handoff`、补交或验收参数，请刷新注册并重启客户端。若主控仍要求手动回报原生事件，检查旧进程和注册路径。移动安装目录或 Node 后也要重新注册。卸载说明见[原生对话](host/README.md#原生对话)。
 
 ## 检查更新与自动更新
 
@@ -382,4 +408,4 @@ npm.cmd run test:ui
 node bridge/scripts/check-ui.js
 ```
 
-执行测试需要完整开发依赖。要启用需要真实 Python 和 Rust 工具链的 Bridge 测试，先设置 `$env:SWARM_TEST_LANGUAGES = '1'`。详见 [v1.6.1 自动评估与子智能体](docs/validation-v1.6.1.md)、[v1.6.0 运行中移交](docs/validation-v1.6.md)、[v1.5.0 交付验收与续作](docs/validation-v1.5.md)、[v1.3 动态编排与工作树实测](docs/validation-v1.3.md)、[v1.2 原生采集与更新验收](docs/validation-v1.2.md)、[v1.1 桌面验收](docs/validation-v1.1.md) 与 [v1.0 安装和工作树验收](docs/validation-v1.0.md)。
+执行测试需要完整开发依赖。要启用需要真实 Python 和 Rust 工具链的 Bridge 测试，先设置 `$env:SWARM_TEST_LANGUAGES = '1'`。详见 [v1.7.0 资源统计](docs/validation-v1.7.md)、[v1.6.1 自动评估与子智能体](docs/validation-v1.6.1.md)、[v1.6.0 运行中移交](docs/validation-v1.6.md)、[v1.5.0 交付验收与续作](docs/validation-v1.5.md)、[v1.3 动态编排与工作树实测](docs/validation-v1.3.md)、[v1.2 原生采集与更新验收](docs/validation-v1.2.md)、[v1.1 桌面验收](docs/validation-v1.1.md) 与 [v1.0 安装和工作树验收](docs/validation-v1.0.md)。

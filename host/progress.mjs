@@ -1,3 +1,4 @@
+import {modelName,resources} from './resources.mjs';
 import {coverage} from './acceptance.mjs';
 import {summarize} from './metrics.mjs';
 import {traffic} from './traffic.mjs';
@@ -7,15 +8,6 @@ import {worktrees} from './worktrees.mjs';
 // Only project orchestration metadata. Task text, source files, review evidence,
 // stdout, credentials, absolute paths and the control URL stay in the host.
 export const visual=Symbol('workstation progress');
-
-function modelName(id){
-  if(!id?.startsWith('['))return id;
-  try{
-    const pair=JSON.parse(id);
-    if(Array.isArray(pair)&&typeof pair[1]==='string')return pair[1];
-  }catch{/* Plain provider model name. */}
-  return id;
-}
 
 function languages(files){
   const names={mjs:'JS',cjs:'JS',js:'JS',ts:'TS',py:'Python',rs:'Rust',go:'Go',java:'Java',css:'CSS',html:'HTML'};
@@ -148,7 +140,7 @@ export function progress(state){
     ...(code?{pendingJobs:Object.keys(state.pending||{}).filter(safeMember),acceptance:coverage(state),
       reassignments:transfers(run),rejections:events.flatMap(e=>e.rejection?[e.rejection]:[]),adaptive:!!run.adaptive,assessments:run.assessments||0,revisions:revisions(run),plans:taskMaps(run)}:{}),
     ...(run.mode==='native'?{traffic:traffic(events)}:{}),
-    kind:run.kind,mode:run.mode,driver:run.driver,capture:run.capture,unattributed:run.unattributed,status:run.status,agents,events,stages,metrics:summarize(run),worktrees:worktrees(state)};
+    kind:run.kind,mode:run.mode,driver:run.driver,capture:run.capture,unattributed:run.unattributed,status:run.status,agents,events,stages,metrics:summarize(run),resources:resources(state),worktrees:worktrees(state)};
 }
 
 export function cardData(s){
