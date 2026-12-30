@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { home, locate } from '../src/config.js';
+import { home, locate, settings, win } from '../src/config.js';
 import { createBridgeSessions } from '../src/native.js';
 
 test('Bridge rejects a different fixed project and never opens whole-project controls for scoped registrations', async () => {
@@ -18,6 +18,26 @@ test('Bridge rejects a different fixed project and never opens whole-project con
   const limited = createBridgeSessions({ project, scope: ['src'] });
   await assert.rejects(limited.get({}), /scope/);
   await limited.close();
+});
+
+test('detect a user-installed Antigravity CLI without a config file, respecting the explicit override', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'hivanto-bin-'));
+  const saved = { HIVANTO_HOME: process.env.HIVANTO_HOME, SWARM_AGY: process.env.SWARM_AGY };
+  t.after(() => {
+    for (const [key,value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  });
+  const file = join(dir, 'bin', win ? 'agy.exe' : 'agy');
+  mkdirSync(join(dir, 'bin'));
+  writeFileSync(file, '', { mode: 0o700 });
+  process.env.HIVANTO_HOME = dir;
+  delete process.env.SWARM_AGY;
+  assert.equal(settings().providers.get('antigravity').command, file);
+  process.env.SWARM_AGY = process.execPath;
+  assert.equal(settings().providers.get('antigravity').command, process.execPath);
 });
 
 const git = locate('git');

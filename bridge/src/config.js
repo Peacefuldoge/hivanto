@@ -86,6 +86,8 @@ export function settings({ root = process.cwd(), file, demo = false } = {}) {
       'acp',
       locate('agy', [
         process.env.SWARM_AGY,
+        process.env.HIVANTO_HOME && join(process.env.HIVANTO_HOME, 'bin', win ? 'agy.exe' : 'agy'),
+        join(homedir(), '.hivanto', 'bin', win ? 'agy.exe' : 'agy'),
         join(home, '.runtime', win ? 'agy.exe' : 'agy'),
         win
           ? join(homedir(), 'AppData', 'Local', 'agy', 'bin', 'agy.exe')

@@ -21,7 +21,7 @@
 | 客户端 | 准备工作 |
 | --- | --- |
 | Codex | 安装桌面端和支持 MCP、app-server 的 CLI，运行 `codex login`，打开桌面应用一次以生成模型缓存。 |
-| Antigravity | 安装桌面端和支持 ACP、MCP 的 `agy`，运行 `agy login`。命令行程序需要在 PATH 或已配置的位置。 |
+| Antigravity | 安装桌面端和支持 ACP、MCP 的 [Antigravity CLI](https://antigravity.google/docs/getting-started/?platform=windows)，运行 `agy login`。仅安装桌面端时可能缺少 CLI。可以将可信的 `agy.exe` 放在 PATH 或 `$HOME\.hivanto\bin`，也可用 `SWARM_AGY` 指定绝对路径。 |
 | DeepSeek Harness | 先运行桌面端并登录，生成 desktop 配置。需要支持 ACP 和 `dsh plugin --profile desktop` 的版本，实测 0.4.0-rc.2。 |
 
 运行 Python 工程的测试还需 Python 3.10+ 和 unittest。Rust 工程需 Cargo、Rust 编译器、系统链接器及已缓存的依赖。普通启动无需安装 Python、Rust、Chromium 或独立数据库。

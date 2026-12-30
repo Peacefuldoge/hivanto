@@ -108,7 +108,7 @@ Bridge 每次调用时查询客户端声明的 MCP roots。只提供一个已授
 | 来源 | 发现方式与限制 |
 | --- | --- |
 | DeepSeek Harness | Windows 优先使用已安装桌面版的 CLI，其次检查用户目录下 Work/deepseek-harness 构建产物。可用 `SWARM_DSH_BIN` 指向已安装的 CLI 的 lib/bin.js。通过 ACP 列举模型和强度。 |
-| Antigravity | 沿用 Bridge 的 agy 查找和登录方式，通过 ACP 获取选项。 |
+| Antigravity | 优先使用 `SWARM_AGY`，也在 `HIVANTO_HOME/bin`、`~/.hivanto/bin`、Bridge 的 `.runtime`、常规安装目录和 PATH 查找 agy。通过 ACP 获取选项。 |
 | Codex | 读取 CODEX_HOME 或 ~/.codex 下的 models_cache.json，缓存不能保证实时权限或额度。 |
 | Qwen 等本机模型 | 默认使用 http://127.0.0.1:11434/v1。要求无需认证的 GET /models 和 POST /chat/completions，支持非流式文本及 JSON 格式指令。 |
 | 其他 ACP | 将 `SWARM_BRIDGE_CONFIG` 指向 Bridge 配置文件，使用 agents 登记可信程序。客户端需通过 configOptions 公布模型。 |
