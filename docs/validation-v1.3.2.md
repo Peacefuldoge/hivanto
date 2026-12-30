@@ -19,4 +19,4 @@
 - 检查下载期间开始新任务或关闭自动更新、注册失败后独立重试、检查失败退避。浏览器测试在临时副本变更版本和 CSS，确认同一侧栏地址加载新版内容。
 - 216 项主程序测试、67 项 Bridge 测试和 306 项 Python 测试通过。另通过工作台、主题、窄屏、离线报告、MCP 内嵌卡片及 Bridge 浏览器检查。
 
-[用 AI 安装](../README.md#用-ai-对话安装) · [自动更新](../README.md#检查更新与自动更新) · [v1.3.0 开发任务实测](validation-v1.3.md)
+[用 AI 安装](../docs/features/install.md#用-ai-对话安装) · [自动更新](../docs/features/updates.md#检查更新与自动更新) · [v1.3.0 开发任务实测](validation-v1.3.md)

@@ -35,4 +35,4 @@ $env:SWARM_TEST_LANGUAGES = '1'
 node --test test/runners.test.js
 ```
 
-重做真实联调会产生模型费用。请按 [README](../README.md#自动规划开发和续作) 准备独立旧版仓库，避免在已经实现校验器的版本上重复开发。
+重做真实联调会产生模型费用。请按 [README](../host/README.md#代码交付) 准备独立旧版仓库，避免在已经实现校验器的版本上重复开发。
