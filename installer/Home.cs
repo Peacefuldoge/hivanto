@@ -96,7 +96,10 @@ internal sealed partial class Setup {
         recent.ClientSizeChanged += delegate {
             if (recent.IsHandleCreated) recent.BeginInvoke(new MethodInvoker(FitLocationColumn));
         };
-        recent.ColumnWidthChanged += (s,e) => { if (e.ColumnIndex < 2) FitLocationColumn(); };
+        recent.ColumnWidthChanged += (s,e) => {
+            if (e.ColumnIndex < 2) FitLocationColumn();
+            else RefreshLocations();
+        };
         // Increase row height without rescaling the labels.
         recent.SmallImageList = new ImageList { ImageSize = new Size(1,27) };
         empty = Line(T("新建空间或打开文件夹，开始第一次协作。","Create a workspace or open a folder to get started."),32,384,576,111,10,ink);
@@ -119,7 +122,7 @@ internal sealed partial class Setup {
             ShowList(new string[][] {
                 new string[] { "demo",T("研究方案","Research plan"),"","free","active" },
                 new string[] { "demo",T("实验数据分析","Experiment analysis"),@"D:\Data\Experiment","folder","active" },
-                new string[] { "demo","ResearchHub",@"D:\Projects\ResearchHub","git","active" },
+                new string[] { "demo","ResearchHub",@"D:\Projects\Neuroscience\Experiment-2026\ResearchHub","git","active" },
                 new string[] { "demo",T("界面草图","UI sketches"),"","free","active" }
             });
         };
@@ -143,6 +146,39 @@ internal sealed partial class Setup {
         var columns = recent.Columns;
         int remaining = Math.Max(1,recent.ClientSize.Width - columns[0].Width - columns[1].Width);
         if (columns[2].Width != remaining) columns[2].Width = remaining;
+        else RefreshLocations();
+    }
+
+    bool FitsLocation(string text, int width) {
+        const TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+        return TextRenderer.MeasureText(text,recent.Font,Size.Empty,flags).Width <= width;
+    }
+
+    string LocationText(string path, int width) {
+        if (FitsLocation(path,width)) return path;
+        string root = Path.GetPathRoot(path);
+        if (String.IsNullOrEmpty(root)) return path;
+        var parts = path.Substring(root.Length).Split(new char[] { '\\','/' },StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2) return path;
+        string leaf = parts[parts.Length - 1];
+        if (parts.Length > 2) {
+            string both = Path.Combine(root,parts[0],"…",leaf);
+            if (FitsLocation(both,width)) return both;
+        }
+        string last = Path.Combine(root,"…",leaf);
+        // If even the leaf is too long, let the native control end-truncate the original.
+        return FitsLocation(last,width) ? last : path;
+    }
+
+    void RefreshLocations() {
+        // The native details view reserves six logical pixels on either side.
+        int width = recent.Columns[2].Width - (12 * recent.DeviceDpi + 95) / 96;
+        foreach (ListViewItem item in recent.Items) {
+            var row = (string[])item.Tag;
+            if (row[4] == "archived" || row[3] == "free" || row[3] == "unborn") continue;
+            string text = LocationText(row[2],width);
+            if (item.SubItems[2].Text != text) item.SubItems[2].Text = text;
+        }
     }
 
     void ShowList(string[][] items) {
