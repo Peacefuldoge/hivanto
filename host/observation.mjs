@@ -1,0 +1,134 @@
+import {randomUUID} from 'node:crypto';
+import {store} from './store.mjs';
+import {runNative} from './native-run.mjs';
+import {startTeam} from './team.mjs';
+import {labels,providerSpec} from './modes.mjs';
+
+const path=id=>id==='lead'?'/root':'/root/'+id;
+const steps={connected:'已连接原生会话',wait:'核对原生成员交付',analyze:'分析中',implement:'处理中',verify:'验证中',report:'汇总中'};
+export const nativeActions={
+  solo:'Work on the user task yourself in THIS conversation. No workers, models, delegation or polling. Report progress via swarm_observe if useful. End with swarm_observe (id, status done or failed), then reply to the user.',
+  native:'Use only the current desktop’s built-in subagent tools. Report real, confirmed lifecycle and message metadata via swarm_observe using sequential M1, M2 aliases. Never invent missing events or use another vendor. If unavailable, report status failed. Finish with swarm_observe status done only after verified completion. Do not poll while you are the driver.'
+};
+
+// Foreground conversations report structured metadata only. No prompt, reasoning,
+// code, arbitrary URLs, or private vendor IDs are accepted on this channel.
+export function applyEvent(state,event,source){
+  const {run,mode,nested,maxMembers,lead}=state;
+  const {id,kind,parent='lead',to,step}=event;
+  const key=path(id);
+  const append=(who,kind,text,to='')=>{
+    const t=Date.now();
+    run.events.push({t,seq:++run.sequence,who:path(who),to:to?path(to):'',kind,text,source});
+    if(kind!=='message')run.stages.push({t,label:text,detail:who});
+  };
+  if(run.events.length>=1000)throw Error('事件过多，请结束本批次');
+  if(kind==='spawn'){
+    if(mode==='solo')throw Error('独立模式不接受成员');
+    const next=Object.keys(run.agents).length;
+    if(next>maxMembers||id!=='M'+next||!run.agents[path(parent)]||parent!=='lead'&&!nested)
+      throw Error('成员编号、上级或人数不符合本次授权');
+    run.agents[key]={name:lead,role:id+' · 原生成员',parent:path(parent),duty:'原生子智能体',native:true};
+    run.sessions[id]=1;
+    append(parent,'message','原生委派',id);
+    append(id,'start','原生成员已启动');
+  }else{
+    if(!run.agents[key])throw Error('未知成员');
+    if(kind==='message'){
+      if(id===to||!to||!run.agents[path(to)])throw Error('消息目标无效');
+      append(id,'message','原生定向消息',to);
+    }else if(kind==='progress'&&Object.hasOwn(steps,step))append(id,'progress',steps[step]);
+    else if(id!=='lead'&&['done','failed','stop'].includes(kind)){
+      if(run.events.some(e=>e.who===key&&['done','failed','stop'].includes(e.kind)))throw Error('原生成员已结束');
+      append(id,kind,kind==='done'?'原生成员完成':kind==='failed'?'原生成员失败':'原生成员停止');
+    }else throw Error('无效观察事件');
+  }
+}
+
+async function discussion(rt,lead,input,policy,save){
+  const {workers,maxMembers,mode}=policy;
+  const list=input.members??Array.from({length:Math.min(2,maxMembers)},(_,i)=>({provider:workers[i%workers.length],role:i?'核查':'分析'}));
+  if(!list.length||list.length>maxMembers||list.some(m=>!workers.includes(m.provider)))throw Error('讨论人数或厂商不符合限制');
+  const team=[];
+  for(const entry of [{provider:lead,role:'主控'},...list]){
+    const spec=providerSpec(entry.provider,entry);
+    const info=await rt.probe(spec.id,spec.model||'');
+    team.push({...spec,role:entry.role,model:info.model,effort:spec.effort||''});
+  }
+  return startTeam({goal:input.goal,team,mode},rt,save);
+}
+
+export async function startObservation(config,rt,input,policy,notify){
+  const {file,root,lead}=config;
+  const {mode,driver,nested,maxMembers}=policy;
+  const db=store(file);
+  let state,job,closed=false,timer;
+  const save=s=>{state=s;db.save(s);notify(s);};
+  const closeDb=()=>{if(!closed){closed=true;clearTimeout(timer);db.close();}};
+  try{
+    if(input.taskType==='discussion'){
+      job=await discussion(rt,lead,input,policy,s=>save(Object.assign(s,{kind:'discussion',mode,root,lead})));
+      return {snapshot:()=>state,finished:job.finished,async close(){
+        if(job.run.status==='running')job.cancel();
+        try{await job.finished;}finally{closeDb();}
+      }};
+    }
+    const run={id:randomUUID(),mode,driver,title:labels[mode]+' · '+(driver==='session'?'原生会话':'当前对话'),
+      status:'running',start:Date.now(),sequence:1,agents:{'/root':{name:lead,role:'主控',parent:'',duty:labels[mode]}},
+      events:[],sessions:{lead:1},stages:[],result:''};
+    state={kind:'observation',mode,driver,root,lead,nested,maxMembers,goal:input.goal,phase:'observe',run};
+    const source=driver==='conversation'?'reported':'native';
+    run.events.push({t:run.start,seq:1,who:'/root',to:'',kind:'start',text:run.title,source});
+    save(state);
+    const finish=(status,result)=>{
+      if(state.run.status!=='running')return;
+      const r=state.run;
+      clearTimeout(timer);
+      state.phase='done';
+      r.end=Date.now();r.status=status;r.result=result;
+      r.events.push({t:r.end,seq:++r.sequence,who:'/root',to:'',kind:status,
+        text:status==='done'?'主控已结束':'主控未完成',source});
+      save(state);
+    };
+    const ctrl=new AbortController();
+    let finished,record;
+    if(driver==='conversation'){
+      const ready=Promise.withResolvers();
+      finished=ready.promise;
+      record=({id,events=[],status='running',sequence})=>{
+        if(id!==state.run.id||state.run.status!=='running')throw Error('当前对话没有匹配的观察任务');
+        if(sequence!==undefined&&sequence!==state.run.sequence)throw Error('事件序号已变化，请先检查状态');
+        if(!events.length&&status==='running')throw Error('缺少事件');
+        const next=structuredClone(state);
+        for(const event of events)applyEvent(next,event,source);
+        if(status==='done'&&mode==='native'&&Object.keys(next.run.agents).length===1)
+          throw Error('尚未观察到原生成员，不得标记成功');
+        if(status==='running')save(next);
+        else{
+          state=next;
+          finish(status,status==='done'?'当前对话已完成':'当前对话未完成');
+          ready.resolve();
+        }
+      };
+      timer=setTimeout(()=>{finish('stop','当前对话观察超时');ready.resolve();},3600000);
+      timer.unref();
+      ctrl.signal.addEventListener('abort',()=>{finish('stop','当前对话已断开');ready.resolve();},{once:true});
+    }else{
+      finished=(async()=>{
+        try{
+          const outcome=await (rt.native||runNative)(rt,{lead,goal:input.goal,limit:maxMembers,nested},ctrl.signal,e=>{
+            applyEvent(state,e,source);save(state);
+          });
+          run.unattributed=outcome.missing;
+          if(nested&&!Object.values(run.agents).some(a=>a.parent&&a.parent!=='/root'))
+            throw Error('原生会话未公开可核验的下级委派，不能确认嵌套完成');
+          finish('done',outcome.result);
+        }catch(e){finish(ctrl.signal.aborted?'stop':'failed',rt.scrub(e.message,320));}
+      })();
+    }
+    return {snapshot:()=>state,record,finished,async close(){
+      ctrl.abort();
+      try{await finished;}finally{closeDb();}
+    }};
+  }catch(e){closeDb();throw e;}
+}

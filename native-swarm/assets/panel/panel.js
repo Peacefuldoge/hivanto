@@ -108,10 +108,12 @@
     const children=Object.keys(elements).filter(k=>k!==ROOT);
     const working=children.filter(k=>status[k]==='running').length;
     const done=children.filter(k=>status[k]==='done').length;
-    $('count').textContent=`${children.length+1} 名成员 · ${working?working+' 名子成员执行中':'子成员完成 '+done+'/'+children.length}`;
+    $('count').textContent=run.mode==='solo'?'单智能体 · 仅当前对话':`${children.length+1} 名成员 · ${working?working+' 名子成员执行中':'子成员完成 '+done+'/'+children.length}`;
     $('status').innerHTML=stateBadge(status[ROOT]);
     $('duration').textContent=elapsed((atEnd&&!run.end&&net==='ok'?Math.max(moment,Date.now()):moment)-run.start);
     $('mode').textContent=!atEnd?'历史回放':run.end?'历史批次':net==='ok'?'跟踪中':'上次记录';
+    const modeNames={solo:'独立',native:'原生',homogeneous:'同厂商',federated:'跨厂商'};
+    if(Object.hasOwn(modeNames,run.mode))$('mode').textContent=modeNames[run.mode]+' · '+$('mode').textContent;
     $('msgCount').textContent=messages.length;
     for(const b of $('tabs').querySelectorAll('button')){
       $(b.dataset.tab+'View').hidden=b.dataset.tab!==tab;
@@ -161,6 +163,25 @@
     const dir=out&&back?icon('both',13):out?icon('arrow',13):`<span style="transform:rotate(180deg)">${icon('arrow',13)}</span>`;
     return `<button class="edge${lead?'':' peer'}${active?' active':''}" data-link="${esc(a+'~'+b)}" style="${style}" aria-label="${esc(description)}，查看双方消息" title="${esc(description)}">${verbose?`<span>${label(a)}</span>`:''}${dir}${verbose?`<span>${label(b)}</span>`:''}${n}</button>`;
   }
+  function treeMarkup(keys,links){
+    const used=new Set(),lines=new Set();
+    function node(k){
+      if(used.has(k))return '';
+      used.add(k);
+      const parent=elements[k].parent;
+      const pair=links.find(p=>p.a===parent&&p.b===k||p.a===k&&p.b===parent);
+      if(pair)lines.add(pair);
+      const kids=keys.filter(x=>elements[x].parent===k&&x!==k);
+      const child=kids.map(node).join('');
+      const meta=parent&&elements[parent]?'<small class="from-agent">'+label(parent)+' → '+label(k)+'</small>':'';
+      return '<li><div class="tree-row"><div>'+meta+nodeMarkup(k)+'</div>'+
+        (pair?.n?linkButton(pair,''):'')+'</div>'+(child?'<ul>'+child+'</ul>':'')+'</li>';
+    }
+    const tree=node(ROOT)+keys.filter(k=>!used.has(k)).map(node).join('');
+    const routes=links.filter(p=>p.n&&!lines.has(p)).map(p=>linkButton(p,'',true)).join('');
+    return '<ul class="agent-tree" aria-label="智能体委派层级">'+tree+'</ul>'+
+      (routes?'<div class="grid-links">'+routes+'</div>':'');
+  }
   function draw(){
     const graph=$('graph'),w=graph.clientWidth;
     if(!w||!snap||state.tab!=='map')return;
@@ -168,9 +189,9 @@
     const peers=links.filter(e=>!e.lead).sort((a,b)=>b.n-a.n);
     const total=peers.reduce((a,b)=>a+b.n,0);
     $('peerCount').textContent=`${total} 条直接通信`;
-    if(keys.length>4||peers.length>1||w<270){
+    if(!kids.length||keys.length>4||peers.length>1||w<270||kids.some(k=>elements[k].parent&&elements[k].parent!==ROOT)){
       graph.style.height='auto';
-      graph.innerHTML=`<div class="grid-nodes">${keys.map(k=>nodeMarkup(k)).join('')}</div><div class="grid-links">${links.map(pair=>linkButton(pair,'',true)).join('')}</div>`;
+      graph.innerHTML=treeMarkup(keys,links);
       return;
     }
     const compact=w<360;
@@ -212,6 +233,7 @@
   function eventText(e){
     if(e.published>snap.moment)e={...e,source:'metadata',text:''};
     const origin=e.messageId?tag(e.ack&&e.ack<=snap.moment?'已处理':'待确认','summary'):
+      e.source==='native'?tag('原生回执','summary'):e.source==='reported'?tag('对话回报','summary'):
       e.source==='handoff'?tag('成员摘要','summary'):e.source==='summary'?tag('协作摘要','summary'):e.source==='visible'?tag('公开节选'):'';
     const info=e.text||({message:'仅有收发记录，正文不可见。',start:'已接收分工，开始执行。',resume:'已唤回，继续执行任务。',done:'任务已结束，暂无公开交付文字。',stop:'此任务已中止。',failed:'任务执行失败。'}[e.kind]||'');
     if(info.length>98){
@@ -408,8 +430,14 @@
       const [a,b]=route.split('~');
       return `<button type="button" data-link="${esc(route)}" class="${a!==ROOT&&b!==ROOT?'direct':''}" title="查看双方消息">${esc(short(a))} → ${esc(short(b))} <b>${n}</b></button>`;
     }).join('');
-    const html=`<div class="agents">${nodes}</div><div class="routes">${links||(keys.length>1?'等待首条消息':'主控正在规划，尚无成员消息')}</div>`;
-    if(box.dataset.batch!==state.run.id||box.innerHTML!==html){
+    const {mode,driver,unattributed}=state.run;
+    const note=mode==='solo'?'本次没有启动其他智能体':keys.length>1?'等待首条消息':mode==='native'?'尚未观测到原生成员':'尚无成员消息';
+    const notice=driver==='conversation'?'当前对话回报':driver==='session'?'原生工具回执':'';
+    const unknown=keys.filter(k=>elements[k].native&&snap.status[k]==='unknown').length;
+    const hint=[notice,unknown?unknown+' 名成员未公开结束状态':'',unattributed?unattributed+' 条事件无法定位成员':''].filter(Boolean).join(' · ');
+    const html=`<div class="agents">${nodes}</div><div class="routes">${links||note}</div>`+(hint?'<small class="origin-note">'+esc(hint)+'</small>':'');
+    if(box.dataset.batch!==state.run.id||box.renderedRoster!==html){
+      box.renderedRoster=html;
       box.dataset.batch=state.run.id;
       box.innerHTML=html;
     }
@@ -421,7 +449,13 @@
     if(!hasTrees&&state.tab==='worktrees')state.tab='map';
     elements=state.run.agents;
     if(!elements[state.selected])state.selected='';
-    snap=snapshot();frame();roster();
+    snap=snapshot();
+    if(!snap.atEnd){
+      const visible=new Set(snap.events.flatMap(e=>[e.who,e.to]));
+      elements=Object.fromEntries(Object.entries(elements).filter(([id,a])=>!a.native||visible.has(id)));
+      if(!elements[state.selected])state.selected='';
+    }
+    frame();roster();
     if(state.tab==='map'){draw();inspector()}
     if(state.tab==='messages')messages();
     if(state.tab==='flow')workflow();

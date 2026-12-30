@@ -23,7 +23,7 @@ function fixture(t){
 
 test('single CLI validates installation scope and does not write during a dry run', t=>{
   const {dir,cli}=fixture(t);
-  assert.equal(cli('--version').trim(),'1.0.0');
+  assert.equal(cli('--version').trim(),'1.1.0');
   const data=JSON.parse(cli('init','--dry-run','--client','deepseek','--client','codex','--max-members','2','--no-open'));
   assert.deepEqual(data.allowDirs,[dir]);
   assert.equal(data.maxMembers,2);

@@ -10,8 +10,8 @@ export function report(card,documentMode=false){
   const badge=(txt,mode='')=>'<strong class="mark '+mode+'">'+esc(txt)+'</strong>';
   const group=(title,html)=>'<section class="sheet"><h2>'+title+'</h2>'+html+'</section>';
   const row=(title,info,tail='')=>'<div class="entry"><div><b>'+title+'</b><p>'+info+'</p></div>'+tail+'</div>';
-  const state=({running:'协作中',paused:'已暂停',done:'已合并',failed:'失败',stop:'已取消'})[card.status]||'待命';
-  const phase=({plan:'规划',work:'开发',test:'测试',review:'审查',done:'完成'})[card.phase];
+  const state=({running:'协作中',paused:'已暂停',done:card.branch?'已合并':'已完成',failed:'失败',stop:'已取消'})[card.status]||'待命';
+  const phase=({plan:'规划',observe:'观察',work:'执行',test:'测试',review:'审查',done:'完成'})[card.phase];
   const events=run?.events||[];
   const stats=[['会话',m.sessions],['消息',m.messages],['成员互发',m.peerMessages],['提交',card.commits]];
   let html='<div class="report"><div class="spread"><b>'+esc(card.lead)+' · '+state+'</b><small>'+
@@ -19,10 +19,13 @@ export function report(card,documentMode=false){
     '<div class="totals">'+stats.map(([k,v])=>'<div><b>'+esc(v??0)+'</b>'+k+'</div>').join('')+'</div>';
   if(documentMode){
     const lead='<div class="vertex"><strong>主控 · '+esc(card.lead)+'</strong><p>'+esc(agents['/root']?.duty)+'</p></div>';
-    const members=nodes.map(n=>'<div class="vertex"><strong>'+label('/root/'+n.id)+' · '+esc(n.provider)+
-      '</strong><p>'+esc(agents['/root/'+n.id]?.duty)+'</p></div>').join('');
+    const members=Object.entries(agents).filter(([k])=>k!=='/root').map(([k,a])=>'<div class="vertex"><strong>'+label(a.parent)+' → '+label(k)+' · '+esc(a.name)+
+      '</strong><p>'+esc(a.duty)+'</p></div>').join('');
     html+=group('协作图','<div class="tree">'+lead+(members?'<div class="stem"></div><div class="children">'+members+'</div>':'')+'</div>');
   }
+  if(run?.mode&&run?.kind!=='code'&&!nodes.length&&!card.branch){
+    html+=group('会话成员',Object.entries(agents).map(([key,a])=>row(label(key),esc(a.name),a.parent?'上级 · '+label(a.parent):'')).join(''));
+  }else{
   html+=group('任务依赖与提交',nodes.map(n=>{
     const commits=(n.commits||[]).map(esc).join(' → ');
     const desc=esc(n.provider)+(n.language?' · '+esc(n.language):'')+' · '+esc(n.count)+' 个文件'+(commits?' · '+commits:'');
@@ -36,6 +39,7 @@ export function report(card,documentMode=false){
       return row('第 '+(i+1)+' 次 · '+esc(c.sha),(c.passed?'测试通过':'测试失败')+(suites?' · '+suites:''),
         badge(verdict,c.approved?'':'wait'));
     }).join('')||'<p>暂无集成记录</p>'));
+  }
   if(documentMode){
     const messages=events.filter(e=>e.kind==='message');
     html+=group('消息 · '+messages.length,messages.map(e=>row(label(e.who)+' → '+label(e.to),

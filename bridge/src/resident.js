@@ -7,11 +7,13 @@ import { version } from './config.js';
 import { runAcp } from './acp.js';
 
 // One ephemeral, read-only app-server thread per mailbox. Ignore unrelated notifications.
-async function codex(ctx) {
+export async function codex(ctx) {
   const {provider, signal, cwd, model, effort} = ctx;
   signal.throwIfAborted();
   const child = launch(provider.command, [...provider.args, 'app-server','--stdio',
-    '-c','features.multi_agent=false','-c','web_search="disabled"'], cwd, {standaloneCodex:true});
+    ...(ctx.native ? ['-c','features.multi_agent_v2=true','-c','agents.max_threads='+ctx.native.limit,
+      '-c','agents.max_depth='+(ctx.native.nested?ctx.native.limit:1)] : ['-c','features.multi_agent=false']),
+    '-c','web_search="disabled"'], cwd, {standaloneCodex:true});
   const lines = createInterface({input:child.proc.stdout,crlfDelay:Infinity});
   const pending = new Map();
   let serial = 0, thread, active, closed;
@@ -49,7 +51,12 @@ async function codex(ctx) {
       return;
     }
     const data=msg.params;
-    if (!active || !thread || data?.threadId!==thread) return;
+    if (!active || !thread) return;
+    if (ctx.native && msg.method==='item/completed' && data?.item) {
+      try { ctx.native.item(data.item,data.threadId,thread); }
+      catch (e) { stop(e); return; }
+    }
+    if (data?.threadId!==thread) return;
     if (msg.method==='turn/started' && data.turn?.id && !active.id) active.id=data.turn.id;
     if (!active.id || (data.turnId ?? data.turn?.id)!==active.id) return;
     if (msg.method==='item/completed' && data.item?.type==='agentMessage')
@@ -63,8 +70,10 @@ async function codex(ctx) {
   try {
     await request('initialize',{clientInfo:{name:'swarm_bridge',title:'Swarm Bridge',version}});
     send({method:'initialized'});
-    const started=await request('thread/start',{model,cwd,ephemeral:true,sandbox:'read-only',
-      approvalPolicy:'never',developerInstructions:'Text only. Do not call tools, read files or spawn agents.'});
+    const started=await request('thread/start',{model,cwd,ephemeral:!ctx.native,sandbox:'read-only',
+      approvalPolicy:'never',developerInstructions:ctx.native
+        ? 'Use only native collaboration tools for this user-authorized task. Do not use MCP, network, shell, or files. Follow the supplied member limit.'
+        : 'Text only. Do not call tools, read files or spawn agents.'});
     thread=started.thread.id;
     ctx.session(thread);
     let text=ctx.prompt;

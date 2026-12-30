@@ -11,6 +11,8 @@ import {delivery,providers,load,bridge as bridgeHome} from './providers.mjs';
 import {refreshable} from './refresh.mjs';
 import {graph,bounds} from './planner.mjs';
 import {store} from './store.mjs';
+import {modes,policy,providerSpec} from './modes.mjs';
+import {startObservation,nativeActions} from './observation.mjs';
 import {DatabaseSync} from 'node:sqlite';
 
 export const harnesses=['deepseek','antigravity','codex'];
@@ -66,8 +68,6 @@ export async function controls(config,rt){
   const bridge=await delivery();
   const available=rt.list.map(p=>p.id);
   const workers=harnesses.filter(p=>p!==lead&&available.includes(p));
-  const team=[lead,...workers].map(id=>id==='deepseek'?
-    {id,model:process.env.SWARM_DSH_MODEL||'["deepseek-account","deepseek-flash"]'}:{id});
   let host,index,read=[],busy=false,ownId,closing;
   const panels=new Map();
   function panelState(id=ownId){
@@ -83,6 +83,7 @@ export async function controls(config,rt){
       if(!row)return;
       const state=JSON.parse(row.data);
       if(state.kind==='code'&&state.root===root&&state.plan.team[0].id===lead)return state;
+      if(['observation','discussion'].includes(state.kind)&&state.root===root&&state.lead===lead)return state;
     }finally{db.close();}
   }
   async function show(result){
@@ -95,10 +96,19 @@ export async function controls(config,rt){
           panels.get(oldest).then(p=>p.close(),()=>{});
           panels.delete(oldest);
         }
-        panels.set(id,sidePanel(()=>cardData(summary(panelState(id)))));
+        panels.set(id,sidePanel(()=>cardData(summary(panelState(id))),frame=>{
+          if(file===':memory:'||frame.runId!==id||!existsSync(file))return;
+          const db=new DatabaseSync(file);
+          try{
+            db.exec('CREATE TABLE IF NOT EXISTS panel_frames(id TEXT,events INTEGER,status TEXT,at INTEGER,PRIMARY KEY(id,events,status))');
+            db.prepare('INSERT OR IGNORE INTO panel_frames VALUES(?,?,?,?)').run(id,frame.events,frame.status,frame.at);
+          }finally{db.close();}
+        }));
       }
       const panel=await panels.get(id);
-      return {...result,sideUrl:panel.url,autoOpen:'native',panelAction:panelAction(lead)};
+      const action=panelAction(lead);
+      return {...result,sideUrl:panel.url,autoOpen:'native',panelAction:result.driver==='conversation'&&result.status==='running'?
+        action.split(' Poll swarm_status')[0]+' '+nativeActions[result.mode]:action};
     }catch{
       panels.delete(id);
       return {...result,panelError:'面板暂不可用，请用 swarm_panel side 重试，勿重复启动任务'};
@@ -112,7 +122,12 @@ export async function controls(config,rt){
   function summary(s){
     if(!s)return {status:'idle'};
     // Symbol survives object spreads but stays out of tool text and JSON logs.
-    return {[visual]:progress(s),id:s.run.id,status:s.run.status,phase:s.phase,lead,graph:s.run.graph,
+    const view=progress(s);
+    return {[visual]:view,id:s.run.id,status:s.run.status,phase:s.phase,lead,graph:s.run.graph,
+      mode:s.run.mode||'federated',driver:s.run.driver,sequence:s.run.sequence,
+      members:Object.entries(view.agents).map(([key,a])=>({id:key==='/root'?'lead':key.slice(6),provider:a.name,parent:a.parent==='/root'?'lead':a.parent?.slice(6)||undefined})),
+      metrics:view.metrics,unattributed:s.run.unattributed,
+      ...(s.run.driver==='conversation'&&s.run.status==='running'?{action:nativeActions[s.run.mode]}:{}),
       pending:Object.keys(s.pending||{}),commits:s.commits,branch:s.target,result:s.run.result,
       checks:(s.checks||[]).map(c=>({sha:c.sha,passed:c.test.passed,suites:c.test.suites,approved:c.review?.approved,
         issues:c.review?.issues.slice(0,8).map(i=>({file:i.file,reason:rt.scrub(i.reason,320)}))}))};
@@ -131,6 +146,13 @@ export async function controls(config,rt){
     busy=true;
     try{
       let plan;
+      const selected=id?null:policy(input,config,available);
+      if(selected&&(selected.driver||input.taskType==='discussion')){
+        await release();
+        host=await startObservation(config,rt,input,selected,preview);
+        index=null;
+        ownId=host.snapshot().run.id;
+      }else{
       if(id){
         await release();
         const prior=archived(id);
@@ -141,11 +163,11 @@ export async function controls(config,rt){
         plan=prior.plan;
       }else{
         if(!index)throw Error('请先调用 swarm_explore');
-        if(!workers.length||!available.includes(lead))throw Error('需要可用的主控和至少一个其他客户端');
+        const team=[lead,...selected.workers].map(id=>providerSpec(id));
         const {goal,jobs,tests,maxMembers=max}=input;
         if(maxMembers>max)throw Error('超过本机人数上限');
         if(!!jobs!==!!tests)throw Error('请同时提供 jobs 和 tests，或都省略');
-        plan={goal,scope,team,maxMembers,native:{base:index.base,read,jobs,tests}};
+        plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,native:{base:index.base,read,jobs,tests}};
         if(jobs)graph(plan.native,plan,bridge);
         if((await bridge.explore(root,scope)).base!==index.base)throw Error('仓库已改变，请重新探索');
         await release();
@@ -158,11 +180,12 @@ export async function controls(config,rt){
       if(!response.ok)throw Error(body.error);
       index=null;
       ownId=body.id;
+      }
       const result=summary(host.snapshot());
       // Release the scheduler lock on completion, even when this desktop
       // keeps its stdio process and the read-only panel alive indefinitely.
       const owner=host;
-      if(file!==':memory:')owner.finished.then(async()=>{
+      if(file!==':memory:')owner.finished.finally(async()=>{
         if(host===owner)await release();
       }).catch(e=>console.error(error(e)));
       return config.quiet?{...result,autoOpen:'disabled'}:await show(result);
@@ -183,17 +206,25 @@ export async function controls(config,rt){
       const chosen=[...new Set([...read,...(selection||[])])];
       const sources=await index.read(chosen);
       read=chosen;
-      return {project:root,base:index.base,lead,workers,scope,maxMembers:max,
+      return {project:root,base:index.base,lead,workers,scope,maxMembers:max,modes,
+        homogeneous:[lead],nativeDrivers:['session','conversation'],
         ...(selection?{sources}:{index:index.index,truncated:index.truncated})};
     },
     start:input=>launch(input),
+    async observe(input){
+      if(!host?.record||busy)throw Error('只有当前对话的独立或原生观察任务能回报事件');
+      host.record(input);
+      const result=summary(host.snapshot());
+      if(result.status!=='running')delete result.action;
+      return result;
+    },
     resume:({id})=>launch(null,id),
     async status({waitSeconds=0}){
       const until=Date.now()+waitSeconds*1000;
       let s;
-      try{s=host||ownId?panelState():archived();}
+      try{s=panelState()||(!host&&!ownId?archived():undefined);}
       catch(e){if(e.errcode!==5)throw e;s=panelState();}
-      while(s?.run.status==='running'&&Date.now()<until){
+      while(s?.run.status==='running'&&s.run.driver!=='conversation'&&Date.now()<until){
         await sleep(400);
         s=panelState();
       }

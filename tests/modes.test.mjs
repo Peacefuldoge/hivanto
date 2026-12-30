@@ -1,0 +1,184 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,realpathSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {chooseMode,policy,hierarchy} from '../host/modes.mjs';
+import {nativeEvents} from '../host/native-events.mjs';
+import {controls,binding} from '../host/native.mjs';
+import {visual} from '../host/progress.mjs';
+import {store} from '../host/store.mjs';
+
+const config={lead:'codex',max:4};
+const only={list:[{id:'codex'}],scrub:String};
+test('intent defaults are per-call and fail closed on vendor conflicts',()=>{
+  const choose=goal=>chooseMode({goal},'codex');
+  assert.equal(choose('这次只用 Codex，不用其他协作'),'solo');
+  assert.equal(choose('请用 Codex 原生蜂群'),'native');
+  assert.equal(choose('只用多个 Codex 同厂商并行开发'),'homogeneous');
+  assert.equal(choose('纯 Codex 团队'),'homogeneous');
+  assert.equal(choose('独立审查并跨厂商开发'),'federated');
+  assert.equal(choose('新增空输入测试'),'federated');
+  assert.throws(()=>choose('只用 DeepSeek'),/主控/);
+  assert.throws(()=>chooseMode({goal:'只用 Codex',mode:'federated'},'codex'),/厂商/);
+  assert.throws(()=>policy({goal:'不要子智能体',mode:'native'},config,['codex']),/单智能体/);
+  assert.throws(()=>policy({mode:'federated',goal:'开发'},config,['codex']),/其他客户端/);
+  assert.deepEqual(policy({mode:'homogeneous',goal:'开发'},config,['codex']).workers,['codex']);
+  assert.throws(()=>policy({mode:'solo',goal:'开发',nested:true},config,['codex']),/独立/);
+  assert.throws(()=>policy({mode:'solo',goal:'开发',jobs:[]},config,['codex']),/不接收/);
+});
+test('supervision is separate from the dependency DAG and consumes a global budget',()=>{
+  const plan={nested:true,mode:'homogeneous',team:[{id:'codex'}]};
+  const job={provider:'codex'};
+  const valid={M1:job,M2:{...job,parent:'M1',nativeChildren:2}};
+  assert.equal(hierarchy(valid,plan,4),valid);
+  assert.throws(()=>hierarchy(valid,plan,3),/超过/);
+  assert.throws(()=>hierarchy({M1:{...job,parent:'M2'},M2:{...job,parent:'M1'}},plan,3),/有环/);
+  assert.throws(()=>hierarchy({M1:{...job,parent:'M1'}},plan,3),/父成员/);
+  assert.throws(()=>hierarchy({M1:{provider:'deepseek'}},plan,3),/同厂商/);
+  assert.throws(()=>hierarchy(valid,{...plan,nested:false},4),/嵌套/);
+});
+test('native events retain real parents, deduplicate callbacks and suppress private fields',()=>{
+  const seen=[],e=nativeEvents({provider:'codex',limit:2,nested:true,emit:x=>seen.push(x)});
+  const root='thread-root';
+  const activity=(id,kind,agentThreadId,agentPath,thread=root)=>e.item({
+    type:'subAgentActivity',id,kind,agentThreadId,agentPath,text:'private content'},thread,root);
+  activity('1','started','thread-1','/root/a');
+  activity('1','started','thread-1','/root/a');
+  activity('2','started','thread-2','/root/a/b','thread-1');
+  activity('3','interacted','thread-1','/root/a');
+  activity('4','completed','thread-2','/root/a/b','thread-1');
+  activity('5','completed','thread-1','/root/a');
+  assert.deepEqual(seen.map(x=>x.kind),['spawn','spawn','message','done','done']);
+  assert.equal(seen[1].parent,'M1');
+  assert.equal(e.allDone,true);
+  assert.doesNotMatch(JSON.stringify(seen),/thread|private/);
+  assert.throws(()=>activity('6','started','thread-3','/root/c'),/上限/);
+});
+test('ACP partial notifications require success and addressable recipients',()=>{
+  const seen=[],e=nativeEvents({provider:'deepseek',limit:2,emit:x=>seen.push(x)});
+  e.tool({toolCallId:'a',title:'subagent',rawInput:{name:'secret',prompt:'secret'}});
+  e.tool({toolCallId:'a',status:'completed'});
+  e.tool({toolCallId:'a',status:'completed'});
+  e.tool({toolCallId:'b',title:'send_message',rawInput:{agent:'secret',message:'secret'}});
+  e.tool({toolCallId:'b',status:'completed'});
+  e.tool({toolCallId:'c',title:'Run swarm',rawInput:{name:'a',action:'add'},status:'failed'});
+  e.tool({toolCallId:'d',title:'Run send_message',rawInput:{Recipient:'unknown'},status:'completed'});
+  e.tool({toolCallId:'e',title:'Run invoke_subagent',rawInput:{Role:'tester'},status:'completed'});
+  assert.deepEqual(seen.map(x=>x.kind),['spawn','message','spawn']);
+  assert.equal(e.missing,1);
+  assert.doesNotMatch(JSON.stringify(seen),/secret/);
+});
+async function fixture(t,rt=only){
+  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-modes-')));
+  const cfg={...binding(['codex','--root',dir]),file:join(dir,'db.sqlite')};
+  const api=await controls(cfg,rt);
+  t.after(async()=>{await api.close();rmSync(dir,{force:true,recursive:true,maxRetries:4});});
+  return {api,dir,cfg,rt};
+}
+test('solo tracks the current conversation only, observing cannot dispatch or leak text',async t=>{
+  const {api,cfg}=await fixture(t);
+  const start=await api.start({goal:'只用 Codex 分析 secret'});
+  assert.equal(start.mode,'solo');
+  assert.equal(start.driver,'conversation');
+  assert.equal(start.metrics.members,0);
+  assert.match(start.panelAction,/swarm_observe/);
+  await assert.rejects(api.observe({id:start.id,events:[{kind:'spawn',id:'M1'}]}),/独立/);
+  await assert.rejects(api.observe({id:'no',status:'done'}),/匹配/);
+  await assert.rejects(api.observe({id:start.id,status:'done',sequence:3}),/序号/);
+  const end=await api.observe({id:start.id,events:[{id:'lead',kind:'progress',step:'verify'}],status:'done'});
+  assert.equal(end.sequence,3);
+  const snap=await (await fetch(start.sideUrl+'snapshot')).json();
+  assert.equal(snap.run.status,'done');
+  assert.doesNotMatch(JSON.stringify(snap),/secret/);
+  const viewer=await controls(cfg,only);
+  try{assert.equal((await viewer.panel()).id,start.id);}finally{await viewer.close();}
+});
+test('conversation driver: reject imaginary completion, enforce IDs and persist nested routes atomically',async t=>{
+  const {api}=await fixture(t);
+  const {id}=await api.start({goal:'原生多智能体',driver:'conversation',nested:true,maxMembers:2});
+  await assert.rejects(api.observe({id,status:'done'}),/尚未观察/);
+  await assert.rejects(api.observe({id,events:[{kind:'spawn',id:'M1'},{kind:'message',id:'M1',to:'M3'}]}),/无效/);
+  const res=await api.observe({id,events:[{kind:'spawn',id:'M1'},{kind:'spawn',id:'M2',parent:'M1'},
+    {kind:'message',id:'M2',to:'M1'},{kind:'done',id:'M2'},{kind:'done',id:'M1'}],status:'done'});
+  assert.equal(res.metrics.members,2);
+  assert.equal(res.metrics.messages,3);
+  assert.equal(res[visual].agents['/root/M2'].parent,'/root/M1');
+  assert.equal(res[visual].events.at(-1).source,'reported');
+});
+test('isolated native driver does not invoke other vendors',async t=>{
+  const {api}=await fixture(t,{...only,async native(rt,{lead},signal,emit){
+    assert.equal(lead,'codex');
+    emit({kind:'spawn',id:'M1',parent:'lead'});emit({kind:'done',id:'M1'});
+    return {result:'secret answer',missing:0};
+  }});
+  const first=await api.start({goal:'原生蜂群'});
+  const last=await api.status({waitSeconds:1});
+  assert.equal(last.result,'secret answer');
+  assert.equal(last.metrics.members,1);
+  assert.equal(last.status,'done');
+  assert.doesNotMatch(JSON.stringify(await (await fetch(first.sideUrl+'snapshot')).json()),/secret/);
+});
+test('same vendor discussion uses independent roles with no cross-vendor probing',async t=>{
+  const calls=[];
+  const {api}=await fixture(t,{...only,validate(){},async probe(id){calls.push(id);return {model:'m'};},
+    async turn(spec,text){
+      const data=JSON.parse(text.split('\n').at(-1));
+      return data.members?'{"M1":"A","M2":"B"}':data.job?'{"report":"OK","messages":[]}':'OK';
+    }});
+  const first=await api.start({goal:'同厂商讨论',taskType:'discussion'});
+  const result=await api.status({waitSeconds:2});
+  assert.equal(result.id,first.id);
+  assert.equal(result.metrics.messages,4);
+  assert.deepEqual(calls,['codex','codex','codex']);
+});
+test('same vendor nested code task delegates, checks handoff, integrates, preserves native assistance',{timeout:60000},async t=>{
+  const calls=[];
+  const {rt,dir,cfg}=await fixture(t,{...only,validate(){},async probe(id,model){assert.equal(id,'codex');return {model:model||'m'};},
+    async native(rt,opt,signal,emit){
+      assert.equal(opt.limit,1);
+      emit({kind:'spawn',id:'M1',parent:'lead'});
+      return {result:'check zero',missing:0,count:1};
+    },
+    open(spec){
+      calls.push(spec);
+      return {async ask(text){
+        const d=JSON.parse(text.split('\n').at(-1));
+        if(d.child)return '{"brief":"verify 42"}';
+        if(d.handoffs)return '{"received":["M2"]}';
+        if(d.sha)return JSON.stringify({sha:d.sha,approved:true,issues:[]});
+        if(d.job.files[0]==='answer.mjs')return '{"files":{"answer.mjs":"export const x=42;"}}';
+        assert.equal(d.supervisorBrief,'verify 42');
+        assert.equal(d.advice,'check zero');
+        return JSON.stringify({files:{'x.test.mjs':"import test from 'node:test';import assert from 'node:assert/strict';import {x} from './answer.mjs';test('answer',()=>assert.equal(x,42));"}});
+      },async close(){}};
+    }
+  });
+  const repo=join(dir,'repo');
+  const git=(...args)=>execFileSync('git',['-C',repo,...args],{encoding:'utf8'}).trim();
+  execFileSync('git',['init','-q',repo]);
+  git('config','user.name','Test');git('config','user.email','test@example.invalid');
+  writeFileSync(join(repo,'index.md'),'example');git('add','.');git('-c','commit.gpgSign=false','commit','-qm','first');
+  cfg.root=realpathSync.native(repo);
+  const api=await controls(cfg,rt);
+  try{
+    const base=git('rev-parse','HEAD');
+    await api.explore({});
+    const start=await api.start({goal:'同厂商蜂群开发',nested:true,maxMembers:3,
+      jobs:[{id:'M1',provider:'codex',task:'answer',files:['answer.mjs'],dependsOn:[],model:'writer',effort:'high'},
+        {id:'M2',provider:'codex',task:'test',files:['x.test.mjs'],dependsOn:['M1'],parent:'M1',nativeChildren:1}],
+      tests:['x.test.mjs']});
+    const result=await api.status({waitSeconds:35});
+    assert.equal(result.status,'done',result.result);
+    assert.equal(result.metrics.members,3);
+    assert.equal(result.members[3].parent,'M2');
+    assert.equal(result.checks[0].approved,true);
+    assert.equal(git('rev-parse','HEAD'),base);
+    assert.equal(git('rev-parse',result.branch),result.checks[0].sha);
+    assert.ok(calls.some(x=>x.model==='writer'&&x.effort==='high'));
+    const data=await (await fetch(start.sideUrl+'snapshot')).json();
+    assert.doesNotMatch(JSON.stringify(data),/check zero|verify 42/);
+    assert.equal(data.run.agents['/root/M3'].parent,'/root/M2');
+  }finally{await api.close();}
+});

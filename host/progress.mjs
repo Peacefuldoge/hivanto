@@ -20,12 +20,19 @@ function languages(files){
 }
 
 function describe(e,code){
+  // Only fixed lifecycle labels from the observer may reach the native panel.
+  if(['reported','native'].includes(e.source)){
+    const safe=['原生委派','原生成员已启动','原生定向消息','原生成员完成','原生成员失败','原生成员停止',
+      '主控已结束','主控未完成','已连接原生会话','核对原生成员交付','分析中','处理中','验证中','汇总中'];
+    return safe.includes(e.text)?e.text:e.kind==='start'?'开始观察':'状态更新';
+  }
   const lead=e.who==='/root';
   const generic={start:'开始执行',resume:'继续执行',progress:'更新进度',done:'交付完成',
     message:'定向消息',stop:'已停止',failed:'执行失败，请在主控对话查看原因'};
   if(!code)return generic[e.kind]||'状态更新';
   const t=e.text||'';
   if(e.kind==='message'){
+    if(t.startsWith('下级委派 · '))return '向下委派任务';
     if(lead)return t.startsWith('swarm/')?'派发独立工作树任务':'发送审查意见与返工要求';
     const sha=t.match(/^(?:依赖)?交付 ([a-f0-9]{8,64})$/)?.[1];
     return (e.to==='/root'?'提交交付':'依赖交接')+(sha?' · '+sha.slice(0,8):'');
@@ -33,6 +40,7 @@ function describe(e,code){
   if(e.kind==='progress'){
     if(/^(?:已规划 \d+ 名成员，依赖图通过校验|索引授权范围内 \d+ 个文件(?:（已截断）)?|第 \d+ 次集成与测试|独立审查通过|审查退回 · \d+ 项)$/.test(t))return t;
     if(/^(原生对话)?已检查 /.test(t))return '主控检查项目文件';
+    if(/^(向下委派 M[1-8]|(?:已核对下级提交|原生咨询结束) · [1-8] 名)$/.test(t))return t;
     if(t.startsWith('集成分支 '))return '创建独立集成分支';
     const check=t.match(/^(测试通过|测试失败) · ([a-f0-9]{8,64})$/);
     if(check)return check[1]+' · '+check[2].slice(0,8);
@@ -49,20 +57,20 @@ export function progress(state){
   for(const [key,a] of Object.entries(run.agents)){
     const id=key==='/root'?'lead':key.split('/').pop();
     const job=run.graph?.find(j=>j.id===id);
-    const spec=models[id];
-    const role=!job?'协作':job.files.every(f=>tests.includes(f))?'测试':
+    const spec=models[id]||state.team?.[id==='lead'?0:Number(id.slice(1))];
+    const role=a.native?'原生成员':!job?'协作':job.files.every(f=>tests.includes(f))?'测试':
       job.files.some(f=>tests.includes(f))?'开发与测试':'开发';
     const duty=[modelName(spec?.model),spec?.effort,job&&languages(job.files),job&&job.files.length+' 个文件',
       job?.dependsOn.length&&'依赖 '+job.dependsOn.join(' + '),
       run.sessions?.[id]&&run.sessions[id]+' 次会话'].filter(Boolean).join(' · ');
     agents[key]={name:a.name,role:id==='lead'?'主控':id+' · '+role,
-      parent:id==='lead'?'':'/root',duty:duty||'等待分工'};
+      parent:id==='lead'?'':a.parent||'/root',native:!!a.native,duty:duty||(a.native?'原生子智能体':code?'等待分工':'当前会话')};
   }
   const events=run.events.map(e=>({who:e.who,to:e.to,kind:e.kind,t:e.t,
-    text:describe(e,code),source:'summary'}));
+    text:describe(e,code),source:['native','reported'].includes(e.source)?e.source:'summary'}));
   const stages=events.filter(e=>e.kind!=='message').map(e=>({t:e.t,label:e.text,detail:agents[e.who]?.role}));
   return {id:run.id,title:run.title+' · '+agents['/root']?.name,start:run.start,end:run.end,
-    status:run.status,agents,events,stages,metrics:summarize(run),worktrees:worktrees(state)};
+    kind:run.kind,mode:run.mode,driver:run.driver,unattributed:run.unattributed,status:run.status,agents,events,stages,metrics:summarize(run),worktrees:worktrees(state)};
 }
 
 export function cardData(s){

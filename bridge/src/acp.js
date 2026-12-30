@@ -64,6 +64,7 @@ function observe(ctx, state, u) {
     case 'tool_call':
     case 'tool_call_update': {
       observeMember(ctx, state, u);
+      ctx.onTool?.(u);
       const name = u.title || u.name || state.tools.get(u.toolCallId) || u.kind || '工具';
       if (state.tools.size < 256) state.tools.set(u.toolCallId, scrub(name, 140));
       const label =

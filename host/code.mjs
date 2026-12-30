@@ -4,6 +4,7 @@ import {options,bounds,explorePlan,schedule} from './planner.mjs';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {providers,delivery} from './providers.mjs';
 import {store} from './store.mjs';
+import {delegation} from './delegation.mjs';
 
 const parse=text=>JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
 const who=id=>id==='lead'?'/root':'/root/'+id;
@@ -18,7 +19,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
   const dynamic=!!plan.scope;
   if(!dynamic&&(team.length!==3||bounds(plan).max<2))throw Error('旧计划要求两名成员，动态规划请设置 scope');
   const state=resume??{kind:'code',schema:4,root:realpathSync.native(root),plan,goal,checks:[],commits:[],models:{},phase:'plan',
-    run:{id:randomUUID(),kind:'code',title:'代码交付',start:Date.now(),sequence:0,
+    run:{id:randomUUID(),kind:'code',mode:plan.mode||'federated',title:'代码交付',start:Date.now(),sequence:0,
       agents:{},sessions:{},events:[],stages:[]}};
   if(state.schema!==4||realpathSync.native(state.root)!==realpathSync.native(root))throw Error('无法恢复：版本或仓库不匹配');
   state.root=realpathSync.native(root);
@@ -81,8 +82,8 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       }
       state.pending=Object.fromEntries(Object.keys(state.jobs).map(id=>[id,'首次交付']));
       state.phase='work';
-      run.graph=Object.entries(state.jobs).map(([id,j])=>({id,provider:j.provider,dependsOn:j.dependsOn,files:j.files,task:j.task}));
-      for(const node of run.graph)agents[who(node.id)]={name:node.provider,role:node.id+' · '+node.provider,parent:'/root',duty:node.task};
+      run.graph=Object.entries(state.jobs).map(([id,j])=>({id,provider:j.provider,...(j.parent?{parent:j.parent}:{}),dependsOn:j.dependsOn,files:j.files,task:j.task}));
+      for(const node of run.graph)agents[who(node.id)]={name:node.provider,role:node.id+' · '+node.provider,parent:who(node.parent||'lead'),duty:node.task};
       log('lead','progress','已规划 '+run.graph.length+' 名成员，依赖图通过校验');
       if(pauseAfter==='plan')console.log(JSON.stringify({graph:run.graph,tests:state.tests},null,2));
       pause('plan');
@@ -99,23 +100,29 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     const contents={...repo.initial};
     for(const [i,id] of members.entries()){
       const job=jobs[id];
-      const spec=dynamic?team.slice(1).find(s=>s.id===job.provider):team[i+1];
+      const base=dynamic?team.slice(1).find(s=>s.id===job.provider):team[i+1];
+      const spec={...base,model:job.model||base.model,effort:job.effort||base.effort||''};
       const branch=await repo.allocate(id,job.files);
       if(!known[id])state.git.workers[id]=repo.checkpoint().workers[id];
       if(known[id])Object.assign(contents,await repo.outputs(id));
-      if(!known[id])log('lead','message',branch+' · '+job.task,id);
+      if(!known[id]&&!job.parent)log('lead','message',branch+' · '+job.task,id);
       if(state.pending[id])await connect(id,spec);
     }
     state.git=repo.checkpoint();
     save(state);
+    const delegates=delegation({state,rt,ask,log,save,stop,ensure:async id=>{
+      if(!specs[id])await connect(id,state.models[id]);
+    }});
+    if(plan.nested)await delegates.assign();
     const scope=()=>goal+(state.extended?'\n追加验收要求：'+change:'');
     async function write(id,reason){
       if(!specs[id])await connect(id,state.models[id]);
       const job=jobs[id];
-      log(id,run.sessions[id]?'resume':'start',reason.startsWith('{')?'根据审查证据返工':reason.slice(0,280));
+      log(id,state.commits.some(c=>c.id===id)?'resume':'start',reason.startsWith('{')?'根据审查证据返工':reason.slice(0,280));
+      if(job.nativeChildren)await delegates.helpers(id);
       const inputs=Object.fromEntries([...job.files,...job.dependsOn.flatMap(k=>jobs[k].files)].map(f=>[f,contents[f]]));
       const out=await ask(id,'作为 '+id+' 仅交付分配给你的文件。返回 {"files":{"相对路径":"完整文件内容"}}。禁止弱化测试。首次覆盖自己全部文件，返工只交有变化的文件。依赖交接已在 contents 中。',
-        {goal:scope(),job,reason,sources:state.sources,contents:reason==='首次交付'?inputs:contents});
+        {goal:scope(),job,reason,supervisorBrief:state.briefs?.[id],advice:state.advice?.[id],sources:state.sources,contents:reason==='首次交付'?inputs:contents});
       if(!state.commits.some(c=>c.id===id)&&job.files.some(f=>!Object.hasOwn(out.files,f)))throw Error('初次提交漏交文件 '+id);
       const sha=await repo.apply(id,out.files);
       Object.assign(contents,await repo.outputs(id));
@@ -124,12 +131,14 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       state.git.workers[id]=checkpoint.workers[id];
       delete state.pending[id];
       for(const k of members)if(jobs[k].dependsOn.includes(id))log(id,'message','依赖交付 '+sha,k);
-      log(id,'message','交付 '+sha,'lead');
+      if(!job.parent||!jobs[job.parent].dependsOn.includes(id))
+        log(id,'message','交付 '+sha,job.parent||'lead');
       log(id,'done','工作树提交完成');
     }
     while(true){
       if(state.phase==='work'){
         await schedule(jobs,state.pending,write,stop,e=>controller.abort(e));
+        if(plan.nested)await delegates.confirm();
         state.phase='test';
         save(state);
         pause('work');

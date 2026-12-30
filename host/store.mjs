@@ -31,6 +31,11 @@ export function store(file=':memory:'){
     for(const {id,status} of list.all()){
       if(status!=='running')continue;
       const state=read(id);
+      if(['observation','discussion'].includes(state.kind)){
+        Object.assign(state.run,{status:'stop',end:Date.now(),result:'原生或讨论会话断开，记录仅供回放'});
+        save(state);
+        continue;
+      }
       if(state.kind==='code'){
         Object.assign(state.run,{kind:'code',status:state.schema===4?'paused':'failed',end:Date.now(),
           result:state.schema===4?'代码任务中断，可从最近检查点继续 · '+id:'旧版任务仅可回放'});

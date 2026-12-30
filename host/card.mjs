@@ -43,7 +43,7 @@ export function saveDocument(file,summary){
   renameSync(temp,file);
 }
 
-export async function sidePanel(snapshot){
+export async function sidePanel(snapshot,onFrame){
   const prefix='/'+randomBytes(18).toString('hex')+'/';
   const peers=new Set();
   const frames=new Map();
@@ -53,12 +53,16 @@ export async function sidePanel(snapshot){
       res.writeHead(404);res.end();return;
     }
     // One-time receipt for a *served* view. No client-provided status, URLs,
-    // commands or task data are accepted. Keep this local to the panel process.
+    // commands or task data are accepted. Only record server-derived counters.
     if(req.url===prefix+'rendered'){
       const key=req.headers['x-swarm-frame'],frame=frames.get(key);
       const at=Date.now();
       if(!frame||at-frame.sent>10000){frames.delete(key);res.writeHead(404);res.end();return;}
+      const changed=rendered?.events!==frame.view.events||rendered?.status!==frame.view.status;
       rendered={...frame.view,at};
+      if(changed&&onFrame){
+        try{onFrame({...rendered});}catch{/* A busy archive must not interrupt the live panel. */}
+      }
       // A delayed receipt from another view must not rewind the last render.
       for(const token of frames.keys()){
         frames.delete(token);

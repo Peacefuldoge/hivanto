@@ -1,3 +1,4 @@
+import {hierarchy} from './modes.mjs';
 import {parseArgs} from 'node:util';
 import {readFileSync} from 'node:fs';
 
@@ -47,8 +48,10 @@ export function graph(raw,plan,bridge){
     bridge.paths(job.files);
     if(job.files.some(f=>!bridge.inScope(f,plan.scope)||(plan.files&&!plan.files.includes(f))))throw Error('写入超出授权范围 '+id);
     files.push(...job.files);
-    map[id]={files:job.files,provider:job.provider,task:job.task,dependsOn:job.dependsOn};
+    map[id]={files:job.files,provider:job.provider,task:job.task,dependsOn:[...job.dependsOn]};
+    for(const k of ['parent','model','effort','nativeChildren'])if(job[k]!==undefined)map[id][k]=job[k];
   }
+  hierarchy(map,plan,max);
   bridge.paths(files);
   if(plan.files&&plan.files.some(f=>!files.includes(f)))throw Error('分工遗漏指定文件');
   const tests=plan.tests||raw.tests;
@@ -88,7 +91,9 @@ export async function explorePlan(plan,bridge,root,ask,log){
   let error='';
   for(let i=0;i<2;i++){
     const raw=await ask('lead',
-      '生成可执行的任务依赖图。在 min 到 max 内按需要决定成员数和分工，优先使用不同厂商。每个成员负责至少一个文件，文件不能重叠。可在 scope 内新建文件，若指定 files 必须精确覆盖。测试和实现分给不同成员（单成员除外）。'+
+      (plan.nested?'必须为至少一名成员指定 parent 字段为其直接上级的 M 编号；层级不能有环，执行顺序由 dependsOn 单独指定。':'')+
+      (plan.mode==='homogeneous'?'所有成员只能使用 providers 中唯一的厂商。':'优先使用不同厂商。')+
+      '生成可执行的任务依赖图。在 min 到 max 内按需要决定成员数和分工。每个成员负责至少一个文件，文件不能重叠。可在 scope 内新建文件，若指定 files 必须精确覆盖。测试和实现分给不同成员（单成员除外）。'+
       'tests 选择需交付的 Node *.test.mjs、Python test_*.py 或 Rust tests/*.rs，用 Rust 时项目根需有 Cargo.toml。先决交付通过 dependsOn 指定，不允许环。按顺序从 M1 编号，说明共同接口与验收要求。'+
       '严格返回 {"jobs":[{"id":"M1","provider":"名单中的厂商标识","files":["路径"],"dependsOn":[],"task":"具体任务"}],"tests":["测试路径"]}。',
       {...context,sources,error});

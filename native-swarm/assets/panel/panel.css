@@ -302,3 +302,22 @@ details.event-text[open] summary .reduce{display:inline}
 #roster .routes button{font-variant-numeric:tabular-nums;border-radius:15px;color:var(--blue);padding:3px 8px;font-size:11px}
 #roster .routes .direct{color:var(--green);border-color:currentColor}
 #roster button:hover{border-color:var(--blue);background:var(--blue-soft)}
+
+#roster .origin-note{display:block;font-size:11px;color:var(--muted);margin:5px 2px}
+.agent-tree,.agent-tree ul{list-style:none;margin:0;padding:0;position:relative}
+.agent-tree{padding:12px;--bend:clamp(7px,2vw,20px)}
+.agent-tree ul{margin-left:var(--bend)}
+.agent-tree li{position:relative}
+.agent-tree ul>li{padding:10px 0 0 var(--bend)}
+.agent-tree ul>li:before,.agent-tree ul>li:after{content:"";position:absolute;left:0;top:0;border-left:2px solid var(--connector);bottom:0}
+.agent-tree ul>li:after{height:47px;width:var(--bend);border-bottom:2px solid var(--connector);border-radius:0 0 0 10px}
+.agent-tree ul>li:last-child:before{display:none}
+.agent-tree .tree-row{display:flex;align-items:center;gap:6px}
+.agent-tree .tree-row>div{min-width:0;flex:1}
+.agent-tree .from-agent{color:var(--muted);display:block;font-size:11px;margin:0 0 3px;overflow-wrap:anywhere}
+.agent-tree .node,.agent-tree .edge{position:relative;transform:none}
+.agent-tree .edge{flex-shrink:0}
+.agent-tree .node{width:100%;height:auto;min-height:68px;border-left:3px solid var(--tone)}
+.agent-tree .node small{overflow-wrap:anywhere;white-space:normal}
+.agent-tree .node-bottom{flex-wrap:wrap}
+@media(max-width:460px){.agent-tree{--bend:7px;padding:9px}}
