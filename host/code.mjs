@@ -93,7 +93,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     state.models[id]=specs[id];
     agents[who(id)].duty=info.model;
   }
-  async function ask(id,instruction,context,fresh=false,signal=stop){
+  async function ask(id,instruction,context,fresh=false,signal=stop,owner=id){
     signal.throwIfAborted();
     if(fresh){await sessions.get(id)?.close();sessions.delete(id);}
     if(!sessions.has(id))sessions.set(id,rt.open(specs[id],()=>{
@@ -111,7 +111,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     const raw=await sessions.get(id).ask(prompt,signal);
     signal.throwIfAborted();
     try{return parse(raw);}catch{
-      if(context.job)throw new bridge.DeliveryRejection(id,'JSON',context.job.files);
+      if(context.job)throw new bridge.DeliveryRejection(owner,'JSON',context.job.files);
       throw Error(id+' 未返回合法 JSON');
     }
   }
@@ -281,12 +281,22 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
         const attempt=attempts[id]=(attempts[id]??0)+1;
         try{
           const call=(instruction,data,signal)=>ask(id,instruction,data,false,signal);
+          const child=async(childId,instruction,context,signal)=>{
+            specs[childId]=state.models[childId]=specs[id];
+            return ask(childId,instruction,context,false,signal,id);
+          };
+          const closeChild=async childId=>{
+            const session=sessions.get(childId);
+            sessions.delete(childId);
+            await session?.close();
+          };
           const data={...request,repair};
           const output=state.transfers?.[id]
-            ?await deliverHandoff(state,id,data,first,bridge,live.turn,call,log)
+            ?await deliverHandoff(state,id,data,first,bridge,live.turn,call,log,child,closeChild)
             :(await live.turn(id,job.files,signal=>call('作为 '+id+' 仅交付分配给你的文件。返回 {"files":{"相对路径":"完整文件内容"}}。禁止弱化测试。首次覆盖自己全部文件，返工只交有变化的文件。依赖交接已在 contents 中。'+
               (repair?'前次文件尚未写入，请根据 repair 原因修正并重新提交。':''),data,signal)))?.files;
-          sha=await repo.apply(id,output,first);
+          const kept=state.transfers?.[id]?.units?.filter(u=>u.action==='keep').flatMap(u=>u.files);
+          sha=await repo.apply(id,output,first,kept);
           break;
         }catch(error){
           if(!(error instanceof bridge.DeliveryRejection))throw error;

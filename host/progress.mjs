@@ -38,6 +38,9 @@ function transfers(run){
   return (run.reassignments||[]).filter(r=>safeMember(r?.id)&&allowed(r.from)&&allowed(r.to))
     .map(r=>({id:r.id,from:r.from,to:r.to,seq:number(r.seq),t:number(r.t),afterCommits:number(r.afterCommits),
       ...(r.live===true?{live:true,units:number(r.units),completed:number(r.completed)}:{}),
+      ...(Array.isArray(r.decisions)?{decisions:r.decisions.slice(0,8).map(d=>({
+        action:['keep','edit','rewrite'].includes(d?.action)?d.action:'edit',count:number(d?.count),
+        ...(typeof d?.child==='string'&&/^H[1-8]$/.test(d.child)?{child:d.child}:{})}))}:{}),
       head:typeof r.head==='string'&&/^[a-f0-9]{40,64}$/.test(r.head)?r.head.slice(0,8):undefined}));
 }
 
@@ -61,6 +64,7 @@ function describe(e,code){
     message:'定向消息',stop:'已停止',failed:'执行失败，请在主控对话查看原因'};
   if(!code)return generic[e.kind]||'状态更新';
   const t=e.text||'';
+  if(['委派接手步骤','执行接手步骤','交回接手步骤','子成员交付完成','子成员已停止'].includes(t))return t;
   if(e.kind==='reassign'&&/^M[1-8] (?:换人|移交) · (deepseek|antigravity|codex) → (deepseek|antigravity|codex)$/.test(t))return t;
   if(e.kind==='resume'&&t==='接手原工作树与任务')return t;
   if(e.kind==='progress'&&/^(?:移交后拆分为 [1-8] 项|接手进度 [1-8]\/[1-8])$/.test(t))return t;
@@ -108,13 +112,13 @@ export function progress(state){
     const id=key==='/root'?'lead':key.split('/').pop();
     const job=run.graph?.find(j=>j.id===id);
     const spec=models[id]||state.team?.[id==='lead'?0:Number(id.slice(1))];
-    const role=a.native?'原生成员':!job?'协作':job.files.every(f=>tests.includes(f))?'测试':
+    const role=a.handoffChild?'移交子成员':a.native?'原生成员':!job?'协作':job.files.every(f=>tests.includes(f))?'测试':
       job.files.some(f=>tests.includes(f))?'开发与测试':'开发';
     const duty=[modelName(spec?.model),spec?.effort,job&&languages(job.files),job&&job.files.length+' 个文件',
       job?.dependsOn.length&&'依赖 '+job.dependsOn.join(' + '),
       run.sessions?.[id]&&run.sessions[id]+' 次会话'].filter(Boolean).join(' · ');
     agents[key]={name:a.name,role:id==='lead'?'主控':id+' · '+role,
-      parent:id==='lead'?'':a.parent||'/root',native:!!a.native,duty:duty||(a.native?'原生子智能体':code?'等待分工':'当前会话')};
+      parent:id==='lead'?'':a.parent||'/root',native:!!a.native,...(a.handoffChild?{handoffChild:true}:{}),duty:duty||(a.native?'原生子智能体':code?'等待分工':'当前会话')};
   }
   let integration,resuming=false;
   const events=run.events.map((e,i)=>{

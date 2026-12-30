@@ -242,3 +242,49 @@ test('a rejected replacement unit lets peers finish and resumes at the rejected 
     assert.equal(done.reassignments[0].completed,2);
   }finally{await resumed.close();}
 });
+
+test('a transfer delegates within the remaining seats, then the parent finishes in one commit',{timeout:90000},async t=>{
+  const gate1=gate();
+  let source,parent,child;
+  const paths=['one.mjs','two.mjs','both.test.mjs'];
+  const {api,sessions}=await fixture(t,'codex',async(session,r,signal)=>{
+    if(r.sha)return {sha:r.sha,approved:true,issues:[]};
+    if(session.spec.id==='deepseek'){
+      source=session;
+      await gate1.hold(signal);
+      throw Error('retired');
+    }
+    if(!r.unit){
+      parent=session;
+      assert.equal(r.childSlots,1);
+      return {units:paths.map(f=>({files:[f],action:'rewrite',task:'private instructions',delegate:true}))};
+    }
+    if(r.step===1){
+      child=session;
+      assert.equal(r.child,'H1');
+      assert.equal(r.supervisor,'M1');
+      assert.notEqual(child,parent);
+      assert.deepEqual(r.job.files,['one.mjs']);
+      return {files:{'one.mjs':'export const x=1;'}};
+    }
+    assert.equal(session,parent);
+    assert.equal(r.child,undefined);
+    assert.equal(r.contents['one.mjs'],'export const x=1;');
+    if(r.step===2)return {files:{'two.mjs':"import {x} from './one.mjs'; export const y=x+1;"}};
+    return {files:{'both.test.mjs':"import {y} from './two.mjs'; import assert from 'node:assert/strict'; assert.equal(y,2);"}};
+  });
+  const jobs=[{id:'M1',provider:'deepseek',files:paths,dependsOn:[],task:'two'}];
+  const {id}=await api.start({goal:'two',maxMembers:2,jobs,tests:[paths[2]]});
+  await until(api,()=>source);
+  await api.handoff({provider:'codex'});
+  const done=await api.status({waitSeconds:35});
+  assert.equal(done.status,'done',done.result);
+  assert.equal(done.id,id);
+  assert.equal(done.commits.length,1);
+  assert.equal(done.commits[0].id,'M1');
+  assert.equal(child.closed,1);
+  assert.equal(sessions.filter(s=>s.worker).length,3);
+  assert.deepEqual(done.members.find(m=>m.id==='H1'),{id:'H1',provider:'codex',status:'done',parent:'M1'});
+  assert.deepEqual(done.reassignments[0].decisions.map(d=>d.child),['H1',undefined,undefined]);
+  assert.doesNotMatch(JSON.stringify(done),/private instructions/);
+});

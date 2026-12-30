@@ -573,7 +573,7 @@
     snap=snapshot();
     if(!snap.atEnd){
       const visible=new Set(snap.events.flatMap(e=>[e.who,e.to]));
-      elements=Object.fromEntries(Object.entries(elements).filter(([id,a])=>!a.native||visible.has(id)));
+      elements=Object.fromEntries(Object.entries(elements).filter(([id,a])=>!(a.native||a.handoffChild)||visible.has(id)));
       // A reassignment changes the current owner, not historical attribution.
       const seq=snap.events.at(-1).seq??snap.idx+1;
       for(const change of [...(state.run.reassignments||[])].reverse()){

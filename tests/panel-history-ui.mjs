@@ -111,6 +111,35 @@ export async function checkHistory(browser){
     await checkMode('C','自动跟随','固定此批次');
     for(let i=0;i<40&&panel.rendered()?.runId!=='C';i++)await new Promise(resolve=>setTimeout(resolve,50));
     assert.equal(panel.rendered()?.runId,'C');
+    // The same side panel must update in place through a live handoff.
+    const initial=sample('D',4000,17,'running','deepseek');
+    send(initial);
+    await has('#roster','deepseek · 运行中');
+    const handoff=sample('D',4000,21,'running','codex');
+    const parent='/root/M3',child='/root/H1';
+    handoff.run.agents[child]={name:'codex',parent,role:'H1 · 移交子成员',handoffChild:true};
+    const receipt={id:'M3',from:'deepseek',to:'codex',live:true,seq:18,t:4017,units:2,completed:1,
+      decisions:[{action:'keep',count:1},{action:'rewrite',child:'H1',count:1}]};
+    handoff.run.reassignments=[receipt];
+    for(const [i,e] of [
+      {kind:'reassign',to:parent},{kind:'resume',who:parent},
+      {kind:'message',who:parent,to:child},{kind:'start',who:child}
+    ].entries())Object.assign(handoff.run.events[i+17],e);
+    send(handoff);
+    await has('#roster','H1');
+    await has('#deliveryView','保留 1 个文件 → 重写 1 个文件（H1）');
+    await has('#deliveryView','1/2 步');
+    assert.equal(await page.inputValue('#runPicker'),'D');
+    const finish=structuredClone(handoff);
+    finish.run.reassignments[0].completed=2;
+    finish.run.events.push({seq:22,t:4021,who:child,kind:'done',text:'子成员交付完成'});
+    send(finish);
+    await has('#deliveryView','2/2 步');
+    for(let i=0;i<5;i++)await page.click('#prev');
+    await has('#now','17 / 22');
+    assert.doesNotMatch(await page.innerText('#roster'),/H1/);
+    await has('#roster','deepseek · 运行中');
+    console.log('Live handoff, child progress and historical roster verified');
     console.log('Project activity, historical failure, replay, pin, rework, reconnect and current delivery verified');
   }finally{
     await page.close();

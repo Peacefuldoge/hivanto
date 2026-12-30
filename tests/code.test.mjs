@@ -158,3 +158,19 @@ test('independent review returns the failure to its owner and merges the exact r
   assert.equal(git('status','--porcelain'),'');
   assert.equal(await readFile(join(root,'source.txt'),'utf8'),'Initial');
 });
+
+test('an explicit keep requires an existing owned file and never rewrites its bytes',async t=>{
+  const {root,git}=await fixture(t);
+  const stable='source.txt';
+  const repo=await repository(root,[stable,...files],tests,new AbortController().signal);
+  await repo.allocate('M1',[stable]);
+  await repo.allocate('M2',files);
+  await assert.rejects(repo.apply('M1',{},true,files),/范围/);
+  await assert.rejects(repo.apply('M2',{},true,files),/不存在/);
+  await assert.rejects(repo.apply('M1',{[stable]:'replace'},true,[stable]),/越权/);
+  const receipt=await repo.apply('M1',{},true,[stable]);
+  assert.equal(git('rev-parse',receipt+':'+stable),git('rev-parse','HEAD:'+stable));
+  await repo.apply('M2',{[files[0]]:'export const value=2;', [files[1]]:suite},true);
+  const checked=await repo.candidate();
+  assert.ok(checked.test.passed);
+});

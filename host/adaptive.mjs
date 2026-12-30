@@ -16,6 +16,9 @@ export function revision(state,raw,bridge){
   const frozen=new Set(commits.map(c=>c.id));
   const next=graph(raw,plan,bridge,{revision:true,replacements:state.replacements});
   const ids=Object.keys(next.jobs);
+  const reserved=Object.values(state.run.agents||{}).filter(a=>a.handoffChild).length;
+  if(reserved+Object.values(next.jobs).reduce((n,j)=>n+1+(j.nativeChildren||0),0)>bounds(plan).max)
+    throw Error('成员数量超过移交后可用名额');
   if(files.some(f=>!next.files.includes(f))||tests.some(f=>!next.tests.includes(f))||
     (plan.native?.jobs&&(next.files.length!==files.length||next.tests.length!==tests.length)))
     throw Error('不得丢失已计划文件、减少测试或扩展显式分工范围');
@@ -54,7 +57,9 @@ const instructions='你是执行中的主控。根据目标、已提交文件和
 export async function consider(state,bridge,ask,contents,goal){
   const {plan,jobs,tests,pending,checks,commits}=state;
   const locked=Object.keys(jobs).filter(id=>assigned(state,id));
-  const req={checkpoint:state.reconsider,goal,...bounds(plan),scope:plan.scope,
+  const limits=bounds(plan);
+  limits.max-=Object.values(state.run.agents||{}).filter(a=>a.handoffChild).length;
+  const req={checkpoint:state.reconsider,goal,...limits,scope:plan.scope,
     providers:plan.team.slice(1).map(s=>s.id),allowNewFiles:!plan.files&&!plan.native?.jobs,
     locked,rework:locked.filter(id=>Object.hasOwn(pending,id)&&commits.some(c=>c.id===id)),
     jobs:Object.entries(jobs).map(([id,j])=>({id,...j})),tests,

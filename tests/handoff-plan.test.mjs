@@ -63,3 +63,23 @@ test('only validated output can enter the draft for this step',()=>{
   ])assert.throws(()=>stage(files,first),e=>e instanceof bridge.DeliveryRejection&&
       e.rejection.member==='M2'&&e.code==='DELIVERY_'+code);
 });
+
+test('keep skips generation only for existing files outside mandatory fixes',async()=>{
+  const job={files:['stable.js','new.js','fix.js']};
+  const data={job,tests:[],contents:{'stable.js':'ok','new.js':null,'fix.js':'bad'},mustChange:['fix.js'],childSlots:1};
+  const units=job.files.map(f=>({files:[f],task:'check',action:'keep',delegate:true,child:'H8'}));
+  const plan=await planHandoff(data,async()=>({units}),signal);
+  assert.deepEqual(plan.map(u=>u.action),['keep','edit','edit']);
+  assert.ok(!plan[0].delegate&&plan[1].delegate&&!plan[1].child);
+  const fixed=await planHandoff({...data,childSlots:0},async()=>({units}),signal);
+  assert.ok(fixed.every(u=>!u.delegate));
+});
+
+test('capacity accounts for the original roster, native reservations, and previous child sessions',async()=>{
+  const {childSlots}=await import('../host/handoff-delivery.mjs');
+  const state={plan:{maxMembers:5},jobs:{M1:{nativeChildren:1},M2:{}},run:{agents:{'/root':{},'/root/H1':{handoffChild:true}}}};
+  assert.equal(childSlots(state),1);
+  assert.equal(childSlots({...state,plan:{maxMembers:5,handoffChildren:false}}),0);
+  state.run.agents['/root/H2']={handoffChild:true};
+  assert.equal(childSlots(state),0);
+});

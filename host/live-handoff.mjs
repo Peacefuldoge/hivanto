@@ -6,11 +6,11 @@ import {providerSpec} from './modes.mjs';
 export function liveHandoffs(state,rt,sessions,specs,stop,log){
   const active=new Map();
   const {run}=state;
-  async function turn(id,files,ask){
+  async function turn(id,files,ask,writer=id){
     const controller=new AbortController();
     const signal=AbortSignal.any([stop,controller.signal]);
     const retired=Promise.withResolvers();
-    const slot={controller,files,retire:retired.resolve};
+    const slot={controller,files,writer,retire:retired.resolve};
     active.set(id,slot);
     try{
       // Do not depend on a provider sending a final response after cancel.
@@ -56,7 +56,8 @@ export function liveHandoffs(state,rt,sessions,specs,stop,log){
       if(active.get(member)!==slot)throw Error('原交付回合已结束，未移交');
       const session=sessions.get(member);
       const prior=state.transfers?.[member];
-      const partial=session?.draft?.(slot.files)??{};
+      const writer=sessions.get(slot.writer);
+      const partial=writer?.draft?.(slot.files)??{};
       const draft={...prior?.draft,...prior?.staged,...partial};
       const change=new WorkerChanged();
       const head=state.commits.findLast(c=>c.id===member)?.sha;
@@ -76,7 +77,8 @@ export function liveHandoffs(state,rt,sessions,specs,stop,log){
       slot.change=change;
       slot.controller.abort(change);
       slot.retire();
-      slot.closed=Promise.resolve().then(()=>session?.close());
+      sessions.delete(slot.writer);
+      slot.closed=Promise.all([...new Set([session,writer])].map(async s=>s?.close()));
       log('lead','reassign',member+' 移交 · '+from+' → '+provider,member);
       await slot.closed;
       stop.throwIfAborted();

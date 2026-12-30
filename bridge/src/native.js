@@ -92,7 +92,7 @@ export function serveWorkstation(actions, sessions) {
       includeHistory:z.boolean().optional().describe('Request the authorized project history for the embedded panel only.'),
       waitSeconds: z.int().min(0).max(25).optional(),
     }, true);
-    tool('handoff', 'For an explicit request during a running code swarm, e.g. “移交给 Codex” or “移交给 Antigravity”, transfer one worker in place immediately. The new session receives scoped context and code and replans its remaining work. May incur model charges. No preview or second confirmation. Never restart the swarm. Follow progress via swarm_status.', {
+    tool('handoff', 'For an explicit request during a running code swarm, e.g. “移交给 Codex” or “移交给 Antigravity”, transfer one worker in place immediately. The new session receives scoped context and code and assesses what to keep, edit or rewrite. It may delegate steps to same-provider children within the team limit unless nested=false was explicitly set. May incur model charges. No preview or second confirmation. Never restart the swarm. Follow progress via swarm_status.', {
       provider:z.enum(['codex','antigravity']),
       id:z.string().uuid().optional().describe('Current run ID from this conversation, when known.'),
       member:memberId.optional().describe('Source worker ID if identified. Otherwise omit for automatic selection. If ambiguous, ask which member.'),

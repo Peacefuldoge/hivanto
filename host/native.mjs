@@ -252,7 +252,8 @@ export async function controls(config,rt){
           const {goal,jobs,tests,maxMembers=max}=input;
           if(maxMembers>max)throw Error('超过本机人数上限');
           if(!!jobs!==!!tests)throw Error('请同时提供 jobs 和 tests，或都省略');
-          plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,adaptive:input.adaptive??!jobs,
+          plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,
+            ...(input.nested===false?{handoffChildren:false}:{}),adaptive:input.adaptive??!jobs,
             ...(input.acceptance!==undefined?{acceptance:input.acceptance}:{}),
             ...(input.repairAttempts!==undefined?{repairAttempts:input.repairAttempts}:{}),native:{base:index.base,read,jobs,tests}};
           if(jobs)graph(plan.native,plan,bridge);

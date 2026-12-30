@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.6.0"><img alt="Hivanto v1.6.0" src="https://img.shields.io/badge/Hivanto-v1.6.0-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.6.1"><img alt="Hivanto v1.6.1" src="https://img.shields.io/badge/Hivanto-v1.6.1-6554ed?style=flat-square"></a>
   <a href="#新机器安装"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="#查看-git-工作树"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -18,12 +18,12 @@
   <a href="#第一次协作">第一次协作</a> ·
   <a href="#四种运行模式">四种运行模式</a> ·
   <a href="#命令速查">命令速查</a> ·
-  <a href="#运行中移交">v1.6.0 运行中移交</a>
+  <a href="#运行中移交">v1.6.1 运行中移交</a>
 </p>
 
 在 **DeepSeek Harness、Antigravity 或 Codex** 的项目对话里，直接说这次想自己做、用客户端自带的子智能体，还是组织同厂商或跨厂商团队。工作台显示每个可见成员、上下级、消息方向和 Git 工作树。Hivanto 整合了 Swarm Workstation 和 Swarm Bridge，共用一个 CLI、一份用户配置和一个 MCP 服务。
 
-**v1.6.0 运行中移交**　成员正在写代码时，在原对话说「移交给 Codex」或「移交给 Antigravity」。Hivanto 关闭原成员会话，新成员在同一工作树接手，自动拆分剩余工作。其他成员继续执行。[查看移交示例和适用范围](#运行中移交)
+**v1.6.1 运行中移交**　成员正在写代码时，在原对话说「移交给 Codex」或「移交给 Antigravity」。接手者先判断哪些文件保留、修改或重写，再按需把独立步骤交给子智能体。原批次、工作树和其他成员继续运行。[查看移交示例和适用范围](#运行中移交)
 
 > [!TIP]
 > **第一次试用**　[安装并注册](#新机器安装)后，在项目里新建对话，直接发送下面这句话。
@@ -188,9 +188,14 @@ node bin/hivanto.mjs init --client codex --client deepseek --allow-dir "$project
 
 1. Hivanto 先检测接手厂商。检测失败时原成员继续。如果原回合已结束，系统会拒绝过期指令，避免误停下一轮。
 2. 系统只关闭指定成员的旧会话，保留成员编号、工作树、提交、依赖和下游任务。新会话使用目标厂商的默认模型，收到原任务、相关代码、上级要求、可用的审查和拒收反馈。
-3. 接手者按文件重新安排 1–8 步，逐步完成后统一提交。单文件一步，多文件至少两步。原团队人数和其他成员的分工保持不变。下游仍在依赖交付后启动，集成测试和独立审查照常执行。
+3. 接手者评估现有代码和返工证据，按文件安排 1–8 步。已满足要求的文件**原样保留**，局部问题选择**修改**，缺失或根本错误的实现选择**重写**。未验证的草稿只能作为参考。
+4. 有空余名额时，接手者可以把独立步骤交给同厂商子智能体（如 H1）。每个子智能体使用独立会话，只交付分配给它的文件。各步按顺序执行，结果由接手者在原工作树统一提交。其他成员继续工作，集成测试、独立审查和返工照常进行。
 
-「交付 → 成员交接」显示来源、去向和步骤进度。原成员已经传回的文件片段会在上下文容量允许时作为未验证草稿交给新成员，未发送的内容和私有推理无法恢复。旧回复不会直接落盘。若接手失败，已经完成的步骤会保存在本机检查点中，可在原批次续作。
+**在原面板看进度**　「协作图」显示 H1 的上级和状态。「交付 → 成员交接」会自动更新，例如「保留 1 个文件 → 修改 1 个文件 → 重写 1 个文件（H1）」。无需切换批次或刷新页面。
+
+**限制人数**　启动代码任务时给子智能体预留名额，例如「先安排两名成员，全部下级最多三名」。没有空位时接手者自己完成。若希望禁止新增下级，可在启动时明确指定 `nested=false`。新会话可能产生额外模型费用。[查看两轮真实移交与侧栏验证](docs/validation-v1.6.1.md)
+
+原成员已经传回的文件片段会在上下文容量允许时作为未验证草稿交给新成员，未发送的内容和私有推理无法恢复。旧回复不会直接落盘。若接手失败，已经完成的步骤会保存在本机检查点中，可在原批次续作。
 
 运行中移交适用于 Hivanto 正在调度的代码生成和返工回合。主控规划、原生咨询、等待依赖、Git 提交、集成和审查不接受此操作。独立模式、客户端原生蜂群、文字讨论和 Bridge 任务树不适用。已暂停或失败的批次仍使用[断点续作和换人流程](docs/validation-v1.5.md)。[接口与验证说明](docs/validation-v1.6.md)
 
@@ -321,7 +326,7 @@ node bin/hivanto.mjs worktrees restore 0123456789ab --root "$repo"
 
 - 手工修改 clients、allowDirs、scope、maxMembers、autoOpen 后重新运行 `init`。重复执行沿用未指定的配置，传入列表会替换该项。省略旧客户端不会自动卸载对应注册。`--no-open` 关闭自动打开，`--open` 重新启用。
 - 从旧版迁移时可保留旧服务。对话中明确说「用 Hivanto」，避免同时派发。统一 CLI 固定使用仓库内置的 Bridge，忽略旧版 SWARM_BRIDGE_HOME。两个旧仓库的 SQLite 记录和已创建工作树不会自动搬迁。新任务保存在 Hivanto 的 `.swarm-local/`。该目录包含明文数据，不要上传。
-- 从 v1.0 或 v1.1 首次升级，先等任务结束并完全退出客户端。在安装仓库的干净 `main` 上依次执行 `git pull --ff-only`、`npm.cmd ci --ignore-scripts`、`node bin/hivanto.mjs init`，重启客户端并新建对话。从 v1.2 可直接使用下方更新命令。v1.6.0 注册使用 `--schema 1.6`，统一服务共 14 个工具。若看不到 `swarm_handoff`、补交或验收参数，请刷新注册并重启客户端。若主控仍要求手动回报原生事件，检查旧进程和注册路径。移动安装目录或 Node 后也要重新注册。卸载说明见[原生对话](host/README.md#原生对话)。
+- 从 v1.0 或 v1.1 首次升级，先等任务结束并完全退出客户端。在安装仓库的干净 `main` 上依次执行 `git pull --ff-only`、`npm.cmd ci --ignore-scripts`、`node bin/hivanto.mjs init`，重启客户端并新建对话。从 v1.2 可直接使用下方更新命令。v1.6.1 注册使用 `--schema 1.6`，统一服务共 14 个工具。若看不到 `swarm_handoff`、补交或验收参数，请刷新注册并重启客户端。若主控仍要求手动回报原生事件，检查旧进程和注册路径。移动安装目录或 Node 后也要重新注册。卸载说明见[原生对话](host/README.md#原生对话)。
 
 ## 检查更新与自动更新
 
@@ -362,4 +367,4 @@ npm.cmd run test:ui
 node bridge/scripts/check-ui.js
 ```
 
-执行测试需要完整开发依赖。要启用需要真实 Python 和 Rust 工具链的 Bridge 测试，先设置 `$env:SWARM_TEST_LANGUAGES = '1'`。详见 [v1.6.0 运行中移交](docs/validation-v1.6.md)、[v1.5.0 交付验收与续作](docs/validation-v1.5.md)、[v1.3 动态编排与工作树实测](docs/validation-v1.3.md)、[v1.2 原生采集与更新验收](docs/validation-v1.2.md)、[v1.1 桌面验收](docs/validation-v1.1.md) 与 [v1.0 安装和工作树验收](docs/validation-v1.0.md)。
+执行测试需要完整开发依赖。要启用需要真实 Python 和 Rust 工具链的 Bridge 测试，先设置 `$env:SWARM_TEST_LANGUAGES = '1'`。详见 [v1.6.1 自动评估与子智能体](docs/validation-v1.6.1.md)、[v1.6.0 运行中移交](docs/validation-v1.6.md)、[v1.5.0 交付验收与续作](docs/validation-v1.5.md)、[v1.3 动态编排与工作树实测](docs/validation-v1.3.md)、[v1.2 原生采集与更新验收](docs/validation-v1.2.md)、[v1.1 桌面验收](docs/validation-v1.1.md) 与 [v1.0 安装和工作树验收](docs/validation-v1.0.md)。

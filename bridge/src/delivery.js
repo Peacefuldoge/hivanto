@@ -172,17 +172,36 @@ export async function repository(root,files,testFiles,signal,prior,lifecycle,acc
     for(const f of allowed)owners.set(f,id);
     return tree.branch;
   }
-  async function apply(id,output,first=false){
+  async function apply(id,output,first=false,kept=[]){
     checked=null;
     const {tree,allowed}=workers.get(id);
     await clean(tree,project,tree.head);
     signal.throwIfAborted();
-    const filesOut=validateDelivery(id,output,allowed,first);
+    // A keep decision refers only to an existing, clean file in this
+    // checkout. Never normalize its whitespace or copy unverified drafts.
+    if(kept.length){
+      if(kept.some(f=>!allowed.includes(f))||new Set(kept).size!==kept.length)
+        throw Error('保留文件超出成员范围或重复');
+      const existing=await snapshot(tree,kept);
+      if(kept.some(f=>existing[f]===null))throw Error('不能保留不存在的文件');
+    }
+    const writable=allowed.filter(f=>!kept.includes(f));
+    const unchanged=first&&!writable.length&&output&&typeof output==='object'&&!Array.isArray(output)&&!Object.keys(output).length;
+    const filesOut=unchanged?[]:validateDelivery(id,output,writable,first);
     for(const f of filesOut){
       const path=await safeFile(tree.cwd,f);
       await mkdir(dirname(path),{recursive:true});
       const text=output[f].replace(/\r\n/g,'\n').trimEnd();
       await writeFile(path,text.length===limit?text:text+'\n','utf8');
+    }
+    if(unchanged){
+      // Preserve the per-member receipt and downstream dependency SHA.
+      await clean(tree,project,tree.head);
+      signal.throwIfAborted();
+      await git(tree.cwd,'commit','--allow-empty','-m','Verify existing files for '+id);
+      tree.head=await git(tree.cwd,'rev-parse','HEAD');
+      await clean(tree,project,tree.head);
+      return tree.head;
     }
     await git(tree.cwd,'add','--',...filesOut);
     await git(tree.cwd,'diff','--cached','--check');
@@ -206,7 +225,7 @@ export async function repository(root,files,testFiles,signal,prior,lifecycle,acc
     tree.head=await git(tree.cwd,'rev-parse','HEAD');
     await clean(tree,project,tree.head);
     const names=(await git(tree.cwd,'diff','--name-only',base,tree.head)).split('\n');
-    if(names.some(f=>!owners.has(f)))throw Error('候选分支含越界文件');
+    if(names.some(f=>f&&!owners.has(f)))throw Error('候选分支含越界文件');
     const diff=await git(tree.cwd,'diff','--no-ext-diff','--no-textconv',base,tree.head,'--',...files);
     if(diff.length>60000)throw Error('差异超出审查上限');
     const contents=await snapshot(tree,files);

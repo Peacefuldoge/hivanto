@@ -50,3 +50,17 @@ test('successive transfers retire unresponsive sessions and preserve scoped work
   assert.match(html,/运行中移交 · 1\/2 步/);
   assert.doesNotMatch(html,/first draft/);
 });
+
+test('replacing a parent during delegation retires its child, keeps its draft and leaves peers alone',async()=>{
+  const {state,session,sessions,turn,handoff}=setup(async()=>({model:'ready'}));
+  const closed=[];
+  sessions.set('H1',{draft:paths=>({[paths[0]]:'partial'}),close:()=>closed.push('child')});
+  sessions.set('M2',{close:()=>closed.push('peer')});
+  const done=assert.rejects(turn('M1',['a.js'],()=>new Promise(()=>{}),'H1'),WorkerChanged);
+  await handoff({provider:'codex'});
+  await done;
+  assert.equal(session.closed,true);
+  assert.deepEqual(closed,['child']);
+  assert.deepEqual(state.transfers.M1.draft,{'a.js':'partial'});
+  assert.deepEqual([...sessions.keys()],['M2']);
+});

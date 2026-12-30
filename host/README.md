@@ -196,7 +196,7 @@ node bin/hivanto.mjs code --resume TASK_ID
 
 `--plan-only` 仍会调用主控，保存计划后暂停，尚未创建成员工作树。也可以选用 `--pause-after plan`、`replan`（实际变更后）、`work`、`test` 或 `review`，或在网页暂停。将 TASK_ID 换成实际批次 ID。网页续作需用相同的 `--code` 计划、主控、人数限制和仓库重新启动，选中历史任务后继续。命令行续作用数据库中的原计划。两者不能同时调度同一数据库。
 
-成员正在生成代码时，直接说「移交给 Codex」或「把 M2 移交给 Antigravity」。原对话调用 `swarm_handoff`，指定 `provider`，可选 `id` 和 `member`。只替换该成员会话，保留工作树、提交和其他成员。新会话在原文件范围内重新拆分步骤，无需二次确认。使用 `swarm_status.reassignments` 查看移交和步骤进度。[接口、边界与验证](../docs/validation-v1.6.md)
+成员正在生成代码时，直接说「移交给 Codex」或「把 M2 移交给 Antigravity」。原对话调用 `swarm_handoff`，指定 `provider`，可选 `id` 和 `member`。只替换该成员会话，保留工作树、提交和其他成员。新会话在原文件范围内重新拆分步骤，无需二次确认。接手者可在原有总人数上限内把独立步骤委派给同厂商子会话。启动时显式设置 `nested=false` 可禁用。使用 `swarm_status.reassignments[].decisions` 查看保留、修改、重写以及子成员编号。[v1.6.1 实测](../docs/validation-v1.6.1.md) · [接口、边界与验证](../docs/validation-v1.6.md)
 
 桌面跨厂商代码批次可在执行阶段暂停或失败后[预览并确认单成员换人](../docs/validation-v1.5.md)。换人后保留原批次、已确认提交和其他成员，后续分工固定。旧版已移除的同级目录仅在明确续作、原分支和检查点提交一致且检查通过时重建到受管目录。
 

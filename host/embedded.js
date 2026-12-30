@@ -30,7 +30,7 @@
       first.resolve();
       poll?.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.6.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.6.1'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   const cards=new WeakMap();
@@ -85,7 +85,7 @@
       (update.auto?' · 自动更新已开启':' · 自动更新已关闭'):'v'+line.dataset.release;
     if(line.textContent!==label)line.textContent=label;
     if(update?.checkedAt)line.title='上次检查 '+new Date(update.checkedAt).toLocaleString();
-    const valid=k=>/^\/root(?:\/M[1-8])?$/.test(k);
+    const valid=k=>/^\/root(?:\/[MH][1-8])?$/.test(k);
     const runs=[];
     for(const card of [current,...(current.history||[])]){
       const run=card.run;
