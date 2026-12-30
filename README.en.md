@@ -85,7 +85,7 @@ This branch is a local preview. The downloads below are for stable v2.2.0.
 
 ### Project home
 
-Click **Open home** after installation or launch Hivanto from the Windows Start menu.
+Click **Open home** after installation or launch Hivanto from the Windows Start menu. The v2.3.0 installer also offers **Create a desktop shortcut**, unchecked by default.
 
 ![Hivanto project home](installer/home-en.png)
 

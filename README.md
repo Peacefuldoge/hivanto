@@ -88,7 +88,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ### 从首页开始
 
-安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivanto。
+安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivanto。v2.3.0 的安装器还可勾选 **创建桌面快捷方式**，默认不勾选。
 
 ![Hivanto 工作空间首页，演示数据](installer/home-zh.png)
 

@@ -23,6 +23,7 @@ internal sealed partial class Setup : Form {
     readonly Color ink = Color.FromArgb(53, 35, 78), purple = Color.FromArgb(105, 68, 200);
     Label status;
     Button install;
+    CheckBox desktopShortcut;
     bool busy, done;
 
     Label Line(string text, int x, int y, int w, int h, float size, Color color, bool bold = false) {
@@ -71,10 +72,17 @@ internal sealed partial class Setup : Form {
                "Hivanto lets Codex, Antigravity and DeepSeek work together.\nTrack tasks, read team messages and review results in one place.\nInstall Git, Node.js 22.16+ and npm first, and stay online."),
              31,224,580,68,10,ink);
         Controls.Add(new Panel { BackColor = Color.FromArgb(236,230,246), Bounds = new Rectangle(32,300,576,1) });
-        status = Line(T("安装位置  ", "Install to ") + @"%LOCALAPPDATA%\Hivanto\app",31,310,425,80,9,ink);
+        status = Line(T("安装位置  ", "Install to ") + @"%LOCALAPPDATA%\Hivanto\app",31,303,425,54,9,ink);
+        desktopShortcut = new CheckBox {
+            Text = T("创建桌面快捷方式","Create a desktop shortcut"), Checked = false,
+            AutoSize = true, ForeColor = ink, Location = new Point(34,356)
+        };
+        Controls.Add(desktopShortcut);
         install = ActionButton(T("一键安装","Install"),468,329,140,true);
-        AcceptButton = install;
-        install.Click += Install;
+        if (!preview) {
+            AcceptButton = install;
+            install.Click += Install;
+        }
         FormClosing += (s,e) => { if (busy && e.CloseReason == CloseReason.UserClosing) e.Cancel = true; };
         ResumeLayout();
     }
@@ -117,6 +125,7 @@ internal sealed partial class Setup : Form {
         if (done) { Hide(); using (var home = new Setup(true)) home.ShowDialog(); Close(); return; }
         busy = true;
         install.Enabled = false;
+        desktopShortcut.Enabled = false;
         UseWaitCursor = true;
         string error = T("请检查 Git、Node.js 22.16+ 和 npm 是否在 PATH 中。", "Check Git, Node.js 22.16+ and npm on PATH.");
         try {
@@ -151,8 +160,15 @@ internal sealed partial class Setup : Form {
                       "Check npm connectivity and installed AI clients. Run setup in the install folder for details.");
             string result = await Task.Run(() => Run(node,"bin/hivanto.mjs setup",App));
             error = T("已安装，但创建开始菜单快捷方式失败。请检查写入权限。", "Installed, but the Start menu shortcut could not be created. Check folder permissions.");
-            CreateLauncher();
+            bool shortcutReady = CreateLauncher(desktopShortcut.Checked);
             done = true;
+            desktopShortcut.Visible = false;
+            if (desktopShortcut.Checked) {
+                Line(shortcutReady ? T("已创建桌面快捷方式。","Desktop shortcut created.") :
+                    T("桌面快捷方式未创建，请检查同名文件或写入权限。",
+                      "Check for a conflicting desktop shortcut or missing write access."),
+                    31,352,425,44,9,shortcutReady ? purple : ink);
+            }
             status.Text = result.Contains("HIVANTO_NO_CLIENTS")
                 ? T("已安装。未发现客户端，安装客户端后请再次运行安装器。", "Installed. No client detected. Install a client and run setup again.")
                 : T("安装完成。请在空闲时重启已注册的客户端。", "Installed. Restart registered clients when idle.");
@@ -163,6 +179,29 @@ internal sealed partial class Setup : Form {
             busy = false;
             UseWaitCursor = false;
             install.Enabled = true;
+            desktopShortcut.Enabled = !done;
+        }
+    }
+
+    // Show both local previews without invoking setup, opening projects or writing grants.
+    static void PreviewWindows() {
+        using (var setup = new Setup(false,true))
+        using (var home = new Setup(true,true)) {
+            Rectangle area = Screen.PrimaryScreen.WorkingArea;
+            int width = setup.Width + home.Width + 16;
+            int start = area.Left + Math.Max(0,(area.Width - width)/2);
+            int remaining = 2;
+            foreach (var window in new[] { setup, home }) {
+                window.Text += T(" · 预览"," · Preview");
+                window.StartPosition = FormStartPosition.Manual;
+                window.FormClosed += delegate { if (--remaining == 0) Application.ExitThread(); };
+            }
+            setup.Location = new Point(start,area.Top + Math.Max(0,(area.Height - setup.Height)/2));
+            home.Location = new Point(Math.Max(start,Math.Min(start + setup.Width + 16,area.Right - home.Width)),
+                area.Top + Math.Max(0,(area.Height - home.Height)/2));
+            home.Show();
+            setup.Show();
+            Application.Run();
         }
     }
 
@@ -170,6 +209,11 @@ internal sealed partial class Setup : Form {
     static void Main(string[] args) {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        if (args.Length == 2 && args[0] == "--preview-ui") {
+            chinese = args[1] == "zh";
+            PreviewWindows();
+            return;
+        }
         bool preview = args.Length == 2 && (args[0] == "--preview" || args[0] == "--preview-home");
         bool home = (args.Length == 1 && args[0] == "--home") || (preview && args[0] == "--preview-home");
         if (args.Length == 1 && args[0] == "--local-home") {

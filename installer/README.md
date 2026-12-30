@@ -8,7 +8,7 @@
 
 首次安装会在 `%LOCALAPPDATA%\Hivanto\app` 检出发行标签，创建跟踪 origin/main 的 main 分支，并调用 `node bin/hivanto.mjs setup`。再次运行会复用现有干净的官方 main 工作目录。升级已有版本请使用[更新命令](../docs/features/updates.md)。
 
-安装不新增项目授权。安装完成后点击「打开首页」，或从 Windows 开始菜单选择 Hivanto。[项目管理说明](../docs/features/install.md#4-添加项目)
+安装不新增项目授权。安装完成后点击「打开首页」，或从 Windows 开始菜单选择 Hivanto。勾选「创建桌面快捷方式」后，也可以从桌面打开首页。此项默认关闭，重装时不勾选会保留已有的快捷方式。[项目管理说明](../docs/features/install.md#4-添加项目)
 
 ![自由空间与项目管理，演示数据](home-zh.png)
 
@@ -26,4 +26,4 @@ Get-FileHash .\dist\Hivanto-Setup.exe -Algorithm SHA256
 
 图标来自 [兔耳花](../docs/hivanto.svg)，横幅来自 [Watch 小兔与落日花园](../docs/hivanto-hero.svg)。构建时在本机渲染并嵌入 EXE。图形适用[品牌授权](../BRAND_LICENSE.md)。
 
-在 `dist` 目录下使用 `Hivanto-Setup.exe --preview zh` 或 `Hivanto-Setup.exe --preview en` 可生成安装窗口预览。使用 `--preview-home zh` 或 `--preview-home en` 可预览首页，不执行安装。
+在 `dist` 目录下使用 `Hivanto-Setup.exe --preview zh` 或 `Hivanto-Setup.exe --preview en` 可生成安装窗口预览。使用 `--preview-home zh` 或 `--preview-home en` 可生成首页预览图。运行 `Hivanto-Setup.exe --preview-ui zh` 或 `Hivanto-Setup.exe --preview-ui en` 可以并排查看安装和首页窗口。预览只使用演示数据，不执行安装或修改授权。

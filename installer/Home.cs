@@ -7,14 +7,37 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 internal sealed partial class Setup {
-    static void CreateLauncher() {
+    static bool CreateLauncher(bool includeDesktop) {
         string launcher = Path.Combine(Home,"Hivanto","Hivanto-" + ReleaseTag + ".exe");
         if (!String.Equals(Self.Location,launcher,StringComparison.OrdinalIgnoreCase))
             File.Copy(Self.Location,launcher,true);
         string menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Hivanto");
+        return CreateShortcuts(launcher,menu,includeDesktop ?
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) : null);
+    }
+
+    static bool CreateShortcuts(string launcher,string menu,string desktop) {
         Directory.CreateDirectory(menu);
+        SaveShortcut(launcher,Path.Combine(menu,"Hivanto.lnk"),false);
+        if (desktop == null) return true;
+        // An optional shortcut must not prevent opening the installed home.
+        try {
+            if (!Directory.Exists(desktop)) return false;
+            SaveShortcut(launcher,Path.Combine(desktop,"Hivanto.lnk"),true);
+            return true;
+        } catch (Exception) { return false; }
+    }
+
+    static void SaveShortcut(string launcher,string path,bool protectExisting) {
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-        dynamic shortcut = shell.CreateShortcut(Path.Combine(menu,"Hivanto.lnk"));
+        dynamic shortcut = shell.CreateShortcut(path);
+        if (protectExisting && File.Exists(path)) {
+            string prior = shortcut.TargetPath;
+            if (shortcut.Arguments != "--home" ||
+                !String.Equals(Path.GetDirectoryName(prior),Path.GetDirectoryName(launcher),StringComparison.OrdinalIgnoreCase) ||
+                !System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(prior),@"^Hivanto-v[0-9]+\.[0-9]+\.[0-9]+\.exe$"))
+                throw new IOException("A different desktop shortcut already exists.");
+        }
         shortcut.TargetPath = launcher;
         shortcut.Arguments = "--home";
         shortcut.WorkingDirectory = App;
@@ -43,13 +66,15 @@ internal sealed partial class Setup {
         var create = ActionButton(T("新建空间","New workspace"),32,260,184,true);
         var folder = ActionButton(T("打开文件夹","Open folder"),228,260,184,false);
         var repo = ActionButton(T("导入 Git 仓库","Import Git repo"),424,260,184,false);
-        create.Click += delegate { Execute("create",null); };
-        folder.Click += delegate { Pick(false); };
-        repo.Click += delegate { Pick(true); };
+        if (!preview) {
+            create.Click += delegate { Execute("create",null); };
+            folder.Click += delegate { Pick(false); };
+            repo.Click += delegate { Pick(true); };
+        }
         Line(T("最近使用","Recent"),31,314,285,32,11,ink,true);
         var refresh = new LinkLabel { Text=T("刷新","Refresh"), AutoSize=true, LinkColor=purple,
             LinkBehavior=LinkBehavior.HoverUnderline, Location=new Point(chinese?418:376,322) };
-        refresh.LinkClicked += delegate { Execute("list",null); };
+        if (!preview) refresh.LinkClicked += delegate { Execute("list",null); };
         Controls.Add(refresh);
         showArchived = new CheckBox {Text=T("显示已归档","Show archived"), AutoSize=true, ForeColor=purple,
             Location=new Point(chinese?491:462,321) };
@@ -63,23 +88,25 @@ internal sealed partial class Setup {
         recent = new ListView { Bounds = new Rectangle(32,354,576,141), BorderStyle = BorderStyle.None,
             BackColor = Color.FromArgb(249,247,254), ForeColor = ink, View = View.Details,
             MultiSelect = false, FullRowSelect = true, HideSelection = false,
-            ShowItemToolTips = true, HeaderStyle = ColumnHeaderStyle.None };
-        recent.Columns.Add("",210);
-        recent.Columns.Add("",122);
-        recent.Columns.Add("",220);
+            ShowItemToolTips = true, HeaderStyle = ColumnHeaderStyle.Nonclickable };
+        recent.Columns.Add(T("空间名称","Workspace name"),210);
+        recent.Columns.Add(T("空间类型","Workspace type"),143);
+        recent.Columns.Add(T("位置","Location"),202);
         // Increase row height without rescaling the labels.
-        recent.SmallImageList = new ImageList { ImageSize = new Size(1,32) };
-        empty = Line(T("新建空间或打开文件夹，开始第一次协作。","Create a workspace or open a folder to get started."),32,354,576,141,10,ink);
+        recent.SmallImageList = new ImageList { ImageSize = new Size(1,27) };
+        empty = Line(T("新建空间或打开文件夹，开始第一次协作。","Create a workspace or open a folder to get started."),32,384,576,111,10,ink);
         empty.TextAlign = ContentAlignment.MiddleCenter;
         empty.BackColor = recent.BackColor;
         Controls.Add(recent);
         status = Line("",31,498,580,40,9,ink);
-        open.Click += delegate { Execute("open-space",SelectedPath); };
-        recent.DoubleClick += delegate { if (SelectedPath != null) open.PerformClick(); };
-        rename.Click += delegate { RenameSpace(); };
-        archive.Click += delegate { Execute(Archived ? "restore" : "archive",SelectedPath); };
-        remove.Click += delegate { Execute("remove",SelectedPath); };
-        git.Click += delegate { if (IsFree) Promote(); else Execute("init-git",SelectedPath); };
+        if (!preview) {
+            open.Click += delegate { Execute("open-space",SelectedPath); };
+            recent.DoubleClick += delegate { if (SelectedPath != null) open.PerformClick(); };
+            rename.Click += delegate { RenameSpace(); };
+            archive.Click += delegate { Execute(Archived ? "restore" : "archive",SelectedPath); };
+            remove.Click += delegate { Execute("remove",SelectedPath); };
+            git.Click += delegate { if (IsFree) Promote(); else Execute("init-git",SelectedPath); };
+        }
         recent.SelectedIndexChanged += delegate { Selection(); };
         ShowList(entries);
         if (!preview) Shown += delegate { Execute("list",null); };
@@ -129,7 +156,6 @@ internal sealed partial class Setup {
                 recent.Items.Add(item);
             }
         } finally { recent.EndUpdate(); }
-        recent.Visible = recent.Items.Count > 0;
         empty.Visible = recent.Items.Count == 0;
         if (recent.Items.Count > 0) {
             recent.Items[next].Selected = true;
