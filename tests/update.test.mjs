@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import {updater} from '../host/update.mjs';
+import {cycle,desktopStatus} from '../host/desktop-update.mjs';
 import {installation,installRelease,lease,upstream} from '../host/update-install.mjs';
 import {store} from '../host/store.mjs';
 
@@ -123,6 +124,28 @@ function checkout(t){
   },apply:(dir,info)=>installRelease(dir,info,(run,tag)=>run('rev-parse','refs/tags/'+tag))});
   return {...fx,sha,service};
 }
+test('desktop worker retries an occupied install and rebinds after real Git and npm replacement',async t=>{
+  const {root,service,git,sha}=checkout(t);
+  service.setAuto(true);
+  const unlock=lease(root);
+  let time=1000,seen;
+  const opts={root,status:service.status,now:()=>time,
+    upgrade:notify=>service.update('desktop',notify),
+    register:()=>{seen=git('rev-parse','HEAD');}};
+  try{
+    await cycle(opts);
+    assert.equal(desktopStatus(root,service.status,time).phase,'waiting');
+    assert.equal(service.status().current,'1.1.0');
+    assert.equal(seen,undefined);
+  }finally{unlock();}
+  time+=31000;
+  await cycle(opts);
+  assert.equal(service.status().current,'1.2.0');
+  assert.equal(seen,sha);
+  assert.equal(desktopStatus(root,service.status,time).phase,'updated');
+  assert.equal(git('status','--porcelain'),'');
+});
+
 test('official clean main can fast-forward with staged dependencies and disabled npm lifecycle scripts',async t=>{
   const {git,root,sha,service}=checkout(t);
   service.setAuto(true);

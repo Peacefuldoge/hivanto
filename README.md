@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.3.1"><img alt="Hivanto v1.3.1" src="https://img.shields.io/badge/Hivanto-v1.3.1-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.3.2"><img alt="Hivanto v1.3.2" src="https://img.shields.io/badge/Hivanto-v1.3.2-6554ed?style=flat-square"></a>
   <a href="#新机器安装"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="#查看-git-工作树"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -13,11 +13,12 @@
 <h1 align="center">在一次项目对话里，组织多智能体协作</h1>
 
 <p align="center">
-  <a href="#新机器安装"><strong>新机器安装</strong></a> ·
+  <a href="#用-ai-对话安装"><strong>用 AI 安装</strong></a> ·
+  <a href="#新机器安装">新机器安装</a> ·
   <a href="#第一次协作">第一次协作</a> ·
   <a href="#四种运行模式">四种运行模式</a> ·
   <a href="#命令速查">命令速查</a> ·
-  <a href="docs/validation-v1.3.md">三端实测</a>
+  <a href="docs/validation-v1.3.2.md">三端实测</a>
 </p>
 
 在 **DeepSeek Harness、Antigravity 或 Codex** 的项目对话里，直接说这次想自己做、用客户端自带的子智能体，还是组织同厂商或跨厂商团队。工作台显示每个可见成员、上下级、消息方向和 Git 工作树。Hivanto 整合了 Swarm Workstation 和 Swarm Bridge，共用一个 CLI、一份用户配置和一个 MCP 服务。
@@ -46,7 +47,7 @@
 
 ### 三端桌面实测
 
-本页截图均由 v1.3.1 工作台回放历史批次的脱敏事件生成。以下结果来自 [v1.3.0 的五个全新项目对话](docs/validation-v1.3.md)。前三个使用原生蜂群，后两个验证主控在执行中调整分工。
+以下开发任务截图均由 v1.3.1 工作台回放历史批次的脱敏事件生成。以下结果来自 [v1.3.0 的五个全新项目对话](docs/validation-v1.3.md)。前三个使用原生蜂群，后两个验证主控在执行中调整分工。
 
 | 桌面主控 | 实际开发任务 | 在工作台中核对 |
 | --- | --- | --- |
@@ -85,6 +86,27 @@
 ## 新机器安装
 
 以下流程已在 Windows 桌面环境验证。命令以 PowerShell 为例。在 macOS 和 Linux 上使用 `npm` 替换 `npm.cmd` 并按实际位置指定可执行文件，三款桌面应用在这些系统上的集成尚未完整验证。
+
+### 用 AI 对话安装
+
+打开你要使用 Hivanto 的 Git 项目，在有本机终端和文件操作权限的 AI 编程客户端里粘贴下面整段话。这里的“当前项目”指你正在开发的仓库。安装目录要放在它外面。
+
+```text
+请帮我在本机安装 Hivanto，并为已安装的 DeepSeek Harness、Antigravity 和 Codex 注册。
+先记下当前项目的 Git 根目录，检查 Git、Node.js 22.16+ 和 npm。
+从 https://github.com/Peacefuldoge/hivanto.git 克隆 main 到用户目录下独立的 Hivanto 文件夹。
+如果该目录已存在，先确认来源和工作区状态，保留已有配置、任务和本地改动，不覆盖其他项目。
+在 Hivanto 安装目录执行 npm ci --ignore-scripts 和 node bin/hivanto.mjs doctor。
+首次安装只授权刚才的项目根目录。先运行 node bin/hivanto.mjs init --allow-dir "<项目根目录绝对路径>" --dry-run，
+将占位符换成实际路径，确认范围正确后去掉 --dry-run 正式注册。已有安装保留原授权，直接复用 init 配置。
+运行 node bin/hivanto.mjs update --auto on，再用 node bin/hivanto.mjs check-update --json 验证。
+汇报安装路径、版本、自动更新状态、各客户端注册结果和需要我完成的登录或重启步骤。
+不要代填凭据、关闭正在工作的客户端或修改当前项目文件。
+```
+
+Windows PowerShell 遇到脚本执行限制时使用 `npm.cmd`。若只使用一个客户端，在上面指明名称，并要求给两次 `init` 都加上对应的 `--client codex`、`--client deepseek` 或 `--client antigravity`。不想自动安装新版本时，将 `--auto on` 改成 `--auto off`。首次注册后完全退出并重启对应客户端，在原项目新对话中按[第一次协作](#第一次协作)验证。
+
+也可自行按下面的步骤安装。
 
 ### 1. 准备环境
 
@@ -264,9 +286,20 @@ node bin/hivanto.mjs update --auto off # 关闭自动更新
 ```
 
 - 上述命令都支持 `--json`。已执行 `npm link` 时可以直接使用 `hivanto check-update` 等命令。自动更新默认关闭，设置保存在 `~/.hivanto/update.json`，仅对启用时的安装目录生效。
-- 开启后，在 `start`、`chat` 或正式执行 `init` 时每 24 小时最多尝试一次。仅打开桌面 MCP、执行 `init --dry-run` 或查看任务不会触发自动更新。没有常驻的下载进程。
-- 更新需要官方 Git 克隆、干净的 `main`、可快进的提交、GitHub 和 npm 网络连接。先退出工作台和桌面客户端。有活动占用、本地改动或提交不一致时会停止安装。更新器核对正式版标签与提交，在临时目录按锁文件安装依赖并禁用安装脚本。不会替换用户配置、任务库和工作树。
-- 升级成功后执行 `node bin/hivanto.mjs init` 并重启桌面客户端，刷新 MCP 注册与技能。自动尝试失败时会提示原因，可排除占用或网络问题后手动执行 `update`。
+- **检查时机**。开启后，DeepSeek Harness、Antigravity 和 Codex 启动已注册的 Hivanto MCP 时，后台检查 GitHub 最新正式版。部分客户端在首次使用工具时才启动 MCP。三端共享同一安装目录，60 秒内的重复启动共用检查结果。保持连接时每天复查，也可通过 `start`、`chat` 或正式 `init` 触发到期检查。`init --dry-run` 不触发升级。
+- **等待空闲**。空闲的新版 MCP 不会阻止安装。运行中的任务、Bridge 等待审查、独立工作台和旧版常驻进程可能占用安装目录。遇到占用时先等待约 30 秒再尝试，任务继续运行。后台检查中断后会重试。网络或安装失败约 10 分钟后重试。
+- **安装与保护**。需要官方 Git 克隆、干净的 `main`、可快进的提交、GitHub 与 npm 网络连接。安装器核对标签和提交，按锁文件在临时目录准备依赖，禁用安装脚本。实际替换前再次检查占用、开关和仓库状态，不覆盖未提交修改、历史任务和工作树。
+- **注册与界面**。升级后按已保存的客户端和授权刷新 MCP 注册、Codex 技能及 DeepSeek 插件链接。刷新失败会单独重试，可手动运行 `node bin/hivanto.mjs init`。可见的本机侧栏会在原地址自动加载新版。内嵌 MCP 卡片会更新状态，已缓存的卡片可重新打开。客户端缓存的工具定义、插件代码和旧进程可能仍需完全退出并重启。
+- **在哪里查看**。工作台标题下显示本机 Hivanto 版本、检查结果和自动更新开关。独立工作台的「版本与更新」支持主动检查和切换开关。通过 `swarm_status` 也可读取 `update.current`、`update.latest`、`update.auto` 和 `update.label`。此功能只更新 Hivanto，不会升级三款客户端本身。
+
+<details>
+<summary>查看 v1.3.2 桌面状态栏和三端验收结果</summary>
+
+![DeepSeek 原生侧栏显示 v1.3.2、本机版本较新和自动更新已开启](docs/hivanto-v132-updates.png)
+
+图为 DeepSeek 桌面批次 `cf56e8ff` 的脱敏回放。验收时 GitHub 最新正式版仍为 v1.3.1，因此显示「本机版本较新」。[三端实测及自动升级验证](docs/validation-v1.3.2.md)
+
+</details>
 
 ## 使用边界与验证
 

@@ -1,7 +1,10 @@
 // Browser-only checks, using synthetic events and no client credentials.
 import {chromium} from 'playwright-core';
 import {strict as assert} from 'node:assert';
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile,mkdtemp,cp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {serve} from '../host/server.mjs';
 import {sidePanel,documentCard,cardPage} from '../host/card.mjs';
 
@@ -85,6 +88,30 @@ try{
   assert.equal(await bg(frame),light);
   await frame.locator('#theme').selectOption('dark');
   assert.equal(await bg(frame),dark);
+  // Exercise an already-visible webview across a version change, without
+  // modifying the active installation or restarting its HTTP endpoint.
+  const dir=await mkdtemp(join(tmpdir(),'hivanto-reload-'));
+  let panel;
+  try{
+    for(const file of ['host','native-swarm/assets/panel'])
+      await cp(new URL('../'+file,import.meta.url),join(dir,file),{recursive:true});
+    const manifest=join(dir,'package.json');
+    await writeFile(manifest,'{"version":"1.3.1"}');
+    const source=await import(pathToFileURL(join(dir,'host/card.mjs')));
+    panel=await source.sidePanel(()=>card);
+    await page.goto(panel.url);
+    await page.locator('#releaseLine[data-release="1.3.1"]').waitFor();
+    await writeFile(join(dir,'host/report.css'),'body{--new-release: yes}',{flag:'a'});
+    await writeFile(manifest,'{"version":"1.3.2"}');
+    panel.notify();
+    await page.locator('#releaseLine[data-release="1.3.2"]').waitFor({timeout:12000});
+    assert.equal(page.url(),panel.url);
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--new-release').trim()),'yes');
+    console.log('Live version and CSS changed without replacing the panel URL');
+  }finally{
+    panel?.close();
+    await rm(dir,{recursive:true,force:true,maxRetries:3});
+  }
   assert.deepEqual(errors,[]);
   console.log('Theme controls, synchronized iframe, persisted choice, narrow views, offline report, MCP host preferences and brand verified');
 }finally{
