@@ -8,8 +8,16 @@ const path=id=>id==='lead'?'/root':'/root/'+id;
 const steps={connected:'已连接原生会话',wait:'核对原生成员交付',analyze:'分析中',implement:'处理中',verify:'验证中',report:'汇总中'};
 export const nativeActions={
   solo:'Work on the user task yourself in THIS conversation. No workers, models, delegation or polling. Report progress via swarm_observe if useful. End with swarm_observe (id, status done or failed), then reply to the user.',
-  native:'Use only the current desktop’s built-in subagent tools. Report real, confirmed lifecycle and message metadata via swarm_observe using sequential M1, M2 aliases. Never invent missing events or use another vendor. If unavailable, report status failed. Finish with swarm_observe status done only after verified completion. Do not poll while you are the driver.'
+  native:'Use this foreground conversation’s NATIVE agents now. Delegate the requested work using the built-in subagent tools here, exchange real messages and wait for their results. No extra harness, no swarm_observe or reporting. The panel observes this turn automatically and closes the batch after your final reply. Do not wait for Hivanto to finish before replying.',
+  reported:'Use the native tools here and submit confirmed event metadata via swarm_observe. Finish with status done or failed.'
 };
+export function actionFor(run){
+  if(run.driver==='reported')return nativeActions.reported;
+  const lead=run.agents['/root'].name;
+  const tools={codex:'spawn_agent / send_message / wait_agent',deepseek:'subagent / send_message / wait_agent',
+    antigravity:'invoke_subagent for code work, send_message / manage_subagents'};
+  return nativeActions[run.mode]+(run.mode==='native'?' Tools: '+tools[lead]+'. Maximum '+run.limit+' descendants. '+(run.nested?'Nested delegation requested.':'Do not delegate further.'):'');
+}
 
 // Foreground conversations report structured metadata only. No prompt, reasoning,
 // code, arbitrary URLs, or private vendor IDs are accepted on this channel.
@@ -41,9 +49,19 @@ export function applyEvent(state,event,source){
       if(id===to||!to||!run.agents[path(to)])throw Error('消息目标无效');
       append(id,'message','原生定向消息',to);
     }else if(kind==='progress'&&Object.hasOwn(steps,step))append(id,'progress',steps[step]);
-    else if(id!=='lead'&&['done','failed','stop'].includes(kind)){
-      if(run.events.some(e=>e.who===key&&['done','failed','stop'].includes(e.kind)))throw Error('原生成员已结束');
-      append(id,kind,kind==='done'?'原生成员完成':kind==='failed'?'原生成员失败':'原生成员停止');
+    else if(id!=='lead'&&['done','failed','stop','resume'].includes(kind)){
+      const last=run.events.findLast(e=>e.who===key&&['start','resume','done','failed','stop'].includes(e.kind));
+      const ended=['done','failed','stop'].includes(last?.kind);
+      if(kind==='resume'){
+        if(ended)append(id,kind,'原生成员继续执行');
+      }else{
+        if(ended){
+          if(source==='native')return;
+          throw Error('原生成员已结束');
+        }
+        append(id,kind,kind==='done'?'原生成员完成':kind==='failed'?'原生成员失败':'原生成员停止');
+        if(event.evidence==='declared')run.events.at(-1).evidence='declared';
+      }
     }else throw Error('无效观察事件');
   }
 }
@@ -80,7 +98,9 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
       status:'running',start:Date.now(),sequence:1,agents:{'/root':{name:lead,role:'主控',parent:'',duty:labels[mode]}},
       events:[],sessions:{lead:1},stages:[],result:''};
     state={kind:'observation',mode,driver,root,lead,nested,maxMembers,goal:input.goal,phase:'observe',run};
-    const source=driver==='conversation'?'reported':'native';
+    const automatic=driver==='conversation'&&mode==='native';
+    if(automatic)Object.assign(run,{capture:'binding',limit:maxMembers,nested});
+    const source=automatic||driver==='session'?'native':'reported';
     run.events.push({t:run.start,seq:1,who:'/root',to:'',kind:'start',text:run.title,source});
     save(state);
     const finish=(status,result)=>{
@@ -95,7 +115,65 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
     };
     const ctrl=new AbortController();
     let finished,record;
-    if(driver==='conversation'){
+    if(automatic){
+      let watcher,pollTimer,settled=false;
+      const ready=Promise.withResolvers();
+      finished=ready.promise;
+      const end=(status,message)=>{
+        if(settled)return;
+        settled=true;
+        clearTimeout(pollTimer);
+        try{
+          run.capture=run.capture==='live'?'closed':'unavailable';
+          finish(status,message);
+          ready.resolve();
+        }catch(e){ready.reject(e);}
+        finally{watcher?.close?.();}
+      };
+      const emit=event=>{
+        if(settled)return;
+        applyEvent(state,event,'native');
+      };
+      const poll=async()=>{
+        try{
+          const previous=run.sequence;
+          if(!watcher){
+            const create=rt.createWatcher||(await import('./watch-'+lead+'.mjs')).createWatcher;
+            if(settled)return;
+            watcher=await create({root,id:run.id,start:run.start,emit});
+          }
+          const info=await watcher.poll();
+          if(settled)return;
+          if(info.bound&&run.capture!=='live'){
+            run.capture='live';
+            emit({kind:'progress',id:'lead',step:'connected'});
+          }
+          if(!info.bound&&Date.now()-run.start>90000)
+            return end('failed','未找到本次对话的启动回执，请检查客户端的本地记录支持。没有切换到隔离会话。');
+          const missing=Number.isInteger(info.missing)?info.missing:0;
+          const changed=run.unattributed!==missing;
+          run.unattributed=missing;
+          if(info.bound&&(info.done||info.failed||info.stopped)){
+            if(info.stopped)return end('stop','当前对话已停止');
+            if(info.failed)return end('failed','当前原生任务未完成');
+            if(Object.keys(run.agents).length===1)return end('failed','本轮未观测到子成员，无法确认原生委派');
+            if(nested&&!Object.values(run.agents).some(a=>a.parent&&a.parent!=='/root'))
+              return end('failed','未观察到下级委派');
+            const failed=Object.keys(run.agents).some(key=>run.events.findLast(e=>e.who===key&&['resume','done','failed','stop'].includes(e.kind))?.kind==='failed');
+            return failed?end('failed','原生成员报告失败'):end('done','当前对话已结束，详见原生成员回执');
+          }
+          if(run.sequence!==previous||changed)save(state);
+          pollTimer=setTimeout(poll,650);
+          pollTimer.unref();
+        }catch{
+          end('failed','自动采集已停止，请检查原生会话、成员上限和嵌套授权。');
+        }
+      };
+      timer=setTimeout(()=>end('stop','本次观察超过一小时'),3600000);
+      timer.unref();
+      ctrl.signal.addEventListener('abort',()=>end('stop','当前对话已断开'),{once:true});
+      void poll();
+    }else if(driver==='conversation'||driver==='reported'){
       const ready=Promise.withResolvers();
       finished=ready.promise;
       record=({id,events=[],status='running',sequence})=>{

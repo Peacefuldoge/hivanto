@@ -12,6 +12,7 @@ import {options,bounds} from './planner.mjs';
 import {providers} from './providers.mjs';
 import {startTeam} from './team.mjs';
 import {startObservation} from './observation.mjs';
+import {updateStatus,checkUpdate,setAutoUpdate} from './update.mjs';
 
 const asset = path => readFileSync(new URL(path,import.meta.url),'utf8');
 const panel = '../native-swarm/assets/panel/';
@@ -74,6 +75,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
         }
         if(route==='inventory-enabled')return json(!!inventoryRoot);
+        if(route==='update'&&inventoryRoot)return json(updateStatus());
         if (route==='providers') return json(runtime.list);
         if(route==='lead')return json(lead||code?.plan.team[0].id||null);
         if (route==='code-plan') return json(code?{
@@ -124,6 +126,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         if (body.length>16000) return json({},413);
       }
       const data=JSON.parse(body);
+      if(inventoryRoot&&route==='check-update')return json(await checkUpdate());
+      if(inventoryRoot&&route==='auto-update')return json(setAutoUpdate(data.enabled));
       if (route==='probe') return json(await runtime.probe(data.id,data.model));
       const prior=route==='resume'?db.read(data.id):null;
       if(code&&(route==='code'||(route==='resume'&&prior?.kind==='code'))){

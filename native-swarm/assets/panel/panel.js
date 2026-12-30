@@ -235,7 +235,7 @@
   function eventText(e){
     if(e.published>snap.moment)e={...e,source:'metadata',text:''};
     const origin=e.messageId?tag(e.ack&&e.ack<=snap.moment?'已处理':'待确认','summary'):
-      e.source==='native'?tag('原生回执','summary'):e.source==='reported'?tag('对话回报','summary'):
+      e.evidence==='declared'?tag('成员声明','summary'):e.source==='native'?tag('原生回执','summary'):e.source==='reported'?tag('对话回报','summary'):
       e.source==='handoff'?tag('成员摘要','summary'):e.source==='summary'?tag('协作摘要','summary'):e.source==='visible'?tag('公开节选'):'';
     const info=e.text||({message:'仅有收发记录，正文不可见。',start:'已接收分工，开始执行。',resume:'已唤回，继续执行任务。',done:'任务已结束，暂无公开交付文字。',stop:'此任务已中止。',failed:'任务执行失败。'}[e.kind]||'');
     if(info.length>98){
@@ -437,7 +437,8 @@
     }).join('')+(board?`<button type="button" data-action="board" title="查看公告板发言">公告板 <b>${board}</b></button>`:'');
     const {mode,driver,unattributed}=state.run;
     const note=mode==='solo'?'本次没有启动其他智能体':keys.length>1?'等待首条消息':mode==='native'?'尚未观测到原生成员':'尚无成员消息';
-    const notice=driver==='conversation'?'当前对话回报':driver==='session'?'原生工具回执':'';
+    const monitor={binding:'正在匹配当前对话',live:'当前对话 · 自动采集中',closed:'当前对话 · 自动采集已结束',unavailable:'未匹配到本次对话'};
+    const notice=monitor[state.run.capture]||(['conversation','reported'].includes(driver)?'当前对话回报':driver==='session'?'原生工具回执':'');
     const unknown=keys.filter(k=>elements[k].native&&snap.status[k]==='unknown').length;
     const hint=[notice,unknown?unknown+' 名成员未公开结束状态':'',unattributed?unattributed+' 条事件无法定位成员':''].filter(Boolean).join(' · ');
     const html=`<div class="agents">${nodes}</div><div class="routes">${links||note}</div>`+(hint?'<small class="origin-note">'+esc(hint)+'</small>':'');

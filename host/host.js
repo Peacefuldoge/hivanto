@@ -287,3 +287,23 @@ async function mountInventory(){
   setInterval(()=>{if(!document.hidden&&box.open)refresh();},5000);
 }
 mountInventory().catch(()=>{});
+
+async function updateView(route='update',body){
+  const button=$('checkUpdate'),automatic=$('autoUpdate'),note=$('updateNote');
+  button.disabled=automatic.disabled=true;
+  if(route==='check-update')note.textContent='正在查询 GitHub 正式版…';
+  try{
+    const info=await api(route,body);
+    $('updates').hidden=false;
+    automatic.checked=info.auto;
+    $('versionInfo').textContent='v'+info.current+(info.available?' → v'+info.latest:'');
+    note.textContent=(info.available?'新版本 v'+info.latest+' 可用':info.latest?'当前版本无需升级':'尚未检查')+
+      (info.checkedAt?' · '+new Date(info.checkedAt).toLocaleString():'');
+  }catch(e){
+    if(route==='auto-update')automatic.checked=!automatic.checked;
+    note.textContent=e.message;
+  }finally{button.disabled=automatic.disabled=false;}
+}
+$('checkUpdate').onclick=()=>updateView('check-update',{});
+$('autoUpdate').onchange=()=>updateView('auto-update',{enabled:$('autoUpdate').checked});
+void updateView();

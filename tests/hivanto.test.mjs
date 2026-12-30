@@ -23,7 +23,7 @@ function fixture(t){
 
 test('single CLI validates installation scope and does not write during a dry run', t=>{
   const {dir,cli}=fixture(t);
-  assert.equal(cli('--version').trim(),'1.1.0');
+  assert.equal(cli('--version').trim(),'1.2.0');
   const data=JSON.parse(cli('init','--dry-run','--client','deepseek','--client','codex','--max-members','2','--no-open'));
   assert.deepEqual(data.allowDirs,[dir]);
   assert.equal(data.maxMembers,2);
@@ -37,7 +37,7 @@ test('single CLI validates installation scope and does not write during a dry ru
   const conn=connection(binding(['deepseek','--unified','--allow-dir',dir]));
   assert.equal(conn.args[0],bin);
   assert.equal(conn.args[1],'mcp');
-  assert.equal(conn.args[conn.args.indexOf('--schema')+1],'1.1');
+  assert.equal(conn.args[conn.args.indexOf('--schema')+1],'1.2');
   assert.equal(binding(conn.args.slice(2)).lead,'deepseek');
   const old='# BEGIN swarm-workstation\n- {"insert":[{"id":"mcp-workstation"}]}\n# END swarm-workstation\n';
   const patch=desktopPatch(old,conn);

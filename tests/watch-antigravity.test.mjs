@@ -1,0 +1,111 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createWatcher,reconcileSession} from '../host/watch-antigravity.mjs';
+
+const planning=(...tool_calls)=>({type:'PLANNER_RESPONSE',source:'MODEL',tool_calls,thinking:'never expose'});
+const result=content=>({type:'GENERIC',source:'MODEL',content:'Created At: timestamp\nCompleted At: timestamp\n'+content});
+const final={type:'PLANNER_RESPONSE',source:'MODEL',content:'private answer'};
+const start=(id,project)=>[
+  planning({name:'call_mcp_tool',args:{ServerName:'"hivanto"',ToolName:'"swarm_start"'}}),
+  result(JSON.stringify({id,mode:'native',driver:'conversation',status:'running',lead:'antigravity',project}))
+];
+const spawn=(child,type='self')=>[
+  planning({name:'invoke_subagent',args:{TypeName:JSON.stringify(type),Prompt:'private'}}),
+  result('Created the following subagent:\n'+JSON.stringify({conversationId:child,logAbsoluteUri:'file:///untrusted/path'}))
+];
+const message=to=>[planning({name:'send_message',args:{Recipient:JSON.stringify(to),Message:'secret'}}),result('Message sent to "'+to+'".')];
+const receipt=child=>({type:'SYSTEM_MESSAGE',source:'SYSTEM',
+  content:'<SYSTEM_MESSAGE>\n[Message] timestamp=now sender='+child+' priority=HIGH content=COMPLETED / TASK_COMPLETED\nprivate'});
+const board=text=>[planning({name:'post_message',args:{text:JSON.stringify(text)}}),result('{"status":"posted","seq":2}')];
+
+function fixture(t){
+  const dir=mkdtempSync(join(tmpdir(),'hivanto-agy-'));
+  const brain=join(dir,'brain');
+  const write=(key,rows)=>{
+    const folder=join(brain,key,'.system_generated','logs');
+    mkdirSync(folder,{recursive:true});
+    writeFileSync(join(folder,'transcript.jsonl'),rows.map((row,step_index)=>
+      JSON.stringify({step_index,status:'DONE',created_at:new Date(1690000000000+1000*step_index),...row})).join('\n'));
+  };
+  t.after(()=>rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+  const events=[],id=randomUUID(),root=dir,main=randomUUID(),first=randomUUID(),second=randomUUID();
+  const opts={brain,root,id,start:Date.now()-3000,emit:e=>events.push(e)};
+  return {opts,events,id,root,main,first,second,write};
+}
+
+test('App binds the Hivanto start receipt only, ignores the browser helper and replays nested worker traffic once',async t=>{
+  const {opts,main,first,second,events,root,id,write}=fixture(t);
+  const watcher=createWatcher(opts);
+  write(randomUUID(),[...start(id,join(root,'other')),...spawn(randomUUID())]);
+  write(randomUUID(),[...start(randomUUID(),root),result(id),...spawn(first)]);
+  write(randomUUID(),[planning({name:'read_file'}),start(id,root)[1]]);
+  assert.deepEqual(await watcher.poll(),{bound:false});
+  const rows=[...spawn(randomUUID()),...start(id,root),...spawn(randomUUID(),'browser'),...spawn(first)];
+  write(main,rows);
+  write(first,[...spawn(second),...message(main)]);
+  write(second,[...message(first),final]);
+  assert.equal((await watcher.poll()).bound,true);
+  assert.deepEqual(events.filter(e=>e.kind==='spawn'),[
+    {kind:'spawn',id:'M1',parent:'lead'},{kind:'spawn',id:'M2',parent:'M1'}]);
+  assert.ok(events.some(e=>e.id==='M2'&&e.to==='M1'));
+  assert.ok(events.some(e=>e.id==='M1'&&e.to==='lead'));
+  const n=events.length;
+  await watcher.poll();
+  assert.equal(events.length,n);
+  write(main,[...rows,receipt(first),final]);
+  assert.equal((await watcher.poll()).done,true);
+  assert.ok(events.some(e=>e.kind==='done'&&e.id==='M1'));
+  assert.doesNotMatch(JSON.stringify(events),/private|secret|thinking|[0-9a-f]{8}-/);
+  watcher.close();
+  assert.equal((await watcher.poll()).bound,false);
+});
+
+test('A native message reactivates a completed member and no later user turn leaks into the batch',async t=>{
+  const {opts,main,first,events,root,id,write}=fixture(t);
+  const watcher=createWatcher(opts);
+  const rows=[...start(id,root),...spawn(first)];
+  write(main,rows);
+  write(first,[final]);
+  assert.equal((await watcher.poll()).done,false);
+  write(main,[...rows,...message(first)]);
+  await watcher.poll();
+  assert.deepEqual(events.slice(-2),[{kind:'resume',id:'M1'},{kind:'message',id:'lead',to:'M1'}]);
+  write(first,[final,...message(main),final]);
+  write(main,[...rows,...message(first),final,{type:'USER_INPUT',source:'USER_EXPLICIT'},...spawn(randomUUID())]);
+  assert.equal((await watcher.poll()).done,true);
+  assert.equal(events.filter(e=>e.kind==='spawn').length,1);
+  assert.equal(events.filter(e=>e.kind==='done').length,2);
+});
+
+test('A quiet lead can finish with an unconfirmed member, but no terminal is fabricated',async t=>{
+  const {opts,main,first,events,root,id,write}=fixture(t);
+  let time=0;
+  const watcher=createWatcher({...opts,now:()=>time,graceMs:200});
+  write(main,[...start(id,root),...spawn(first),final]);
+  assert.equal((await watcher.poll()).done,false);
+  time=201;
+  const status=await watcher.poll();
+  assert.equal(status.done,true);
+  assert.equal(status.missing,1);
+  assert.equal(events.length,1);
+});
+
+test('CLI reconciliation requires matching creation count and structured board delivery',async t=>{
+  const {opts,main,first,events,second,write}=fixture(t);
+  const tool=key=>[planning({name:'swarm',args:{action:'"add"'}}),
+    result(JSON.stringify({conversation_id:key,status:'added'}))];
+  write(main,[...tool(first),...tool(second),...board('private'),final]);
+  write(first,board('@coordinator [done] tested private file'));
+  write(second,[...board('this merely mentions [done]'),{type:'SYSTEM_MESSAGE',source:'SYSTEM',content:'@coordinator [done]'}]);
+  const read=expectedCount=>reconcileSession({...opts,sessionId:main,expectedCount});
+  assert.equal((await read(1)).matched,false);
+  assert.equal(events.length,0);
+  assert.equal((await read(2)).matched,true);
+  assert.deepEqual(events,[{kind:'broadcast',id:'M1'},{kind:'done',id:'M1',evidence:'declared'},
+    {kind:'broadcast',id:'M2'}]);
+  assert.equal((await reconcileSession({...opts,sessionId:'../../etc',expectedCount:2})).matched,false);
+});

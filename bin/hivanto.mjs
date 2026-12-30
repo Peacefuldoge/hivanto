@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
-import {loadSettings,configure,doctor} from '../host/settings.mjs';
 
 const [command='help',...args]=process.argv.slice(2);
 const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version;
@@ -10,6 +9,9 @@ const help=`Hivanto ${version}
        [--max-members 1..8] [--no-open | --open] [--dry-run]
   config                      Show shared desktop settings
   doctor                      Check dependencies and provider discovery
+  check-update [--json]       Check the latest stable GitHub release
+  update [--json]             Fast-forward a clean official main installation
+  update --auto on|off        Enable or disable daily checks and upgrades at start, chat or init
   start [--root DIR] [--lead CLIENT]   View this project's desktop runs, worktrees and team dashboard
   worktrees [--root DIR] [--format json|tsv]   Inspect Git worktrees
   chat CLIENT [--root DIR]    Launch a client session
@@ -22,6 +24,23 @@ const help=`Hivanto ${version}
 async function main(){
   if(['help','--help','-h'].includes(command))return console.log(help);
   if(['-v','--version'].includes(command))return console.log(version);
+  if(command==='update'||command==='check-update')
+    return (await import('../host/update.mjs')).updateCommand(command,args);
+  if(['start','chat','init','mcp','bridge','code','preview'].includes(command)&&
+    !(command==='init'&&args.includes('--dry-run'))){
+    const {autoUpdate,holdInstallation}=await import('../host/update.mjs');
+    if(!import.meta.url.includes('?updated')&&['start','chat','init'].includes(command)){
+      const result=await autoUpdate();
+      if(result?.updated){
+        console.error('Hivanto · 已自动升级到 '+result.current+'，重新运行 init 并重启桌面客户端以刷新注册。');
+        return import('./hivanto.mjs?updated');
+      }
+    }
+    // Hold the shared lease until the command actually exits, including the
+    // entire lifetime of stdio clients and long-running HTTP services.
+    process.once('exit',holdInstallation());
+  }
+  const {loadSettings,configure,doctor}=await import('../host/settings.mjs');
   // An inherited v0.x Workstation override must not select a second Bridge
   // installation with an incompatible MCP surface.
   process.env.SWARM_BRIDGE_HOME=fileURLToPath(new URL('../bridge',import.meta.url));

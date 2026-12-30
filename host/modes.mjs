@@ -37,9 +37,9 @@ export function policy(input,config,available){
   if(mode==='solo'||mode==='native'){
     if(input.jobs||input.tests||input.members||input.taskType==='code'||input.taskType==='discussion')
       throw Error('独立与原生模式不接收编排任务或代码计划');
-    if(mode==='solo'&&(nested||input.driver==='session'))throw Error('独立模式只使用当前对话');
+    if(mode==='solo'&&(nested||input.driver&&input.driver!=='conversation'))throw Error('独立模式只使用当前对话');
     if(nested&&maxMembers<2)throw Error('嵌套需要至少两名成员');
-    return {mode,maxMembers,nested,driver:input.driver??(mode==='solo'?'conversation':'session')};
+    return {mode,maxMembers,nested,driver:input.driver??'conversation'};
   }
   if(input.driver)throw Error('driver 仅用于原生与独立模式');
   if(!available.includes(lead))throw Error('当前主控不可用');

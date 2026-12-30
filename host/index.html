@@ -8,6 +8,13 @@
 <script src="host.js" defer></script>
 <main>
   <header><h1>Hivanto <span>联合协作</span></h1><span id="status">连接中</span></header>
+  <details id="updates" hidden>
+    <summary>版本与更新 <span id="versionInfo"></span></summary>
+    <div class="row"><button type="button" id="checkUpdate">检查更新</button>
+      <label><input id="autoUpdate" type="checkbox"> 自动更新</label></div>
+    <p id="updateNote" role="status"></p>
+    <small>启用后每天首次启动工作台、临时客户端或注册时检查。有新正式版且安装目录空闲时自动升级。手动升级请退出客户端后运行 <code>hivanto update</code>。</small>
+  </details>
   <details id="inventory" hidden>
     <summary>仓库工作树 <span id="inventoryCount"></span></summary>
     <div class="row">

@@ -131,7 +131,7 @@ test('solo tracks the current conversation only, observing cannot dispatch or le
 });
 test('conversation driver: reject imaginary completion, enforce IDs and persist nested routes atomically',async t=>{
   const {api}=await fixture(t);
-  const {id}=await api.start({goal:'原生多智能体',driver:'conversation',nested:true,maxMembers:2});
+  const {id}=await api.start({goal:'原生多智能体',driver:'reported',nested:true,maxMembers:2});
   await assert.rejects(api.observe({id,status:'done'}),/尚未观察/);
   await assert.rejects(api.observe({id,events:[{kind:'spawn',id:'M1'}],status:'done'}),/下级委派/);
   await assert.rejects(api.observe({id,events:[{kind:'spawn',id:'M1'},{kind:'message',id:'M1',to:'M3'}]}),/无效/);
@@ -150,7 +150,7 @@ test('isolated native driver does not invoke other vendors',async t=>{
     emit({kind:'spawn',id:'M1',parent:'lead'});emit({kind:'done',id:'M1'});
     return {result:'secret answer',missing:0};
   }});
-  const first=await api.start({goal:'原生蜂群'});
+  const first=await api.start({goal:'原生蜂群',driver:'session'});
   const last=await api.status({waitSeconds:1});
   assert.equal(last.result,'secret answer');
   assert.equal(last.metrics.members,1);

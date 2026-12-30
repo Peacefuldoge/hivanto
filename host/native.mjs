@@ -12,7 +12,7 @@ import {refreshable} from './refresh.mjs';
 import {graph,bounds} from './planner.mjs';
 import {store} from './store.mjs';
 import {modes,policy,providerSpec} from './modes.mjs';
-import {startObservation,nativeActions} from './observation.mjs';
+import {startObservation,actionFor} from './observation.mjs';
 import {DatabaseSync} from 'node:sqlite';
 
 export const harnesses=['deepseek','antigravity','codex'];
@@ -41,7 +41,7 @@ export function binding(args){
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);
@@ -108,8 +108,8 @@ export async function controls(config,rt){
       }
       const panel=await panels.get(id);
       const action=panelAction(lead);
-      return {...result,sideUrl:panel.url,autoOpen:'native',panelAction:result.driver==='conversation'&&result.status==='running'?
-        action.split(' Poll swarm_status')[0]+' '+nativeActions[result.mode]:action};
+      return {...result,sideUrl:panel.url,autoOpen:'native',panelAction:result.action?
+        action.split(' Poll swarm_status')[0]+' '+result.action:action};
     }catch{
       panels.delete(id);
       return {...result,panelError:'面板暂不可用，请用 swarm_panel side 重试，勿重复启动任务'};
@@ -128,7 +128,8 @@ export async function controls(config,rt){
       mode:s.run.mode||'federated',driver:s.run.driver,sequence:s.run.sequence,
       members:Object.entries(view.agents).map(([key,a])=>({id:key==='/root'?'lead':key.slice(6),provider:a.name,parent:a.parent==='/root'?'lead':a.parent?.slice(6)||undefined})),
       metrics:view.metrics,unattributed:s.run.unattributed,
-      ...(s.run.driver==='conversation'&&s.run.status==='running'?{action:nativeActions[s.run.mode]}:{}),
+      capture:s.run.capture,
+      ...(['conversation','reported'].includes(s.run.driver)&&s.run.status==='running'?{action:actionFor(s.run)}:{}),
       pending:Object.keys(s.pending||{}),commits:s.commits,branch:s.target,result:s.run.result,
       checks:(s.checks||[]).map(c=>({sha:c.sha,passed:c.test.passed,suites:c.test.suites,approved:c.review?.approved,
         issues:c.review?.issues.slice(0,8).map(i=>({file:i.file,reason:rt.scrub(i.reason,320)}))}))};
@@ -221,12 +222,12 @@ export async function controls(config,rt){
       return result;
     },
     resume:({id})=>launch(null,id),
-    async status({waitSeconds=0}){
+    async status({waitSeconds=0}={}){
       const until=Date.now()+waitSeconds*1000;
       let s;
       try{s=panelState()||(!host&&!ownId?archived():undefined);}
       catch(e){if(e.errcode!==5)throw e;s=panelState();}
-      while(s?.run.status==='running'&&s.run.driver!=='conversation'&&Date.now()<until){
+      while(s?.run.status==='running'&&!['conversation','reported'].includes(s.run.driver)&&Date.now()<until){
         await sleep(400);
         s=panelState();
       }
