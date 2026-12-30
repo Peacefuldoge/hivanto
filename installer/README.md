@@ -1,0 +1,23 @@
+# Windows 安装器
+
+![Hivanto 安装窗口](setup-zh.png)
+
+[English preview](setup-en.png) · [安装与修复](../docs/v2.1.md)
+
+从 GitHub Release 下载 Hivanto-Setup.exe。安装器会联网获取对应版本。请先安装 Git、Node.js 22.16+（含 npm）和至少一款支持的 AI 客户端。安装器没有数字签名，可对照发布页的 SHA-256 校验下载文件。
+
+首次安装会在 `%LOCALAPPDATA%\Hivanto\app` 检出发行标签，创建跟踪 origin/main 的 main 分支，并调用 `node bin/hivanto.mjs setup --root <项目目录>`。再次运行会复用现有干净的官方 main 工作目录。升级已有版本请使用[更新命令](../docs/features/updates.md)。
+
+## 从源码构建
+
+在 64 位 Windows 上使用 .NET Framework 4.8 自带的 C# 编译器、Edge 或 Chrome，在仓库根目录执行以下命令。浏览器安装在其他位置时，用 `CHROMIUM_EXECUTABLE` 指定可执行文件路径。
+
+```powershell
+npm ci --include=dev
+npm run build:installer
+Get-FileHash .\dist\Hivanto-Setup.exe -Algorithm SHA256
+```
+
+图标来自 [兔耳花](../docs/hivanto.svg)，横幅来自 [Watch 小兔与落日花园](../docs/hivanto-hero.svg)。构建时在本机渲染并嵌入 EXE。图形适用[品牌授权](../BRAND_LICENSE.md)。
+
+在 `dist` 目录下使用 `Hivanto-Setup.exe --preview zh` 或 `Hivanto-Setup.exe --preview en` 可生成窗口预览，不执行安装。

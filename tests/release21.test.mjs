@@ -108,5 +108,5 @@ test('phone projection excludes chat, code, paths and instructions, and limits p
   const share=sharing(()=>state,String,{interfaces:()=>[network]});
   assert.equal(share.enabled,false);
   await assert.rejects(share.start({address:'0.0.0.0',minutes:15}));
-  await assert.rejects(share.start({...network,minutes:90}));
+  for(const minutes of [90,0,-1,null,undefined,'120','0',Infinity])await assert.rejects(share.start({...network,minutes}));
 });

@@ -1,6 +1,6 @@
 {
   "name": "hivanto",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "license": "MPL-2.0",
   "private": true,
   "description": "Cross-harness orchestration, isolated Git worktrees and a live team dashboard",
@@ -19,6 +19,7 @@
     "init": "node bin/hivanto.mjs init",
     "doctor": "node bin/hivanto.mjs doctor",
     "start": "node bin/hivanto.mjs start",
+    "build:installer": "node installer/build.mjs",
     "test:soak": "node tools/soak.mjs",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs && npm test --workspace=bridge",
     "test:ui": "node tests/host-ui.mjs && node tests/theme-ui.mjs && node tests/watch-ui.mjs && node tests/workspace-panel-ui.mjs && node tests/workspace-ui.mjs && node tests/phone-ui.mjs && node tests/review-ui.mjs && node tests/layout-ui.mjs"

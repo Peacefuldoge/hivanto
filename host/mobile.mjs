@@ -55,17 +55,18 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
     active=undefined;
     if(old){clearTimeout(old.timer);old.server.close();old.server.closeAllConnections();}
   }
+  const expired=share=>share.expires!==null&&now()>=share.expires;
   function info(){
-    if(active&&now()>=active.expires)stop();
+    if(active&&expired(active))stop();
     return {interfaces:interfaces().map(({name,address})=>({name,address})),active:active&&{
       id:active.id,expires:active.expires,paired:!!active.session,qr:active.session?undefined:active.qr,address:active.address}};
   }
   async function start({id,address,minutes,includeText}){
     const iface=interfaces().find(x=>x.address===address);
-    if(opening||active||!iface||![15,30,60].includes(minutes)||!read(id))throw Error('请选择有效的批次和局域网地址，或先断开当前共享');
+    if(opening||active||!iface||![15,30,60,120,'unlimited'].includes(minutes)||!read(id))throw Error('请选择有效的批次和局域网地址，或先断开当前共享');
     opening=true;
     const key=()=>randomBytes(32).toString('base64url');
-    const share={id,address,expires:now()+minutes*60000,ticket:key()};
+    const share={id,address,expires:minutes==='unlimited'?null:now()+minutes*60000,ticket:key()};
     let host,cache,stamp;
     const server=share.server=createServer({maxHeaderSize:4096},(req,res)=>{
       res.setHeader('Cache-Control','no-store');
@@ -75,7 +76,7 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
       function reply(status,body='',type='application/json'){
         res.writeHead(status,{'Content-Type':type+'; charset=utf-8'});res.end(body);
       }
-      if(active!==share||now()>=share.expires||req.method!=='GET'||req.headers.host!==host||
+      if(active!==share||expired(share)||req.method!=='GET'||req.headers.host!==host||
         !allowed(iface,req.socket.remoteAddress)||req.headers.origin&&req.headers.origin!=='http://'+host)return reply(403);
       if(req.url==='/')return reply(200,page,'text/html');
       if(req.url==='/phone.js')return reply(200,script,'text/javascript');
@@ -110,7 +111,7 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
       qr.addData('http://'+host+'/#'+share.ticket);
       qr.make();
       share.qr=qr.createDataURL(6);
-      share.timer=setTimeout(stop,minutes*60000).unref();
+      if(share.expires!==null)share.timer=setTimeout(()=>{if(active===share)stop();},Math.max(0,share.expires-now())).unref();
       return info();
     }catch(e){if(active===share)stop();throw e;}
     finally{opening=false;}

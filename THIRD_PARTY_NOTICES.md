@@ -1,8 +1,8 @@
 # 第三方声明 / Third-party notices
 
-本清单按 v2.1.1 的两份 npm 锁文件及本地已安装包核对。第三方权利由各自条款决定。源码仓库未跟踪 node_modules。分发包含依赖的安装包时，请同时保留实际版本的许可、版权声明、NOTICE 和适用的变更记录。
+本清单按 v2.1.2 的两份 npm 锁文件及本地已安装包核对。第三方权利由各自条款决定。源码仓库未跟踪 node_modules。分发包含依赖的安装包时，请同时保留实际版本的许可、版权声明、NOTICE 和适用的变更记录。
 
-Inventory for the root and Bridge lockfiles at v2.1.1. The source checkout does not vendor node_modules. When bundling dependencies, keep the notices, copyright statements, licenses and required change notices from the versions actually included. The links below are references, not substitutes for packaging the applicable notices.
+Inventory for the root and Bridge lockfiles at v2.1.2. The source checkout does not vendor node_modules. When bundling dependencies, keep the notices, copyright statements, licenses and required change notices from the versions actually included. The links below are references, not substitutes for packaging the applicable notices.
 
 | npm package | Version | Use | Terms |
 | --- | --- | --- | --- |

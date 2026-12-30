@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.1"><img alt="Hivanto v2.1.1" src="https://img.shields.io/badge/Hivanto-v2.1.1-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.2"><img alt="Hivanto v2.1.2" src="https://img.shields.io/badge/Hivanto-v2.1.2-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -32,7 +32,9 @@
 
 ## 手机查看 · 无需安装 App
 
-在电脑的项目协作空间选择一个批次，点 **手机查看**，选择与手机同网段的私有 IPv4 地址和时长，手动开启只读共享。用手机相机扫码，每 2 秒同步成员、进度、测试状态和最近 60 条协作消息。扫码后二维码失效。可随时点 **立即断开** 或顶部 **断开手机**，电脑上的任务继续运行。
+在电脑的项目协作空间选择一个批次，点 **手机查看**，选择与手机同网段的私有 IPv4 地址，选择 15、30、60、120 分钟或「无限制」，手动开启只读共享。默认 15 分钟。选择「无限制」后，请在用完时手动断开或停止工作台服务。用手机相机扫码，每 2 秒同步成员、进度、测试状态和最近 60 条协作消息。扫码后二维码失效。可随时点 **立即断开** 或顶部 **断开手机**，电脑上的任务继续运行。
+
+**[v2.1.2 真机复测](docs/v2.1.md#live-zh)**　选择 120 分钟共享，手机扫码后可查看新版竖屏布局。测试完成后已断开共享。
 
 **[v2.1.0 真机实测](docs/v2.1.md#live-zh)**　手机扫码后正常显示协作面板。测试者在电脑上断开共享后，Codex、DeepSeek 和 Antigravity 继续协作并完成讨论。全程共 8 条消息，其中 4 条由两位成员直接互发。
 
@@ -78,7 +80,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## 安装与升级
 
-Windows 可下载 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.1/Install-Hivanto.cmd)，安装 Git 与 Node.js 22.16+ 后双击，选择一个有提交的可信 Git 项目。它会克隆到本机应用目录，安装依赖、发现客户端、注册 MCP 并运行诊断。已有安装请在原安装目录执行：
+Windows 可下载 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.2/Hivanto-Setup.exe)（图形安装器，未签名）或 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.2/Install-Hivanto.cmd)，安装 Git 与 Node.js 22.16+ 后双击，选择一个有提交的可信 Git 项目。它会克隆到本机应用目录，安装依赖、发现客户端、注册 MCP 并运行诊断。已有安装请在原安装目录执行：
 
 ```powershell
 node bin/hivanto.mjs setup --root "D:\Projects\MyProject"
@@ -222,8 +224,8 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## 最近更新
 
+**v2.1.2 新增** · 手机查看新增 120 分钟和无限制选项，Windows 提供带 Watch 小兔的图形安装器。
+
 **v2.1.1 新增** · 修复协作空间在窄屏下的控件错位、抽屉溢出和手机只读面板的长文本换行问题。
 
 **v2.1.0 新增** · 一键安装与修复、扫码只读查看、Diff 与 PR / CI 操作、离线耐久测试。
-
-**v2.0.1 新增** · 核心代码采用 MPL-2.0，原创文档正文采用 CC BY 4.0，品牌图形单独授权。详见[授权范围](LICENSING.md)。
