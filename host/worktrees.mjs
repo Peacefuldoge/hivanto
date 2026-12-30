@@ -7,6 +7,20 @@ const member=id=>typeof id==='string'&&/^M[1-8]$/.test(id);
 const ref=value=>branch('swarm/'+value?.id);
 
 export function worktrees(state){
+  if(state?.kind==='observation'&&state.isolation){
+    const {base,slots,sourceChanged}=state.isolation;
+    const rows=[{kind:'base',native:true,id:'base',head:oid(base),status:sourceChanged?'failed':'ready',after:[],files:0,commits:0}];
+    for(const slot of slots){
+      const {id,dirty=0,files=0,commits=0}=slot;
+      if(!member(id))continue;
+      const last=state.run.events.findLast(e=>e.who==='/root/'+id&&['start','resume','done','stop','failed'].includes(e.kind));
+      const status=slot.invalid||last?.kind==='failed'?'failed':last?.kind==='stop'?'stopped':
+        dirty?'dirty':commits?'submitted':!last?'ready':last.kind==='done'?'unchanged':state.run.end?'stopped':'working';
+      rows.push({kind:'worker',native:true,id,status,branch:branch(slot.branch),head:oid(slot.head),
+        files,commits,dirty,after:[]});
+    }
+    return rows;
+  }
   if(state?.kind!=='code')return;
   const {run,git,checks=[],commits=[],pending={},candidate}=state;
   const base=oid(state.base||git?.base||state.plan?.native?.base);

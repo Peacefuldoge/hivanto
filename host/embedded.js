@@ -9,6 +9,9 @@
     window.addEventListener('message',ev=>{
       if(ev.source!==parent||ev.data?.jsonrpc!=='2.0')return;
       const msg=ev.data;
+      const theme=msg.method==='ui/notifications/host-context-changed'?msg.params?.theme:
+        msg.id===1?msg.result?.hostContext?.theme:undefined;
+      if(['dark','light'].includes(theme))document.documentElement.dataset.hostTheme=theme;
       if(msg.id===1&&msg.result){
         connected=true;
         send('ui/notifications/initialized',{});
@@ -23,7 +26,7 @@
       lastUpdate=Date.now();
       first.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.2.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.3.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   let previous='',frame,paint;

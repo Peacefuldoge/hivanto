@@ -37,6 +37,7 @@ test('explore and delegate three jobs, restart from SQLite before testing, revie
   const calls=[];
   const rt={validate(){},scrub:String,probe:()=>({model:'p'}),open(){return {close(){},ask(prompt){
     const req=JSON.parse(prompt.split('\n').at(-1));
+    if(req.checkpoint==='wave')return '{"action":"keep"}';
     if(req.index){calls.push('read');assert.deepEqual(req.index,['source.txt']);return '{"read":["source.txt"]}';}
     if(req.sha){calls.push('review');return JSON.stringify({sha:req.sha,approved:true,issues:[]});}
     if(!req.job){calls.push('plan');assert.equal(req.sources['source.txt'],'Initial');return JSON.stringify({jobs,tests});}

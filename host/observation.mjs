@@ -3,6 +3,7 @@ import {store} from './store.mjs';
 import {runNative} from './native-run.mjs';
 import {startTeam} from './team.mjs';
 import {labels,providerSpec} from './modes.mjs';
+import {allocateNative} from './native-trees.mjs';
 
 const path=id=>id==='lead'?'/root':'/root/'+id;
 const steps={connected:'已连接原生会话',wait:'核对原生成员交付',analyze:'分析中',implement:'处理中',verify:'验证中',report:'汇总中'};
@@ -17,7 +18,8 @@ export function actionFor(run){
   const tools={codex:'spawn_agent / send_message / wait_agent',deepseek:'subagent (omit provider and model to inherit defaults) / send_message / wait_agent',
     antigravity:'invoke_subagent for code work, send_message / manage_subagents'};
   const panel=lead==='deepseek'?' Keep the Hivanto sidebar visible. Avoid task and timeline tools that cover the panel when possible.':'';
-  return nativeActions[run.mode]+(run.mode==='native'?' Tools: '+tools[lead]+'. Maximum '+run.limit+' descendants. '+(run.nested?'Nested delegation requested.':'Do not delegate further.')+panel:'');
+  const isolate=run.isolate?' Use assignments in spawn order, including nested workers. Give EACH agent its own exact cwd and branch in its initial instructions. Use absolute paths in that worktree for all edits, and run tests there. The coordinator must keep the source checkout read-only. If the native client cannot access a worktree, stop and report it, never write to the source instead. Preserve worktrees. Do not commit, merge or push without authorization.':'';
+  return nativeActions[run.mode]+(run.mode==='native'?' Tools: '+tools[lead]+'. Maximum '+run.limit+' descendants. '+(run.nested?'Nested delegation requested.':'Do not delegate further.')+panel+isolate:'');
 }
 
 // Foreground conversations report structured metadata only. No prompt, reasoning,
@@ -88,6 +90,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
   const save=s=>{state=s;db.save(s);notify(s);};
   const closeDb=()=>{if(!closed){closed=true;clearTimeout(timer);if(!externalStore)db.close();}};
   try{
+    if(input.isolate&&(mode!=='native'||driver!=='conversation'))throw Error('仅当前原生对话支持独立工作树');
     if(input.taskType==='discussion'){
       job=await discussion(rt,lead,input,policy,s=>save(Object.assign(s,{kind:'discussion',mode,root,lead})));
       return {snapshot:()=>state,finished:job.finished,async close(){
@@ -101,6 +104,12 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
     state={kind:'observation',mode,driver,root,lead,nested,maxMembers,goal:input.goal,phase:'observe',run};
     const automatic=driver==='conversation'&&mode==='native';
     if(automatic)Object.assign(run,{capture:'binding',limit:maxMembers,nested});
+    const trees=input.isolate?await allocateNative(config,maxMembers):null;
+    if(trees){
+      state.isolation=trees.initial;
+      run.isolate=true;
+      run.start=Date.now();
+    }
     const source=automatic||driver==='session'?'native':'reported';
     run.events.push({t:run.start,seq:1,who:'/root',to:'',kind:'start',text:run.title,source});
     save(state);
@@ -117,7 +126,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
     const ctrl=new AbortController();
     let finished,record;
     if(automatic){
-      let watcher,pollTimer,settled=false;
+      let watcher,pollTimer,settled=false,nextScan=0;
       const ready=Promise.withResolvers();
       finished=ready.promise;
       const end=(status,message)=>{
@@ -152,9 +161,19 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
           if(!info.bound&&Date.now()-run.start>90000)
             return end('failed','未找到本次对话的启动回执，请检查客户端的本地记录支持。没有切换到隔离会话。');
           const missing=Number.isInteger(info.missing)?info.missing:0;
-          const changed=run.unattributed!==missing;
+          let changed=run.unattributed!==missing;
           run.unattributed=missing;
-          if(info.bound&&(info.done||info.failed||info.stopped)){
+          const final=info.bound&&(info.done||info.failed||info.stopped);
+          if(trees&&info.bound&&(final||Date.now()>=nextScan)){
+            const updated=await trees.refresh(final);
+            if(settled)return;
+            changed||=JSON.stringify(state.isolation)!==JSON.stringify(updated);
+            state.isolation=updated;
+            nextScan=Date.now()+2500;
+            if(final&&updated.sourceChanged)return end('failed','原目录 Git 状态发生变化或无法核对，无法确认隔离效果。已保留工作树。');
+            if(final&&updated.slots.some(slot=>slot.invalid))return end('failed','原生工作树位置、分支或状态无法核对。已保留工作树。');
+          }
+          if(final){
             if(info.stopped)return end('stop','当前对话已停止');
             if(info.failed)return end('failed','当前原生任务未完成');
             if(Object.keys(run.agents).length===1)return end('failed','本轮未观测到子成员，无法确认原生委派');

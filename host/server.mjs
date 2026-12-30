@@ -5,6 +5,7 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import {store} from './store.mjs';
 import {summarize} from './metrics.mjs';
 import {worktrees} from './worktrees.mjs';
+import {repositorySnapshot} from './inventory.mjs';
 import {desktopHistory} from './desktop-history.mjs';
 import {progress} from './progress.mjs';
 import {develop} from './code.mjs';
@@ -30,6 +31,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
   if(lead&&!runtime.list.some(p=>p.id===lead))throw Error('指定的主控不可用 · '+lead);
   const db=store(file);
   const desktop=desktopHistory(desktopDir,inventoryRoot);
+  const repository=repositorySnapshot(inventoryRoot||code?.root);
   function history(){
     const local=db.list();
     if(!desktop)return local;
@@ -99,6 +101,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         if (route==='panel/state' && req.headers['x-swarm-view']==='1') {
           if (!view) return json({runs:[]});
           const {result,...run}=remote?progress(remote):view;
+          run.repository=await repository.refresh();
           if(!remote&&run.kind==='code')run.worktrees=worktrees(entry||db.read(run.id));
           if(run.status==='paused')run.status='stop';
           return json({runs:[run]});

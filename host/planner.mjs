@@ -24,7 +24,7 @@ export function options(args){
   }
   if(values['max-members']!==undefined)plan.maxMembers=Number(values['max-members']);
   const pauseAfter=values['plan-only']?'plan':values['pause-after'];
-  if(pauseAfter&&!['plan','work','test','review'].includes(pauseAfter))throw Error('无效暂停阶段');
+  if(pauseAfter&&!['plan','replan','work','test','review'].includes(pauseAfter))throw Error('无效暂停阶段');
   return {plan,root:positionals[0]||process.cwd(),pauseAfter};
 }
 
@@ -34,14 +34,16 @@ export function bounds(plan){
     throw Error('成员数必须在 1–8 之间且下限不能超过上限');
   return {min,max};
 }
-export function graph(raw,plan,bridge){
+export function graph(raw,plan,bridge,{revision=false}={}){
   const {min,max}=bounds(plan);
   const jobs=raw.jobs;
   if(!Array.isArray(jobs)||jobs.length<min||jobs.length>max)throw Error('成员数量不符合限制');
   const map={},files=[];
   for(const [i,job] of jobs.entries()){
-    const id='M'+(i+1);
-    if(job.id!==id||!plan.team.slice(1).some(s=>s.id===job.provider)||
+    // Revised graphs may have gaps. Never renumber a member who already
+    // owns a worktree or whose commits have been handed to a dependent.
+    const id=revision?job.id:'M'+(i+1);
+    if(typeof id!=='string'||!/^M[1-8]$/.test(id)||Object.hasOwn(map,id)||job.id!==id||!plan.team.slice(1).some(s=>s.id===job.provider)||
       typeof job.task!=='string'||!job.task.trim()||job.task.length>4000||
       !Array.isArray(job.dependsOn)||new Set(job.dependsOn).size!==job.dependsOn.length)
       throw Error('成员编号、指令、厂商或依赖不合法 '+id);

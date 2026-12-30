@@ -5,6 +5,7 @@ import {isAbsolute,join,dirname,relative,sep} from 'node:path';
 import {realpathSync,statSync,existsSync} from 'node:fs';
 import {cardPage,sidePanel,cardData} from './card.mjs';
 import {visual,progress} from './progress.mjs';
+import {repositorySnapshot} from './inventory.mjs';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {serve} from './server.mjs';
 import {delivery,providers,load,bridge as bridgeHome} from './providers.mjs';
@@ -41,7 +42,7 @@ export function binding(args){
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);
@@ -64,8 +65,20 @@ export function panelAction(lead){
   return open[lead]+' Never launch a system browser, use shell commands or publish the URL. Poll swarm_status until finished. Report missing native support honestly.';
 }
 
+export function withIntent(input){
+  const result={...input};
+  const clauses=(input.goal||'').split(/[，。；、,;\n]/).map(s=>s.trim());
+  if(result.isolate===undefined&&clauses.some(s=>/^(?:请)?启用独立工作树隔离$/.test(s)))result.isolate=true;
+  if(result.adaptive===undefined){
+    if(clauses.some(s=>/^(?:请)?(?:固定分工|关闭动态重规划)$/.test(s)))result.adaptive=false;
+    else if(clauses.some(s=>/^(?:请)?启用动态重规划$/.test(s)))result.adaptive=true;
+  }
+  return result;
+}
+
 export async function controls(config,rt){
   const {root,lead,file,scope,max}=config;
+  const repository=repositorySnapshot(root);
   const bridge=await delivery();
   const available=rt.list.map(p=>p.id);
   const workers=harnesses.filter(p=>p!==lead&&available.includes(p));
@@ -124,6 +137,7 @@ export async function controls(config,rt){
     if(!s)return {status:'idle'};
     // Symbol survives object spreads but stays out of tool text and JSON logs.
     const view=progress(s);
+    view.repository=repository.get();
     function member([key,a]){
       const info={id:key==='/root'?'lead':key.slice(6),provider:a.name,parent:a.parent==='/root'?'lead':a.parent?.slice(6)||undefined};
       if(view.mode!=='native')return info;
@@ -137,6 +151,8 @@ export async function controls(config,rt){
     return {[visual]:view,id:s.run.id,status:s.run.status,phase:s.phase,lead,graph:s.run.graph,
       mode:s.run.mode||'federated',driver:s.run.driver,sequence:s.run.sequence,
       members:Object.entries(view.agents).map(member),
+      ...(s.isolation?{isolate:true,assignments:s.isolation.slots}:{}),
+      ...(s.kind==='code'?{adaptive:view.adaptive,assessments:view.assessments,revisions:view.revisions}:{}),
       ...(view.traffic?{traffic:view.traffic}:{}),
       metrics:view.metrics,unattributed:s.run.unattributed,
       capture:s.run.capture,
@@ -159,6 +175,9 @@ export async function controls(config,rt){
     busy=true;
     try{
       let plan;
+      // Older desktop clients can retain the previous MCP schema until restart.
+      // Accept explicit opt-ins in the goal even on those connections.
+      if(!id)input=withIntent(input);
       const selected=id?null:policy(input,config,available);
       if(selected&&(selected.driver||input.taskType==='discussion')){
         await release();
@@ -180,7 +199,7 @@ export async function controls(config,rt){
           const {goal,jobs,tests,maxMembers=max}=input;
           if(maxMembers>max)throw Error('超过本机人数上限');
           if(!!jobs!==!!tests)throw Error('请同时提供 jobs 和 tests，或都省略');
-          plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,native:{base:index.base,read,jobs,tests}};
+          plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,adaptive:input.adaptive??!jobs,native:{base:index.base,read,jobs,tests}};
           if(jobs)graph(plan.native,plan,bridge);
           if((await bridge.explore(root,scope)).base!==index.base)throw Error('仓库已改变，请重新探索');
           await release();
@@ -194,6 +213,7 @@ export async function controls(config,rt){
         index=null;
         ownId=body.id;
       }
+      await repository.refresh();
       const result=summary(host.snapshot());
       // Release the scheduler lock on completion, even when this desktop
       // keeps its stdio process and the read-only panel alive indefinitely.
@@ -311,6 +331,7 @@ export async function router(config,rt){
       const scoped=config.allowed?binding([config.lead,'--registered','--root',root,'--max-members',String(config.max),
         ...config.scope.flatMap(s=>['--scope',s])]):config;
       scoped.quiet=config.quiet;
+      scoped.allowedRoots=config.allowed;
       if(!sessions.has(root))sessions.set(root,controls(scoped,rt));
       const api=await sessions.get(root);
       api.verify(config.allowed?root:input.project);

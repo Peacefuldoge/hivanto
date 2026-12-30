@@ -32,6 +32,8 @@ function describe(e,code){
     message:'定向消息',stop:'已停止',failed:'执行失败，请在主控对话查看原因'};
   if(!code)return generic[e.kind]||'状态更新';
   const t=e.text||'';
+  if(e.kind==='replan')return /^分工调整 · 新增 [0-8] · 移除 [0-8] · 调整 [0-8]$/.test(t)?t:'主控调整分工';
+  if(e.kind==='progress'&&['主控评估剩余分工','调整方案不可用，沿用已校验的分工'].includes(t))return t;
   if(e.kind==='message'){
     if(t.startsWith('下级委派 · '))return '向下委派任务';
     if(lead)return t.startsWith('swarm/')?'派发独立工作树任务':'发送审查意见与返工要求';
@@ -50,6 +52,19 @@ function describe(e,code){
   if(e.kind==='resume'&&!lead)return '按审查意见返工';
   if(e.kind==='start')return lead?'主控开始规划':'开始首次交付';
   return generic[e.kind]||'状态更新';
+}
+
+// The full previous graph includes private instructions and file paths.
+// Publish only validated member labels and the dependency edges.
+function revisions(run){
+  const id=x=>typeof x==='string'&&/^M[1-8]$/.test(x);
+  const ids=xs=>Array.isArray(xs)?xs.filter(id).slice(0,8):[];
+  const edges=xs=>Array.isArray(xs)?xs.filter(x=>id(x?.id)).slice(0,8)
+    .map(x=>({id:x.id,dependsOn:ids(x.dependsOn)})):[];
+  return (run.revisions||[]).map(r=>({
+    t:Number(r.t),afterCommits:Number(r.afterCommits),added:ids(r.added),removed:ids(r.removed),
+    changed:ids(r.changed),edges:edges(r.edges),previousEdges:edges(r.previousEdges)
+  }));
 }
 
 export function progress(state){
@@ -72,6 +87,7 @@ export function progress(state){
     ...(e.evidence==='declared'?{evidence:'declared'}:{})}));
   const stages=events.filter(e=>e.kind!=='message').map(e=>({t:e.t,label:e.text,detail:agents[e.who]?.role}));
   return {id:run.id,title:run.title+' · '+agents['/root']?.name,start:run.start,end:run.end,
+    ...(code?{adaptive:!!run.adaptive,assessments:run.assessments||0,revisions:revisions(run)}:{}),
     ...(run.mode==='native'?{traffic:traffic(events)}:{}),
     kind:run.kind,mode:run.mode,driver:run.driver,capture:run.capture,unattributed:run.unattributed,status:run.status,agents,events,stages,metrics:summarize(run),worktrees:worktrees(state)};
 }

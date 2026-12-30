@@ -60,7 +60,9 @@ try {
   await panel.locator('#messagesView').getByText('请核算',{exact:false}).first().waitFor();
   await panel.locator('#messagesView').getByText('已处理',{exact:true}).first().waitFor();
   await panel.locator('[data-tab="flow"]').click();
-  assert.equal(await panel.locator('[data-tab="worktrees"]').isVisible(),false);
+  await panel.locator('[data-tab="worktrees"]').click();
+  await panel.locator('#wtGraph [data-tree="W1"]').waitFor();
+  await panel.locator('[data-tab="flow"]').click();
   assert.equal(await panel.locator('.bar').count(),3);
   await page.selectOption('#history',{index:1});
   await panel.locator('.edge.peer').first().waitFor();

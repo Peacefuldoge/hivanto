@@ -1,5 +1,18 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const theme=$('theme'),frame=document.querySelector('iframe');
+function applyTheme(value){
+  theme.value=['light','dark'].includes(value)?value:'system';
+  document.documentElement.dataset.theme=theme.value;
+  if(frame.contentDocument?.documentElement)frame.contentDocument.documentElement.dataset.theme=theme.value;
+}
+try{applyTheme(localStorage.getItem('hivanto.theme'));}catch{applyTheme('system');}
+theme.onchange=()=>{
+  applyTheme(theme.value);
+  try{localStorage.setItem('hivanto.theme',theme.value);}catch{/* Session-only preference. */}
+};
+frame.addEventListener('load',()=>applyTheme(theme.value));
+window.addEventListener('storage',e=>{if(e.key==='hivanto.theme')applyTheme(e.newValue);});
 const rows=[];
 async function api(path,data){
   const r=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
@@ -93,14 +106,14 @@ function dependencyMap(nodes,pending){
     for(const dep of node.dependsOn.length?node.dependsOn:['主控']){
       const [a,b]=pos.get(dep);
       const bend=y-b>55?Math.min(width-6,Math.max(a,x)+44):a;
-      svg.append(make('path',{d:'M'+a+' '+(b+13)+' C'+bend+' '+(b+28)+' '+bend+' '+(y-32)+' '+x+' '+(y-18),stroke:'#71929d',fill:'none'}),
-        make('path',{d:'M'+x+' '+(y-12)+'l-4 -7h8z',fill:'#71929d'}));
+      svg.append(make('path',{d:'M'+a+' '+(b+13)+' C'+bend+' '+(b+28)+' '+bend+' '+(y-32)+' '+x+' '+(y-18),stroke:'var(--connector)',fill:'none'}),
+        make('path',{d:'M'+x+' '+(y-12)+'l-4 -7h8z',fill:'var(--connector)'}));
     }
   }
   for(const [id,[x,y]] of pos){
-    const label=make('text',{x,y:y+4,'text-anchor':'middle','font-size':12,fill:'white'});
+    const label=make('text',{x,y:y+4,'text-anchor':'middle','font-size':12,fill:'var(--surface)'});
     label.textContent=id;
-    svg.append(make('rect',{x:x-24,y:y-12,width:48,height:24,rx:7,fill:pending.includes(id)?'#926117':'#126559'}),label);
+    svg.append(make('rect',{x:x-24,y:y-12,width:48,height:24,rx:7,fill:pending.includes(id)?'var(--amber)':id==='主控'?'var(--accent)':'var(--green)'}),label);
   }
   return svg;
 }
@@ -112,6 +125,7 @@ async function refresh(){
   const {status,result,running,id,sessions,readOnly}=state;
   currentId=id;
   $('status').textContent=names[status];
+  $('status').dataset.status=status;
   const options=history.map(t=>new Option(new Date(t.start).toLocaleString()+' · '+names[t.status]+' · '+t.title,t.id));
   if($('history').dataset.version!==JSON.stringify(history)){
     $('history').replaceChildren(new Option('当前批次',''),...options);
@@ -120,8 +134,9 @@ async function refresh(){
   }
   $('connections').textContent=Object.entries(sessions).map(([k,n])=>(k==='lead'?'主控':k)+' · '+n+' 次会话').join('   ');
   const trees=state.worktrees||[];
-  $('showTrees').hidden=!trees.length;
-  $('showTrees').textContent='查看 Git 工作树 · '+trees.filter(t=>t.kind==='worker').length+' 名成员 →';
+  $('showTrees').hidden=!id;
+  const workers=trees.filter(t=>t.kind==='worker').length;
+  $('showTrees').textContent=workers?'查看 Git 工作树 · '+workers+' 名成员 →':'查看仓库工作树 →';
   document.querySelector('fieldset').disabled=running;
   $('cancel').hidden=state.desktop||status!=='running';
   $('pause').hidden=readOnly||status!=='running';

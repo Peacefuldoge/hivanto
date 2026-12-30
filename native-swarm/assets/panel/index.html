@@ -14,16 +14,29 @@
   <main id="app">
     <header class="mast">
       <div class="brand">
-        <svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true">
-          <path d="M18 2 32 10v16L18 34 4 26V10Z" fill="currentColor" opacity=".12"/>
-          <path d="m18 6 10.5 6v12L18 30 7.5 24V12Z" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M18 6v12m0 0L7.5 24M18 18l10.5 6" stroke="currentColor" stroke-width="1.8"/>
-          <g fill="currentColor"><circle cx="18" cy="18" r="3.7"/><circle cx="18" cy="6" r="3.1"/><circle cx="7.5" cy="24" r="3.1"/><circle cx="28.5" cy="24" r="3.1"/></g>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+          <defs>
+            <linearGradient id="hive" x2=".9" y2="1">
+              <stop stop-color="#5e69ff"/>
+              <stop offset="1" stop-color="#3424ae"/>
+            </linearGradient>
+          </defs>
+          <path fill="url(#hive)" d="M28 2.9a8 8 0 0 1 8 0l19.2 11.2a8 8 0 0 1 4 6.9v22a8 8 0 0 1-4 6.9L36 61.1a8 8 0 0 1-8 0L8.8 49.9a8 8 0 0 1-4-6.9V21a8 8 0 0 1 4-6.9Z"/>
+          <path fill="#fff" d="m15 20.5 8-4.6v11.2l5.2 3v6.4l-5.2 3v8.6l-8-4.6Zm34 23-8 4.6V36.9l-5.2-3v-6.4l5.2-3v-8.6l8 4.6Z"/>
+          <path fill="#62f3d3" d="m32 25 6 3.5v7L32 39l-6-3.5v-7Z" stroke="#4438c7" stroke-width="3" stroke-linejoin="round"/>
         </svg>
         <h1>Hivanto <span>蜂群工作台</span></h1>
       </div>
       <div class="tools">
         <button type="button" class="connect" id="connection" aria-label="查看本机连接信息" aria-expanded="false" aria-controls="about"><span class="dot"></span><span id="net">连接中</span></button>
+        <label class="appearance" title="外观主题">
+          <span data-icon="system"></span>
+          <select id="theme" aria-label="外观主题">
+            <option value="system">跟随系统</option>
+            <option value="light">浅色</option>
+            <option value="dark">深色</option>
+          </select>
+        </label>
         <button type="button" id="refresh" class="icon-btn" aria-label="立即刷新" title="立即刷新" data-icon="refresh"></button>
         <button type="button" id="settings" class="icon-btn" aria-label="查看数据来源与关闭选项" aria-expanded="false" aria-controls="about" title="数据来源与关闭选项" data-icon="more"></button>
       </div>
@@ -51,7 +64,7 @@
         <button type="button" data-tab="map" aria-pressed="true"><span data-icon="graph"></span>协作图</button>
         <button type="button" data-tab="messages" aria-pressed="false"><span data-icon="chat"></span>消息<span id="msgCount" class="pill"></span></button>
         <button type="button" data-tab="flow" aria-pressed="false"><span data-icon="flow"></span>工作流</button>
-        <button type="button" data-tab="worktrees" aria-pressed="false" aria-controls="worktreesView" hidden><span data-icon="branch"></span>工作树</button>
+        <button type="button" data-tab="worktrees" aria-pressed="false" aria-controls="worktreesView"><span data-icon="branch"></span>工作树</button>
       </nav>
       <section id="roster" aria-label="智能体与消息连接"></section>
       <section class="timebar" aria-label="回放控制">
@@ -93,7 +106,11 @@
       <section id="worktreesView" aria-label="Git 工作树" hidden>
         <div class="wt-overview">
           <div class="sectionhead"><h2>Git 工作树</h2><small id="wtCount"></small></div>
-          <div id="wtGraph" role="group" aria-label="本批次分支流向"></div>
+          <div id="wtScope" role="group" aria-label="工作树范围">
+            <button type="button" data-scope="run" aria-pressed="true">本次任务</button>
+            <button type="button" data-scope="repo" aria-pressed="false">当前仓库</button>
+          </div>
+          <div id="wtGraph" role="group" aria-label="工作树列表"></div>
           <p id="wtNote"></p>
         </div>
         <aside id="wtInfo" aria-label="工作树详情"></aside>

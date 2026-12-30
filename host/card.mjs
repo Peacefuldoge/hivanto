@@ -7,6 +7,8 @@ export {cardData};
 
 const asset=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 const panel='../native-swarm/assets/panel/';
+const template=asset(panel+'index.html');
+const mark=template.match(/<svg\b[\s\S]*?<\/svg>/)?.[0]||'';
 const styles='<style>'+asset(panel+'panel.css')+'\n'+asset('report.css')+'</style>';
 const client=report.toString()+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel.js')
   .replace('若服务已退出，请让 Codex 重新打开蜂群视窗。','请在当前对话中重新打开工作台。');
@@ -14,7 +16,7 @@ const client=report.toString()+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel
 // Package the original graph, inspector, message filters, workflow and replay
 // as one offline resource. Neither transport carries the private host URL.
 function embedded(inline){
-  return asset(panel+'index.html')
+  return template
     .replace('<html ','<html data-embedded '+(inline?'data-mcp ':''))
     .replace('<link rel="stylesheet" href="panel.css">',()=>styles)
     .replace('<script src="panel.js" defer></script>','')
@@ -33,7 +35,7 @@ export function documentCard(card){
   return '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1">'+
     '<meta name="referrer" content="no-referrer"><title>Hivanto · 蜂群工作台</title>'+styles+
-    '<body><main id="app"><header class="mast"><h1>Hivanto 蜂群工作台</h1><small>本机快照</small></header>'+
+    '<body><main id="app"><header class="mast"><div class="brand">'+mark+'<h1>Hivanto <span>蜂群工作台</span></h1></div><small>本机快照</small></header>'+
     report(card,true)+'</main></body></html>';
 }
 

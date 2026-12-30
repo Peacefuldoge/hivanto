@@ -30,6 +30,10 @@ export function chooseMode({goal='',mode},lead){
 export function policy(input,config,available){
   const {lead,max}=config;
   const mode=chooseMode(input,lead);
+  if(input.isolate&&(mode!=='native'||input.driver&&input.driver!=='conversation'))
+    throw Error('独立工作树隔离仅用于当前对话原生蜂群');
+  if(input.adaptive&&(mode==='native'||mode==='solo'||input.taskType==='discussion'))
+    throw Error('动态重规划适用于同厂商或跨厂商代码任务');
   const maxMembers=input.maxMembers??max;
   if(!Number.isInteger(maxMembers)||maxMembers<1||maxMembers>max)throw Error('超过本机人数上限');
   if(!input.goal?.trim()||input.goal.length>4000)throw Error('缺少目标或超过 4000 字符');

@@ -17,6 +17,18 @@ export function report(card,documentMode=false){
   let html='<div class="report"><div class="spread"><b>'+esc(card.lead)+' · '+state+'</b><small>'+
     esc(phase)+' · '+(events.length?clock(events.at(-1).t):'')+'</small></div>'+
     '<div class="totals">'+stats.map(([k,v])=>'<div><b>'+esc(v??0)+'</b>'+k+'</div>').join('')+'</div>';
+  if(run?.adaptive){
+    const changes=run.revisions||[];
+    const plan=edges=>(edges||[]).map(n=>esc(n.id)+' ← '+esc(n.dependsOn.join(' + ')||'主控')).join('　');
+    const revisions=changes.map((r,i)=>{
+      const diff=[['新增',r.added],['移除',r.removed],['调整',r.changed]]
+        .filter(([,members])=>members.length).map(([title,members])=>title+' '+esc(members.join('、'))).join(' · ');
+      return row('第 '+(i+1)+' 次调整 · '+clock(r.t),diff+
+        (r.previousEdges?.length?'<br>之前　'+plan(r.previousEdges):'')+
+        '<br>当前　'+plan(r.edges),badge(r.afterCommits+' 次提交后'));
+    }).join('');
+    html+=group('动态分工 · 已评估 '+esc(run.assessments||0)+' 次',revisions||'<p>当前沿用初始分工。</p>');
+  }
   if(run?.traffic){
     const {participants,directions,pairs,reciprocal,hubs,returns}=run.traffic;
     html+=group('通信概览',

@@ -15,6 +15,10 @@ description: 在当前项目使用 Hivanto 工作台，选择独立、原生、�
 - 仅要讨论时，后两种模式指定 taskType=discussion 和 members，每项有 provider 和 role。代码任务先 swarm_explore，按需用 read 检查文件，再提交 jobs 和 tests 或让主控自动规划。成员的 model 和 effort 可选，只使用本机有效值。文件不重叠，先决交付用 dependsOn。
 - 要求嵌套委派时加 nested=true，代码任务给下级 job 填 parent（直接上级的编号），指明上下级关系和依赖。若明确要求某个成员再调用自带子智能体，给它填 nativeChildren 数量。maxMembers 包含全部下级，不含主控。原生工具可能只公开部分事件，不能声称看到未上报的消息。
 
+原生蜂群要求工作树隔离时指定 isolate=true，maxMembers 为预计成员数。必须先获得 assignments，每名成员严格按顺序使用自己分配的 cwd 和分支，所有编辑和验证在分配目录内进行。不得将失败回退为在主目录编辑，不要自动合并或删除工作树。旧连接无法传 isolate 时在 goal 写明「启用独立工作树隔离」并核对 assignments，缺失就停止。
+
+同厂商和跨厂商代码编排可设置 adaptive=true 让主控在执行中增减成员、重分工和调整依赖。自主规划默认开启，显式 jobs 默认保留固定分工。用户要求固定分工时传 false。只要用户要求动态调整，即使提供了初始 jobs 也要显式开启。旧连接在 goal 写明「启用动态重规划」。通过 swarm_status 的 assessments 和 revisions 查看实际评估和方案变化。
+
 每次只启动一次。按返回的 panelAction 立即在当前对话右侧打开工作台并保持可见。禁止系统浏览器。若当前原生对话自动采集，按上文执行。只有 solo 或明确选择 driver=reported 时才通过 swarm_observe 提交真实事件，最终回报 done 或 failed。其他模式用 swarm_status 跟踪到结束，区分可见回执和排队。不要重新启动。代码任务报告测试、审查、专用分支，未经授权不合入用户分支。只在用户明确要求时 swarm_resume。
 
 若用户明确要求原 Bridge 任务树，先 bridge_status，再 bridge_start、bridge_read 和 bridge_panel。不同时派发两个引擎。

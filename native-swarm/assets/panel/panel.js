@@ -5,6 +5,9 @@
   const federated=document.documentElement.hasAttribute('data-federated');
   const embedded=document.documentElement.hasAttribute('data-embedded') && window.workstation;
   const glyphs={
+    system:'M2 4h20v13H2z M12 17v4 M8 21h8',
+    dark:'M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z',
+    light:'M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
     branch:'M6 3v12M6 15c0-6 12-2 12-8 M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M21 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
     graph:'M5 10h14M12 5v5M5 10v5M19 10v5M12 10v5 M9 2h6v4H9z M2 15h6v6H2z M16 15h6v6h-6z M10 15h4v6h-4z',
     more:'M5 12h.1m6.9 0h.1m6.9 0h.1 M6 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
@@ -39,6 +42,27 @@
   let snap=null,timer=null,etag='',loading=false,stopped=false,heartbeat=null,net='pending',lastReceived=0;
   let elements={};
   for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
+  const theme=$('theme');
+  if(federated&&window!==parent){
+    // The same-origin workstation controls the iframe, including history reloads.
+    theme.parentElement.hidden=true;
+    const brand=document.querySelector('.brand');
+    brand.querySelector('svg').remove();
+    brand.querySelector('h1').textContent='蜂群工作台';
+  }else{
+    const apply=value=>{
+      theme.value=['dark','light'].includes(value)?value:'system';
+      document.documentElement.dataset.theme=theme.value;
+      theme.previousElementSibling.innerHTML=icon(theme.value);
+      theme.parentElement.title='外观主题 · '+theme.selectedOptions[0].textContent;
+    };
+    try{apply(localStorage.getItem('hivanto.theme'));}catch{apply('system');}
+    theme.onchange=()=>{
+      apply(theme.value);
+      try{localStorage.setItem('hivanto.theme',theme.value);}catch{/* Storage may be disabled by the native host. */}
+    };
+    window.addEventListener('storage',e=>{if(e.key==='hivanto.theme')apply(e.newValue);});
+  }
   const name=key=>elements[key]?.role||key.split('/').pop();
   const label=(k)=>esc(name(k));
   const nickname=k=>elements[k]?.name||k.split('/').pop();
@@ -198,7 +222,7 @@
     }
     const compact=w<360;
     const side=compact?10:Math.min(36,Math.round(w*.052));
-    const cardW=Math.max(98,Math.min(176,Math.floor((w-side*2-(compact?54:65))/2)));
+    const cardW=kids.length===1?176:Math.max(98,Math.min(176,Math.floor((w-side*2-(compact?54:65))/2)));
     const cx=side+cardW/2,rx=w-cx;
     const h=Math.min(393,Math.max(262,Math.round(223+w*.205)));
     const cy=h<300?65:77,by=h-cy;
@@ -343,7 +367,7 @@
   const wtStatus={
     pending:'待分配',ready:'就绪',working:'开发中',submitted:'已提交',rework:'返工中',
     testing:'测试中',review:'审查中',rejected:'未通过',approved:'审查通过',merged:'已合并',
-    paused:'已暂停',failed:'失败',stopped:'已停止'
+    paused:'已暂停',failed:'失败',stopped:'已停止',dirty:'有改动',unchanged:'无改动'
   };
   function wtTitle(tree){
     if(tree.kind==='base')return '项目基线';
@@ -370,17 +394,55 @@
     if(['failed','rejected'].includes(status))return 'bad';
     if(['merged','submitted','approved'].includes(status))return 'green';
     if(['working','testing','review'].includes(status))return 'blue';
-    if(['rework','paused','stopped'].includes(status))return 'amber';
+    if(['rework','paused','stopped','dirty'].includes(status))return 'amber';
     return 'muted';
   }
   function wtLabel(tree){
+    if(tree.native&&tree.kind==='worker'&&tree.status==='ready')return '已预留';
     if(tree.status==='pending'&&tree.branch)return '等待依赖';
     if(tree.kind==='target'&&tree.status==='ready')return '待合并';
     return wtStatus[tree.status]||'未确认';
   }
   let lastGraph='',lastDetail='';
+  function renderTrees(html,detail){
+    if(lastGraph!==html){
+      const graph=$('wtGraph'),key=document.activeElement?.dataset.tree;
+      graph.innerHTML=html;
+      lastGraph=html;
+      if(key)Array.from(graph.children).find(el=>el.dataset.tree===key)?.focus({preventScroll:true});
+    }
+    if(lastDetail!==detail){
+      $('wtInfo').innerHTML=detail;
+      lastDetail=detail;
+    }
+  }
+  function repositoryTrees(){
+    const {rows=[],stats,status}=state.run.repository||{};
+    const selected=rows.find(t=>t.id===state.tree)||rows[0];
+    $('wtCount').textContent=selected?stats.total+' 个工作树':'仓库概览';
+    $('wtNote').textContent='当前仓库实时清单 · 名称已匿名化，完整分支和路径可在本机 CLI 查看。';
+    if(!selected)return renderTrees(status==='loading'?'正在读取 Git…':'暂无可读取的仓库工作树',
+      '<p>可在项目中运行 hivanto worktrees 检查 Git 工作树。</p>');
+    const label=t=>t.current?'当前目录':t.primary?'主工作树':t.managed?'蜂群工作树':'关联工作树';
+    const flags=t=>[t.bare&&'裸仓库',t.detached&&'分离 HEAD',t.locked&&'已锁定',t.prunable&&'可清理'].filter(Boolean).join(' · ')||'已登记';
+    const html=rows.map(t=>`<button type="button" class="wt-row" data-tree="${esc(t.id)}" aria-pressed="${selected===t}" aria-controls="wtInfo">
+      ${icon('branch',20)}<span class="wt-text"><strong>${label(t)}</strong><code>${esc(t.id)}</code></span>
+      <span class="wt-ref"><strong>${flags(t)}</strong><code>${esc(t.head||'—')}</code></span></button>`).join('');
+    renderTrees(html,`<h2>${icon('branch')} ${esc(selected.id)} · ${label(selected)}</h2>
+      <dl><div><dt>HEAD</dt><dd>${esc(selected.head||'—')}</dd></div><div><dt>状态</dt><dd>${flags(selected)}</dd></div>
+      <div><dt>已锁定</dt><dd>${esc(stats.locked)}</dd></div><div><dt>可清理</dt><dd>${esc(stats.prunable)}</dd></div></dl>
+      <p>这是当前 Git 登记状态，包含其他批次。选择「本次任务」可查看成员的交付快照。</p>`);
+  }
   function worktrees(){
-    const rows=state.run.worktrees;
+    const rows=state.run.worktrees||[];
+    const scope=state.treeScope||(rows.length?'run':'repo');
+    for(const b of $('wtScope').children)b.setAttribute('aria-pressed',String(scope===b.dataset.scope));
+    if(scope==='repo')return repositoryTrees();
+    if(!rows.length){
+      $('wtCount').textContent='本次任务';
+      $('wtNote').textContent='工作树清单可在「当前仓库」查看。';
+      return renderTrees('本次没有独立工作树快照','<p>需要独立目录时，启动原生蜂群时指定「每位成员独立工作树」，或使用同厂商、跨厂商代码编排。</p>');
+    }
     const workers=rows.filter(t=>t.kind==='worker');
     const submitted=workers.filter(t=>t.status==='submitted').length;
     const active=rows.find(t=>['working','rework','testing','review','failed'].includes(t.status));
@@ -388,19 +450,16 @@
     $('wtCount').textContent=workers.length?'成员提交 '+submitted+'/'+workers.length:'正在规划';
     $('wtNote').textContent=!snap.atEnd?'回放期间，工作树仍显示本批次最新快照。':
       '本批次交付快照 · 每个成员从项目基线独立开发。';
-    const graph=$('wtGraph');
+    if(rows[0].native){
+      $('wtCount').textContent='原生隔离 · '+workers.length+' 个目录';
+      $('wtNote').textContent='按分派顺序预留工作树。提交和未提交改动均保留在各自目录。';
+    }
     const html=rows.map(t=>`<button type="button" class="wt-row" data-tree="${esc(t.id)}"
       aria-pressed="${tree===t}" aria-controls="wtInfo">${wtRail(t)}
       <span class="wt-text"><strong>${esc(wtTitle(t))}</strong>
         <code>${esc(t.branch||(t.kind==='base'?'HEAD':'尚未建树'))}</code></span>
       <span class="wt-ref"><strong style="color:var(--${wtTone(t.status)})">${esc(wtLabel(t))}</strong>
       <code>${esc(t.head||'—')}</code></span></button>`).join('');
-    if(lastGraph!==html){
-      const key=document.activeElement?.dataset.tree;
-      graph.innerHTML=html;
-      lastGraph=html;
-      if(key)Array.from(graph.children).find(el=>el.dataset.tree===key)?.focus({preventScroll:true});
-    }
     const field=(label,value)=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
     const worker=tree.kind==='worker';
     const deps=tree.after?.length?tree.after.join(' + '):'无';
@@ -408,14 +467,11 @@
     const detail=`<h2>${icon('branch')} ${esc(title)}</h2><dl>
       ${field(tree.kind==='base'?'基线提交':'HEAD',tree.head||'尚未记录')}
       ${tree.kind!=='base'?field('分支',tree.branch||'尚未分配'):''}
-      ${worker?field('任务依赖',deps)+field('分配文件',tree.files+' 个')+field('提交次数',tree.commits):''}
+      ${worker?(tree.native?field('变更文件',tree.files+' 个')+field('未提交',tree.dirty+' 个'):field('任务依赖',deps)+field('分配文件',tree.files+' 个'))+field('提交次数',tree.commits):''}
       ${tree.kind==='candidate'?field('集成成员',tree.commits+' 人'):''}
     </dl>${worker?`<button type="button" class="action-link" data-trace="${esc(tree.id)}">查看成员工作流 ${icon('right',13)}</button>`:
       `<p>${tree.kind==='base'?'仅作为起点，开发和合并都在独立工作树中完成。':tree.kind==='target'?'只有测试和独立审查通过，才会合入此专用分支。':'汇集成员提交，在此运行测试和独立审查。'}</p>`}`;
-    if(lastDetail!==detail){
-      $('wtInfo').innerHTML=detail;
-      lastDetail=detail;
-    }
+    renderTrees(html,detail);
   }
   // The same event cursor drives the map, the route list and the message filter.
   function roster(){
@@ -450,9 +506,6 @@
   }
   function render(){
     if(!state.run)return;
-    const hasTrees=Array.isArray(state.run.worktrees)&&state.run.worktrees.length>0;
-    $('tabs').querySelector('[data-tab="worktrees"]').hidden=!hasTrees;
-    if(!hasTrees&&state.tab==='worktrees')state.tab='map';
     elements=state.run.agents;
     if(!elements[state.selected])state.selected='';
     snap=snapshot();
@@ -497,6 +550,7 @@
   function choose(run,clear){
     if(clear){
       state.tree='';
+      state.treeScope='';
       stopPlaying();resetMessages();state.cursor=null;state.selected='';state.logLimit=14;
     }
     state.run=run;
@@ -621,6 +675,10 @@
     if(d.tab){
       if(d.tab==='flow'&&state.tab!=='flow')state.selected='';
       switchTab(d.tab);
+    }else if(d.scope){
+      state.treeScope=d.scope;
+      state.tree='';
+      worktrees();
     }else if(d.tree){
       state.tree=d.tree===state.tree?'':d.tree;
       worktrees();

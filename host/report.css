@@ -5,9 +5,11 @@
 .report small,.mark{white-space:nowrap}
 .report .totals{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0;gap:1px;border:1px solid var(--line);background:var(--line);border-radius:12px;overflow:hidden}
 .totals div{text-align:center;background:var(--surface);font-size:12px;color:var(--muted);padding:8px 0}
-.totals b{display:block;font-size:20px;color:var(--ink);font-weight:620}
+.totals b{display:block;font-size:22px;color:var(--blue);font-weight:650}
+.totals div:nth-child(3) b{color:var(--green)}
 .sheet{padding:13px 15px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
-.sheet h2{margin:0 0 8px}
+.sheet h2{margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.sheet h2:before{content:"";display:block;width:4px;height:14px;background:var(--blue);border-radius:3px}
 .entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
 .entry+.entry{border-top:1px solid var(--line)}
 .entry:last-child{padding-bottom:2px}
@@ -27,3 +29,8 @@
 #tabs{gap:4px;justify-content:space-between}
 @media(min-width:570px){#tabs{justify-content:start;gap:clamp(12px,5vw,32px)}}
 @media(min-width:760px){.report{max-width:820px;margin:auto}}
+@media(max-width:380px){
+  .sheet{padding:11px}
+  .entry{flex-wrap:wrap;gap:5px}
+  .report .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
