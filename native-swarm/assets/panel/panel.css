@@ -292,3 +292,13 @@ details.event-text[open] summary .reduce{display:inline}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+#roster{margin:0 0 12px;font-size:12px;min-width:0}
+#roster .agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:6px}
+#roster button{min-width:0;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:9px;display:block;padding:6px 9px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#roster .agents button{border-inline-start:3px solid var(--tone)}
+#roster span{display:block;font-size:11px;color:var(--muted)}
+#roster .routes{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:7px;color:var(--muted)}
+#roster .routes button{font-variant-numeric:tabular-nums;border-radius:15px;color:var(--blue);padding:3px 8px;font-size:11px}
+#roster .routes .direct{color:var(--green);border-color:currentColor}
+#roster button:hover{border-color:var(--blue);background:var(--blue-soft)}

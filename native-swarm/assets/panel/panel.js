@@ -391,6 +391,29 @@
       lastDetail=detail;
     }
   }
+  // The same event cursor drives the map, the route list and the message filter.
+  function roster(){
+    const box=$('roster');
+    const keys=Object.keys(elements);
+    const routes=new Map();
+    for(const {who,to} of snap.messages){
+      if(!elements[who]||!elements[to])continue;
+      const key=who+'~'+to;
+      routes.set(key,(routes.get(key)||0)+1);
+    }
+    const short=k=>k===ROOT?'主控':k.split('/').pop();
+    const nodes=keys.map(k=>`<button type="button" data-agent="${esc(k)}" style="${tint(k)}" title="${esc(elements[k].duty||name(k))}">
+      <b>${label(k)}</b><span>${esc(nickname(k))} · ${esc(names[snap.status[k]]||'等待')}</span></button>`).join('');
+    const links=[...routes].map(([route,n])=>{
+      const [a,b]=route.split('~');
+      return `<button type="button" data-link="${esc(route)}" class="${a!==ROOT&&b!==ROOT?'direct':''}" title="查看双方消息">${esc(short(a))} → ${esc(short(b))} <b>${n}</b></button>`;
+    }).join('');
+    const html=`<div class="agents">${nodes}</div><div class="routes">${links||(keys.length>1?'等待首条消息':'主控正在规划，尚无成员消息')}</div>`;
+    if(box.dataset.batch!==state.run.id||box.innerHTML!==html){
+      box.dataset.batch=state.run.id;
+      box.innerHTML=html;
+    }
+  }
   function render(){
     if(!state.run)return;
     const hasTrees=Array.isArray(state.run.worktrees)&&state.run.worktrees.length>0;
@@ -398,7 +421,7 @@
     if(!hasTrees&&state.tab==='worktrees')state.tab='map';
     elements=state.run.agents;
     if(!elements[state.selected])state.selected='';
-    snap=snapshot();frame();
+    snap=snapshot();frame();roster();
     if(state.tab==='map'){draw();inspector()}
     if(state.tab==='messages')messages();
     if(state.tab==='flow')workflow();
@@ -565,6 +588,10 @@
       state.selected=ROOT+'/'+d.trace;
       switchTab('flow');
       $('tabs').querySelector('[data-tab="flow"]').focus();
+    }else if(d.agent){
+      state.selected=d.agent;
+      switchTab('map');
+      $('graph').querySelectorAll('[data-member]').forEach(b=>{if(b.dataset.member===d.agent)b.focus()});
     }else if(d.member){
       state.selected=state.selected===d.member?'':d.member;
       inspector();draw();

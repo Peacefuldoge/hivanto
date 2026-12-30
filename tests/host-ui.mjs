@@ -40,9 +40,14 @@ try {
   await page.click('#start');
   await page.getByText('已同步',{exact:true}).waitFor();
   const panel=page.frameLocator('iframe');
+  await panel.locator('.edge.peer').first().waitFor();
+  await panel.locator('#roster .direct').first().click();
+  assert.ok(await panel.locator('#roster [data-agent]').count()>=3);
+  await panel.locator('#roster [data-agent]').nth(1).click();
+  await panel.locator('.node.selected').waitFor();
   await panel.locator('.edge.peer').first().click();
-  await panel.getByText('请核算',{exact:false}).first().waitFor();
-  await panel.getByText('已处理',{exact:true}).first().waitFor();
+  await panel.locator('#messagesView').getByText('请核算',{exact:false}).first().waitFor();
+  await panel.locator('#messagesView').getByText('已处理',{exact:true}).first().waitFor();
   await panel.locator('[data-tab="flow"]').click();
   assert.equal(await panel.locator('[data-tab="worktrees"]').isVisible(),false);
   assert.equal(await panel.locator('.bar').count(),3);
