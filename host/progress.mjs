@@ -1,3 +1,4 @@
+import {coverage} from './acceptance.mjs';
 import {summarize} from './metrics.mjs';
 import {traffic} from './traffic.mjs';
 import {taskMaps} from './graph-stats.mjs';
@@ -21,6 +22,32 @@ function languages(files){
   return [...new Set(files.map(f=>names[f.split('.').at(-1)]).filter(n=>typeof n==='string'))].join(' / ');
 }
 
+const safeMember=id=>typeof id==='string'&&/^M[1-8]$/.test(id);
+const number=n=>Number.isSafeInteger(n)&&n>=0?n:null;
+const rejectionCodes=/^DELIVERY_(?:EMPTY|FORMAT|OUT_OF_SCOPE|NOT_STRING|BLANK|NUL|TOO_LONG|MISSING|JSON|UNKNOWN)$/;
+function rejection(r){
+  if(!safeMember(r?.member)||typeof r.code!=='string'||!rejectionCodes.test(r.code))return;
+  return {member:r.member,attempt:number(r.attempt),code:r.code,
+    file:typeof r.file==='string'&&/^F(?:[1-9]|1\d|20)$/.test(r.file)?r.file:null,
+    actualCount:number(r.actualCount),allowedCount:number(r.allowedCount),
+    length:number(r.length),limit:number(r.limit),retrying:r.retrying===true};
+}
+
+function transfers(run){
+  const allowed=p=>['deepseek','antigravity','codex'].includes(p);
+  return (run.reassignments||[]).filter(r=>safeMember(r?.id)&&allowed(r.from)&&allowed(r.to))
+    .map(r=>({id:r.id,from:r.from,to:r.to,seq:number(r.seq),t:number(r.t),afterCommits:number(r.afterCommits),
+      head:typeof r.head==='string'&&/^[a-f0-9]{40,64}$/.test(r.head)?r.head.slice(0,8):undefined}));
+}
+
+export function safeSuites(suites){
+  return suites?.map(({kind,passed,failures})=>({kind:['node','python','rust'].includes(kind)?kind:'test',
+    passed:passed===true,...(Array.isArray(failures)?{failures:failures.map(f=>({
+      id:number(f.id),code:typeof f.code==='string'&&/^(?:ERR_(?:ACCESS_DENIED|ASSERTION|MODULE_NOT_FOUND|TEST_FAILURE|TEST_TIMEOUT|TEST_SKIPPED)|RUNNER_(?:UNAVAILABLE|OUTPUT_LIMIT|FAILED))$/.test(f.code)?f.code:'RUNNER_FAILED',
+      location:typeof f.location==='string'&&/^T\d+:\d+:\d+$/.test(f.location)?f.location:undefined
+    }))}:{})}));
+}
+
 function describe(e,code){
   // Only fixed lifecycle labels from the observer may reach the native panel.
   if(['reported','native'].includes(e.source)){
@@ -33,6 +60,7 @@ function describe(e,code){
     message:'定向消息',stop:'已停止',failed:'执行失败，请在主控对话查看原因'};
   if(!code)return generic[e.kind]||'状态更新';
   const t=e.text||'';
+  if(e.kind==='reassign'&&/^M[1-8] 换人 · (deepseek|antigravity|codex) → (deepseek|antigravity|codex)$/.test(t))return t;
   if(e.kind==='replan')return /^分工调整 · 新增 [0-8] · 移除 [0-8] · 调整 [0-8]$/.test(t)?t:'主控调整分工';
   if(e.kind==='progress'&&['主控评估剩余分工','调整方案不可用，沿用已校验的分工'].includes(t))return t;
   if(e.kind==='message'){
@@ -45,12 +73,14 @@ function describe(e,code){
     if(/^(?:已规划 \d+ 名成员，依赖图通过校验|索引授权范围内 \d+ 个文件(?:（已截断）)?|第 \d+ 次集成与测试|独立审查通过|审查退回 · \d+ 项)$/.test(t))return t;
     if(/^(原生对话)?已检查 /.test(t))return '主控检查项目文件';
     if(/^(向下委派 M[1-8]|(?:已核对下级提交|原生咨询结束) · [1-8] 名)$/.test(t))return t;
+    if(t.startsWith('复用集成分支 '))return '复用原集成分支';
+    if(/^调整方案不可用，沿用已校验的分工 · REPLAN_(DECISION|LOCKED|SCOPE|GRAPH|WORKTREE|PROVIDER)$/.test(t))return t;
     if(t.startsWith('集成分支 '))return '创建独立集成分支';
     const check=t.match(/^(测试通过|测试失败) · ([a-f0-9]{8,64})$/);
     if(check)return check[1]+' · '+check[2].slice(0,8);
   }
   if(e.kind==='done')return lead?'审查完成，已合并到专用分支':'工作树提交完成';
-  if(e.kind==='resume'&&!lead)return '按审查意见返工';
+  if(e.kind==='resume'&&!lead)return t==='根据拒收原因补交'?t:'按审查意见返工';
   if(e.kind==='start')return lead?'主控开始规划':'开始首次交付';
   return generic[e.kind]||'状态更新';
 }
@@ -83,22 +113,43 @@ export function progress(state){
     agents[key]={name:a.name,role:id==='lead'?'主控':id+' · '+role,
       parent:id==='lead'?'':a.parent||'/root',native:!!a.native,duty:duty||(a.native?'原生子智能体':code?'等待分工':'当前会话')};
   }
-  const events=run.events.map(e=>({who:e.who,to:e.to,kind:e.kind,t:e.t,...(e.board?{board:true}:{}),
-    text:describe(e,code),source:['native','reported'].includes(e.source)?e.source:'summary',
-    ...(e.evidence==='declared'?{evidence:'declared'}:{})}));
+  let integration,resuming=false;
+  const events=run.events.map((e,i)=>{
+    // Old checkpoints logged the same label on creation and resume. Compare
+    // the exact branch and base, without exposing either in the panel.
+    let reused=false;
+    if(code&&e.who==='/root'){
+      if(e.kind==='resume')resuming=true;
+      if(e.kind==='progress'&&/^集成分支 swarm\/[a-f0-9]{12} · [a-f0-9]{40,64}$/.test(e.text)){
+        reused=resuming&&integration===e.text;
+        integration=e.text;
+        resuming=false;
+      }
+    }
+    // Preserve old receipt sequence numbers. Attach only a proven legacy
+    // rejection, never infer the missing subreason or a responsible provider.
+    const legacy=code&&e.who==='/root'&&e.kind==='failed'&&
+      /^无效文件或越权交付 (M[1-8])$/.exec(e.text||((i===run.events.length-1)&&run.result));
+    const reason=code&&rejection(e.rejection||(legacy?{member:legacy[1],code:'DELIVERY_UNKNOWN'}:null));
+    return {who:e.who,to:e.to,kind:e.kind,t:e.t,seq:number(e.seq)??i+1,...(e.board?{board:true}:{}),
+      text:reused?'复用原集成分支':reason?reason.member+' 交付拒收 · '+reason.code+(reason.retrying?' · 补交中':''):describe(e,code),
+      ...(reason?{rejection:reason}:{}),source:['native','reported'].includes(e.source)?e.source:'summary',
+      ...(e.evidence==='declared'?{evidence:'declared'}:{})};
+  });
   const stages=events.filter(e=>e.kind!=='message').map(e=>({t:e.t,label:e.text,detail:agents[e.who]?.role}));
   return {id:run.id,title:run.title+' · '+agents['/root']?.name,start:run.start,end:run.end,
-    ...(code?{adaptive:!!run.adaptive,assessments:run.assessments||0,revisions:revisions(run),plans:taskMaps(run)}:{}),
+    ...(code?{pendingJobs:Object.keys(state.pending||{}).filter(safeMember),acceptance:coverage(state),
+      reassignments:transfers(run),rejections:events.flatMap(e=>e.rejection?[e.rejection]:[]),adaptive:!!run.adaptive,assessments:run.assessments||0,revisions:revisions(run),plans:taskMaps(run)}:{}),
     ...(run.mode==='native'?{traffic:traffic(events)}:{}),
     kind:run.kind,mode:run.mode,driver:run.driver,capture:run.capture,unattributed:run.unattributed,status:run.status,agents,events,stages,metrics:summarize(run),worktrees:worktrees(state)};
 }
 
 export function cardData(s){
   return {status:s.status,phase:s.phase,update:s.update,lead:s.lead,commits:s.commits?.length||0,
-    run:s[visual],branch:/^swarm\/[a-f0-9]+$/.test(s.branch)?s.branch:undefined,
+    run:s[visual],acceptance:s[visual]?.acceptance,branch:/^swarm\/[a-f0-9]+$/.test(s.branch)?s.branch:undefined,
     nodes:(s.graph||[]).map(n=>({id:n.id,provider:n.provider,after:n.dependsOn,
       waiting:s.pending?.includes(n.id),count:n.files.length,language:languages(n.files),
       commits:(s.commits||[]).filter(c=>c.id===n.id).map(c=>c.sha.slice(0,8))})),
     checks:(s.checks||[]).map(c=>({sha:c.sha.slice(0,8),passed:c.passed,approved:c.approved,
-      suites:c.suites?.map(({kind,passed})=>({kind,passed})),issues:c.issues?.length}))};
+      contractPassed:typeof c.contractPassed==='boolean'?c.contractPassed:undefined,suites:safeSuites(c.suites),issues:c.issues?.length}))};
 }

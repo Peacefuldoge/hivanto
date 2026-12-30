@@ -94,7 +94,7 @@
     const warn=$('alert');
     let issue='';
     if(stopped)issue='视窗服务已停止。保留最后一次数据，可以继续回看。';
-    else if(n==='error')issue='暂时无法连接，正在重试。当前数据可能已过期。';
+    else if(n==='error')issue='暂时无法连接，正在重试。'+(lastReceived?'最后同步 '+hh(lastReceived)+'，记录可能已过期。':'');
     else if(state.data?.missing||state.data?.skipped)issue=`有 ${state.data.missing} 份成员记录未就绪，${state.data.skipped} 条记录未能读取。仅显示已确认事件。`;
     warn.hidden=!issue;warn.textContent=issue;
     $('refresh').disabled=stopped;
@@ -113,6 +113,9 @@
     const moment=steps[idx].t,events=steps.slice(0,idx+1);
     const status=Object.fromEntries(Object.keys(elements).map(k=>[k,k===ROOT?'running':'ready']));
     for(const e of events){
+      if(e.rejection&&!e.rejection.retrying&&/^M[1-8]$/.test(e.rejection.member))
+        status[ROOT+'/'+e.rejection.member]='failed';
+      if(e.kind==='reassign'&&status[e.to])status[e.to]='ready';
       if(e.kind==='start'||e.kind==='resume')status[e.who]='running';
       else if(['done','failed','stop'].includes(e.kind))status[e.who]=e.kind;
       else if(e.kind==='progress'&&e.text.startsWith('【阻塞】'))status[e.who]='blocked';
@@ -126,9 +129,26 @@
     const messages=events.filter(e=>e.kind==='message');
     return {steps,idx,last,events,messages,phase,status,moment,atEnd:state.cursor===null};
   }
+  function activity(){
+    const live=state.data.runs.at(-1),selected=state.run;
+    const past=selected.id!==live.id;
+    const short=r=>r.id.slice(0,8);
+    const active=live.status==='running';
+    const rework=active&&(live.worktrees?.some(t=>t.status==='rework')||
+      live.worktrees?.findLast(t=>t.kind==='candidate')?.status==='rejected'||
+      live.events.at(-1)?.rejection?.retrying);
+    $('activity').dataset.active=active&&net==='ok';
+    $('projectStatus').textContent=net!=='ok'?'上次同步记录':
+      !active?'项目空闲':rework?'当前协作 · 返工中':'当前协作 · 运行中';
+    $('batchStatus').textContent=(active?'批次 ':'最近批次 ')+short(live)+' · '+
+      (names[live.status]||'未确认')+' · '+hh(live.events.at(-1).t);
+    $('historyNote').hidden=!past&&snap.atEnd;
+    $('pinnedStatus').textContent=(past?'正在查看历史 ':'正在回放 ')+short(selected);
+  }
   function frame(){
     const {run,tab}=state;
     const {status,idx,last,moment,atEnd,messages,phase}=snap;
+    if(embedded)activity();
     const children=Object.keys(elements).filter(k=>k!==ROOT);
     const working=children.filter(k=>status[k]==='running').length;
     const done=children.filter(k=>status[k]==='done').length;
@@ -151,7 +171,10 @@
     $('prev').disabled=idx===0;$('next').disabled=idx>=last;$('latest').disabled=atEnd;
     $('play').innerHTML=icon(timer?'pause':'play',15);$('play').disabled=last<1;
     $('play').setAttribute('aria-label',timer?'暂停回放':idx>=last?'从头回放':'继续回放');
-    $('follow').setAttribute('aria-pressed',state.follow);
+    const following=atEnd&&run.id===state.data.runs.at(-1).id;
+    $('followStatus').textContent=!state.follow?'已固定':following?'自动跟随':'暂停跟随';
+    $('follow').textContent=state.follow?'固定此批次':'跟随最新批次';
+    $('follow').title=state.follow?'保留所选批次，新批次开始时不切换':'立即切换到最新批次，并自动跟随后续批次';
     $('footnote').textContent=stopped?'本地快照 · 视窗服务已停止':net==='error'?'上次连接的记录 · 暂未同步':
       !atEnd?'回放期间固定在所选事件，点“最新”返回当前批次末尾。':
       state.data.waiting&&run.end?'本轮尚无新子任务，当前显示历史协作。':
@@ -255,7 +278,7 @@
     graph.style.height=h+'px';
     graph.innerHTML=`<svg id="wires" viewBox="0 0 ${w} ${h}" aria-hidden="true">${wires}</svg>${keys.map(k=>nodeMarkup(k,`left:${coords[k][0]}px;top:${coords[k][1]}px;width:${cardW}px`)).join('')}${buttons}`;
   }
-  const isMember=(e,key)=>e.who===key||e.to===key;
+  const isMember=(e,key)=>e.who===key||e.to===key||e.rejection&&ROOT+'/'+e.rejection.member===key;
   function eventText(e){
     if(e.published>snap.moment)e={...e,source:'metadata',text:''};
     const origin=e.messageId?tag(e.ack&&e.ack<=snap.moment?'已处理':'待确认','summary'):
@@ -324,7 +347,7 @@
   function intervals(key){
     const ranges=[];let open=null;
     for(const [i,e] of state.run.events.entries()){
-      if(e.who!==key)continue;
+      if(e.who!==key&&(!e.rejection||e.rejection.retrying||ROOT+'/'+e.rejection.member!==key))continue;
       if(e.kind==='start'||e.kind==='resume')open={i,from:e.t};
       else if(open&&['done','stop','failed'].includes(e.kind)){
         ranges.push({...open,to:e.t});open=null;
@@ -373,7 +396,7 @@
     if(tree.kind==='base')return '项目基线';
     if(tree.kind==='target')return '集成目标';
     if(tree.kind==='candidate')return '候选集成 · '+tree.id;
-    return tree.id+' · '+nickname('/root/'+tree.id);
+    return tree.id+' · '+(state.run.agents['/root/'+tree.id]?.name||tree.id);
   }
   // The rail traces delivery stages, not chronological git log entries.
   // Each worker starts from the same base, even if it consumes another's output.
@@ -534,7 +557,7 @@
     const note=mode==='solo'?'本次没有启动其他智能体':keys.length>1?'等待首条消息':mode==='native'?'尚未观测到原生成员':'尚无成员消息';
     const monitor={binding:'正在匹配当前对话',live:'当前对话 · 自动采集中',closed:'当前对话 · 自动采集已结束',unavailable:'未匹配到本次对话'};
     const notice=monitor[state.run.capture]||(['conversation','reported'].includes(driver)?'当前对话回报':driver==='session'?'原生工具回执':'');
-    const unknown=keys.filter(k=>elements[k].native&&snap.status[k]==='unknown').length;
+    const unknown=keys.filter(k=>snap.status[k]==='unknown').length;
     const hint=[notice,unknown?unknown+' 名成员未公开结束状态':'',unattributed?unattributed+' 条事件无法定位成员':''].filter(Boolean).join(' · ');
     const html=`<div class="agents">${nodes}</div><div class="routes">${links||note}</div>`+(hint?'<small class="origin-note">'+esc(hint)+'</small>':'');
     if(box.dataset.batch!==state.run.id||box.renderedRoster!==html){
@@ -551,6 +574,12 @@
     if(!snap.atEnd){
       const visible=new Set(snap.events.flatMap(e=>[e.who,e.to]));
       elements=Object.fromEntries(Object.entries(elements).filter(([id,a])=>!a.native||visible.has(id)));
+      // A reassignment changes the current owner, not historical attribution.
+      const seq=snap.events.at(-1).seq??snap.idx+1;
+      for(const change of [...(state.run.reassignments||[])].reverse()){
+        const key=ROOT+'/'+change.id;
+        if(elements[key]&&change.seq>seq)elements[key]={...elements[key],name:change.from,duty:'交接前 · '+change.from};
+      }
       if(!elements[state.selected])state.selected='';
     }
     frame();roster();
@@ -605,15 +634,18 @@
       stopPlaying();state.run=null;snap=null;return;
     }
     $('loading').hidden=true;$('board').hidden=false;
+    // Keep a pinned view in memory if it falls out of the bounded recent list.
+    if(embedded&&state.run&&(!state.follow||state.cursor!==null)&&!input.runs.some(r=>r.id===state.run.id))
+      input.runs.unshift(state.run);
     const picks=input.runs.slice().reverse();
-    const opts=picks.map(r=>`<option value="${esc(r.id)}">${esc(r.title)} · ${date(r.start)} ${hh(r.events[0].t).slice(0,5)}</option>`).join('');
+    const opts=picks.map(r=>`<option value="${esc(r.id)}">${embedded?esc(r.id.slice(0,8))+' · ':''}${esc(r.title)} · ${date(r.start)} ${hh(r.events[0].t).slice(0,5)}</option>`).join('');
     if($('runPicker').innerHTML!==opts)$('runPicker').innerHTML=opts;
     const same=input.runs.find(r=>r.id===state.run?.id);
     const run=(state.follow&&state.cursor===null)?picks[0]:same||picks[0];
     const change=run.id!==state.run?.id;
     if(!change&&state.cursor!==null&&snap){
       const prev=snap.steps[snap.idx];
-      const pos=run.events.findIndex(e=>e.t===prev.t&&e.kind===prev.kind&&e.who===prev.who&&e.to===prev.to);
+      const pos=run.events.findIndex(e=>prev.seq!==undefined?e.seq===prev.seq:e.t===prev.t&&e.kind===prev.kind&&e.who===prev.who&&e.to===prev.to);
       if(pos>=0)state.cursor=pos;
     }
     if(change)announce('已载入 '+run.title);
@@ -640,7 +672,7 @@
       if(etag&&!manual)headers['If-None-Match']=etag;
       if(embedded){
         const data=await embedded.read(abort.signal,manual);
-        lastReceived=Date.now();showNet('ok');
+        lastReceived=data.receivedAt||Date.now();showNet('ok');
         applyData(data);
         return;
       }
@@ -692,11 +724,17 @@
     state.follow=false;
     choose(state.data.runs.find(r=>r.id===e.target.value),true);
   };
+  function followLatest(){
+    state.follow=true;
+    choose(state.data.runs.at(-1),true);
+    announce('已回到最新批次，自动跟随');
+  }
+  if(embedded)$('goCurrent').onclick=followLatest;
   $('follow').onclick=()=>{
-    state.follow=!state.follow;
-    if(state.follow)choose(state.data.runs.at(-1),true);
-    else frame();
-    announce(state.follow?'跟随最新协作':'已固定此批次');
+    if(!state.follow)return followLatest();
+    state.follow=false;
+    frame();
+    announce('已固定此批次');
   };
   $('prev').onclick=()=>seek(snap.idx-1);
   $('next').onclick=()=>seek(snap.idx+1>=snap.last?null:snap.idx+1);

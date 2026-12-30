@@ -141,10 +141,19 @@ async function refresh(){
   $('cancel').hidden=state.desktop||status!=='running';
   $('pause').hidden=readOnly||status!=='running';
   $('develop').disabled=running;
-  $('checks').hidden=!state.checks.length;
-  $('checks').textContent=state.checks.map((c,i)=>'第 '+(i+1)+' 次 · '+c.sha.slice(0,9)+' · 测试'+
+  const evidence=state.acceptance;
+  const notes=(state.rejections||[]).map(r=>r.member+' 交付拒收 · '+r.code+(r.file?' · '+r.file:'')+
+    (r.length!=null?' · '+r.length+'/'+r.limit:''));
+  if(evidence)notes.push((evidence.contract?'独立验收 '+evidence.families+' 组 · '+
+    (evidence.passed==null?'待验证':evidence.passed?'通过':'失败')+' · '+
+    ({verified:'产物样本通过',failed:'产物样本失败',unverified:'产物未核验'})[evidence.artifacts]:'仅计划测试')+
+    (evidence.merged?' · 已合入专用分支':' · 未合并'));
+  $('checks').hidden=!state.checks.length&&!notes.length;
+  $('checks').textContent=notes.concat(state.checks.map((c,i)=>'第 '+(i+1)+' 次 · '+c.sha.slice(0,9)+' · 测试'+
     (c.passed?'通过':'失败')+' · '+(c.approved===undefined?'未审结':c.approved?'审查通过':'退回')+
-    (c.suites?.map(s=>' · '+s.kind+(s.passed?' ✓':' ×')).join('')||'')).join('\n');
+    (typeof c.contractPassed==='boolean'?' · 独立验收'+(c.contractPassed?' ✓':' ×'):'')+
+    (c.suites?.map(s=>' · '+s.kind+(s.passed?' ✓':' ×')+
+      (s.failures||[]).map(f=>' #'+f.id+' '+f.code+' '+(f.location||'')).join('')).join('')||''))).join('\n');
   const dag=$('dependencies');
   dag.hidden=!state.graph?.length;
   const signature=JSON.stringify([id,state.graph,state.pending,state.phase]);

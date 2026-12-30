@@ -64,6 +64,15 @@ export function serveWorkstation(actions, sessions) {
       driver:z.enum(['session','conversation','reported']).optional(),
       isolate:z.boolean().optional().describe('For native conversation code tasks requesting independent Git worktrees, set true and set maxMembers to the requested worker count. Give each native worker only its corresponding assignments[i].cwd and branch. Never write in the original checkout.'),
       adaptive:z.boolean().optional().describe('Use true for autonomous execution-time reassignment, adding/removing jobs and changing dependencies in homogeneous/federated code tasks. Defaults on for auto-planned jobs, off for explicit jobs.'),
+      repairAttempts:z.union([z.literal(0),z.literal(1)]).optional().describe('Code only. Opt in to one extra model call per rejected member submission only with user authorization. Default 0.'),
+      acceptance:z.strictObject({
+        rules:z.string().trim().min(1).max(3000),
+        entries:z.array(z.strictObject({path:z.string().max(180),sha256:z.string().regex(/^[a-f0-9]{64}$/)})).min(1).max(8),
+        families:z.array(z.strictObject({
+          name:z.string().regex(/^[A-Za-z0-9_-]{1,48}$/),positive:z.string(),negative:z.string(),
+          artifact:z.strictObject({test:z.string(),fixture:z.string(),sha256:z.string().regex(/^[a-f0-9]{64}$/)}).optional()
+        })).min(1).max(6)
+      }).optional().describe('Code only. Supply verified rules and local entry hashes. Use separate trusted, committed, read-only Node tests per family, with optional pinned non-sensitive artifact samples. Never include credentials or private data.'),
       taskType:z.enum(['discussion','code']).optional(),
       members:z.array(z.strictObject({provider:z.string().min(1).max(32),role:z.string().trim().min(1).max(32),...selection})).min(1).max(8).optional(),
       nested:z.boolean().optional(),
@@ -80,9 +89,16 @@ export function serveWorkstation(actions, sessions) {
       status:z.enum(['running','done','failed','stop']).optional()
     });
     tool('status', 'Check the current swarm, dependencies, test, review and merge results. panel indicates the last visible live frame received by this process. Use waitSeconds 20 while running.', {
+      includeHistory:z.boolean().optional().describe('Request the authorized project history for the embedded panel only.'),
       waitSeconds: z.int().min(0).max(25).optional(),
     }, true);
-    tool('resume', 'Resume an interrupted or paused swarm in this same repository when the user requests it. May incur model charges. Follow panelAction immediately, then poll swarm_status until finished.', { id: z.string().uuid() });
+    tool('resume', 'Resume a failed or paused code swarm on request. May incur model charges. To replace ONE pending federated worker, preview reassign without confirm first. Show the user team and billing impact. Only with explicit authorization repeat with the returned confirm inside reassign. The same run keeps existing commits and locks the team, including when the new provider is the lead. Never start a replacement swarm implicitly. After actual resume follow panelAction and poll swarm_status.', {
+      id:z.string().uuid(),
+      reassign:z.strictObject({
+        member:memberId,provider:z.enum(['codex','deepseek','antigravity']),
+        confirm:z.string().regex(/^[a-f0-9]{24}$/).optional()
+      }).optional()
+    });
     tool('panel', 'Show the interactive collaboration graph, directed messages, replay timeline and delivery checks. Default inline MCP App. Use side to restore the native panel and follow panelAction. Never share sideUrl or launch an external browser.', {
       view:z.enum(['inline','side']).optional().default('inline'),
     });

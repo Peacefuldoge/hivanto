@@ -25,8 +25,12 @@ function embedded(inline){
     .replace('<script src="panel.js" defer></script>','')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
       '<section id="about" hidden class="info"><strong>本机只读工作台</strong> · <span id="checked"></span>'+
-      '<p>仅显示当前批次的协作和交付摘要。请在原生对话中查询任务状态或继续已暂停的任务。</p>'+
+      '<p>仅显示同项目、同主控授权范围内的协作和交付摘要。请在原生对话中查询任务状态或继续已暂停的任务。</p>'+
       '<button id="closeAbout">收起</button><button hidden id="shutdown"></button></section>')
+    .replace('<div class="runbar">','<section id="activity" aria-label="当前项目协作">'+
+      '<div><b id="projectStatus"></b><span id="batchStatus"></span></div>'+
+      '<div id="historyNote" hidden><span id="pinnedStatus"></span><button id="goCurrent" type="button">回到当前</button></div>'+
+      '</section><div class="runbar">')
     .replace('</nav>','<button type="button" data-tab="delivery" aria-pressed="false"><span data-icon="verify"></span>交付</button></nav>')
     .replace('<div id="mapView"', '<section id="deliveryView" hidden></section><div id="mapView"')
     .replace('</body>',()=>'<script>'+client+'</script></body>');
@@ -63,7 +67,7 @@ export async function sidePanel(snapshot,onFrame){
       const key=req.headers['x-swarm-frame'],frame=frames.get(key);
       const at=Date.now();
       if(!frame||at-frame.sent>10000){frames.delete(key);res.writeHead(404);res.end();return;}
-      const changed=rendered?.events!==frame.view.events||rendered?.status!==frame.view.status;
+      const changed=rendered?.runId!==frame.view.runId||rendered?.events!==frame.view.events||rendered?.status!==frame.view.status;
       rendered={...frame.view,at};
       if(changed&&onFrame){
         try{onFrame({...rendered});}catch{/* A busy archive must not interrupt the live panel. */}
@@ -91,15 +95,16 @@ export async function sidePanel(snapshot,onFrame){
         page=fresh.sidePage;
         loaded=update.current;
       }
-      if(json)card={...snapshot(),update,viewVersion:loaded};
+      if(json)card={...snapshot(req.headers['x-hivanto-history']==='1'),update,viewVersion:loaded};
       body=json?JSON.stringify(card):page;
     }
     catch{res.writeHead(503);res.end();return;}
-    if(card?.run?.events?.length){
+    const live=card?.history?.find(c=>c.run.id===card.currentId)??card;
+    if(live?.run?.events?.length){
       const key=randomBytes(16).toString('hex');
       if(frames.size>=64)frames.delete(frames.keys().next().value);
-      frames.set(key,{sent:Date.now(),view:{runId:card.run.id,phase:card.phase,
-        status:card.status,events:card.run.events.length}});
+      frames.set(key,{sent:Date.now(),view:{runId:live.run.id,phase:live.phase,
+        status:live.status,events:live.run.events.length}});
       res.setHeader('X-Swarm-Frame',key);
     }
     res.writeHead(200,{'Content-Type':json?'application/json':'text/html;charset=utf-8',

@@ -36,7 +36,8 @@ export function worktrees(state){
     let status='pending';
     if(tree){
       const last=run.events.findLast(e=>e.who==='/root/'+id);
-      if(!Object.hasOwn(pending,id)&&count)status='submitted';
+      if(last?.kind==='failed'&&Object.hasOwn(pending,id))status='failed';
+      else if(!Object.hasOwn(pending,id)&&count)status='submitted';
       else if(interruption)status=interruption;
       else if(count)status='rework';
       else if(last?.kind==='start'||last?.kind==='resume')status='working';

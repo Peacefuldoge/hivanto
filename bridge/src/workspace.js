@@ -124,7 +124,20 @@ export async function resumeWorktree(root, id, lifecycle, head) {
   const branch = 'swarm/' + checkId(id);
   if (lifecycle?.owns(id)) return { cwd: join(directory(project), id), branch };
   const [tree] = await managedWorktrees(project, id);
-  if (!tree) return { cwd: legacy(project, id), branch };
+  if (!tree) {
+    const old = legacy(project, id);
+    const existing = await lstat(old).catch(e => { if (e.code !== 'ENOENT') throw e; });
+    if (existing || !lifecycle || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(head))
+      return { cwd: old, branch };
+    // A user may already have removed a pre-registry checkout. Resume only
+    // an exact checkpoint on its original local branch. Git refuses a second
+    // checkout if the tree moved, is locked, or is still registered elsewhere.
+    const cwd = join(directory(project, true), id);
+    await recreate(project, { id, branch, cwd }, head);
+    register(project, id, lifecycle.batch);
+    lifecycle.track(id);
+    return { cwd, branch };
+  }
   const claimed = claim(project, id, (_, row) => row.batch === (lifecycle?.batch ?? null));
   try {
     if (claimed.status === 'removed') await recreate(project, claimed, head);

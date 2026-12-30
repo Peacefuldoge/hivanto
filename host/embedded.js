@@ -1,7 +1,7 @@
 // The installed MCP App and local webview use the same panel renderer.
 (()=>{
   const inline=document.documentElement.hasAttribute('data-mcp');
-  let current,project,connected=false,serial=1,lastRequest=0,lastUpdate=0,requestId;
+  let current,project,connected=false,serial=1,lastRequest=0,lastUpdate=0,poll;
   const send=(method,params,id)=>parent.postMessage({jsonrpc:'2.0',method,params,id},'*');
   let first;
   if(inline){
@@ -17,23 +17,35 @@
         send('ui/notifications/initialized',{});
         return;
       }
-      const payload=msg.method==='ui/notifications/tool-result'?msg.params:
-        msg.id===requestId?msg.result:null;
+      // Only the initial notification binds this view. Later updates must
+      // answer the outstanding read for exactly the same project.
+      const payload=!current&&msg.method==='ui/notifications/tool-result'?msg.params:
+        poll&&msg.id===poll.id?msg.result:null;
       const data=payload?.structuredContent;
       if(!data?.card||!data.project||project&&data.project!==project)return;
       project=data.project;
       current=data.card;
       lastUpdate=Date.now();
+      if(!lastRequest)lastRequest=lastUpdate;
       first.resolve();
+      poll?.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.4.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.5.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
-  let previous='',frame,paint;
+  const cards=new WeakMap();
+  let previous='',frame,paint,latest;
   function afterRender(run,live){
+    // Always render the report for the selected run, including a pinned one.
+    const card=cards.get(run);
+    const delivery=card&&report(card);
+    if(delivery&&delivery!==previous){
+      document.getElementById('deliveryView').innerHTML=delivery;
+      previous=delivery;
+    }
     if(inline)return;
     cancelAnimationFrame(paint);
-    if(!live||!frame||run!==current?.run)return;
+    if(!live||!frame||run!==latest)return;
     const token=frame;
     // Let the browser paint the just-applied DOM. Never acknowledge loading,
     // failed renders, hidden tabs, or the historical cursor as a live view.
@@ -45,19 +57,22 @@
   }
   window.workstation={afterRender,async read(signal,manual){
     if(inline){
-      if(!current)await Promise.race([first.promise,new Promise((_,reject)=>
+      const wait=promise=>Promise.race([promise,new Promise((_,reject)=>
         signal.addEventListener('abort',()=>reject(signal.reason),{once:true}))]);
+      if(!current)await wait(first.promise);
       if(connected&&(manual||Date.now()-lastRequest>=5000)){
-        requestId=++serial;
-        send('tools/call',{name:'swarm_status',arguments:{project}},requestId);
-        lastRequest=Date.now();
+        poll={...Promise.withResolvers(),id:++serial};
+        send('tools/call',{name:'swarm_status',arguments:{project,includeHistory:true}},poll.id);
+        try{await wait(poll.promise);lastRequest=Date.now();}
+        finally{poll=null;}
       }
       if(Date.now()-lastUpdate>20000)throw Error('状态更新超时');
     }else{
       frame=null;
-      const response=await fetch('snapshot',{signal,cache:'no-store'});
+      const response=await fetch('snapshot',{signal,cache:'no-store',headers:{'X-Hivanto-History':'1'}});
       if(!response.ok)throw Error('连接失败');
       current=await response.json();
+      lastUpdate=Date.now();
       frame=response.headers.get('X-Swarm-Frame');
     }
     const line=document.getElementById('releaseLine');
@@ -70,16 +85,19 @@
       (update.auto?' · 自动更新已开启':' · 自动更新已关闭'):'v'+line.dataset.release;
     if(line.textContent!==label)line.textContent=label;
     if(update?.checkedAt)line.title='上次检查 '+new Date(update.checkedAt).toLocaleString();
-    const run=current.run;
-    if(!run?.events?.length)return {runs:[]};
     const valid=k=>/^\/root(?:\/M[1-8])?$/.test(k);
-    if(!Object.keys(run.agents).every(valid)||!run.events.every(e=>valid(e.who)&&(!e.to||valid(e.to))))
-      throw Error('无效的成员标识');
-    const delivery=report(current);
-    if(previous!==delivery){
-      document.getElementById('deliveryView').innerHTML=delivery;
-      previous=delivery;
+    const runs=[];
+    for(const card of [current,...(current.history||[])]){
+      const run=card.run;
+      if(!run?.events?.length)continue;
+      if(!Object.keys(run.agents).every(valid)||!run.events.every(e=>valid(e.who)&&(!e.to||valid(e.to))))
+        throw Error('无效的成员标识');
+      cards.set(run,card);
+      runs.push(run);
     }
-    return {runs:[run]};
+    latest=runs.find(r=>r.id===current.currentId)??current.run;
+    // The shared panel uses the last item as the active batch.
+    runs.sort((a,b)=>Number(a===latest)-Number(b===latest)||a.start-b.start);
+    return {runs,receivedAt:lastUpdate};
   }};
 })();

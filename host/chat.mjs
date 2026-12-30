@@ -15,7 +15,7 @@ export function connection(config){
   const entry=config.unified?[fileURLToPath(new URL('../bin/hivanto.mjs',import.meta.url)),'mcp']:
     [fileURLToPath(new URL('./native.mjs',import.meta.url))];
   // Some clients cache tool schemas by the exact command line across chats.
-  const args=[...entry,lead,...(config.unified?['--schema','1.3']:[]),...location,
+  const args=[...entry,lead,...(config.unified?['--schema','1.5']:[]),...location,
     '--max-members',String(max),...scope.flatMap(f=>['--scope',f]),...(quiet?['--no-open']:[])];
   return {command:realpathSync(process.execPath),args};
 }

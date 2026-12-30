@@ -61,7 +61,8 @@
           <select id="runPicker" aria-label="选择协作批次"></select>
           <span data-icon="chevron"></span>
         </div>
-        <button id="follow" type="button" class="follow" aria-pressed="true" title="新协作开始时切换到最新批次"><span data-icon="signal"></span>跟随最新</button>
+        <span id="followStatus">自动跟随</span>
+        <button id="follow" type="button" class="follow" aria-describedby="followStatus">固定此批次</button>
       </div>
       <div class="summary"><span id="status"></span><span id="count"></span><span id="duration"></span><span id="mode"></span></div>
       <nav id="tabs" aria-label="视图">

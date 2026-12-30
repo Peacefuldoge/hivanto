@@ -135,6 +135,11 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   for(const name of ['swarm_start','swarm_resume']){
     assert.equal(tools.find(t=>t.name===name)._meta?.ui,undefined);
   }
+  const resume=tools.find(t=>t.name==='swarm_resume').inputSchema;
+  assert.ok(!resume.required.includes('reassign'));
+  assert.deepEqual(resume.properties.reassign.required,['member','provider']);
+  assert.deepEqual(resume.properties.reassign.properties.provider.enum,['codex','deepseek','antigravity']);
+  assert.ok(resume.properties.reassign.properties.confirm.pattern);
   assert.deepEqual(tools.find(t=>t.name==='swarm_panel').inputSchema.properties.view.enum,['inline','side']);
   const {contents}=await request('resources/read',{uri});
   assert.equal(contents[0].mimeType,'text/html;profile=mcp-app');

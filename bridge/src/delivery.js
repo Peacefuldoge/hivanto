@@ -8,7 +8,52 @@ import { checkout, verifyWorktree, gitBase, resumeWorktree } from './workspace.j
 import { locate } from './config.js';
 import { scrub } from './process.js';
 import { language, runTests } from './runners.js';
-export { language };
+export { language, runTests };
+
+const limit=32000;
+const issues={
+  JSON:'未返回合法 JSON',
+  EMPTY:'files 未包含文件',
+  FORMAT:'files 必须是路径到文本的对象',
+  OUT_OF_SCOPE:'越权交付，请仅使用分配的文件路径',
+  MISSING:'初次提交漏交文件',
+  NOT_STRING:'文件内容必须是字符串',
+  BLANK:'文件内容不可为空白',
+  NUL:'文件内容不可包含 NUL',
+  TOO_LONG:'文件超过 32000 个 UTF-16 码元'
+};
+
+// Only validate before disk writes. A retry may be requested for these
+// deterministic errors, never for a partially written or committed change.
+export class DeliveryRejection extends Error {
+  constructor(member,reason,allowed,count=0,index=-1,value){
+    const file=index<0?null:'F'+(index+1);
+    const length=typeof value==='string'?value.length:null;
+    const code='DELIVERY_'+reason;
+    super(member+' '+code+' · '+issues[reason]+(file?' · '+file:'')+
+      (reason==='TOO_LONG'?' · '+length+'/'+limit:''));
+    this.code=code;
+    this.rejection={member,code,file,actualCount:count,allowedCount:allowed.length,length,limit};
+  }
+}
+
+export function validateDelivery(id,output,allowed,first=false){
+  if(output==null)throw new DeliveryRejection(id,'EMPTY',allowed);
+  if(typeof output!=='object'||Array.isArray(output))throw new DeliveryRejection(id,'FORMAT',allowed);
+  const keys=Object.keys(output);
+  if(!keys.length)throw new DeliveryRejection(id,'EMPTY',allowed);
+  for(const key of keys){
+    const index=allowed.indexOf(key);
+    if(index<0)throw new DeliveryRejection(id,'OUT_OF_SCOPE',allowed,keys.length);
+    const value=output[key];
+    const issue=typeof value!=='string'?'NOT_STRING':!value.trim()?'BLANK':
+      value.includes('\0')?'NUL':value.length>limit?'TOO_LONG':null;
+    if(issue)throw new DeliveryRejection(id,issue,allowed,keys.length,index,value);
+  }
+  const missing=first?allowed.findIndex(file=>!Object.hasOwn(output,file)):-1;
+  if(missing>=0)throw new DeliveryRejection(id,'MISSING',allowed,keys.length,missing);
+  return keys;
+}
 
 const exec=promisify(execFile);
 const artifact=()=>randomBytes(6).toString('hex');
@@ -22,11 +67,13 @@ async function git(cwd,...args){
 }
 
 // Only explicit ordinary text files may enter prompts or worker commits.
-export function paths(files) {
+export function paths(files) {return checkPaths(files,false);}
+function checkPaths(files,entry) {
   if(!Array.isArray(files)||!files.length||files.length>20)throw Error('需要 1–20 个明确的文件路径');
   const seen=new Set();
   for(const file of files){
-    if(typeof file!=='string'||file.length>180||!/\.(?:[cm]?[jt]sx?|json|css|html|md|py|txt|rs|toml)$/.test(file)
+    if(typeof file!=='string'||file.length>180||
+      (!/\.(?:[cm]?[jt]sx?|json|css|html|md|py|txt|rs|toml)$/.test(file)&&!(entry&&/\.(?:bat|cmd|ps1|sh)$/.test(file)))
       ||file.split('/').some(s=>!/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(s)||s.endsWith('.')||
         /^(?:con|nul|prn|aux|com\d|lpt\d)(?:\.|$)/i.test(s))
       ||seen.has(file.toLowerCase()))throw Error('路径不合法或重复');
@@ -55,14 +102,14 @@ async function snapshot(tree,files) {
   for(const file of files){
     const path=await safeFile(tree.cwd,file);
     const text=await readFile(path,'utf8').catch(e=>{if(e.code!=='ENOENT')throw e;return null;});
-    if(text!==null && (text.includes('\0')||text.length>32000))throw Error('只支持小型文本文件');
+    if(text!==null && (text.includes('\0')||text.replace(/\r\n/g,'\n').length>limit))throw Error('只支持小型文本文件');
     result[file]=text;
   }
   return result;
 }
 
-export function inScope(file,scope){
-  try{paths([file]);}catch{return false;}
+export function inScope(file,scope,{entry=false}={}){
+  try{checkPaths([file],entry);}catch{return false;}
   return Array.isArray(scope)&&scope.some(prefix=>prefix==='.'||file===prefix||file.startsWith(prefix+'/'))&&
     !/(?:^|\/)(?:node_modules|target|dist|vendor|build|secrets?|credentials?|private|tokens?)(?:[./_-]|$)/i.test(file);
 }
@@ -89,13 +136,14 @@ export async function explore(root,scope){
   return {project,base,index,read,truncated:index.length<names.length};
 }
 // The integration branch is created here, never inferred from the user's checkout.
-export async function repository(root,files,testFiles,signal,prior,lifecycle){
+export async function repository(root,files,testFiles,signal,prior,lifecycle,acceptance){
   paths(files);
   paths(testFiles);
   for(const file of testFiles){if(!files.includes(file))throw Error('测试文件越界');language(file);}
   const project=await realpath(root);
   const base=await gitBase(project,true);
   if(!base)throw Error('需要有提交的 Git 仓库根目录');
+  if(acceptance&&acceptance.base!==base)throw Error('独立验收基线已改变');
   if(prior&&(prior.project!==project||prior.base!==base))throw Error('恢复失败：仓库或基线已改变');
   async function restore(ref){
     if(!/^[0-9a-f]{12}$/.test(ref.id))throw Error('工作树编号错误');
@@ -124,18 +172,17 @@ export async function repository(root,files,testFiles,signal,prior,lifecycle){
     for(const f of allowed)owners.set(f,id);
     return tree.branch;
   }
-  async function apply(id,output){
+  async function apply(id,output,first=false){
     checked=null;
     const {tree,allowed}=workers.get(id);
     await clean(tree,project,tree.head);
     signal.throwIfAborted();
-    const filesOut=Object.keys(output||{});
-    if(!filesOut.length||filesOut.some(f=>!allowed.includes(f)||typeof output[f]!=='string'||
-      !output[f].trim()||output[f].includes('\0')||output[f].length>32000))throw Error('无效文件或越权交付 '+id);
+    const filesOut=validateDelivery(id,output,allowed,first);
     for(const f of filesOut){
       const path=await safeFile(tree.cwd,f);
       await mkdir(dirname(path),{recursive:true});
-      await writeFile(path,output[f].replace(/\r\n/g,'\n').trimEnd()+'\n','utf8');
+      const text=output[f].replace(/\r\n/g,'\n').trimEnd();
+      await writeFile(path,text.length===limit?text:text+'\n','utf8');
     }
     await git(tree.cwd,'add','--',...filesOut);
     await git(tree.cwd,'diff','--cached','--check');
@@ -165,6 +212,7 @@ export async function repository(root,files,testFiles,signal,prior,lifecycle){
     const contents=await snapshot(tree,files);
     observe?.({branch:tree.branch,sha:tree.head,integrated:true});
     const test=await runTests(tree.cwd,testFiles,signal);
+    if(acceptance)await acceptance.validate(tree.cwd,test,signal);
     await clean(tree,project,tree.head);
     if(test.passed)checked={...tree};
     return {sha:tree.head,branch:tree.branch,contents,diff,test};
@@ -175,6 +223,7 @@ export async function repository(root,files,testFiles,signal,prior,lifecycle){
     await clean(checked,project,sha);
     for(const {tree} of workers.values())await clean(tree,project,tree.head);
     await clean(target,project,base);
+    if(acceptance)await acceptance.verify();
     signal.throwIfAborted();
     await git(target.cwd,'merge','--ff-only',sha);
     await clean(target,project,sha);

@@ -8,8 +8,9 @@ import {worktrees} from './worktrees.mjs';
 import {repositorySnapshot} from './inventory.mjs';
 import {taskMaps} from './graph-stats.mjs';
 import {desktopHistory} from './desktop-history.mjs';
-import {progress} from './progress.mjs';
+import {progress,safeSuites} from './progress.mjs';
 import {develop} from './code.mjs';
+import {applyReassignment} from './reassign.mjs';
 import {options,bounds} from './planner.mjs';
 import {providers} from './providers.mjs';
 import {startTeam} from './team.mjs';
@@ -105,7 +106,10 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const {result,...run}=remote?progress(remote):view;
           run.repository=await repository.refresh();
           if(!remote&&run.kind==='code'){
-            run.worktrees=worktrees(entry||db.read(run.id));
+            const safe=progress(entry||db.read(run.id));
+            Object.assign(run,{worktrees:safe.worktrees,acceptance:safe.acceptance,pendingJobs:safe.pendingJobs,
+              rejections:safe.rejections,reassignments:safe.reassignments,
+              events:run.events.map((e,i)=>safe.events[i]?.rejection||safe.events[i]?.text==='复用原集成分支'?safe.events[i]:e)});
             run.plans=taskMaps(run);
           }
           if(run.status==='paused')run.status='stop';
@@ -115,14 +119,16 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const {id,status='idle',result='',sessions={}}=view||{};
           const record=entry||(id&&db.read(id));
           const isCode=record?.kind==='code';
+          const safe=isCode?progress(record):null;
+          const diagnostics=isCode?{acceptance:safe.acceptance,rejections:safe.rejections,reassignments:safe.reassignments}:{};
           const checks=isCode?record.checks.map(({sha,test,review})=>({
-            sha,passed:test.passed,approved:review?.approved,suites:test.suites?.map(({kind,passed})=>({kind,passed}))
+            sha,passed:test.passed,contractPassed:test.acceptance?.passed,approved:review?.approved,suites:safeSuites(test.suites)
           })):[];
-          if(remote)return json({id,status,desktop:true,readOnly:true,checks,sessions,worktrees:worktrees(remote),
+          if(remote)return json({id,status,desktop:true,readOnly:true,...diagnostics,checks,sessions,worktrees:worktrees(remote),
             result:'桌面对话记录 · 只读 · 请在原对话查看正文或继续任务',running:current?.run.status==='running'});
           return json({id,status:entry?.archive?'archive':status,result,sessions,readOnly:record?.kind==='observation'||isCode&&!compatible(record),
             graph:view?.graph,pending:isCode?Object.keys(record.pending||{}):[],phase:record?.phase,
-            checks,worktrees:worktrees(record),running:current?.run.status==='running'});
+            ...diagnostics,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
       }
       if (req.method!=='POST' || req.headers.origin!==origin ||
@@ -141,6 +147,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       if(code&&(route==='code'||(route==='resume'&&prior?.kind==='code'))){
         if(busy||closing||current?.run.status==='running')return json({error:'已有任务运行'},409);
         if(prior&&(!compatible(prior)||!['paused','failed'].includes(prior.run.status)))throw Error('原计划或仓库不匹配');
+        if(prior&&code.reassign)applyReassignment(prior,code.reassign,runtime.list.map(p=>p.id));
         const ctrl=new AbortController();
         const job={pause:()=>ctrl.abort(),cancel:()=>ctrl.abort(Error('cancel'))};
         const ready=Promise.withResolvers();

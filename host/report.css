@@ -1,5 +1,12 @@
 #releaseLine{font-size:12px;line-height:1.5;color:var(--muted);margin:-4px 0 10px;overflow-wrap:anywhere}
 #releaseLine::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 7px 2px 2px;background:var(--blue)}
+#activity{margin:0 0 10px;font-size:12px;color:var(--muted)}
+#activity>div{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+#projectStatus{color:var(--ink);font-size:13px}
+#activity[data-active=true] #projectStatus{color:var(--blue)}
+#activity #historyNote{margin-top:6px;justify-content:space-between;padding:6px 10px;background:var(--soft);border-radius:9px}
+#pinnedStatus{color:var(--amber)}
+#goCurrent{padding:3px 5px;font-weight:600;color:var(--blue)}
 .report{padding:6px 0 14px;overflow-wrap:anywhere;font-size:13px}
 .report .spread{gap:8px;flex-wrap:wrap}
 .report .spread b{font-size:15px}
@@ -18,6 +25,7 @@
 .entry p,.tree p{margin-top:3px}
 .mark{padding:3px 8px;color:var(--green);border-radius:6px;background:color-mix(in srgb,currentColor 9%,transparent);font-size:12px}
 .mark.wait{color:var(--amber)}
+.mark.failed{color:var(--bad)}
 .tree{background:radial-gradient(var(--grid) .7px,transparent .9px) center/13px 13px var(--graph);padding:16px 10px;border-radius:10px}
 .vertex{position:relative;padding:9px;border-radius:9px;border:1px solid var(--connector);background:var(--surface);text-align:center}
 .tree>.vertex{max-width:230px;margin:auto;color:var(--blue)}

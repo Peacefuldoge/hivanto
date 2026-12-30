@@ -17,6 +17,20 @@ export function report(card,documentMode=false){
   let html='<div class="report"><div class="spread"><b>'+esc(card.lead)+' · '+state+'</b><small>'+
     esc(phase)+' · '+(events.length?clock(events.at(-1).t):'')+'</small></div>'+
     '<div class="totals">'+stats.map(([k,v])=>'<div><b>'+esc(v??0)+'</b>'+k+'</div>').join('')+'</div>';
+  const pending=run?.pendingJobs??nodes.filter(n=>n.waiting).map(n=>n.id);
+  html+='<p>消息待回执 '+esc(m.pending??0)+(run?.kind==='code'?' · 待提交任务 '+pending.length+
+    (pending.length?'（'+esc(pending.join('、'))+'）':''):'')+'</p>';
+  if(run?.rejections?.length){
+    html+=group('交付拒收记录',run.rejections.map(r=>{
+      const details=[r.code==='DELIVERY_UNKNOWN'?'具体原因未记录':r.code,r.file,
+        r.length!=null?'长度 '+r.length+'/'+r.limit:'',
+        r.actualCount!=null?'文件数 '+r.actualCount+'/'+r.allowedCount:''].filter(Boolean).join(' · ');
+      return row(esc(r.member)+(r.attempt?' · 第 '+esc(r.attempt)+' 次':''),esc(details),
+        badge(r.retrying?'已请求修复':'本次拒收',r.retrying?'wait':'failed'));
+    }).join(''));
+  }
+  if(run?.reassignments?.length)html+=group('成员交接',run.reassignments.map(r=>
+    row(esc(r.id)+' · '+esc(r.from)+' → '+esc(r.to),clock(r.t)+(r.head?' · '+esc(r.head.slice(0,8)):''))).join(''));
   if(run?.adaptive){
     const changes=run.revisions||[];
     const plan=edges=>(edges||[]).map(n=>esc(n.id)+' ← '+esc(n.dependsOn.join(' + ')||'主控')).join('　');
@@ -48,14 +62,34 @@ export function report(card,documentMode=false){
   html+=group('任务依赖与提交',nodes.map(n=>{
     const commits=(n.commits||[]).map(esc).join(' → ');
     const desc=esc(n.provider)+(n.language?' · '+esc(n.language):'')+' · '+esc(n.count)+' 个文件'+(commits?' · '+commits:'');
+    const last=events.findLast(e=>e.rejection?.member===n.id||(e.kind==='reassign'&&e.to==='/root/'+n.id)||
+      (e.who==='/root/'+n.id&&['start','resume','done','failed','stop'].includes(e.kind)));
+    const rejected=last?.rejection&&!last.rejection.retrying;
+    const waiting=card.status==='running'?(commits?'返工中':'待交付'):
+      card.status==='paused'?'暂停':card.status==='stop'?'已取消':'未确认';
     return row(esc(n.after.join(' + ')||'主控')+' → '+esc(n.id),desc,
-      n.waiting?badge(commits?'返工中':'待交付','wait'):badge('已交付'));
+      rejected?badge('交付被拒','failed'):last?.kind==='failed'?badge('失败','failed'):
+      n.waiting?badge(waiting,'wait'):badge('已交付'));
   }).join('')||'<p>等待主控分配任务</p>');
+  const scope=card.acceptance??run?.acceptance;
+  if(scope){
+    const artifact=scope.artifacts==='verified'?'产物样本通过':scope.artifacts==='failed'?'样本核验失败':'尚未核验';
+    const verdict=scope.passed===true?'通过':scope.passed===false?'未通过':'待验收';
+    const details=scope.contract?
+      row('独立验收',esc(scope.families)+' 类任务',badge(verdict,scope.passed===true?'':'wait'))+
+      row('指定样本','只覆盖本次指定的样本',badge(artifact,scope.artifacts==='verified'?'':scope.artifacts==='failed'?'failed':'wait')):
+      row('测试范围','仅运行计划内测试','');
+    html+=group('验收范围',details+
+      row('专用分支','仅记录本批集成结果',badge(scope.merged?'已合入':'未合入',scope.merged?'':'wait')));
+  }
   html+=group('集成与验收', (card.branch?'<p>分支 · '+esc(card.branch)+'</p>':'')+
     (checks.map((c,i)=>{
-      const suites=(c.suites||[]).map(s=>esc(s.kind)+(s.passed?' ✓':' ×')).join(' · ');
+      const suites=(c.suites||[]).map(s=>esc(s.kind)+(s.passed?' ✓':' ×'))
+        .concat(typeof c.contractPassed==='boolean'?['独立验收'+(c.contractPassed?' ✓':' ×')]:[]).join(' · ');
+      const failures=(c.suites||[]).flatMap(s=>s.failures||[]).map(f=>
+        '<br>'+esc(['#'+f.id,f.code,f.location].filter(Boolean).join(' · '))).join('');
       const verdict=c.approved===undefined?'待审':c.approved?'审查通过':'退回'+(c.issues?' · '+esc(c.issues)+' 项':'');
-      return row('第 '+(i+1)+' 次 · '+esc(c.sha),(c.passed?'测试通过':'测试失败')+(suites?' · '+suites:''),
+      return row('第 '+(i+1)+' 次 · '+esc(c.sha),(c.passed?'测试通过':'测试失败')+(suites?' · '+suites:'')+failures,
         badge(verdict,c.approved?'':'wait'));
     }).join('')||'<p>暂无集成记录</p>'));
   }
@@ -66,6 +100,6 @@ export function report(card,documentMode=false){
     html+=group('工作流 · '+events.length+' 个事件','<div class="trail">'+events.map(e=>
       row(label(e.who),esc(e.text),'<small>'+clock(e.t)+'</small>')).join('')+'</div>');
   }
-  return html+'<p class="hint">'+(documentMode?'只读快照，重新打开文件可查看更新。':'交付明细始终显示最新状态。')+
+  return html+'<p class="hint">'+(documentMode?'只读快照，重新打开文件可查看更新。':'交付明细显示所选批次的最新状态。')+
     '如需了解任务详情，请在当前对话中询问主控。</p></div>';
 }

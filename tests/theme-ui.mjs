@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {serve} from '../host/server.mjs';
+import {checkHistory} from './panel-history-ui.mjs';
 import {sidePanel,documentCard,cardPage} from '../host/card.mjs';
 
 const run={id:'test',title:'原生蜂群',kind:'observation',mode:'native',status:'done',capture:'closed',start:1000,end:5000,
@@ -24,6 +25,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTA
 const host=await serve({list:[{id:'codex',name:'Codex'}],scrub:String},':memory:');
 const side=await sidePanel(()=>card);
 try{
+  await checkHistory(browser);
   const page=await browser.newPage({viewport:{width:1280,height:920},colorScheme:'light'});
   page.setDefaultTimeout(5000);
   page.on('pageerror',e=>errors.push(e.message));

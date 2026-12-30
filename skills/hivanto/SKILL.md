@@ -19,6 +19,10 @@ description: 在当前项目使用 Hivanto 工作台，选择独立、原生、�
 
 同厂商和跨厂商代码编排可设置 adaptive=true 让主控在执行中增减成员、重分工和调整依赖。自主规划默认开启，显式 jobs 默认保留固定分工。用户要求固定分工时传 false。只要用户要求动态调整，即使提供了初始 jobs 也要显式开启。旧连接在 goal 写明「启用动态重规划」。通过 swarm_status 的 assessments 和 revisions 查看实际评估和方案变化。
 
+代码交付遇到拒收，核对 rejections、pending 和 checks，报告成员状态和测试结果。仅当项目明确指定独立验收时，为该批次设置 acceptance 并单独报告核验范围。只有用户授权额外调用才设置 repairAttempts=1。
+
+用户要求更换一名待交付成员时，先用 swarm_resume 的 id 和 reassign={member,provider} 预览，说明团队变化、复用提交、分工固定和可能费用。确认授权后才可在原 reassign 里补上返回的 confirm 并续作。不得自动新开批次。
+
 每次只启动一次。按返回的 panelAction 立即在当前对话右侧打开工作台并保持可见。禁止系统浏览器。若当前原生对话自动采集，按上文执行。只有 solo 或明确选择 driver=reported 时才通过 swarm_observe 提交真实事件，最终回报 done 或 failed。其他模式用 swarm_status 跟踪到结束，区分可见回执和排队。不要重新启动。代码任务报告测试、审查、专用分支，未经授权不合入用户分支。只在用户明确要求时 swarm_resume。
 
 若用户明确要求原 Bridge 任务树，先 bridge_status，再 bridge_start、bridge_read 和 bridge_panel。不同时派发两个引擎。

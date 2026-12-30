@@ -14,6 +14,7 @@ import {delivery,providers,load,bridge as bridgeHome} from './providers.mjs';
 import {refreshable} from './refresh.mjs';
 import {graph,bounds} from './planner.mjs';
 import {store} from './store.mjs';
+import {previewReassignment} from './reassign.mjs';
 import {modes,policy,providerSpec} from './modes.mjs';
 import {startObservation,actionFor} from './observation.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -44,7 +45,7 @@ export function binding(args){
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3','1.5'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);
@@ -78,6 +79,10 @@ export function withIntent(input){
   return result;
 }
 
+// Keep history out of the tool's text result. Only the read-only panel receives
+// these already-redacted cards, never the scheduler state or another binding.
+const panelCards=Symbol('authorized project cards');
+
 export async function controls(config,rt){
   const {root,lead,file,scope,max}=config;
   const repository=repositorySnapshot(root);
@@ -86,6 +91,37 @@ export async function controls(config,rt){
   const workers=harnesses.filter(p=>p!==lead&&available.includes(p));
   let host,index,read=[],busy=false,ownId,closing;
   const panels=new Map();
+  function authorized(state){
+    if(state?.root!==root)return false;
+    if(state.kind==='code')return state.plan?.team?.[0]?.id===lead&&
+      JSON.stringify(state.plan.scope)===JSON.stringify(scope)&&state.plan.maxMembers<=max;
+    return ['observation','discussion'].includes(state.kind)&&state.lead===lead&&
+      (state.maxMembers??0)<=max;
+  }
+  function recent(db,limit){
+    // A resumed batch keeps its original rowid and start time. Order by
+    // activity, with insertion order to disambiguate same-millisecond starts.
+    const rows=db.prepare(`SELECT id,data FROM tasks WHERE json_valid(data)
+      ORDER BY json_extract(data,'$.run.status')='running' DESC,
+        json_extract(data,'$.run.events[#-1].t') DESC, rowid DESC`).iterate();
+    const states=[];
+    for(const {id,data} of rows){
+      const state=JSON.parse(data);
+      if(id===state.run?.id&&state.run.events?.length&&authorized(state))states.push(state);
+      if(states.length===limit)break;
+    }
+    return states;
+  }
+  function recentCards(anchor){
+    if(file===':memory:'||!existsSync(file))return {currentId:anchor,history:[]};
+    const db=new DatabaseSync(file,{readOnly:true});
+    try{
+      const states=recent(db,8);
+      const currentId=states[0]?.run.id??anchor;
+      const history=states.reverse().filter(s=>s.run.id!==anchor).map(s=>cardData(summary(s)));
+      return {currentId,history};
+    }finally{db.close();}
+  }
   function panelState(id=ownId){
     const active=host?.snapshot();
     if(active&&(!id||id===active.run.id))return active;
@@ -94,30 +130,29 @@ export async function controls(config,rt){
     if(file===':memory:'||!existsSync(file))return;
     const db=new DatabaseSync(file,{readOnly:true});
     try{
-      const row=id?db.prepare('SELECT data FROM tasks WHERE id=?').get(id):
-        db.prepare('SELECT data FROM tasks ORDER BY rowid DESC LIMIT 1').get();
+      if(!id)return recent(db,1)[0];
+      const row=db.prepare('SELECT data FROM tasks WHERE id=?').get(id);
       if(!row)return;
       const state=JSON.parse(row.data);
-      if(state.kind==='code'&&state.root===root&&state.plan.team[0].id===lead)return state;
-      if(['observation','discussion'].includes(state.kind)&&state.root===root&&state.lead===lead)return state;
+      if(state.run?.id===id&&authorized(state))return state;
     }finally{db.close();}
   }
   async function show(result){
     const {id}=result;
     try{
-      // A second conversation must not retarget an already open webview.
+      // Keep the original batch addressable while following project activity.
       if(!panels.has(id)){
         if(panels.size>=8){
           const oldest=panels.keys().next().value;
           panels.get(oldest).then(p=>p.close(),()=>{});
           panels.delete(oldest);
         }
-        panels.set(id,sidePanel(()=>cardData(summary(panelState(id))),frame=>{
-          if(file===':memory:'||frame.runId!==id||!existsSync(file))return;
+        panels.set(id,sidePanel(history=>({...cardData(summary(panelState(id))),...(history?recentCards(id):{})}),frame=>{
+          if(file===':memory:'||!existsSync(file))return;
           const db=new DatabaseSync(file);
           try{
             db.exec('CREATE TABLE IF NOT EXISTS panel_frames(id TEXT,events INTEGER,status TEXT,at INTEGER,PRIMARY KEY(id,events,status))');
-            db.prepare('INSERT OR IGNORE INTO panel_frames VALUES(?,?,?,?)').run(id,frame.events,frame.status,frame.at);
+            db.prepare('INSERT OR IGNORE INTO panel_frames VALUES(?,?,?,?)').run(frame.runId,frame.events,frame.status,frame.at);
           }finally{db.close();}
         }));
       }
@@ -142,6 +177,13 @@ export async function controls(config,rt){
     view.repository=repository.get();
     function member([key,a]){
       const info={id:key==='/root'?'lead':key.slice(6),provider:a.name,parent:a.parent==='/root'?'lead':a.parent?.slice(6)||undefined};
+      if(s.kind==='code'){
+        const last=view.events.findLast(e=>(e.who===key&&['start','resume','done','failed','stop'].includes(e.kind))||
+          (e.kind==='reassign'&&e.to===key)||e.rejection?.member===info.id);
+        const status=key==='/root'?view.status:last?.kind==='reassign'?'ready':last?.rejection&&!last.rejection.retrying?'failed':
+          ['done','failed','stop'].includes(last?.kind)?last.kind:view.end&&last?'unknown':last?'running':'ready';
+        return {...info,status};
+      }
       if(view.mode!=='native')return info;
       const last=view.events.findLast(e=>e.who===key&&['start','resume','done','failed','stop'].includes(e.kind));
       const terminal=['done','failed','stop'].includes(last?.kind);
@@ -154,17 +196,18 @@ export async function controls(config,rt){
       mode:s.run.mode||'federated',driver:s.run.driver,sequence:s.run.sequence,
       members:Object.entries(view.agents).map(member),
       ...(s.isolation?{isolate:true,assignments:s.isolation.slots}:{}),
-      ...(s.kind==='code'?{adaptive:view.adaptive,assessments:view.assessments,revisions:view.revisions}:{}),
+      ...(s.kind==='code'?{adaptive:view.adaptive,assessments:view.assessments,revisions:view.revisions,
+        acceptance:view.acceptance,rejections:view.rejections,reassignments:view.reassignments}:{}),
       ...(view.traffic?{traffic:view.traffic}:{}),
       metrics:view.metrics,unattributed:s.run.unattributed,
       capture:s.run.capture,
       ...(['conversation','reported'].includes(s.run.driver)&&s.run.status==='running'?{action:actionFor(s.run)}:{}),
       pending:Object.keys(s.pending||{}),commits:s.commits,branch:s.target,result:s.run.result,
-      checks:(s.checks||[]).map(c=>({sha:c.sha,passed:c.test.passed,suites:c.test.suites,approved:c.review?.approved,
+      checks:(s.checks||[]).map(c=>({sha:c.sha,passed:c.test.passed,contractPassed:c.test.acceptance?.passed,suites:c.test.suites,approved:c.review?.approved,
         issues:c.review?.issues.slice(0,8).map(i=>({file:i.file,reason:rt.scrub(i.reason,320)}))}))};
   }
-  function preview(state){
-    panels.get(state.run.id)?.then(p=>p.notify(),()=>{});
+  function preview(){
+    for(const p of panels.values())p.then(panel=>panel.notify(),()=>{});
   }
   async function release(){
     const previous=host;
@@ -172,7 +215,7 @@ export async function controls(config,rt){
     if(previous)closing=previous.close();
     await closing;
   }
-  async function launch(input,id){
+  async function launch(input,id,reassign){
     if(busy||host?.snapshot()?.run.status==='running')throw Error('已有批次运行，请查询 swarm_status');
     busy=true;
     try{
@@ -182,12 +225,20 @@ export async function controls(config,rt){
       if(!id)input=withIntent(input);
       const selected=id?null:policy(input,config,available);
       if(selected&&(selected.driver||input.taskType==='discussion')){
+        if(input.acceptance!==undefined||input.repairAttempts!==undefined)throw Error('交付修复与验收契约仅用于代码任务');
         await release();
         host=await startObservation(config,rt,input,selected,preview);
         index=null;
         ownId=host.snapshot().run.id;
       }else{
         if(id){
+          if(reassign!==undefined){
+            const state=panelState(id);
+            if(!state||!authorized(state)||state.run.id!==id)throw Error('没有匹配的可续作任务');
+            const change=previewReassignment(state,reassign,available);
+            if(reassign.confirm===undefined)return change;
+            if(reassign.confirm!==change.confirm)throw Error('确认码不匹配或批次已变化，请重新预览换人');
+          }
           await release();
           const prior=archived(id);
           if(!prior||prior.kind!=='code'||!prior.plan.native||prior.root!==root||
@@ -201,12 +252,14 @@ export async function controls(config,rt){
           const {goal,jobs,tests,maxMembers=max}=input;
           if(maxMembers>max)throw Error('超过本机人数上限');
           if(!!jobs!==!!tests)throw Error('请同时提供 jobs 和 tests，或都省略');
-          plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,adaptive:input.adaptive??!jobs,native:{base:index.base,read,jobs,tests}};
+          plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,adaptive:input.adaptive??!jobs,
+            ...(input.acceptance!==undefined?{acceptance:input.acceptance}:{}),
+            ...(input.repairAttempts!==undefined?{repairAttempts:input.repairAttempts}:{}),native:{base:index.base,read,jobs,tests}};
           if(jobs)graph(plan.native,plan,bridge);
           if((await bridge.explore(root,scope)).base!==index.base)throw Error('仓库已改变，请重新探索');
           await release();
         }
-        host=await serve(rt,file,{plan,root},undefined,preview);
+        host=await serve(rt,file,{plan,root,reassign},undefined,preview);
         const response=await fetch(host.url+(id?'resume':'code'),{method:'POST',
           headers:{origin:new URL(host.url).origin,'content-type':'application/json'},
           body:JSON.stringify(id?{id}:{})});
@@ -254,20 +307,22 @@ export async function controls(config,rt){
       if(result.status!=='running')delete result.action;
       return result;
     },
-    resume:({id})=>launch(null,id),
-    async status({waitSeconds=0}={}){
+    resume:({id,reassign})=>launch(null,id,reassign),
+    async status({waitSeconds=0,includeHistory=false}={}){
       const until=Date.now()+waitSeconds*1000;
       let s;
-      try{s=panelState()||(!host&&!ownId?archived():undefined);}
+      try{s=panelState();}
       catch(e){if(e.errcode!==5)throw e;s=panelState();}
       while(s?.run.status==='running'&&!['conversation','reported'].includes(s.run.driver)&&Date.now()<until){
         await sleep(400);
         s=panelState();
       }
       const result=summary(s);
-      const viewer=await panels.get(result.id)?.catch(()=>null);
-      const frame=viewer?.rendered();
-      if(frame&&frame.runId===result.id)result.panel=frame;
+      if(includeHistory&&s)result[panelCards]=recentCards(s.run.id);
+      for(const panel of panels.values()){
+        const frame=(await panel.catch(()=>null))?.rendered();
+        if(frame&&frame.runId===result.id&&(!result.panel||frame.at>result.panel.at))result.panel=frame;
+      }
       return result;
     },
     async panel({view='inline'}={}){
@@ -275,7 +330,7 @@ export async function controls(config,rt){
       const state=panelState();
       if(!state)throw Error('当前仓库尚无蜂群记录');
       const result=summary(state);
-      return view==='side'?show(result):result;
+      return view==='side'?show(result):{...result,[panelCards]:recentCards(state.run.id)};
     },
     active:()=>busy||host?.snapshot()?.run.status==='running',
     async close(){
@@ -327,7 +382,8 @@ export function projectRoot(allowed,project,roots=[]){
 export async function router(config,rt){
   const sessions=new Map();
   return {
-    registered:config.registered,dynamic:!!config.allowed,cardPage,cardData,
+    registered:config.registered,dynamic:!!config.allowed,cardPage,
+    cardData:result=>({...cardData(result),...result[panelCards]}),
     error:e=>rt.scrub(e.message||String(e),400),
     async invoke(name,input,roots){
       const root=config.allowed?projectRoot(config.allowed,input.project,roots):config.root;

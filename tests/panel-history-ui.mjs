@@ -1,0 +1,119 @@
+import {strict as assert} from 'node:assert';
+import {sidePanel} from '../host/card.mjs';
+
+// Reproduce the old A → B transition and the next batch in a local browser.
+// No credentials, transcripts or database mutations are involved.
+export async function checkHistory(browser){
+  const sample=(id,start,count,status,provider)=>{
+    const events=Array.from({length:count},(_,i)=>({who:'/root',kind:'progress',text:'检查',t:start+i,seq:i+1}));
+    const member='/root/M3',agent={name:provider,parent:'/root',role:'M3 · 测试'};
+    const event=(n,data)=>Object.assign(events[n-1],data);
+    event(1,{kind:'start'});
+    const rejected={member:'M3',code:'DELIVERY_UNKNOWN'};
+    if(id==='A'){
+      for(const n of [65,71])if(n<=count)event(n,{who:member,kind:'resume'});
+      for(const n of [66,72])if(n<=count)event(n,{kind:'failed',rejection:rejected});
+      if(count>=67)event(67,{kind:'resume'});
+    }else{
+      event(17,{who:member,kind:'start'});
+      if(count>=19)event(19,{who:member,kind:'done'});
+      if(status==='done')event(count,{kind:'done'});
+    }
+    const completed=status!=='running';
+    const tree={id:'M3',kind:'worker',status:status==='failed'?'failed':completed?'submitted':'working',
+      files:1,commits:1,after:[],branch:'swarm/'+id.repeat(12)};
+    const run={id,title:'批次 '+id,kind:'code',status,start,end:completed?events.at(-1).t:null,
+      agents:{'/root':{name:'codex',role:'主控'},[member]:agent},stages:[],metrics:{pending:0},events,
+      worktrees:[tree],rejections:id==='A'?[rejected]:[],pendingJobs:completed&&id!=='A'?[]:['M3']};
+    const card={run,lead:'codex',phase:'work',status,checks:[],
+      nodes:[{id:'M3',provider,count:1,after:[],waiting:run.pendingJobs.length>0}]};
+    if(id==='B'&&count>=23){
+      card.checks.push({sha:'aaaa0001',passed:true,approved:false,issues:3});
+      run.worktrees.push({kind:'candidate',id:'C1',status:'rejected',head:'aaaa0001',commits:3});
+      if(completed)card.checks.push({sha:'bbbb0002',passed:true,approved:true});
+    }
+    return card;
+  };
+  const a=n=>sample('A',1000,n,n===67?'running':'failed','deepseek');
+  const b=n=>sample('B',2000,n,n===43?'done':'running','codex');
+  let data=a(66),offline=false;
+  const panel=await sidePanel(()=>{
+    if(offline)throw Error('offline');
+    return data;
+  });
+  const page=await browser.newPage({viewport:{width:320,height:860}});
+  page.setDefaultTimeout(5000);
+  const has=(key,text)=>page.locator(key).filter({hasText:text}).waitFor();
+  const pick=id=>page.selectOption('#runPicker',id);
+  const checkMode=async(id,mode,action)=>{
+    assert.equal(await page.inputValue('#runPicker'),id);
+    assert.equal(await page.innerText('#followStatus'),mode);
+    assert.ok(await page.getByRole('button',{name:action,exact:true}).isVisible());
+    assert.equal(await page.getAttribute('#follow','aria-pressed'),null);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  };
+  const send=(anchor,...others)=>{
+    data={...anchor,history:others,currentId:others.at(-1)?.run.id??anchor.run.id};
+    panel.notify();
+  };
+  try{
+    await page.goto(panel.url);
+    await has('#projectStatus','项目空闲');
+    await has('#roster','deepseek · 失败');
+    await checkMode('A','自动跟随','固定此批次');
+    send(a(67));
+    await has('#projectStatus','运行中');
+    send(a(72));
+    await has('#now','72 / 72');
+    await page.click('[data-tab=delivery]');
+    await has('#deliveryView','具体原因未记录');
+    await has('#deliveryView','交付被拒');
+    await page.click('#prev');
+    send(a(72),b(17));
+    await has('#batchStatus','批次 B');
+    await has('#historyNote','正在查看历史 A');
+    await has('#now','71 / 72');
+    await checkMode('A','暂停跟随','固定此批次');
+    await page.click('#goCurrent');
+    await has('#roster','codex · 运行中');
+    await checkMode('B','自动跟随','固定此批次');
+    assert.doesNotMatch(await page.innerText('#deliveryView'),/交付被拒/);
+    send(a(72),b(23));
+    await has('#projectStatus','返工中');
+    await has('#deliveryView','退回');
+    await has('#deliveryView','测试通过');
+    await pick('A');
+    await checkMode('A','已固定','跟随最新批次');
+    await has('#deliveryView','交付被拒');
+    await page.click('[data-tab=worktrees]');
+    await has('#wtGraph','deepseek');
+    offline=true;
+    panel.notify();
+    await has('#alert','最后同步');
+    offline=false;
+    send(a(72),b(43));
+    await has('#projectStatus','项目空闲');
+    await has('#historyNote','正在查看历史 A');
+    await page.click('#goCurrent');
+    await has('#wtGraph','codex');
+    await page.click('[data-tab=delivery]');
+    await has('#deliveryView','审查通过');
+    await page.getByRole('button',{name:'固定此批次'}).click();
+    await checkMode('B','已固定','跟随最新批次');
+    send(a(72),b(43),sample('C',3000,17,'running','antigravity'));
+    await has('#batchStatus','批次 C');
+    await has('#historyNote','正在查看历史 B');
+    await has('#deliveryView','审查通过');
+    await checkMode('B','已固定','跟随最新批次');
+    assert.notEqual(panel.rendered()?.runId,'C');
+    await page.getByRole('button',{name:'跟随最新批次'}).click();
+    await has('#roster','antigravity · 运行中');
+    await checkMode('C','自动跟随','固定此批次');
+    for(let i=0;i<40&&panel.rendered()?.runId!=='C';i++)await new Promise(resolve=>setTimeout(resolve,50));
+    assert.equal(panel.rendered()?.runId,'C');
+    console.log('Project activity, historical failure, replay, pin, rework, reconnect and current delivery verified');
+  }finally{
+    await page.close();
+    panel.close();
+  }
+}
