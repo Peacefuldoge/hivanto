@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 interface:
   display_name: "Swarm Bridge · 跨厂商蜂群"
   short_description: "让 Codex 与 Antigravity 并行协作，在蜂群工作台查看进度"

@@ -1,9 +1,12 @@
 <a name="hivanto"></a>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
-<h1 align="center"><img src="docs/hivanto.svg" width="38" height="38" align="absmiddle" alt=""> Hivanto</h1>
+<p align="center">
+  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto · The rabbit-flower mark and a constellation of blooms over the valley"></a>
+</p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.0.0"><img alt="Hivanto v2.0.0" src="https://img.shields.io/badge/Hivanto-v2.0.0-6944c8?style=flat-square"></a>
+  <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.0.1"><img alt="Hivanto v2.0.1" src="https://img.shields.io/badge/Hivanto-v2.0.1-6944c8?style=flat-square"></a>
   <a href="#install"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -174,10 +177,20 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 | Advanced use | [Orchestration](host/README.md) · [Bridge task trees](bridge/README.md) · [Codex skill](docs/guide.md) |
 | Releases and tests | [Releases](https://github.com/Peacefuldoge/hivanto/releases) · [Test commands and reports](docs/features/verification.en.md) |
 
+## Licensing
+
+| Material | Terms |
+| --- | --- |
+| Project source, tests, examples and skill instructions | [Mozilla Public License 2.0](LICENSE) · file-level copyleft |
+| Original documentation prose, including both READMEs | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) · credit the authors and indicate changes |
+| Logos, Watch artwork, animation artwork and screenshots | [Separate brand asset terms](BRAND_LICENSE.md) · [Names and marks](TRADEMARKS.md) |
+
+Commercial use of the code is allowed. When distributing modified covered files, make their source available under the MPL. For a separately branded fork, replace the artwork and keep attribution. See [scope and credit examples](LICENSING.md), [third-party notices](THIRD_PARTY_NOTICES.md) and [contribution terms](CONTRIBUTING.md).
+
 ## Recent releases
+
+**New in v2.0.1** · Core code uses MPL-2.0, original documentation text uses CC BY 4.0, and brand artwork has [separate terms](LICENSING.md).
 
 **New in v2.0.0** · A rabbit-flower mark, updated light and dark themes, and a Watch garden that reflects batch milestones.
 
 **New in v1.10.1** · Recover historical chat links, show native titles, filter activity by source and refresh MCP tools while idle.
-
-**New in v1.10.0** · Open Project Workspace from chat, switch between clients’ conversations and review Delivery, usage and Watch in one place.

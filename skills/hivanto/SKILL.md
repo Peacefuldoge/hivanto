@@ -38,3 +38,5 @@ Hivanto 代码批次运行中，用户直接说「移交给 Codex」或「移交
 每次只启动一次。按返回的 panelAction 立即在当前对话右侧打开工作台并保持可见。禁止系统浏览器。若当前原生对话自动采集，按上文执行。只有 solo 或明确选择 driver=reported 时才通过 swarm_observe 提交真实事件，最终回报 done 或 failed。其他模式用 swarm_status 跟踪到结束，区分可见回执和排队。不要重新启动。代码任务报告测试、审查、专用分支，未经授权不合入用户分支。只在用户明确要求时 swarm_resume。
 
 若用户明确要求原 Bridge 任务树，先 bridge_status，再 bridge_start、bridge_read 和 bridge_panel。不同时派发两个引擎。
+
+<!-- This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. -->

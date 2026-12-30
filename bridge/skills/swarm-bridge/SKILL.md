@@ -20,3 +20,5 @@ description: 从 Codex 通过本机 Swarm Bridge MCP 调用 Antigravity 和 Code
 3. 获准编辑并测试时，从已提交的 Git 根目录为每个执行节点显式设置 `workspace: "worktree"` 和 `permission: "edit-test"`。各树从 HEAD 创建，不含未提交文件或已忽略的依赖，权限不继承。遵守用户指定的更窄权限。Codex 可用 `read-only`，Antigravity 可用 `accept-edits` 或 `default`。只审查时明确禁止修改，Codex 在 project 只读，Antigravity 没有强制只读选项。纯文字任务可用 scratch。非 worktree 省略 permission。无法满足隔离要求时不要降级到共享目录写入。
 4. 用返回的 id 调用 `bridge_read`，可设 `waitMs: 25000`。检查 nodes 和每个子项，按 nextOffset 续读。回执不明先查 roots。审批和最终蜂群确认由用户在同一控制台操作，不代点。协调器处于 review 且尚待成员回报时可用 `bridge_reply` 追问。按实际需要使用 `bridge_retry` 或 `bridge_cancel`，避免重复计费。
 5. 核对真实产出、各工作树的差异及测试结果，说明未完成项。成员关闭不代表任务通过。按授权整合，不自行提交、推送或删除工作树。
+
+<!-- This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. -->

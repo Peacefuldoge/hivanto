@@ -1,15 +1,18 @@
 <a name="hivanto"></a>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
-<h1 align="center"><img src="docs/hivanto.svg" width="38" height="38" align="absmiddle" alt=""> Hivanto 万朵集</h1>
+<p align="center">
+  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto 万朵集 · 兔耳花与暮色山谷上空的花朵星座"></a>
+</p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.0.0"><img alt="Hivanto v2.0.0" src="https://img.shields.io/badge/Hivanto-v2.0.0-6944c8?style=flat-square"></a>
+  <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.0.1"><img alt="Hivanto v2.0.1" src="https://img.shields.io/badge/Hivanto-v2.0.1-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
 </p>
 
-<p align="center"><strong>在项目对话里组织多智能体协作</strong></p>
+<p align="center"><strong>万朵集 · 在项目对话里组织多智能体协作</strong></p>
 
 <p align="center">
   <a href="docs/features/install.md#用-ai-对话安装"><strong>让 AI 帮我安装</strong></a> ·
@@ -187,10 +190,20 @@ node bin/hivanto.mjs init --allow-dir "$project"
 | 高级用法 | [主控与代码编排](host/README.md) · [Bridge 任务树](bridge/README.md) · [Codex 原生技能](docs/guide.md) |
 | 发布与测试 | [版本记录](https://github.com/Peacefuldoge/hivanto/releases) · [测试命令与历次验收](docs/features/verification.md) |
 
+## 授权说明
+
+| 内容 | 适用条款 |
+| --- | --- |
+| 项目源码、测试、示例与技能指令 | [MPL-2.0](LICENSE)，按文件适用 |
+| 中英文 README 等原创文档正文 | [CC BY 4.0](LICENSES/CC-BY-4.0.txt)，须署名并说明修改 |
+| 标志、Watch 角色美术、动画画面和截图 | [品牌资产许可](BRAND_LICENSE.md)及[名称使用指南](TRADEMARKS.md) |
+
+代码可商用。对外分发修改后的受覆盖文件时，需按 MPL 提供对应源码。独立发布衍生产品时请更换品牌图形并保留来源说明。详见[授权范围与署名示例](LICENSING.md)、[第三方声明](THIRD_PARTY_NOTICES.md)和[贡献说明](CONTRIBUTING.md)。
+
 ## 最近更新
+
+**v2.0.1 新增** · 核心代码采用 MPL-2.0，原创文档正文采用 CC BY 4.0，品牌图形单独授权。详见[授权范围](LICENSING.md)。
 
 **v2.0.0 新增** · 中文名暂定「[万朵集](docs/brand-zh.md)」。项目协作空间、对话侧栏与嵌入卡片采用兔耳花标志，Watch 用小兔和花园展示巡检状态与批次进展。
 
 **v1.10.1 新增** · 恢复历史对话归属，支持三端原生标题、项目别名、活动筛选和空闲时刷新 MCP 工具。
-
-**v1.10.0 新增** · 项目协作空间支持从对话打开浏览器，跨客户端切换对话，统一查看交付、资源与监控。
