@@ -129,6 +129,11 @@ try{
     await page.click('#navigation');
     await page.locator('.conversation').click();
     await frame.locator('#board').waitFor();
+    assert.ok(await page.evaluate(()=>{
+      const bar=document.querySelector('#batchBar'),open=document.querySelector('#separate').getBoundingClientRect();
+      const picker=document.querySelector('#history').getBoundingClientRect();
+      return bar.scrollWidth<=bar.clientWidth&&open.top<picker.bottom&&open.left>=picker.right;
+    }),'narrow batch toolbar must keep the open button next to the picker');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.goto(host.url+'?session='+encodeURIComponent(sessions[0])+'&tab=delivery');
     await frame.locator('#deliveryView').waitFor();
