@@ -1,0 +1,68 @@
+import './isolated-home.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdirSync,writeFileSync,existsSync,realpathSync} from 'node:fs';
+import {join,parse} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {manageProject,projectList,requireRepo} from '../host/projects.mjs';
+import {binding,resolveProject,router} from '../host/native.mjs';
+import {connection} from '../host/chat.mjs';
+import {setupRoots} from '../host/setup.mjs';
+
+test('empty registration, new space, exact folder access and revocation without reconnecting',async t=>{
+  const config=binding(['codex','--projects','--registered','--unified']);
+  const conn=connection(config);
+  assert.ok(conn.args.includes('--projects'));
+  assert.ok(!conn.args.includes('--root')&&!conn.args.includes('--allow-dir'));
+  assert.deepEqual(binding(conn.args.slice(2)).allowed,[]);
+  assert.deepEqual(setupRoots(undefined,{}),[]);
+  assert.deepEqual(setupRoots(undefined,{allowDirs:['existing']}),['existing']);
+  assert.throws(()=>resolveProject(config,{project:process.cwd()},[]),/授权/);
+  const rt=await router(config,{list:[],scrub:String});
+  t.after(()=>rt.close());
+  const open=async root=>({opened:root});
+  const {root,opened}=await manageProject(['new'],open);
+  assert.equal(root,opened);
+  assert.ok(!existsSync(join(root,'.git')));
+  assert.equal(resolveProject(config,{},[pathToFileURL(root).href]),root);
+  const project=join(root,'普通 文件夹');
+  mkdirSync(project);
+  assert.throws(()=>resolveProject(config,{project},[]),/授权/);
+  await assert.rejects(manageProject(['import',project],open),/Git/);
+  await assert.rejects(manageProject(['open',parse(project).root],open));
+  await manageProject(['open',project],open);
+  assert.equal(resolveProject(config,{project},[]),project);
+  const context=await rt.invoke('context',{project},[]);
+  assert.ok(context.contextKey);
+  await assert.rejects(rt.invoke('explore',{project},[]),/Git/);
+  await manageProject(['reopen',root],open);
+  assert.deepEqual(projectList(),[root,project]);
+  await manageProject(['remove',project],open);
+  await assert.rejects(manageProject(['reopen',project],open),/授权/);
+  await assert.rejects(rt.invoke('context',{project},[]),/授权/);
+  assert.ok(existsSync(project));
+  await manageProject(['remove',root],open);
+});
+
+test('Git opt-in creates no commit or staged files, and import requires a committed root',async()=>{
+  const dir=join(process.env.HIVANTO_HOME,'project');
+  mkdirSync(dir);
+  const root=realpathSync.native(dir),open=async()=>({});
+  const git=(...args)=>execFileSync('git',['-c','core.hooksPath=','-c','commit.gpgSign=false',
+    '-c','user.name=Fixture','-c','user.email=test@example.invalid',...args],{cwd:root,encoding:'utf8',stdio:'pipe'}).trim();
+  writeFileSync(join(root,'private.txt'),'local');
+  await assert.rejects(manageProject(['init-git',root,'--confirm'],open));
+  await manageProject(['open',root],open);
+  await assert.rejects(manageProject(['init-git',root],open));
+  assert.ok(!existsSync(join(root,'.git')));
+  await manageProject(['init-git',root,'--confirm'],open);
+  assert.equal(git('ls-files'),'');
+  assert.throws(()=>requireRepo(root),/Git/);
+  await assert.rejects(manageProject(['init-git',root,'--confirm'],open));
+  git('commit','--allow-empty','-qm','initial');
+  await manageProject(['import',root],open);
+  assert.equal(requireRepo(root),root);
+  assert.equal(git('status','--porcelain'),'?? private.txt');
+  await manageProject(['remove',root],open);
+});

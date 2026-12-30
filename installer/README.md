@@ -6,7 +6,11 @@
 
 从 GitHub Release 下载 Hivanto-Setup.exe。安装器会联网获取对应版本。请先安装 Git、Node.js 22.16+（含 npm）和至少一款支持的 AI 客户端。安装器没有数字签名，可对照发布页的 SHA-256 校验下载文件。
 
-首次安装会在 `%LOCALAPPDATA%\Hivanto\app` 检出发行标签，创建跟踪 origin/main 的 main 分支，并调用 `node bin/hivanto.mjs setup --root <项目目录>`。再次运行会复用现有干净的官方 main 工作目录。升级已有版本请使用[更新命令](../docs/features/updates.md)。
+首次安装会在 `%LOCALAPPDATA%\Hivanto\app` 检出发行标签，创建跟踪 origin/main 的 main 分支，并调用 `node bin/hivanto.mjs setup`。再次运行会复用现有干净的官方 main 工作目录。升级已有版本请使用[更新命令](../docs/features/updates.md)。
+
+安装不新增项目授权。安装完成后点击「打开首页」，或从 Windows 开始菜单选择 Hivanto。[项目管理说明](../docs/features/install.md#4-添加项目)
+
+![项目管理](home-zh.png)
 
 ## 从源码构建
 
@@ -20,4 +24,4 @@ Get-FileHash .\dist\Hivanto-Setup.exe -Algorithm SHA256
 
 图标来自 [兔耳花](../docs/hivanto.svg)，横幅来自 [Watch 小兔与落日花园](../docs/hivanto-hero.svg)。构建时在本机渲染并嵌入 EXE。图形适用[品牌授权](../BRAND_LICENSE.md)。
 
-在 `dist` 目录下使用 `Hivanto-Setup.exe --preview zh` 或 `Hivanto-Setup.exe --preview en` 可生成窗口预览，不执行安装。
+在 `dist` 目录下使用 `Hivanto-Setup.exe --preview zh` 或 `Hivanto-Setup.exe --preview en` 可生成安装窗口预览。使用 `--preview-home zh` 或 `--preview-home en` 可预览首页，不执行安装。

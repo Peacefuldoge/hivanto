@@ -10,6 +10,10 @@
 
 打开与「工作流」「工作树」并列的「资源」，查看任务总消耗、各厂商的当前账户额度和每个成员的剩余上下文。嵌入卡片仅显示任务用量，余额在对话侧栏或项目协作空间查看。详见[页面示例](../docs/features/resources.md#资源与额度)与[统计口径及复测步骤](../docs/validation-v1.7.md)。
 
+## 安装与授权
+
+运行 `node bin/hivanto.mjs setup` 完成安装和客户端注册。首次不授权项目。Windows EXE 安装后可通过开始菜单进入首页。也可运行 `node bin/hivanto.mjs project new` 或 `project open <绝对路径>` 进入独立空间或普通文件夹。项目管理中添加的授权精确匹配真实根目录，每次 MCP 调用重新检查。旧版 `--allow-dir` 仍支持开发目录中的 Git 仓库。详见[安装说明](../docs/features/install.md)。
+
 ## 打开项目协作空间
 
 **项目协作空间（Project Workspace）** 在系统默认浏览器中展示同一项目下的 Hivanto 协作记录。左侧切换对话，在对话中跟随最新活动或固定历史批次。打开「交付」可查看该批次的提交、测试与审查结果。原生客户端仍负责调度自己创建的任务。没有 Hivanto 记录的聊天不会出现在列表中。
@@ -79,7 +83,7 @@ node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 
 ### 模式与嵌套参数
 
-使用桌面自然语言时由主控生成这些工具参数。自定义 MCP 客户端可参考以下约定。v2.1.2 统一服务提供 11 个 `swarm_*` 工具和 7 个 `bridge_*` 工具。
+使用桌面自然语言时由主控生成这些工具参数。自定义 MCP 客户端可参考以下约定。v2.2.0 统一服务提供 11 个 `swarm_*` 工具和 7 个 `bridge_*` 工具。
 
 | `swarm_start.mode` | 用途 | 限制 |
 | --- | --- | --- |

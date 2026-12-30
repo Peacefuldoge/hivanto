@@ -56,7 +56,7 @@ try{
       assert.doesNotMatch(body,/undefined|NaN|localhost|127\.0\.0\.1/);
       if(en)assert.doesNotMatch(body.replace('简体中文','').replace('繁體中文',''),/[一-鿿]/);
       if(process.env.HIVANTO_DOC_SHOTS==='1'){
-        const file=name==='overview-tw-dark'?'overview-21-zh-TW':name+'-21-'+suffix;
+        const file=name==='overview-tw-dark'?'overview-22-zh-TW':name+'-22-'+suffix;
         await page.screenshot({path:'docs/'+file+'.png',animations:'disabled'});
       }
     };

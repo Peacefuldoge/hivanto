@@ -13,10 +13,11 @@ git remote get-url origin | findstr /l /x /c:"%HV_URL%" >nul || goto failed
 git branch --show-current | findstr /x main >nul || goto failed
 git status --porcelain >nul || goto failed
 for /f "delims=" %%A in ('git status --porcelain') do goto failed
-echo Select a trusted Git project. Setup will preserve existing grants and register detected AI clients.
-powershell.exe -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms; $d=New-Object Windows.Forms.FolderBrowserDialog; $d.Description='Choose a trusted Git repository for Hivanto'; if($d.ShowDialog() -ne 'OK'){exit 2}; node bin/hivanto.mjs setup --root $d.SelectedPath; exit $LASTEXITCODE"
+node bin/hivanto.mjs --version | findstr /l /x /c:"2.2.0" >nul || node bin/hivanto.mjs update
 if errorlevel 1 goto failed
-echo Setup complete. Restart connected AI clients when idle.
+node bin/hivanto.mjs setup
+if errorlevel 1 goto failed
+echo Setup complete. To start a new workspace run node bin/hivanto.mjs project new in the installation directory. Restart connected AI clients when idle.
 pause
 exit /b 0
 :prerequisites
@@ -24,6 +25,6 @@ echo Please install Git and Node.js 22.16+ with npm, then run this file again.
 pause
 exit /b 1
 :failed
-echo Setup cancelled or incomplete. Check the project, network, installation directory and client registration.
+echo Setup cancelled or incomplete. Check the network, installation directory and client registration.
 pause
 exit /b 1

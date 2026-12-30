@@ -12,6 +12,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {serve} from './server.mjs';
 import {delivery,providers,load,bridge as bridgeHome} from './providers.mjs';
 import {refreshable} from './refresh.mjs';
+import {projectList,requireRepo} from './projects.mjs';
 import {graph,bounds} from './planner.mjs';
 import {readFeed} from './watch/dot.mjs';
 import {control,watchSnapshot} from './watch/service.mjs';
@@ -46,12 +47,12 @@ export function repairGitEnv(env){
 export function binding(args){
   const {values:v,positionals:[lead,...rest]}=parseArgs({args,allowPositionals:true,options:{
     root:{type:'string'},scope:{type:'string',multiple:true},'max-members':{type:'string'},schema:{type:'string'},
-    unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
+    projects:{type:'boolean'},unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0','1.10.1','2.0.0','2.0.1','2.1.0','2.1.1','2.1.2'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
-  if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
-  const allowed=v['allow-dir']?.map(p=>{
+  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0','1.10.1','2.0.0','2.0.1','2.1.0','2.1.1','2.1.2','2.2.0'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.root&&(v['allow-dir']||v.projects))throw Error('固定仓库和自动识别不可同时启用');
+  const allowed=(v['allow-dir']||(v.projects?[]:undefined))?.map(p=>{
     const dir=realpathSync.native(p);
     if(!statSync(dir).isDirectory()||dir===dirname(dir))throw Error('请指定项目目录，不能授权整块磁盘');
     return dir;
@@ -60,7 +61,7 @@ export function binding(args){
   const {max}=bounds({maxMembers:Number(v['max-members']??4)});
   const key=createHash('sha256').update(JSON.stringify([root,scope,lead,max])).digest('hex').slice(0,24);
   const file=join(fileURLToPath(new URL('../.swarm-local/',import.meta.url)),'chat-'+key+'.sqlite');
-  return {root,scope,lead,max,file,allowed,quiet:!!v['no-open'],registered:v.registered,unified:v.unified};
+  return {root,scope,lead,max,file,allowed,projects:v.projects,quiet:!!v['no-open'],registered:v.registered,unified:v.unified};
 }
 
 export function panelAction(lead){
@@ -256,6 +257,7 @@ export async function controls(config,rt){
       // Accept explicit opt-ins in the goal even on those connections.
       if(!id)input=withIntent(input);
       const selected=id?null:policy(input,config,available);
+      if(config.projects&&(id||input.isolate||!selected?.driver&&input.taskType!=='discussion'))requireRepo(root);
       if(selected&&(selected.driver||input.taskType==='discussion')){
         if(input.acceptance!==undefined||input.repairAttempts!==undefined)throw Error('交付修复与验收契约仅用于代码任务');
         await release();
@@ -332,6 +334,7 @@ export async function controls(config,rt){
     },
     context:()=>conversations.issue('swarm_context'),
     async explore({read:selection}){
+      if(config.projects)requireRepo(root);
       if(!selection||!index){index=await bridge.explore(root,scope);read=[];}
       const chosen=[...new Set([...read,...(selection||[])])];
       const sources=await index.read(chosen);
@@ -429,8 +432,9 @@ const within=(parent,path)=>{
   const rel=relative(parent,path);
   return rel!=='..'&&!rel.startsWith('..'+sep)&&!isAbsolute(rel);
 };
-export function projectRoot(allowed,project,roots=[]){
-  const permitted=p=>allowed.some(a=>within(a,p));
+export function projectRoot(allowed,project,roots=[],projects=[]){
+  if(!allowed.length&&!projects.length)throw Error('尚未授权任何项目，请从 Hivanto 首页打开文件夹或导入仓库');
+  const permitted=p=>projects.includes(p)||allowed.some(a=>within(a,p));
   function local(path){
     if(!isAbsolute(path)||/^[/\\]{2}/.test(path))throw Error('需要本地绝对路径');
     const dir=realpathSync.native(path);
@@ -439,7 +443,7 @@ export function projectRoot(allowed,project,roots=[]){
   }
   function git(dir){
     while(permitted(dir)){
-      if(existsSync(join(dir,'.git')))return dir;
+      if(projects.includes(dir)||existsSync(join(dir,'.git')))return dir;
       dir=dirname(dir);
     }
     throw Error('工作区不是已授权的 Git 仓库');
@@ -462,6 +466,10 @@ export function projectRoot(allowed,project,roots=[]){
   return root;
 }
 
+export function resolveProject(config,input,roots){
+  return config.allowed?projectRoot(config.allowed,input.project,roots,config.projects?projectList():[]):config.root;
+}
+
 export async function router(config,rt){
   const sessions=new Map();
   return {
@@ -469,12 +477,13 @@ export async function router(config,rt){
     cardData:result=>({...cardData(result),...result[panelCards]}),
     error:e=>rt.scrub(e.message||String(e),400),
     async invoke(name,input,roots){
-      const root=config.allowed?projectRoot(config.allowed,input.project,roots):config.root;
+      const root=resolveProject(config,input,roots);
       // Dot only sees a grant-scoped projection. Do not attach the project path,
       // session context, update metadata or a panel when servicing a read.
       if(name==='dot_read')return readFeed(input.feed,Date.now(),root);
       const scoped=config.allowed?binding([config.lead,'--registered','--root',root,'--max-members',String(config.max),
         ...config.scope.flatMap(s=>['--scope',s])]):config;
+      scoped.projects=config.projects;
       scoped.quiet=config.quiet;
       scoped.allowedRoots=config.allowed;
       if(!sessions.has(root))sessions.set(root,controls(scoped,rt));
@@ -503,7 +512,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const initial=await router(config,rt);
   const sessions=config.unified?createBridgeSessions({
     activity:config.registered?activity:undefined,
-    project:(input,roots)=>config.allowed?projectRoot(config.allowed,input.project,roots):config.root,
+    project:(input,roots)=>{
+      const root=resolveProject(config,input,roots);
+      return config.projects?requireRepo(root):root;
+    },
     scope:config.scope,maxMembers:config.max,providers:rt.list.map(({id})=>rt.client(id))
   }):undefined;
   const api=config.registered?protect(refreshable(initial,bridgeHome,config)):initial;

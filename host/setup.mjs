@@ -18,10 +18,8 @@ export function needsRepair(root){
   });
 }
 export function setupRoots(path,config){
-  if(!path){
-    if(!config.allowDirs?.length)throw Error('首次安装请指定 setup --root <Git 项目目录>');
-    return config.allowDirs;
-  }
+  if(path===undefined)return config.allowDirs||[];
+  if(!path)throw Error('请指定有效的项目路径');
   const cwd=realpathSync.native(resolve(path));
   const git=(...args)=>execFileSync('git',args,{cwd,encoding:'utf8',windowsHide:true,stdio:'pipe'}).trim();
   try{
@@ -35,7 +33,7 @@ export async function setup(config,args,version){
   const {values:v}=parseArgs({args,options:{root:{type:'string'},repair:{type:'boolean'},'dry-run':{type:'boolean'}}});
   const roots=setupRoots(v.root,config);
   const repair=v.repair||needsRepair(installation);
-  console.log('Hivanto '+version+' · '+roots.join(' · '));
+  console.log('Hivanto '+version+' · '+(roots.join(' · ')||'安装不新增目录授权'));
   if(repair){
     if(v['dry-run'])return console.log('需要安装或修复锁定依赖，完成后将发现客户端');
     repairDependencies(version);
@@ -45,7 +43,12 @@ export async function setup(config,args,version){
     const {providers}=await import('./providers.mjs');
     const rt=await providers();
     const ids=config.clients||['codex','antigravity','deepseek'].filter(id=>rt.client(id)?.available);
-    if(!ids.length)throw Error('未检测到客户端，请安装或配置 Codex、Antigravity 或 DeepSeek Harness');
+    if(!ids.length){
+      if(v.root)throw Error('未检测到客户端，无法注册指定仓库');
+      console.log('HIVANTO_NO_CLIENTS · 安装客户端后请再次运行 setup 完成注册。');
+      if(!v['dry-run'])await doctor(config,version);
+      return;
+    }
     console.log('MCP · '+ids.join(', '));
     if(v['dry-run'])return;
     const failed=[];

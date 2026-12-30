@@ -6,7 +6,7 @@ description: 在当前项目使用 Hivanto 项目协作空间（Project Workspac
 
 仅当用户明确要求「打开项目协作空间」「打开 Project Workspace」或在外部浏览器查看 Hivanto 时，调用 swarm_workspace(action=open, project=当前项目绝对路径)。默认进入项目总览。定位当前对话或交付时用 view=current 或 delivery，提供本对话已知的批次 id，未知时先用 swarm_context 获取一次性的 contextKey。无法确定归属时不猜测。查询后台服务用 action=status。仅报告是否已请求默认浏览器打开，不公开地址、不另启蜂群、不将侧栏链接转交外部浏览器。此入口与下述原生对话内自动展示分开。
 
-只在用户请求 Hivanto 或其协作工作台时使用。普通单人请求直接在当前会话完成。只问用法时不派发。使用当前对话 Git 根目录作为 project，禁止猜测、切换到上次目录或公开本机 URL。单独输入 $hivanto 时先查 swarm_status，已有记录则按需用 swarm_panel side 打开，没有记录就等待任务。
+只在用户请求 Hivanto 或其协作工作台时使用。普通单人请求直接在当前会话完成。只问用法时不派发。使用已授权的当前对话项目根目录作为 project。普通文件夹可做文字讨论，代码协作和工作树需要有提交的 Git 根目录。未授权时请用户从 Hivanto 首页打开或导入项目，禁止猜测、切换到上次目录或公开本机 URL。单独输入 $hivanto 时先查 swarm_status，已有记录则按需用 swarm_panel side 打开，没有记录就等待任务。
 
 如果 Dot 或用户提供了 Watch 订阅编号并要求只读查询，本项目只调用 swarm_dot_read(feed)，不启动工作台，不查其他批次，不回传项目路径。拒绝、过期或无法访问时如实说明，勿以其他工具扩大读取范围。notify 为 true 且 event 变化时才主动提醒。finished 表示本次值班结束，health=muted 时不发送提醒。
 
