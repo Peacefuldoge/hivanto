@@ -35,3 +35,5 @@
 | Chromium Bridge | 控制台与随仓工作台检查通过 |
 
 三次真实任务都在第一轮通过。另用临时 Git 仓库测试首轮失败、返工、第二轮集成和检查点恢复，避免把模拟返工计入三次真实验收。
+
+用空白用户配置从干净克隆运行 npm ci --omit=dev --ignore-scripts，核对独立工作台首页、仓库清单及统一 MCP 的 12 个工具。实际调用 swarm_explore 和 bridge_status，两者均指向该克隆。该机的 agy 需要额外配置路径，未配置时 doctor 如实报告未检测到。

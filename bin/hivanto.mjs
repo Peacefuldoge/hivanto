@@ -21,6 +21,9 @@ const help=`Hivanto ${version}
 async function main(){
   if(['help','--help','-h'].includes(command))return console.log(help);
   if(['-v','--version'].includes(command))return console.log(version);
+  // An inherited v0.x Workstation override must not select a second Bridge
+  // installation with an incompatible MCP surface.
+  process.env.SWARM_BRIDGE_HOME=fileURLToPath(new URL('../bridge',import.meta.url));
   const config=loadSettings();
   if(command==='init')return configure(config,args);
   if(command==='doctor')return doctor(config,version);

@@ -16,6 +16,7 @@ function fixture(t){
   t.after(()=>rmSync(dir,{recursive:true,force:true,maxRetries:3}));
   const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.startsWith('GIT_')&&!k.startsWith('SWARM_')));
   env.HIVANTO_HOME=dir;
+  env.SWARM_BRIDGE_HOME=join(dir,'removed-v0-checkout');
   const run=(cmd,...args)=>execFileSync(cmd,args,{env,cwd:dir,windowsHide:true,encoding:'utf8',stdio:'pipe'});
   return {dir,run,cli:(...args)=>run(process.execPath,bin,...args)};
 }
