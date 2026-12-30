@@ -17,12 +17,13 @@ const canonical=path=>process.platform==='win32'?resolve(path).toLowerCase():res
 
 // The directory slug is lossy. A nested cwd is accepted for discovery only
 // with a receipt that confirms the exact repository chosen for this batch.
-function matches(message,id,receipt){
+function matches(message,id,receipt,history){
   if(!id||message?.isError||!Array.isArray(message?.content))return false;
   for(const block of message.content){
     if(block?.type!=='text'||typeof block.text!=='string')continue;
     try{
       const result=JSON.parse(block.text);
+      if(history){history.receipts.push(result);continue;}
       if(receipt?matchesReceipt(result,receipt):result?.id===id&&result.lead==='deepseek')return true;
     }catch{/* Ordinary tool text is not an MCP start receipt. */}
   }
@@ -31,7 +32,7 @@ function matches(message,id,receipt){
 
 // Keep only lifecycle metadata and numeric usage. In particular, never cache model content,
 // private reasoning, tool arguments, message bodies, names or result URLs.
-function journal(raw,key,root,id,receipt){
+export function journal(raw,key,root,id,receipt,history){
   const lines=raw.toString('utf8').split('\n');
   const header=JSON.parse(lines[0]);
   if(header.type!=='session'||header.version!==4||header.id!==key||
@@ -45,6 +46,12 @@ function journal(raw,key,root,id,receipt){
   let anchor,size,seeding=header.isSeeded;
   for(let i=1;i<lines.length;i++){
     const line=lines[i];
+    if(history?.titles&&line.slice(0,150).includes('session/title')){
+      const event=JSON.parse(line);
+      if(event.type==='session/title'&&!seeding){
+        history.title=['provider','user','manual'].includes(event.data?.source?.kind)?event.data?.title:null;
+      }
+    }
     if(receipt&&!/"type"\s*:\s*"(?:tool\/|session\/end-seed")/.test(line.slice(0,150)))continue;
     if(!line||!/"type"\s*:\s*"(?:turn\/(?:start|end)|subagent\/catalog|request\/context|assistant\/message|agent\/inbox\/spliced|user\/message|tool\/(?:call|result|ptc-dispatch(?:-start)?)|session\/end-seed)"/.test(line.slice(0,150)))continue;
     const {type,seq,time,data:d}=JSON.parse(line);
@@ -53,6 +60,7 @@ function journal(raw,key,root,id,receipt){
     if(type==='session/end-seed'&&header.isSeeded){
       // A fork can contain an inherited copy of another run's start receipt.
       rows.length=0;calls.clear();anchor=size=undefined;seeding=false;
+      if(history)history.receipts.length=0;
     }else if(type==='request/context'){
       size=Number.isSafeInteger(d.contextWindow)&&d.contextWindow>0?d.contextWindow:undefined;
     }else if(type==='assistant/message'){
@@ -66,10 +74,10 @@ function journal(raw,key,root,id,receipt){
       const step=d.name==='wait_agent'?'wait':['write','edit','apply_patch'].includes(d.name)?'implement':
         ['read','glob','grep'].includes(d.name)?'analyze':null;
       if(step)add('progress',{step});
-    }else if(type==='tool/result'&&calls.delete(d.message?.source?.callId)&&matches(d.message,id,receipt)){
+    }else if(type==='tool/result'&&calls.delete(d.message?.source?.callId)&&matches(d.message,id,receipt,history)){
       anchor=seq;
     }else if(type==='tool/ptc-dispatch'&&d.name===launch&&
-      calls.delete(JSON.stringify([d.parentCallId,d.subCallId]))&&matches(d,id,receipt)){
+      calls.delete(JSON.stringify([d.parentCallId,d.subCallId]))&&matches(d,id,receipt,history)){
       anchor=seq;
     }else if(type==='subagent/catalog'&&safeId(d.childId)){
       add('spawn',{child:d.childId,created:d.childCreatedAt});

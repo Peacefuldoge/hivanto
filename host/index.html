@@ -52,6 +52,7 @@
       <button id="pulse"></button>
     </div>
     <div id="totals"></div>
+    <div id="sources" aria-label="按来源筛选"></div>
     <div class="heading"><h3 id="listTitle">最近活动</h3><select id="filter" aria-label="筛选状态">
       <option value="">全部状态</option><option value="running">协作中</option>
       <option value="paused">已暂停</option><option value="done">已完成</option>
@@ -85,6 +86,13 @@
           <option value="light">浅色</option>
           <option value="dark">深色</option>
         </select>
+  <section id="historySettings" hidden>
+    <h3>本机对话</h3>
+    <label><input id="nativeTitles" type="checkbox"> 显示原生对话标题</label>
+    <small>仅在本机读取此项目关联的名称，不发送给模型或 Dot。</small>
+    <p id="scanStatus" role="status"></p>
+    <button id="rebuild" type="button">重建历史索引</button>
+  </section>
   <details id="updates" hidden>
     <summary>版本与更新 <span id="versionInfo"></span></summary>
     <div class="row"><button type="button" id="checkUpdate">检查更新</button>
@@ -187,8 +195,9 @@
   <div id="alias" hidden>
     <label for="chatName">对话别名</label>
     <div class="row"><input id="chatName" maxlength="36" autocomplete="off"><button id="saveName">保存</button></div>
-    <small>仅保存在当前浏览器标签页，留空可恢复默认名称。</small>
+    <small>仅用于本机显示，留空可恢复默认名称。</small>
   </div>
+  <small id="identity"></small>
   <small id="historyStats"></small>
   <details id="inheritance" hidden>
     <summary>继承记录<span></span></summary>

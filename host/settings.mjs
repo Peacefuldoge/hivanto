@@ -111,5 +111,13 @@ export async function doctor(config,version){
     const client=rt.client(id);
     console.log(id+' · '+(client?.available?'已检测到':'未检测到')+(config.clients?.includes(id)?' · 配置中':''));
   }
+  const {toolStatus}=await import('./tool-status.mjs');
+  const connected=toolStatus();
+  for(const s of connected){
+    const compatible=s.version===version&&s.tools.includes('swarm_workspace');
+    console.log(s.lead+' MCP '+s.version+' · '+s.tools.length+' tools · '+(compatible?'swarm_workspace ✓':'请在任务结束后重新连接 MCP'));
+  }
+  if(!connected.length)console.log('尚无可核验的 MCP 连接。');
+  console.log('若客户端看不到 swarm_workspace，请等任务结束后重新连接 MCP。');
   console.log('本地模型接口已支持。客户端检测不验证登录或额度。');
 }

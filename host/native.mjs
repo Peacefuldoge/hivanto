@@ -49,7 +49,7 @@ export function binding(args){
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0','1.10.1'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);
@@ -509,7 +509,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const api=config.registered?protect(refreshable(initial,bridgeHome,config)):initial;
   if(config.registered&&config.unified){
     ready();
-    watchUpdates();
+    const {reportTools}=await import('./tool-status.mjs');
+    api.reportTools=reportTools(config.lead);
+    watchUpdates(api.checkTools);
   }
   const close=()=>Promise.allSettled([api.close(),sessions?.close()]).finally(()=>process.exit(0));
   process.stdin.once('end',close);

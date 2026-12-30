@@ -79,6 +79,13 @@ function read(file,feed,accept,needle){
   }finally{closeSync(fd);}
 }
 
+export function completedTool(row,thread,tool){
+  const p=row?.payload,x=p?.item;
+  if(row?.type==='event_msg'&&p?.type==='item_completed'&&x?.type==='McpToolCall'&&
+    x.server==='hivanto'&&x.tool===tool&&x.status==='completed'&&!x.result?.isError&&
+    (!p.thread_id||p.thread_id===thread))return x;
+}
+
 function header(path){
   const fd=openSync(path,'r');
   try{
@@ -142,9 +149,7 @@ export function createWatcher({root,id,start,emit,receipt,home=process.env.CODEX
           feed.base=counts(p.info?.total_token_usage)??feed.base;
           return;
         }
-        if(row.type!=='event_msg'||p.type!=='item_completed'||x?.type!=='McpToolCall'||
-          x.server!=='hivanto'||x.tool!==(receipt?.tool??'swarm_start')||x.status!=='completed'||
-          x.result?.isError||p.thread_id&&p.thread_id!==h.id)return;
+        if(!completedTool(row,h.id,receipt?.tool??'swarm_start'))return;
         if(receipt){
           let data;
           try{data=JSON.parse(x.result.content[0].text);}catch{return;}

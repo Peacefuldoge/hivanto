@@ -106,12 +106,21 @@ function records(rows){
   }
   return events;
 }
-function binding(e,id,root,receipt){
+function resultFor(e,tool){
   if(e.kind!=='tool')return false;
-  const tool=receipt?.tool??'swarm_start';
   const lazy=e.name==='call_mcp_tool'&&unpack(e.args.ServerName)==='hivanto'&&unpack(e.args.ToolName)===tool;
   if(!lazy&&e.name!=='mcp_hivanto_'+tool)return false;
-  const out=parse(e.result);
+  return parse(e.result);
+}
+export async function historicalReceipts(brain,key){
+  const file=await locate(brain,key);
+  if(!file)return [];
+  const rows=await transcript(file,'swarm_start');
+  if(!rows.length||!await foreground(file,rows[0]))return [];
+  return records(rows).map(e=>resultFor(e,'swarm_start')).filter(Boolean);
+}
+function binding(e,id,root,receipt){
+  const out=resultFor(e,receipt?.tool??'swarm_start');
   if(receipt)return matchesReceipt(out,receipt);
   return out?.id===id&&out.lead==='antigravity'&&out.mode==='native'&&out.status==='running'&&
     typeof out.project==='string'&&isAbsolute(out.project)&&relative(root,out.project)==='';

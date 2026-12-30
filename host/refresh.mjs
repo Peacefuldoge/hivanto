@@ -1,6 +1,6 @@
 import {registerHooks} from 'node:module';
 import {createHash} from 'node:crypto';
-import {readFileSync,readdirSync} from 'node:fs';
+import {readFileSync,readdirSync,statSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
 
@@ -28,15 +28,47 @@ export function refreshable(initial,bridge,config){
     url.search=new URL(ctx.parentURL).search;
     return {...result,url:url.href};
   }});
-  return manage(initial,()=>revision(dirs),async version=>{
+  const marker=()=>['native.js','mcp.js','../package.json'].map(f=>statSync(new URL(f,src)).mtimeMs).join('/');
+  let stamp=marker();
+  const api=manage(initial,()=>revision(dirs),async version=>{
     const fresh=await import('./native.mjs?generation='+version);
-    return fresh.makeRouter(config);
+    const catalog=await import(new URL('native.js?generation='+version,src));
+    const next=await fresh.makeRouter(config);
+    next.catalog=catalog;
+    return next;
   },()=>hooks.deregister());
+  api.checkTools=async()=>{
+    const next=marker();
+    if(stamp!==next&&await api.refresh())stamp=next;
+  };
+  return api;
 }
 
 export function manage(initial,fingerprint,load,dispose=()=>{}){
   let current=initial,version=fingerprint(),inFlight=0,refresh;
+  let install;
+  async function reload(){
+    if(refresh)return refresh;
+    if(inFlight)return false;
+    const next=fingerprint();
+    if(next===version)return true;
+    refresh=(async()=>{
+      if(await current.active())return false;
+      const replacement=await load(next);
+      if(replacement.catalog&&install){
+        try{install(replacement.catalog.toolCatalog,replacement.catalog.version);}
+        catch(e){await replacement.close();throw e;}
+      }
+      await current.close();
+      current=replacement;
+      version=next;
+      return true;
+    })().finally(()=>{refresh=null;});
+    return refresh;
+  }
   return {
+    refresh:reload,
+    onTools:fn=>{install=fn;},
     registered:initial.registered,dynamic:initial.dynamic,
     active:()=>current.active(),
     get cardPage(){return current.cardPage;},
@@ -46,16 +78,7 @@ export function manage(initial,fingerprint,load,dispose=()=>{}){
       // A completed run can be reopened directly without explore or resume.
       const reopenSide=name==='panel'||name==='workspace';
       if(!refresh&&!inFlight&&(name==='context'||name==='explore'||name==='start'||name==='resume'||reopenSide)){
-        const next=fingerprint();
-        if(next!==version){
-          refresh=(async()=>{
-            if(await current.active())return;
-            const replacement=await load(next);
-            await current.close();
-            current=replacement;
-            version=next;
-          })().finally(()=>{refresh=null;});
-        }
+        await reload();
       }
       if(refresh)await refresh;
       inFlight++;

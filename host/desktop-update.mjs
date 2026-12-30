@@ -86,7 +86,7 @@ export async function cycle({root=installation,status=updateStatus,upgrade=deskt
   }finally{mutex.close();}
 }
 
-export function watchUpdates(){
+export function watchUpdates(checkTools){
   let child;
   function tick(start=false){
     try{
@@ -99,7 +99,10 @@ export function watchUpdates(){
     }catch{/* A malformed local preference must not break MCP. */}
   }
   tick(true);
-  const timer=setInterval(tick,15000);
+  const timer=setInterval(()=>{
+    tick();
+    checkTools?.().catch(()=>{/* An upgrade may hold the lease. Retry when idle. */});
+  },15000);
   timer.unref();
   return ()=>clearInterval(timer);
 }

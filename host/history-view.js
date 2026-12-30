@@ -6,7 +6,7 @@ function inheritanceHistory(rows,selected,choose){
   if(!selected)return;
   const scoped=rows.filter(r=>r.sessionId===selected.sessionId).sort((a,b)=>a.start-b.start);
   const short=id=>id.slice(0,8);
-  const label=r=>!r.sessionId?'未绑定 · 未继承':r.inheritedFrom?'已继承':
+  const label=r=>r.recovered?'历史已恢复':!r.sessionId?'未绑定 · 未继承':r.inheritedFrom?'已继承':
     !r.previousRunId?'首批':r.inheritanceRequested?'未继承 · 无可用摘要':'未继承 · 独立批次';
   const total=selected.sessionStats?.batches;
   const summary=label(selected)+(selected.inheritedFrom?' · '+short(selected.inheritedFrom):'');

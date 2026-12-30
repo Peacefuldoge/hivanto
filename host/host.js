@@ -101,15 +101,11 @@ let selected='',currentId,version=0,followSession='';
 function historyMenu(rows){
   historyRows=rows;
   const locale=document.documentElement.lang;
-  const labels={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek'};
-  const label=row=>{
-    const [lead,hash]=row.sessionId.split(':');
-    return (labels[lead]||lead)+' · 对话 '+hash.slice(0,8);
-  };
+  const label=workspace.caption;
   const picker=$('history');
   const scoped=rows.find(r=>r.id===selected)?.sessionId;
   const batches=scoped?rows.filter(r=>r.sessionId===scoped):rows;
-  const signature=locale+JSON.stringify(batches.map(({id,start,status,title,sessionId})=>[id,start,status,title,sessionId]));
+  const signature=locale+JSON.stringify(batches.map(r=>[r.id,r.start,r.status,r.title,r.sessionId,label(r)]));
   if(picker.dataset.version!==signature){
     const groups=new Map();
     picker.replaceChildren(...(scoped?[]:[new Option('当前批次','')]));
@@ -246,9 +242,9 @@ function watchControls(state){
 }
 async function refresh(){
   const ticket=++version;
-  const [state,history]=await Promise.all([api('status'+(selected?'?id='+selected:'')),api('history')]);
+  const [state,history,project]=await Promise.all([api('status'+(selected?'?id='+selected:'')),api('history'),api('workspace')]);
   if(ticket!==version)return;
-  workspace.online();
+  workspace.online(project.index);
   if(followSession){
     const latest=history.find(t=>t.sessionId===followSession&&t.id===t.sessionStats?.currentId);
     if(latest&&latest.id!==selected)return view(latest.id,followSession);

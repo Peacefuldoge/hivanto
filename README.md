@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.10.0"><img alt="Hivanto v1.10.0" src="https://img.shields.io/badge/Hivanto-v1.10.0-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.10.1"><img alt="Hivanto v1.10.1" src="https://img.shields.io/badge/Hivanto-v1.10.1-6554ed?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -25,7 +25,7 @@
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
-[![Hivanto v1.10.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-110-zh.png)](docs/features/workbench.md)
+[![Hivanto v1.10.1 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-110-zh.png)](docs/features/workbench.md)
 
 *项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
 
@@ -36,6 +36,8 @@
 | **项目协作空间** · Project Workspace | 在系统浏览器查看本项目的多个对话、批次、交付和监控，或新建协作 | 在项目对话里说「在外部浏览器打开 Hivanto 项目协作空间」 |
 | **对话侧栏** · Conversation Panel | 边和主控交流，边跟踪当前授权范围内的协作 | 在原对话里说「打开 Hivanto 对话侧栏」 |
 | **嵌入卡片** · Inline Card | 在消息中查看协作图、消息和交付摘要 | 在支持 MCP Apps 的客户端说「用嵌入卡片显示这次协作」 |
+
+**找回之前的对话**　项目协作空间按启动回执恢复历史归属。在「设置 → 本机对话」开启「显示原生对话标题」，即可用三端原来的名称搜索。项目总览支持按来源和状态组合筛选，并列显示耗时、已知 Token 和巡检状态。[了解历史恢复](docs/features/workbench.md#项目协作空间)
 
 查看已有批次不会启动新蜂群。侧栏和卡片只读，浏览器里的原生对话批次也由原主控负责调度。想直接查看结果，可以说「在浏览器打开当前批次的交付页」。[查看交付示例](#查看交付)
 
@@ -59,7 +61,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开查看嵌入卡片中的成员消息</summary>
 
-![Hivanto v1.10.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-110-zh.png)
+![Hivanto v1.10.1 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-110-zh.png)
 
 </details>
 
@@ -129,7 +131,7 @@ node bin/hivanto.mjs init --allow-dir "$project"
 项目协作空间、对话侧栏和嵌入卡片共用「交付」页。选择代码批次，点「资源」右侧的「交付」，查看各成员的依赖与提交、集成测试和审查结果。回放时，交付页仍展示该批次最新的验收状态。
 
 <details>
-<summary>展开 v1.10.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
+<summary>展开 v1.10.1 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
 ![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-110-zh.png)
 
@@ -178,8 +180,8 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## 最近更新
 
+**v1.10.1 新增** · 恢复历史对话归属，支持三端原生标题、项目别名、活动筛选和空闲时刷新 MCP 工具。
+
 **v1.10.0 新增** · 项目协作空间支持从对话打开浏览器，跨客户端切换对话，统一查看交付、资源与监控。
 
 **v1.9.2 新增** · [Dot](docs/features/watch.md#dot) 在只读环境中也能读取脱敏快照，工作台支持手动确认通知进度。
-
-**v1.9.1 新增** · 可向 Dot 开放单次执行的摘要，并选择提醒条件。

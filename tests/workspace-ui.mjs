@@ -9,7 +9,7 @@ const {version}=JSON.parse(readFileSync('package.json'));
 const vendors=['codex','antigravity','deepseek'];
 const ids=['9b4fe78a','73c15d28','9a0ca10e','9d1c6ee9','c81ae207'].map(prefix=>prefix+'-578b-40c7-ab6d-545c43087b15');
 const host=await serve({scrub:String,list:vendors.map(id=>({name:id,id}))});
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
+const browser=await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars'],executablePath:process.env.CHROMIUM_EXECUTABLE});
 const errors=[];
 try{
   for(const locale of ['zh-CN','en']){
@@ -76,6 +76,12 @@ try{
     await frame.locator('[data-tab=messages]').click();
     await page.click('#home');
     await shot('overview');
+    await page.click('[data-source=antigravity]');
+    assert.equal(await page.locator('.activity').count(),2);
+    await page.selectOption('#filter','running');
+    assert.equal(await page.locator('.activity').count(),1);
+    await page.selectOption('#filter','');
+    await page.click('[data-source=""]');
     await page.click('#pulse');
     assert.equal(await page.locator('.activity').count(),3);
     await page.locator('.activity').first().click();
@@ -111,6 +117,32 @@ try{
     await page.goto(host.url+'?id=unknown');
     await page.locator('#error:not(:empty)').waitFor();
     assert.equal(await page.isVisible('#dashboard'),true);
+    // Exercise native names, overflow and both independent scroll regions.
+    await page.setViewportSize({width:1920,height:780});
+    history.push(...Array.from({length:65},(_,i)=>({...sample[4],
+      id:String(i).padStart(8,'0')+sample[4].id.slice(8),sessionId:'antigravity:'+String(i).padStart(24,'0'),
+      nativeTitle:'Long native title '+i+' '+('W'.repeat(72)),recovered:true})));
+    await page.goto(host.url);
+    await page.locator('.activity').nth(60).waitFor({state:'attached'});
+    assert.ok(await page.evaluate(()=>{
+      const a=document.querySelector('#sessions'),b=document.querySelector('#dashboard');
+      a.scrollTop=310;b.scrollTop=440;
+      return a.scrollTop===310&&b.scrollTop===440&&b.getBoundingClientRect().right===innerWidth&&
+        a.getBoundingClientRect().right===document.querySelector('#sidebar').getBoundingClientRect().right-1&&
+        [a,b].every(x=>x.scrollWidth<=x.clientWidth);
+    }));
+    history[0].tokens++;
+    await page.click('#sync');
+    await page.waitForFunction(n=>document.querySelector('.usage span').textContent===n.toLocaleString(),history[0].tokens);
+    assert.equal(await page.locator('#sessions').evaluate(e=>e.scrollTop),310);
+    await page.fill('#search','Long native title 62');
+    assert.equal(await page.locator('.conversation').count(),1);
+    for(const width of [1024,790,390,320]){
+      await page.setViewportSize({width,height:720});
+      assert.ok(await page.evaluate(()=>['#dashboard','.activity'].every(s=>{
+        const e=document.querySelector(s);return e.scrollWidth<=e.clientWidth;
+      })),String(width));
+    }
     await page.close();
   }
   assert.deepEqual(errors,[]);

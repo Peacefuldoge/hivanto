@@ -11,6 +11,7 @@ import {summarize} from './metrics.mjs';
 import {worktrees} from './worktrees.mjs';
 import {repositorySnapshot} from './inventory.mjs';
 import {taskMaps} from './graph-stats.mjs';
+import {historyIndex} from './history-index.mjs';
 import {desktopHistory,workspaceHistory} from './desktop-history.mjs';
 import {projectId} from './sessions.mjs';
 import {resources,quotasFor} from './resources.mjs';
@@ -65,11 +66,14 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     if(scoped)job.finished.then(release,release);
   }
   const desktop=desktopHistory(desktopDir,inventoryRoot);
+  const index=scoped&&desktop?historyIndex(desktopDir,inventoryRoot,()=>{
+    for(const res of clients)res.write('data: history\n\n');
+  }):null;
   const repository=repositorySnapshot(inventoryRoot||code?.root);
   function history(){
     const local=db.list();
     const ids=new Set(local.map(t=>t.id));
-    const rows=desktop?local.concat(desktop.list().filter(t=>!ids.has(t.id))):local;
+    const rows=desktop?local.concat((index?index.projectRows(desktop.list()):desktop.list()).filter(t=>!ids.has(t.id))):local;
     if(scoped||desktop)rows.sort((a,b)=>(b.activity||b.end||b.start)-(a.activity||a.end||a.start));
     if(!inventoryRoot||!rows.length)return rows;
     const executions=new Map(rows.map(t=>[t.id,t.executionId]));
@@ -142,7 +146,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
         }
         if(route==='inventory-enabled')return json(!!inventoryRoot);
-        if(route==='workspace')return json(inventoryRoot?{name:basename(inventoryRoot),projectId:projectId(inventoryRoot)}:{});
+        if(route==='workspace')return json(inventoryRoot?{name:basename(inventoryRoot),projectId:projectId(inventoryRoot),index:index?.status()}:{});
         if(route==='update'&&inventoryRoot)return json(desktopStatus());
         if (route==='providers') return json(runtime.list);
         if(route==='lead')return json(lead||code?.plan.team[0].id||null);
@@ -216,6 +220,10 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         if (body.length>16000) return json({},413);
       }
       const data=JSON.parse(body);
+      if(index&&route==='history-index'){
+        const result=index.configure(data,desktop.list());
+        return result?json(result):json({error:'无法更新对话索引'},409);
+      }
       if(scoped&&route==='recover'){
         const record=db.read(data.id);
         if(!record||record.archive||record.run.status!=='running'||active()||closing||!schedulerIdle(file))
@@ -311,6 +319,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     server.close();
     for(const res of clients)res.end();
     server.closeAllConnections();
+    await index?.close();
     try{await current?.finished;}finally{
       release();
       db.close?.();

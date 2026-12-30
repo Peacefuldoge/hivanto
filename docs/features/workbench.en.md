@@ -9,12 +9,22 @@
 Ask a registered client to “Open Hivanto Project Workspace in my browser.” Or run `node bin/hivanto.mjs start --open --root "PROJECT"` from the installation directory. [CLI reference](commands.en.md)
 
 - **Project overview** shows Hivanto activity at this exact local root. Unbound chats and workspace jobs are listed separately. Legacy rows without a verifiable project stay in the original store.
-- **Conversations and batches.** Select a chat to follow its latest activity, or pin an individual batch. Use the arrow to open a second browser tab. Chat nicknames are local to the browser tab. Some view state cannot be restored with browser storage disabled.
+- **Conversations and batches.** Select a chat to follow its latest activity, or pin an individual batch. Use the arrow to open a second browser tab. The local project index keeps nicknames across tabs and restarts. Clear a nickname to show the original title. Some view state cannot be restored with browser storage disabled.
 - **Delivery** shows the latest checks for a batch, including during replay. Native jobs remain under their original coordinator. Batch details include inheritance, statistics export and controls for workspace jobs.
 - **Watch center** summarizes monitored batches. Select the bunny or a monitored batch to inspect Watch and Dot. Switching views does not transfer access.
 - **New collaboration** opens model and team settings. Only one standalone scheduler can run per store. Opening a workspace never recovers interrupted jobs. If the scheduler has exited, use Recover interrupted batch in the selected batch’s details. Resuming eligible tasks requires a separate confirmation.
 
 ![Project Workspace v1.10.0 with sample data](../overview-110-en.png)
+
+### Recover earlier chats
+
+Project Workspace checks historical launch receipts in the background. A unique successful match must agree on project, lead client, batch and mode. Conflicts are marked ambiguous. Unbound records and workspace jobs stay separate. Recovery only changes the view. It never edits scheduler data, inherits context, resumes work or transfers Watch or Dot access.
+
+Turn on **Settings → Local chats → Show native chat titles** for this project. This is off by default. The workspace checks the Codex name index, Antigravity summaries and DeepSeek Harness title events periodically while open. A local nickname takes priority, followed by the native title and then a short ID. Matching names never merge chats. Search by nickname, native title or batch ID.
+
+Use **Rebuild history index** after importing logs. Verified links survive log cleanup. Source and status filters combine, while totals cover the entire view. A dash means usage is unknown.
+
+After an upgrade, run `node bin/hivanto.mjs doctor` to compare the installation with reporting MCP processes and tool counts. New connections refresh their tools when idle. If an older client still shows a cached menu, reconnect after the active job finishes.
 
 ## Switch the interface language
 

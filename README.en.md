@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.10.0"><img alt="Hivanto v1.10.0" src="https://img.shields.io/badge/Hivanto-v1.10.0-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.10.1"><img alt="Hivanto v1.10.1" src="https://img.shields.io/badge/Hivanto-v1.10.1-6554ed?style=flat-square"></a>
   <a href="#install"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -24,7 +24,7 @@
 
 Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
-[![Hivanto v1.10.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-110-en.png)](docs/features/workbench.en.md)
+[![Hivanto v1.10.1 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-110-en.png)](docs/features/workbench.en.md)
 
 *Project Workspace with sample data. Codex coordinates three agents implementing, testing and reviewing CSV export. Select a member to inspect the workflow or open Delivery to review commits and checks.*
 
@@ -35,6 +35,8 @@ Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native a
 | **Project Workspace** | Browse chats, batches, delivery and Watch across clients in your default browser or start a collaboration | “Open Hivanto Project Workspace in my browser.” |
 | **Conversation Panel** | Follow work alongside the coordinator within its authorized scope | “Open the Hivanto side panel.” |
 | **Inline Card** | See the team graph, messages and delivery in a message | “Show this collaboration as an inline card.” Requires an MCP Apps host. |
+
+**Find an earlier chat.** Project Workspace groups old batches by verified launch receipts. In **Settings → Local chats**, enable **Show native chat titles** to search by the original name from Codex, Antigravity or DeepSeek Harness. Filter activity by client and status, then check duration, known tokens and Watch in one row. [How history works](docs/features/workbench.en.md#project-workspace)
 
 Viewing an existing batch starts no new agents. The panel and card are read-only. Work started in a native chat stays under its original coordinator. To jump to [Delivery](#check-delivery), ask “Open this batch’s Delivery tab in my browser.”
 
@@ -58,7 +60,7 @@ Reopening the same project reuses its background service. When there are no conn
 <details>
 <summary>View agent messages in an Inline Card</summary>
 
-![Hivanto v1.10.0 Inline Card showing three messages about CSV export with sample data](docs/card-110-en.png)
+![Hivanto v1.10.1 Inline Card showing three messages about CSV export with sample data](docs/card-110-en.png)
 
 </details>
 
@@ -116,7 +118,7 @@ Find the coordinator and agent in **Graph**. Open **Messages** to check the foll
 Project Workspace, Conversation Panel and Inline Card share a Delivery tab next to Resources. Select a coding batch to review dependencies, commits, integration tests and approval. During replay, Delivery still shows the latest checks for that batch.
 
 <details>
-<summary>View the v1.10.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
+<summary>View the v1.10.1 Conversation Panel’s Delivery tab for the CSV export example</summary>
 
 ![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-110-en.png)
 
@@ -167,8 +169,8 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 
 ## Recent releases
 
+**New in v1.10.1** · Recover historical chat links, show native titles, filter activity by source and refresh MCP tools while idle.
+
 **New in v1.10.0** · Open Project Workspace from chat, switch between clients’ conversations and review Delivery, usage and Watch in one place.
 
 **New in v1.9.2** · [Dot](docs/features/watch.en.md#dot) reads a redacted snapshot in read-only environments. Record confirmed notification stages in the workbench.
-
-**New in v1.9.1** · Share a single execution with Dot and filter its alerts.

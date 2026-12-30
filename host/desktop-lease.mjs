@@ -39,6 +39,13 @@ export function activity(active,lock=acquire,interval=1000){
 
 export function protect(api){
   const hold=activity(()=>api.active());
+  if(api.checkTools){
+    const check=api.checkTools;
+    api.checkTools=async()=>{
+      const done=hold();
+      try{await check();}finally{done();}
+    };
+  }
   const invoke=api.invoke.bind(api);
   api.invoke=async(...args)=>{
     const done=hold();
