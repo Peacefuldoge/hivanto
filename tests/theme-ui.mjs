@@ -15,6 +15,7 @@ const run={id:'test',title:'原生蜂群',kind:'observation',mode:'native',statu
 const card={run,lead:'codex',commits:1,nodes:[],checks:[],status:'done',phase:'done'};
 const shape=svg=>svg.match(/<path [^>]+>/g);
 const logo=shape(await readFile(new URL('../docs/hivanto.svg',import.meta.url),'utf8'));
+const hero=await readFile(new URL('../docs/hivanto-hero.svg',import.meta.url),'utf8');
 const errors=[];
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
 const host=await serve({list:[{id:'codex',name:'Codex'}],scrub:String},':memory:');
@@ -26,6 +27,11 @@ try{
   const bg=target=>target.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor);
   const fit=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
   const mark=async()=>assert.deepEqual(await page.locator('header svg').first().evaluate(el=>Array.from(el.querySelectorAll('path'),p=>p.getAttribute('d'))),logo.map(p=>p.match(/ d="([^"]+)"/)[1]));
+  const bannerShape=await page.evaluate(source=>{
+    const svg=new DOMParser().parseFromString(source,'image/svg+xml');
+    return Array.from(svg.querySelectorAll('#mark path'),p=>p.getAttribute('d'));
+  },hero);
+  assert.deepEqual(bannerShape,logo.map(p=>p.match(/ d="([^"]+)"/)[1]),'README banner uses the dashboard logo');
   await page.goto(host.url);
   await mark();
   const frame=page.frameLocator('iframe');

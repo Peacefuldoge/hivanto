@@ -1,18 +1,61 @@
-<p align="center"><img src="docs/hivanto.svg" width="84" height="84" alt="Hivanto 蜂巢标志"></p>
+<a name="hivanto"></a>
+<p align="center">
+  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto · 七枚蜂房拼成字母 H，山谷上空的星光连成蜂巢"></a>
+</p>
 
-# Hivanto
+<p align="center">
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.3.1"><img alt="Hivanto v1.3.1" src="https://img.shields.io/badge/Hivanto-v1.3.1-6554ed?style=flat-square"></a>
+  <a href="#新机器安装"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
+  <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
+  <a href="#查看-git-工作树"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
+</p>
+
+<h1 align="center">在一次项目对话里，组织多智能体协作</h1>
+
+<p align="center">
+  <a href="#新机器安装"><strong>新机器安装</strong></a> ·
+  <a href="#第一次协作">第一次协作</a> ·
+  <a href="#四种运行模式">四种运行模式</a> ·
+  <a href="#命令速查">命令速查</a> ·
+  <a href="docs/validation-v1.3.md">三端实测</a>
+</p>
 
 在 **DeepSeek Harness、Antigravity 或 Codex** 的项目对话里，直接说这次想自己做、用客户端自带的子智能体，还是组织同厂商或跨厂商团队。工作台显示每个可见成员、上下级、消息方向和 Git 工作树。Hivanto 整合了 Swarm Workstation 和 Swarm Bridge，共用一个 CLI、一份用户配置和一个 MCP 服务。
 
-[新机器安装](#新机器安装) · [四种运行模式](#四种运行模式) · [嵌套蜂群](#嵌套蜂群与消息) · [工作树](#查看-git-工作树) · [高级配置](host/README.md) · [Bridge 任务树](bridge/README.md) · [检查更新](#检查更新与自动更新) · [动态分工](#执行中调整分工) · [三端实测](docs/validation-v1.3.md)
+> [!TIP]
+> **第一次试用**　[安装并注册](#新机器安装)后，在项目里新建对话，直接发送下面这句话。
+>
+> 用 Hivanto 在当前对话启动原生蜂群，打开工作台。请一名子智能体找出仓库里的测试入口，再给它发消息，确认如何单独运行一个测试。等它回复后，列出命令和依据。只读，不运行测试，不修改文件。
 
-![深色工作台，Codex 从三名成员增加到四名，工作树页显示新的依赖图](docs/hivanto-v13-adaptive.png)
+在「协作图」里找主控和成员，在「消息」里看追问和回复。想让成员动手写代码，可以先给它们[分配独立工作树](#给原生成员分配独立工作树)。
 
-*v1.3.0 真实桌面批次 `ce3f2a8f` 的脱敏回放。第一份接口文档交付后，主控新增 M4 接手文档，测试成员 M3 等待 M2、M4 共同交付。点击「初始」可对照调整前的依赖图。*
+## 工作台能看到什么
 
 - **原生蜂群**支持按成员分配独立 Git 工作树。四种模式始终保留「工作树」页。
 - **同厂商及跨厂商代码编排**支持执行中增减成员、重新分配任务和调整依赖。可以指定人数上限，也可以要求固定方案。
 - **外观主题**提供跟随系统、浅色和深色。侧栏右上角和独立工作台左上角都可切换。独立工作台和内嵌图同步切换。偏好保存在当前网页来源，临时端口变化或客户端限制存储时可能恢复为跟随系统。
+
+<details>
+<summary><strong>查看 v1.3.1 工作台回放</strong> · Codex 在首次交付后增加一名成员，测试任务的依赖随之改变</summary>
+
+![深色工作台，Codex 从三名成员增加到四名，工作树页显示新的依赖图](docs/hivanto-v13-adaptive.png)
+
+*使用 v1.3.1 工作台展示 v1.3.0 真实桌面批次 `ce3f2a8f` 的脱敏回放。第一份接口文档交付后，主控新增 M4 接手文档，测试成员 M3 等待 M2、M4 共同交付。点击「初始」可对照调整前的依赖图。*
+
+</details>
+
+### 三端桌面实测
+
+本页截图均由 v1.3.1 工作台回放历史批次的脱敏事件生成。以下结果来自 [v1.3.0 的五个全新项目对话](docs/validation-v1.3.md)。前三个使用原生蜂群，后两个验证主控在执行中调整分工。
+
+| 桌面主控 | 实际开发任务 | 在工作台中核对 |
+| --- | --- | --- |
+| Codex | 计算最长依赖链和无前置任务数 | [两名原生成员互发三条消息](docs/hivanto-v13-team.png)，分别在[两棵工作树](docs/hivanto-v13-worktrees.png)交付 |
+| DeepSeek Harness | 统计有多个直接下游的任务数 | 在原生侧栏切换「本次任务」和「当前仓库」，核对隔离目录 |
+| Antigravity | 统计没有下游的任务数 | 核对成员、隔离分支和改动状态。该次仅验证到完成画面 |
+| Codex / DeepSeek Harness | 按首份接口文档的内容重新分配开发、文档和测试任务 | 两次独立运行，成员数分别从 **3 增至 4**、从 **4 减至 3**。两次均通过测试和独立审查 |
+
+**深入使用**　[嵌套蜂群](#嵌套蜂群与消息) · [工作树](#查看-git-工作树) · [高级配置](host/README.md) · [Bridge 任务树](bridge/README.md) · [检查更新](#检查更新与自动更新) · [动态分工](#执行中调整分工)
 
 ## 直接用当前对话的原生蜂群
 

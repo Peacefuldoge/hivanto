@@ -30,6 +30,8 @@
 
 六次任务的算法合并到 [traffic.mjs](../host/traffic.mjs)，一次遍历计算六项指标，保留 49 个功能测试。原生批次的「交付 → 通信概览」和 `swarm_status.traffic` 共用结果。下图由真实批次的脱敏事件生成，展示最终版本的面板回放。
 
+> 本文的工作台截图于 v1.3.1 使用原批次的脱敏记录重新生成。验收数据和结论仍对应原版本。
+
 ![Codex 两名成员双向互发](hivanto-codex-live.png)
 
 ![DeepSeek 一名成员与主控双向沟通](hivanto-deepseek-live.png)

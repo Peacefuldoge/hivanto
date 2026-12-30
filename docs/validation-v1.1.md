@@ -59,6 +59,8 @@ DeepSeek Harness、Antigravity 和 Codex 各用四个全新项目对话启动四
 
 以下两张图使用真实验收记录的公开字段在本机重新渲染，省略桌面聊天内容和本机访问地址。窄侧栏另以 325 像素宽度检查，无横向溢出。
 
+> 本文的工作台截图于 v1.3.1 使用原批次的脱敏记录重新生成。验收数据和结论仍对应原版本。
+
 ![Codex 原生两级子智能体](hivanto-native.png)
 
 ![Antigravity 主控的跨厂商嵌套委派和消息方向](hivanto-nested.png)
