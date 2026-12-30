@@ -37,10 +37,11 @@ export function repairGitEnv(env){
 }
 export function binding(args){
   const {values:v,positionals:[lead,...rest]}=parseArgs({args,allowPositionals:true,options:{
-    root:{type:'string'},scope:{type:'string',multiple:true},'max-members':{type:'string'},
+    root:{type:'string'},scope:{type:'string',multiple:true},'max-members':{type:'string'},schema:{type:'string'},
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
+  if(v.schema&&!['1.1'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);

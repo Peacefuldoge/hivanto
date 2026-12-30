@@ -37,6 +37,8 @@ test('single CLI validates installation scope and does not write during a dry ru
   const conn=connection(binding(['deepseek','--unified','--allow-dir',dir]));
   assert.equal(conn.args[0],bin);
   assert.equal(conn.args[1],'mcp');
+  assert.equal(conn.args[conn.args.indexOf('--schema')+1],'1.1');
+  assert.equal(binding(conn.args.slice(2)).lead,'deepseek');
   const old='# BEGIN swarm-workstation\n- {"insert":[{"id":"mcp-workstation"}]}\n# END swarm-workstation\n';
   const patch=desktopPatch(old,conn);
   assert.ok(patch.startsWith(old));
