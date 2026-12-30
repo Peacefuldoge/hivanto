@@ -1,5 +1,20 @@
 /* Project Workspace · global navigation stays independent of panel state. */
 body{display:grid;grid-template-columns:clamp(268px,20vw,308px) minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);height:100dvh;overflow:hidden}
+#spaceDrawer{width:min(500px,100%)}
+#spaceFiles button small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:3px}
+#spaceFiles button:not(.publish){border:0}
+#spaceDrawer .spaceBody{display:grid;gap:12px;padding:18px;min-width:0}
+.spaceBody>div{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.spaceBody :is(select,input:not([type=checkbox])){min-width:0;flex:1}
+.spaceBody button{flex:none}
+.spaceBody :is(p,output){font-size:13px;color:var(--muted);margin:0;line-height:1.6}
+#spaceFiles,#spacePreview{margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:12px;max-height:32vh;overflow:auto}
+#spaceFiles li{display:flex;align-items:center;gap:9px;padding:7px 0}
+#spaceFiles li+li{border-top:1px solid var(--line)}
+#spaceFiles button{background:none;color:var(--accent);text-align:left;flex:1;min-width:0;white-space:normal;word-break:break-word;padding:5px}
+#spaceFiles button.publish{flex:none;font-weight:500;color:var(--muted)}
+#spacePreview{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.6}
+#spaceRuns{font-size:13px;line-height:1.8}
 header{grid-column:1/-1;height:auto;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--line);justify-content:flex-start;gap:12px}
 h1 svg{width:29px;height:29px}
 .brandZh{font-size:15px;color:var(--accent);letter-spacing:.04em;white-space:nowrap}

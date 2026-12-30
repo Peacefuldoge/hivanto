@@ -12,17 +12,18 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {serve} from './server.mjs';
 import {delivery,providers,load,bridge as bridgeHome} from './providers.mjs';
 import {refreshable} from './refresh.mjs';
-import {projectList,requireRepo} from './projects.mjs';
+import {projectList,requireRepo,privateSpacePath} from './projects.mjs';
 import {graph,bounds} from './planner.mjs';
 import {readFeed} from './watch/dot.mjs';
 import {control,watchSnapshot} from './watch/service.mjs';
 import {store} from './store.mjs';
 import {previewReassignment} from './reassign.mjs';
-import {modes,policy,providerSpec} from './modes.mjs';
+import {modes,policy,providerSpec,chooseMode} from './modes.mjs';
 import {startObservation,actionFor} from './observation.mjs';
 import {sessionManager,sessionFields,aggregate,sessionColumns} from './sessions.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {workspace} from './workspace-launch.mjs';
+import {spaceRouter} from './space-router.mjs';
 
 export const harnesses=['deepseek','antigravity','codex'];
 // Some MCP clients filter KEY_* variables but retain Git's indexed count.
@@ -50,7 +51,7 @@ export function binding(args){
     projects:{type:'boolean'},unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0','1.10.1','2.0.0','2.0.1','2.1.0','2.1.1','2.1.2','2.2.0'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0','1.10.1','2.0.0','2.0.1','2.1.0','2.1.1','2.1.2','2.2.0','2.3.0'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&(v['allow-dir']||v.projects))throw Error('固定仓库和自动识别不可同时启用');
   const allowed=(v['allow-dir']||(v.projects?[]:undefined))?.map(p=>{
     const dir=realpathSync.native(p);
@@ -95,7 +96,7 @@ export async function controls(config,rt){
   const available=rt.list.map(p=>p.id);
   const workers=harnesses.filter(p=>p!==lead&&available.includes(p));
   let host,index,read=[],busy=false,ownId,closing;
-  const panels=new Map();
+  const panels=new Map(),spaceViews=new Map();
   function authorized(state){
     if(state?.root!==root)return false;
     if(state.kind==='code')return state.plan?.team?.[0]?.id===lead&&
@@ -177,6 +178,7 @@ export async function controls(config,rt){
         }
         panels.set(id,sidePanel(history=>{
           const card=cardData(summary(panelState(id)));
+          if(spaceViews.has(id))card.space=spaceViews.get(id)();
           return history?{...card,...recentCards(card.run)}:card;
         },frame=>{
           if(file===':memory:'||!existsSync(file))return;
@@ -233,7 +235,7 @@ export async function controls(config,rt){
         acceptance:view.acceptance,rejections:view.rejections,reassignments:view.reassignments}:{}),
       ...(view.traffic?{traffic:view.traffic}:{}),
       metrics:view.metrics,unattributed:s.run.unattributed,
-      capture:s.run.capture,
+      capture:s.run.capture,...(s.run.deliveryWarning?{deliveryWarning:s.run.deliveryWarning}:{}),
       ...(['conversation','reported'].includes(s.run.driver)&&s.run.status==='running'?{action:actionFor(s.run)}:{}),
       pending:Object.keys(s.pending||{}),commits:s.commits,branch:s.target,result:s.run.result,
       checks:(s.checks||[]).map(c=>({sha:c.sha,passed:c.test.passed,contractPassed:c.test.acceptance?.passed,suites:c.test.suites,approved:c.review?.approved,
@@ -257,7 +259,7 @@ export async function controls(config,rt){
       // Accept explicit opt-ins in the goal even on those connections.
       if(!id)input=withIntent(input);
       const selected=id?null:policy(input,config,available);
-      if(config.projects&&(id||input.isolate||!selected?.driver&&input.taskType!=='discussion'))requireRepo(root);
+      if((config.projects||config.free)&&(id||input.isolate||!selected?.driver&&input.taskType!=='discussion'))requireRepo(root);
       if(selected&&(selected.driver||input.taskType==='discussion')){
         if(input.acceptance!==undefined||input.repairAttempts!==undefined)throw Error('交付修复与验收契约仅用于代码任务');
         await release();
@@ -312,6 +314,11 @@ export async function controls(config,rt){
       const state=host.snapshot();
       if(session)conversations.follow(state,session.fields);
       const result=summary(state);
+      if(input?.spaceView)spaceViews.set(result.id,input.spaceView);
+      if(state.run.layout){
+        result.layout=state.run.layout;
+        if(result.action)result.action+=' Use only the returned free space layout. Write via swarm_space write with the batch id, member and relative file. Publish accepted candidates only. Never use the caller project as fallback.';
+      }
       if(session?.context)result.inheritedContext=session.context;
       // Release the scheduler lock on completion, even when this desktop
       // keeps its stdio process and the read-only panel alive indefinitely.
@@ -332,14 +339,14 @@ export async function controls(config,rt){
       if(config.registered&&(!isAbsolute(project||'')||realpathSync.native(project)!==root))
         throw Error('当前项目与注册的 Git 根目录不匹配，请在目标项目重新注册');
     },
-    context:()=>conversations.issue('swarm_context'),
-    async explore({read:selection}){
-      if(config.projects)requireRepo(root);
+    context:input=>conversations.issue('swarm_context',input?.verifiedOwner),
+    async explore({read:selection,verifiedOwner}){
+      if(config.projects||config.free)requireRepo(root);
       if(!selection||!index){index=await bridge.explore(root,scope);read=[];}
       const chosen=[...new Set([...read,...(selection||[])])];
       const sources=await index.read(chosen);
       read=chosen;
-      return {...conversations.issue('swarm_explore'),base:index.base,workers,scope,maxMembers:max,modes,
+      return {...conversations.issue('swarm_explore',verifiedOwner),base:index.base,workers,scope,maxMembers:max,modes,
         homogeneous:[lead],nativeDrivers:['session','conversation'],
         planHint:'For code pass jobs and tests together. Each job requires id (M1 onward), provider, task, files (own paths only), dependsOn ([] or earlier IDs). Optional parent denotes supervisor, nativeChildren reserves additional helpers. Set nested=true when using either. tests is an array of relative paths from jobs, never commands. Omit members for code.',
         ...(selection?{sources}:{index:index.index,truncated:index.truncated})};
@@ -410,11 +417,12 @@ export async function controls(config,rt){
       }
       return workspace(root,{action,view,id,session},rt.openBrowser);
     },
-    async panel({view='inline'}={}){
+    async panel({view='inline',spaceView}={}){
       if(!['inline','side'].includes(view))throw Error('仅支持原生面板 side 或 inline');
       const state=panelState();
       if(!state)throw Error('当前仓库尚无蜂群记录');
       const result=summary(state);
+      if(spaceView)spaceViews.set(result.id,spaceView);
       return view==='side'?show(result):{...result,[panelCards]:recentCards(result[visual])};
     },
     active:()=>busy||host?.snapshot()?.run.status==='running',
@@ -434,7 +442,7 @@ const within=(parent,path)=>{
 };
 export function projectRoot(allowed,project,roots=[],projects=[]){
   if(!allowed.length&&!projects.length)throw Error('尚未授权任何项目，请从 Hivanto 首页打开文件夹或导入仓库');
-  const permitted=p=>projects.includes(p)||allowed.some(a=>within(a,p));
+  const permitted=p=>!privateSpacePath(p)&&(projects.includes(p)||allowed.some(a=>within(a,p)));
   function local(path){
     if(!isAbsolute(path)||/^[/\\]{2}/.test(path))throw Error('需要本地绝对路径');
     const dir=realpathSync.native(path);
@@ -472,18 +480,36 @@ export function resolveProject(config,input,roots){
 
 export async function router(config,rt){
   const sessions=new Map();
+  const spaces=spaceRouter(config,rt,(project,roots)=>resolveProject(config,{project},roots));
   return {
     registered:config.registered,dynamic:!!config.allowed,cardPage,
-    cardData:result=>({...cardData(result),...result[panelCards]}),
+    cardData:result=>({...cardData(result),...result[panelCards],space:result.space}),
     error:e=>rt.scrub(e.message||String(e),400),
-    async invoke(name,input,roots){
-      const root=resolveProject(config,input,roots);
+    async invoke(name,input,roots=[]){
+      if(name==='context'&&input.space)return spaces.issue(input,roots);
+      const resolving=name==='space'&&input.action==='resolve';
+      const resolved=resolving?await spaces.resolve(input,roots):null;
+      const h=resolved?.h||(input.spaceKey?spaces.get(input.spaceKey,roots):null);
+      if(name==='space'&&!resolving){
+        if(!h)throw Error('请提供本对话的空间凭据');
+        return spaces.action(h,input,roots);
+      }
+      if(h){
+        if(h.free&&name==='start'&&!input.taskType&&!input.jobs&&!input.tests&&
+           ['federated','homogeneous'].includes(chooseMode(input,config.lead)))input={...input,taskType:'discussion'};
+        if(input.project&&relative(h.root,input.project))throw Error('空间与指定项目不一致');
+        if(resolving)name='context';
+        spaces.before(h,name,input);
+        input={...input,verifiedOwner:h.owner,spaceView:()=>spaces.info(h),clientRoot:h.client};
+      }
+      const root=h?.root||resolveProject(config,input,roots);
       // Dot only sees a grant-scoped projection. Do not attach the project path,
       // session context, update metadata or a panel when servicing a read.
       if(name==='dot_read')return readFeed(input.feed,Date.now(),root);
       const scoped=config.allowed?binding([config.lead,'--registered','--root',root,'--max-members',String(config.max),
         ...config.scope.flatMap(s=>['--scope',s])]):config;
       scoped.projects=config.projects;
+      scoped.free=h?.free?{id:h.id,root}:undefined;
       scoped.quiet=config.quiet;
       scoped.allowedRoots=config.allowed;
       if(!sessions.has(root))sessions.set(root,controls(scoped,rt));
@@ -491,7 +517,11 @@ export async function router(config,rt){
       api.verify(config.allowed?root:input.project);
       const result=await api[name](input);
       if(name==='workspace')return result;
-      return {...result,project:root,update:desktopStatus()};
+      if(h&&name==='start'){
+        try{spaces.started(h,result);}catch{result.historyWarning='批次已启动，空间索引暂不可用，请勿重复启动';}
+      }
+      return {...result,project:root,update:desktopStatus(),...(h?{space:spaces.info(h)}:{}),
+        ...(resolving?{spaceKey:resolved.key}:{})};
     },
     active:async()=> (await Promise.all([...sessions.values()].map(async p=>(await p).active()))).some(Boolean),
     close:()=>Promise.allSettled([...sessions.values()].map(async p=>(await p).close()))

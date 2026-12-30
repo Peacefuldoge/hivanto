@@ -7,6 +7,11 @@ const [command='help',...args]=process.argv.slice(2);
 const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version;
 const help=`Hivanto ${version}
   setup [--root DIR] [--repair] [--dry-run]   Discover clients, install dependencies and register
+  space new [NAME] | list | show ID | open ID
+  space bind ID DIR | auto ID | free ID | rename ID NAME | archive ID | restore ID
+  space import ID DIR FILE... --confirm
+  space promote ID NEW_DIR [FILE...] [--all] [--git [--commit]] --confirm
+  space export ID NEW_DIR FILE... --confirm
   project new | open DIR | import DIR   Open and authorize a workspace
   project list | remove DIR             Recent projects and access
   project init-git DIR --confirm        Initialize an authorized folder without staging files
@@ -66,7 +71,7 @@ async function main(){
   }
   if(command==='update'||command==='check-update')
     return (await import('../host/update.mjs')).updateCommand(command,args);
-  if(['project','start','chat','init','mcp','bridge','code','preview'].includes(command)&&
+  if(['space','project','start','chat','init','mcp','bridge','code','preview'].includes(command)&&
     !(command==='init'&&args.includes('--dry-run'))){
     const {autoUpdate,holdInstallation}=await import('../host/update.mjs');
     if(!import.meta.url.includes('?updated')&&['start','chat','init'].includes(command)){
@@ -85,6 +90,7 @@ async function main(){
   // installation with an incompatible MCP surface.
   process.env.SWARM_BRIDGE_HOME=fileURLToPath(new URL('../bridge',import.meta.url));
   const config=loadSettings();
+  if(command==='space')return console.log(JSON.stringify(await (await import('../host/spaces.mjs')).manageSpace(args)));
   if(command==='project')return console.log(JSON.stringify(await (await import('../host/projects.mjs')).manageProject(args)));
   if(command==='setup')return (await import('../host/setup.mjs')).setup(config,args,version);
   if(command==='init')return configure(config,args);

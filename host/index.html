@@ -32,6 +32,7 @@
   <button data-open="create" id="newTeam"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>新建协作</button>
   <nav aria-label="项目导航">
     <button id="home"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>项目总览</button>
+    <button id="spaceManage" hidden data-open="spaceDrawer"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3zM3 12h18"/></svg>文件与空间</button>
     <button id="trees" hidden data-open="branches"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M6 4v13m0-3q12 0 12-7M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>项目工作树</button>
     <button id="monitor"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>监控中心<span id="watchCount"></span></button>
   </nav>
@@ -79,6 +80,25 @@
   </div>
 </main>
 <p id="error" role="alert"></p>
+<dialog id="spaceDrawer" aria-labelledby="spaceTitle">
+  <div class="drawerHead"><h2 id="spaceTitle">文件与空间</h2><button data-close aria-label="关闭">×</button></div>
+  <section class="spaceBody">
+    <label for="spaceName">自由空间</label>
+    <div><input id="spaceName" maxlength="80" autocomplete="off"><button id="spaceRename">重命名</button></div>
+    <label for="spacePolicy">后续批次</label>
+    <div><select id="spacePolicy"></select><button id="spaceBind">应用绑定</button></div>
+    <p>切换只影响后续批次。原任务继续使用原目录。</p>
+    <div><strong>空间文件</strong><button id="spaceInput">添加资料</button><button id="spaceReload">刷新</button></div>
+    <input type="file" id="spaceUpload" hidden>
+    <ul id="spaceFiles" translate="no"></ul>
+    <pre hidden id="spacePreview" translate="no"></pre>
+    <label for="spaceTarget">将勾选的成果复制到</label>
+    <div><select id="spaceTarget" translate="no"></select><button id="spaceImport">导入成果</button></div>
+    <p>导入会创建新目录，保留原文件。可在 Hivanto 首页将空间转为新项目。</p>
+    <output id="spaceMessage" role="status"></output>
+    <details><summary>空间批次记录</summary><ol id="spaceRuns"></ol></details>
+  </section>
+</dialog>
 <dialog id="phoneDrawer" aria-labelledby="phoneTitle">
   <div class="drawerHead"><h2 id="phoneTitle">手机查看</h2><button data-close aria-label="关闭">×</button></div>
   <p>仅在可信的同一局域网使用。HTTP 未加密，扫码者可查看所选批次。关闭抽屉不会断开共享。</p>

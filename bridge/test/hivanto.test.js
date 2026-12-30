@@ -86,7 +86,13 @@ test('Hivanto MCP serves both tool families and isolates Bridge state by project
   assert.equal(info.serverInfo.name,'hivanto');
   send({ method:'notifications/initialized' });
   const { tools } = await request('tools/list',{});
-  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 11);
+  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 12);
+  const space = tools.find(t => t.name === 'swarm_space');
+  assert.deepEqual(space.inputSchema.required, ['action']);
+  assert.ok(space.inputSchema.properties.action.enum.includes('resolve'));
+  assert.equal(space.inputSchema.additionalProperties, false);
+  assert.equal(space.annotations.readOnlyHint, false);
+  assert.deepEqual(tools.find(t => t.name === 'swarm_context').inputSchema.properties.space.enum, ['auto','outside','free']);
   const workspace=tools.find(t=>t.name==='swarm_workspace');
   assert.deepEqual(workspace.inputSchema.properties.action.enum,['open','status']);
   assert.deepEqual(workspace.inputSchema.properties.view.enum,['overview','current','delivery']);

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.2.0"><img alt="Hivanto v2.2.0" src="https://img.shields.io/badge/Hivanto-v2.2.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.3.0"><img alt="Hivanto v2.3.0" src="https://img.shields.io/badge/Hivanto-v2.3.0-6944c8?style=flat-square"></a>
   <a href="#install"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -25,7 +25,7 @@
 
 Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
-[![Hivanto v2.2.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-22-en.png)](docs/features/workbench.en.md)
+[![Hivanto v2.3.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-23-en.png)](docs/features/workbench.en.md)
 
 *Project Workspace with sample data. Codex coordinates three agents implementing, testing and reviewing CSV export. Select a member to inspect the workflow or open Delivery to review commits and checks.*
 
@@ -56,7 +56,7 @@ Viewing an existing batch starts no new agents. The panel and card are read-only
 
 A **project** is a local repository root. Each **conversation** belongs to a client, such as Codex implementing reports or Antigravity refining their layout. Each new collaboration creates a **batch**. The workspace lists Hivanto activity only. Unbound batches appear separately. Pick a chat to follow the latest activity or choose a specific batch to pin its replay.
 
-![Project overview with five batches across three chats and one awaiting a decision](docs/overview-22-en.png)
+![Project overview with five batches across three chats and one awaiting a decision](docs/overview-23-en.png)
 
 Run this in the Hivanto installation directory with your project’s Git root.
 
@@ -71,11 +71,13 @@ Reopening the same project reuses its background service. When there are no conn
 <details>
 <summary>View agent messages in an Inline Card</summary>
 
-![Hivanto v2.2.0 Inline Card showing three messages about CSV export with sample data](docs/card-22-en.png)
+![Hivanto v2.3.0 Inline Card showing three messages about CSV export with sample data](docs/card-23-en.png)
 
 </details>
 
 ## Install
+
+This branch is a local preview. The downloads below are for stable v2.2.0.
 
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
 2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Install-Hivanto.cmd).
@@ -115,7 +117,7 @@ Project Workspace, Conversation Panel and Inline Card share a Delivery tab next 
 <details>
 <summary>View the v2.0.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
 
-![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-22-en.png)
+![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-23-en.png)
 
 </details>
 
@@ -135,7 +137,7 @@ Ask “Start Watch for this batch” or select a running batch in Project Worksp
 <details>
 <summary>See Watch in dark mode and learn how the garden grows</summary>
 
-![Watch details in Project Workspace](docs/monitor-22-en.png)
+![Watch details in Project Workspace](docs/monitor-23-en.png)
 
 Expand Watch to see sprouts when the batch starts, stems during execution, buds after a member delivers or checks begin, and open flowers on completion. Review tests and approval separately in Delivery.
 
@@ -183,8 +185,8 @@ Commercial use of the code is allowed. When distributing modified covered files,
 
 ## Recent releases
 
+**New in v2.3.0** · Local preview. Start a [free workspace](docs/free-spaces.md) from a projectless conversation, publish outputs and move to an authorized project.
+
 **New in v2.2.0** · Install without a repository, then create a workspace, open a folder or import a Git project from the new home screen.
 
 **New in v2.1.2** · Phone sharing adds 120 minutes and no time limit. Windows users can install with a graphical wizard featuring the Watch bunny.
-
-**New in v2.1.1** · Improved narrow layouts for workspace controls, drawers and the read-only phone view.

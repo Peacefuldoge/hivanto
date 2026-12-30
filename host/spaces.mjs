@@ -1,0 +1,296 @@
+// Free roots are private to one verified conversation. They are never project grants.
+import {DatabaseSync} from 'node:sqlite';
+import {randomUUID} from 'node:crypto';
+import {homedir} from 'node:os';
+import {basename,dirname,join,resolve,isAbsolute,relative} from 'node:path';
+import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,writeFileSync} from 'node:fs';
+import {parseArgs} from 'node:util';
+import {execFileSync} from 'node:child_process';
+import {projectList,manageProject,openWorkspace,privateSpacePath} from './projects.mjs';
+import {projectId} from './sessions.mjs';
+
+const home=()=>resolve(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'));
+const real=realpathSync.native;
+const validId=id=>typeof id==='string'&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(id);
+const folders=['inputs','shared','members','outputs','runs'];
+function catalog(fn,write=false){
+  const base=home(),file=join(base,'spaces.sqlite');
+  if(!write&&!existsSync(file))return;
+  if(write)mkdirSync(base,{recursive:true,mode:0o700});
+  const db=new DatabaseSync(file,{readOnly:!write});
+  try{
+    db.exec('PRAGMA busy_timeout=3000');
+    if(write)db.exec("CREATE TABLE IF NOT EXISTS spaces(id TEXT PRIMARY KEY,owner TEXT,name TEXT,policy TEXT,target TEXT,archived INTEGER,updated INTEGER);"+
+      "CREATE UNIQUE INDEX IF NOT EXISTS live_space ON spaces(owner) WHERE archived=0 AND owner IS NOT NULL;"+
+      "CREATE TABLE IF NOT EXISTS activity(space TEXT,run TEXT PRIMARY KEY,root TEXT,started INTEGER,mode TEXT); BEGIN IMMEDIATE");
+    const value=fn(db);
+    if(write)db.exec('COMMIT');
+    return value;
+  }finally{db.close();}
+}
+function rowSpace(row){
+  if(!row||!validId(row.id))return;
+  return {...row,root:join(home(),'spaces',row.id)};
+}
+export function spaces(){
+  return catalog(db=>db.prepare('SELECT * FROM spaces ORDER BY updated DESC').all().map(rowSpace))||[];
+}
+export function findSpace(key){
+  if(!key)return;
+  return catalog(db=>rowSpace(db.prepare('SELECT * FROM spaces WHERE id=? OR owner=? AND archived=0').get(key,key)));
+}
+export function spaceAt(root){
+  if(!root||!validId(basename(root)))return;
+  const s=findSpace(basename(root));
+  if(s&&s.root===root)return s;
+}
+function cleanName(name){
+  if(typeof name!=='string'||!name.trim()||name.length>80||/[\x00-\x1f]/.test(name))throw Error('请输入 1–80 字空间名称');
+  return name.trim();
+}
+function checked(dir){
+  if(!lstatSync(dir).isDirectory()||relative(real(dir),dir))throw Error('空间路径已变化或包含链接');
+  return dir;
+}
+function folder(parent,name,create=false){
+  const dir=join(parent,name);
+  if(create&&!existsSync(dir))mkdirSync(dir,{mode:0o700});
+  return checked(dir);
+}
+export function activeSpace(id){
+  const s=findSpace(id);
+  if(!s||s.archived)throw Error('自由空间不存在或已归档');
+  checked(s.root);
+  return s;
+}
+export function ensureSpace(owner=null,name='自由空间'){
+  return catalog(db=>{
+    const prior=owner&&db.prepare('SELECT * FROM spaces WHERE owner=? AND archived=0').get(owner);
+    if(prior){const s=rowSpace(prior);checked(s.root);return s;}
+    const label=cleanName(name),id=randomUUID(),dir=join(folder(checked(home()),'spaces',true),id);
+    mkdirSync(dir,{mode:0o700});
+    for(const f of folders)folder(dir,f,true);
+    db.prepare("INSERT INTO spaces VALUES(?,?,?,'auto',NULL,0,?)").run(id,owner,label,Date.now());
+    return rowSpace(db.prepare('SELECT * FROM spaces WHERE id=?').get(id));
+  },true);
+}
+export function changeSpace(id,action,value){
+  const s=findSpace(id);
+  if(!s||s.archived&&action!=='restore')throw Error('空间不存在或已归档');
+  checked(s.root);
+  let {policy,target,archived,name}=s;
+  if(action==='rename')name=cleanName(value);
+  else if(action==='archive')archived=1;
+  else if(action==='restore'){
+    if(s.owner&&findSpace(s.owner))throw Error('该对话已有活动空间，请先归档');
+    archived=0;
+  }else if(action==='auto'||action==='free'){policy=action;target=null;}
+  else if(action==='bind'){
+    if(!projectList().includes(value)||spaceAt(value))throw Error('请先在首页授权目标项目');
+    target=checked(value);policy='pinned';
+  }else throw Error('不支持的空间操作');
+  catalog(db=>db.prepare('UPDATE spaces SET policy=?,target=?,archived=?,name=?,updated=? WHERE id=?')
+    .run(policy,target,archived,name,Date.now(),s.id),true);
+  return findSpace(s.id);
+}
+export function recordRun(s,run,root){
+  if(!validId(run.id))throw Error('无效批次');
+  catalog(db=>{
+    db.prepare('INSERT OR IGNORE INTO activity VALUES(?,?,?,?,?)').run(s.id,run.id,root,run.start,run.mode||'discussion');
+    db.prepare('UPDATE spaces SET updated=? WHERE id=?').run(Date.now(),s.id);
+  },true);
+}
+export function timeline(s){
+  return catalog(db=>db.prepare('SELECT run,root,started,mode FROM activity WHERE space=? ORDER BY started DESC LIMIT 80').all(s.id)
+    .map(({root,...row})=>({...row,origin:root===s.root?'free':'project',projectId:projectId(root)})));
+}
+
+// Portable relative paths. Reject junctions, links, ADS, device names and hidden metadata.
+function parts(file){
+  if(typeof file!=='string'||file.length>220||file.split('/').length>12||file.split('/').some(p=>
+    !p||/^[. ]|[. ]$|[<>:"\\|?*\x00-\x1f]/.test(p)||/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(p)))
+    throw Error('文件名必须是安全的相对路径');
+  return file.split('/');
+}
+function leaf(root,file,create=false){
+  const list=parts(file),name=list.pop();
+  let dir=checked(root);
+  for(const segment of list)dir=folder(dir,segment,create);
+  return join(dir,name);
+}
+function readable(root,file){
+  const path=leaf(root,file),info=lstatSync(path);
+  if(!info.isFile()||info.nlink!==1||info.size>8*1024*1024)throw Error('仅支持 8 MiB 以内的普通文件');
+  return path;
+}
+function put(root,file,data){
+  const path=leaf(root,file,true);
+  writeFileSync(path,data,{flag:'wx',mode:0o600});
+  return file;
+}
+export function layouts(s,run,count){
+  if(!validId(run)||!Number.isInteger(count)||count<0||count>8)throw Error('批次或成员数量无效');
+  const root=checked(s.root),dir=folder(folder(root,'runs'),run,true);
+  const members=Array.from({length:count},(_,i)=>{
+    const id='M'+(i+1);
+    return {id,cwd:folder(folder(folder(root,'members'),id,true),run,true)};
+  });
+  return {inputs:folder(root,'inputs'),shared:folder(root,'shared'),outputs:folder(folder(root,'outputs'),run,true),run:dir,members};
+}
+export function captureDelivery(s,state,count){
+  const {run,reports}=state;
+  if(!run.layout){
+    run.layout=layouts(s,run.id,count);
+    recordRun(s,run,s.root);
+  }
+  if(run.status!=='done'||run.delivered)return;
+  // Only public member reports and the final answer. Never copy prompts or private traces.
+  const deliver=(file,text,member)=>{
+    try{saveArtifact(s,{run:run.id,member,file,text});}
+    catch{run.deliveryWarning='成果未完整写入，请检查同名文件和磁盘空间';}
+  };
+  for(const [member,text] of Object.entries(reports||{})){
+    if(/^M[1-8]$/.test(member))deliver('report.md',text,member);
+  }
+  const text=state.kind==='observation'&&run.driver!=='session'?state.handover:run.result;
+  if(text)deliver('summary.md',text);
+  run.delivered=true;
+}
+export function saveArtifact(s,{run,member='lead',file,text,publish=false}){
+  if(!validId(run)||!/^M[1-8]$|^lead$/.test(member))throw Error('无效批次或成员');
+  parts(file);
+  const base=member==='lead'?'outputs/'+run:'members/'+member+'/'+run;
+  const src=base+'/'+file;
+  if(publish){
+    if(member==='lead')throw Error('请选择成员候选文件');
+    return put(s.root,'outputs/'+run+'/'+file,readFileSync(readable(s.root,src)));
+  }
+  if(typeof text!=='string'||Buffer.byteLength(text)>256*1024)throw Error('文本上限为 256 KiB');
+  return put(s.root,src,text);
+}
+export function filesOf(s,allOutputs=false){
+  const result=[];
+  let seen=0;
+  function walk(dir,prefix){
+    for(const ent of readdirSync(dir,{withFileTypes:true})){
+      if(++seen>1500||result.length>=300){
+        if(allOutputs)throw Error('交付文件过多，请按批次选择后再导入');
+        return;
+      }
+      const file=prefix+'/'+ent.name;
+      try{
+        parts(file);
+        if(ent.isDirectory())walk(folder(dir,ent.name),file);
+        else if(ent.isFile())result.push({file,bytes:lstatSync(readable(s.root,file)).size});
+        else if(allOutputs)throw Error('交付目录中包含链接或无效文件');
+      }catch(error){if(allOutputs)throw error;}
+    }
+  }
+  for(const f of (allOutputs?['outputs']:folders))walk(folder(checked(s.root),f),f);
+  return result;
+}
+export function previewFile(s,file){
+  const path=readable(s.root,file);
+  if(lstatSync(path).size>256*1024)throw Error('预览上限为 256 KiB');
+  return readFileSync(path,'utf8');
+}
+function selected(s,files){
+  if(!Array.isArray(files)||!files.length||files.length>200)throw Error('请选择 1–200 个交付文件');
+  const names=new Set();
+  let total=0;
+  return files.map(file=>{
+    const [area,batch,...rest]=parts(file);
+    if(area!=='outputs'||!validId(batch)||!rest.length)throw Error('只能导入已发布成果');
+    const path=readable(s.root,file),name=rest.join('/');
+    total+=lstatSync(path).size;
+    if(total>64*1024*1024||names.has(name.toLowerCase()))throw Error('总量超限或存在同名成果，请分批导入');
+    names.add(name.toLowerCase());
+    return {path,name};
+  });
+}
+export function importFiles(s,target,files){
+  if(!projectList().includes(target)||spaceAt(target))throw Error('目标项目未授权');
+  checked(target);
+  const rows=selected(s,files);
+  // A fresh staging directory keeps the checkout intact even on partial disk failure.
+  const destination=folder(target,'Hivanto-'+randomUUID(),true);
+  for(const {name,path} of rows)put(destination,name,readFileSync(path));
+  return {destination,count:rows.length};
+}
+function newFolder(target){
+  if(!target||!isAbsolute(target)||/^[/\\]{2}/.test(target)||resolve(target)!==target||existsSync(target))throw Error('请选择不存在的本地绝对路径');
+  if(privateSpacePath(target))throw Error('请在自由空间外选择新目录');
+  parts(basename(target));
+  checked(dirname(target));
+  mkdirSync(target,{mode:0o700});
+  return checked(target);
+}
+export async function promote(s,target,files,{git=false,commit=false,exportOnly=false}={}){
+  const rows=files.length?selected(s,files):[];
+  if(commit&&(!git||!rows.length)||exportOnly&&(git||commit))throw Error('首次提交需要启用 Git 并选择成果');
+  if(!target||!isAbsolute(target))throw Error('请提供目标绝对路径');
+  for(let p=dirname(target);;p=dirname(p)){
+    if(!exportOnly&&(existsSync(join(p,'.git'))||p===s.root))throw Error('不能在已有仓库或原空间内创建项目');
+    if(dirname(p)===p)break;
+  }
+  const root=newFolder(target);
+  for(const {name,path} of rows)put(root,name,readFileSync(path));
+  if(!exportOnly){
+    if(git){
+      const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^GIT_/i.test(k)));
+      const run=(...args)=>execFileSync('git',['-c','core.hooksPath=','-c','core.fsmonitor=false','--literal-pathspecs',...args],
+        {cwd:root,env,windowsHide:true,timeout:20000,stdio:'pipe'});
+      run('init','-q');
+      if(commit){run('add','--',...rows.map(r=>r.name));run('commit','-qm','Initial Hivanto delivery');}
+    }
+    await manageProject(['open',root],async()=>({}));
+    changeSpace(s.id,'bind',root);
+  }
+  return {root,count:rows.length,git,commit};
+}
+
+export function spaceView(s){
+  return {id:s.id,name:s.name,policy:s.policy,target:s.target&&projectId(s.target),files:filesOf(s),history:timeline(s),
+    projects:projectList().filter(p=>!spaceAt(p)).map(p=>({id:projectId(p),name:basename(p)}))};
+}
+export function addInput(s,name,bytes){
+  if(parts(name).length!==1||!Buffer.isBuffer(bytes)||bytes.length>8*1024*1024)throw Error('请提供不超过 8 MiB 的单个文件');
+  return put(s.root,'inputs/'+name,bytes);
+}
+export function spaceCommand(s,data){
+  const target=projectList().find(p=>projectId(p)===data.target);
+  if(data.action==='publish'){
+    const [area,member,run,...rest]=parts(data.file);
+    if(area!=='members'||!/^M[1-8]$/.test(member)||!rest.length)throw Error('请指定成员候选文件');
+    return {file:saveArtifact(s,{run,member,file:rest.join('/'),publish:true})};
+  }
+  if(data.action==='preview')return {text:previewFile(s,data.file)};
+  if(data.action==='import')return {count:importFiles(s,target,data.files).count};
+  if(!['bind','free','auto','rename'].includes(data.action))throw Error('未知的空间操作');
+  changeSpace(s.id,data.action,data.action==='rename'?data.name:target);
+  return {ok:true};
+}
+export async function manageSpace(args,open=openWorkspace){
+  const {positionals:[action,id,target,...files],values:v}=parseArgs({args,allowPositionals:true,
+    options:{confirm:{type:'boolean'},git:{type:'boolean'},commit:{type:'boolean'},all:{type:'boolean'}}});
+  if(action==='home')return [...projectList().map(root=>['',basename(root),root,'project']),
+    ...spaces().map(s=>[s.id,s.name,s.root,s.archived?'archived':'free'])];
+  if(action==='create'){
+    const s=ensureSpace(null,id);
+    return {id:s.id,...await open(s.root,{action:'open'})};
+  }
+  if(action==='list')return spaces().map(({owner,...s})=>s);
+  if(action==='new')return ensureSpace(null,id);
+  if(action==='restore')return changeSpace(id,action);
+  const s=activeSpace(id);
+  if(action==='open')return open(s.root,{action:'open'});
+  if(action==='show')return spaceView(s);
+  if(action==='outputs')return filesOf(s,true).map(item=>item.file);
+  if(['free','auto','bind','rename','archive'].includes(action))return changeSpace(id,action,target);
+  if(!v.confirm||!target)throw Error('请选择目标并使用 --confirm');
+  if(v.all&&files.length)throw Error('请选择全部成果或指定文件');
+  const picks=v.all?filesOf(s,true).map(f=>f.file):files;
+  if(action==='import')return importFiles(s,target,picks);
+  if(action==='promote'||action==='export')return promote(s,target,picks,{...v,exportOnly:action==='export'});
+  throw Error('未知的空间操作');
+}

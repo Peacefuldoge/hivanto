@@ -1,7 +1,7 @@
 // The installed MCP App and local webview use the same panel renderer.
 (()=>{
   const inline=document.documentElement.hasAttribute('data-mcp');
-  let current,project,connected=false,serial=1,lastRequest=0,lastUpdate=0,poll;
+  let current,project,spaceKey,connected=false,serial=1,lastRequest=0,lastUpdate=0,poll;
   const send=(method,params,id)=>parent.postMessage({jsonrpc:'2.0',method,params,id},'*');
   let first,anchorId;
   if(inline){
@@ -24,6 +24,7 @@
       const data=payload?.structuredContent;
       if(!data?.card||!data.project||project&&data.project!==project)return;
       project=data.project;
+      spaceKey??=data.spaceKey;
       current=data.card;
       anchorId??=current.run?.id;
       lastUpdate=Date.now();
@@ -31,7 +32,7 @@
       first.resolve();
       poll?.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivanto',version:'2.2.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivanto',version:'2.3.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   const cards=new WeakMap();
@@ -58,7 +59,7 @@
       if(!current)await wait(first.promise);
       if(connected&&(manual||Date.now()-lastRequest>=5000)){
         poll={...Promise.withResolvers(),id:++serial};
-        send('tools/call',{name:'swarm_status',arguments:{project,includeHistory:true,anchorId}},poll.id);
+        send('tools/call',{name:'swarm_status',arguments:{project,...(spaceKey?{spaceKey}:{}),includeHistory:true,anchorId}},poll.id);
         try{await wait(poll.promise);lastRequest=Date.now();}
         finally{poll=null;}
       }
@@ -79,7 +80,11 @@
     }
     const label=update?.current?'v'+update.current+' · '+update.label+
       (update.auto?' · 自动更新已开启':' · 自动更新已关闭'):'v'+line.dataset.release;
-    if(line.textContent!==label)line.textContent=label;
+    const space=current.space;
+    const phase={PENDING:'项目待生效',CHANGED:'新目录已生效，请在下一轮核对',CONFLICT:'空间绑定冲突',DETACHED:'空间已解除关联'};
+    const tag=space?[space.execution==='free'?'自由空间':'项目空间',space.name,phase[space.phase],space.next,space.temporary?'临时空间':''].filter(Boolean).join(' · '):'';
+    const caption=tag?tag+' ｜ '+label:label;
+    if(line.textContent!==caption)line.textContent=caption;
     if(update?.checkedAt)line.title='上次检查 '+new Date(update.checkedAt).toLocaleString();
     const valid=k=>/^\/root(?:\/[MH][1-8])?$/.test(k);
     const runs=[];

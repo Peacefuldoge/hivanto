@@ -72,6 +72,7 @@ const workspace=(()=>{
     }
     const dialog=$(id);
     dialog.showModal();
+    if(id==='spaceDrawer')loadSpace().catch(e=>$('spaceMessage').textContent=e.message);
     dialog.scrollTop=0;
   }
   function switchPage(next){
@@ -218,8 +219,9 @@ const workspace=(()=>{
   }
   function dashboard(){
     const monitor=page==='monitor',rows=monitor?records.filter(watched):records;
-    $('sectionTitle').textContent=monitor?'监控中心':'项目总览';
-    $('hint').textContent=monitor?'按批次查看巡检结果。选择一行可查看监控和 Dot 设置。':'查看本项目的协作记录。选择一个批次可回放协作或查看交付。';
+    const free=!$('spaceManage').hidden;
+    $('sectionTitle').textContent=monitor?'监控中心':free?'空间总览':'项目总览';
+    $('hint').textContent=monitor?'按批次查看巡检结果。选择一行可查看监控和 Dot 设置。':free?'在这里查看自由空间的讨论和交付成果。':'查看本项目的协作记录。选择一个批次可回放协作或查看交付。';
     $('listTitle').textContent=monitor?'监控记录':'最近活动';
     const h=mood(rows);
     $('pulse').replaceChildren(...(h?[bunny(h)]:[]),el('b','',h?health[h]:'未开启监控'));
@@ -303,6 +305,12 @@ const workspace=(()=>{
   }
   function boot(project){
     $('projectName').textContent=project.name||'';
+    if(project.free){
+      document.querySelector('.brandLabel').textContent='自由空间';
+      $('spaceManage').hidden=false;
+      $('home').lastChild.textContent='空间总览';
+      $('empty').querySelector('p').textContent='新建协作，或打开文件与空间查看成果。';
+    }
     storageKey='hivanto.workspace.'+(project.projectId||'local');
     $('navigation').onclick=()=>nav(document.body.classList.contains('navClosed'));
     $('shade').onclick=()=>nav(false);

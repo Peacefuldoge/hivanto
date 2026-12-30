@@ -4,6 +4,7 @@ import {store} from './store.mjs';
 import {runNative} from './native-run.mjs';
 import {startTeam} from './team.mjs';
 import {labels,providerSpec} from './modes.mjs';
+import {captureDelivery} from './spaces.mjs';
 import {allocateNative} from './native-trees.mjs';
 
 const path=id=>id==='lead'?'/root':'/root/'+id;
@@ -90,6 +91,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
   let state,job,closed=false,timer;
   const save=s=>{
     if(config.session)Object.assign(s.run,config.session.fields);
+    if(config.free)captureDelivery(config.free,s,mode==='solo'?0:mode==='native'?maxMembers:Object.keys(s.run.agents).length-1);
     state=s;db.save(s);notify(s);
   };
   const closeDb=()=>{if(!closed){closed=true;clearTimeout(timer);if(!externalStore)db.close();}};
@@ -156,7 +158,8 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
           if(!watcher){
             const create=rt.createWatcher||(await import('./watch-'+lead+'.mjs')).createWatcher;
             if(settled)return;
-            watcher=await create({root,id:run.id,start:run.start,emit});
+            watcher=await create({root:lead==='deepseek'&&input.clientRoot||root,id:run.id,start:run.start,emit,
+              expectedSession:config.session?.fields?.sessionId});
           }
           const info=await watcher.poll();
           if(settled)return;

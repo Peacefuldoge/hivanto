@@ -10,7 +10,7 @@
 
 安装不新增项目授权。安装完成后点击「打开首页」，或从 Windows 开始菜单选择 Hivanto。[项目管理说明](../docs/features/install.md#4-添加项目)
 
-![项目管理](home-zh.png)
+![自由空间与项目管理，演示数据](home-zh.png)
 
 ## 从源码构建
 
@@ -21,6 +21,8 @@ npm ci --include=dev
 npm run build:installer
 Get-FileHash .\dist\Hivanto-Setup.exe -Algorithm SHA256
 ```
+
+本地试用 v2.3.0 时，在构建后用 `npm run home:local` 打开当前源码的首页。这个入口不检出发行标签，也不改动客户端注册。可从首页新建自由空间、打开项目、归档或恢复空间，或将勾选的成果转为新项目。详见[自由空间试用说明](../docs/free-spaces.md)。
 
 图标来自 [兔耳花](../docs/hivanto.svg)，横幅来自 [Watch 小兔与落日花园](../docs/hivanto-hero.svg)。构建时在本机渲染并嵌入 EXE。图形适用[品牌授权](../BRAND_LICENSE.md)。
 

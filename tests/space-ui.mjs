@@ -1,0 +1,60 @@
+// Offline desktop workflow, no installation or provider calls.
+import {chromium} from 'playwright-core';
+import {mkdtempSync,realpathSync,rmSync,mkdirSync,readdirSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import assert from 'node:assert/strict';
+const root=process.env.HIVANTO_HOME=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-space-ui-')));
+const {serve}=await import('../host/server.mjs');
+const {ensureSpace,layouts,saveArtifact,findSpace}=await import('../host/spaces.mjs');
+const {manageProject}=await import('../host/projects.mjs');
+const target=join(root,'ResearchHub');
+mkdirSync(target);
+await manageProject(['open',target],async()=>({}));
+const space=ensureSpace(null,'数据分析方案'),run=randomUUID();
+layouts(space,run,2);
+saveArtifact(space,{run,member:'M1',file:'outline.md',text:'proposal'});
+saveArtifact(space,{run,file:'plan.md',text:'<b>Preview as text</b>'});
+const server=await serve({list:['codex','deepseek','antigravity'].map(id=>({id,name:id})),scrub:String,
+  probe:async()=>({models:['demo'],model:'demo',efforts:[]})},':memory:',undefined,undefined,undefined,space.root);
+let browser;
+try{
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
+  const page=await browser.newPage({viewport:{width:1240,height:850}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('dialog',dialog=>dialog.accept());
+  page.setDefaultTimeout(5000);
+  await page.goto(server.url);
+  assert.ok((await page.locator('#spaceManage').boundingBox()).height<60);
+  await page.locator('#spaceManage').click();
+  await page.locator('#spaceUpload').setInputFiles({name:'brief.txt',mimeType:'text/plain',buffer:Buffer.from('demo')});
+  await page.locator('[title="inputs/brief.txt"]').waitFor();
+  await page.locator('#spaceFiles .publish').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#spaceFiles input').length===2);
+  await page.locator('#spaceFiles button').filter({hasText:'plan.md'}).click();
+  await page.locator('#spacePreview').waitFor();
+  assert.equal(await page.locator('#spacePreview').textContent(),'<b>Preview as text</b>');
+  assert.equal(await page.locator('#spacePreview b').count(),0);
+  await page.locator('#spaceName').fill('研究方案');
+  await page.locator('#spaceRename').click();
+  await page.waitForFunction(()=>document.querySelector('#projectName').textContent==='研究方案');
+  await page.locator('#spacePolicy').selectOption({index:2});
+  await page.locator('#spaceBind').click();
+  await page.waitForFunction(()=>document.querySelector('#spaceTarget').selectedIndex===1);
+  assert.equal(findSpace(space.id).target,target);
+  await page.locator('#spaceFiles li').filter({hasText:'plan.md'}).locator('input').check();
+  await page.screenshot({path:'dist/space-23.png'});
+  await page.locator('#spaceImport').click();
+  await page.waitForFunction(()=>document.querySelector('#spaceMessage').textContent.endsWith('1'));
+  assert.equal(readFileSync(join(target,readdirSync(target)[0],'plan.md'),'utf8'),'<b>Preview as text</b>');
+  await page.setViewportSize({width:390,height:760});
+  assert.equal(await page.locator('#spaceDrawer').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+  assert.deepEqual(errors,[]);
+  console.log('Verified preview, rename, pin and import at desktop and narrow width');
+}finally{
+  await browser?.close();
+  await server.close();
+  rmSync(root,{recursive:true,force:true,maxRetries:3});
+}

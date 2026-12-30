@@ -16,7 +16,7 @@ internal sealed partial class Setup : Form {
     static readonly Assembly Self = typeof(Setup).Assembly;
     static readonly string ReleaseTag = "v" + Self.GetName().Version.ToString(3);
     static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-    static readonly string App = Path.Combine(Home, "Hivanto", "app");
+    static string App = Path.Combine(Home, "Hivanto", "app");
     static bool chinese = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
     static string T(string zh, string en) { return chinese ? zh : en; }
 
@@ -172,6 +172,14 @@ internal sealed partial class Setup : Form {
         Application.SetCompatibleTextRenderingDefault(false);
         bool preview = args.Length == 2 && (args[0] == "--preview" || args[0] == "--preview-home");
         bool home = (args.Length == 1 && args[0] == "--home") || (preview && args[0] == "--preview-home");
+        if (args.Length == 1 && args[0] == "--local-home") {
+            App = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Self.Location), ".."));
+            if (!File.Exists(Path.Combine(App, "bin", "hivanto.mjs"))) {
+                MessageBox.Show(T("请从 Hivanto 源码目录的 dist 文件夹启动。","Run from the dist folder in your Hivanto checkout."));
+                return;
+            }
+            home = true;
+        }
         if (preview) chinese = args[1] == "zh";
         using (var form = new Setup(home,preview)) {
             if (!preview) { Application.Run(form); return; }

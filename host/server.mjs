@@ -16,6 +16,7 @@ import {taskMaps} from './graph-stats.mjs';
 import {historyIndex} from './history-index.mjs';
 import {desktopHistory,workspaceHistory} from './desktop-history.mjs';
 import {projectId} from './sessions.mjs';
+import {spaceAt,activeSpace,spaceView,spaceCommand,captureDelivery,addInput} from './spaces.mjs';
 import {resources,quotasFor} from './resources.mjs';
 import {progress,safeSuites} from './progress.mjs';
 import {develop} from './code.mjs';
@@ -34,7 +35,7 @@ const pages = new Map([
   ['',asset('index.html').replace('</html>',()=>'<template id="watchBunny">'+bunnySvg+'</template></html>')],
   ['host.css',asset('host.css')+'\n'+asset('history-view.css')+'\n'+bunnyCss],
   ['actions.js',asset('actions.js')],['workspace.js',asset('workspace.js')],['workspace.css',asset('workspace.css')],
-  ['host.js',asset('host.js')+'\n'+asset('history-view.js')],
+  ['host.js',asset('space-view.js')+'\n'+asset('host.js')+'\n'+asset('history-view.js')],
   ['panel/',deliveryHtml(asset(panel+'index.html')).replace('<html ','<html data-federated ').replace(' · Codex',' · 联合协作')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
       '<section id="about" hidden class="info">本机联合协作 · 仅显示本次分工、定向消息和交付。<span id="checked"></span><button id="closeAbout">收起</button><button hidden id="shutdown"></button></section>')],
@@ -91,7 +92,9 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
   const compatible=state=>!!code&&state?.schema===4&&state.root===realpathSync.native(code.root)
     &&JSON.stringify(state.plan)===JSON.stringify(code.plan);
   const clients=new Set();
+  const freeSpace=inventoryRoot&&spaceAt(inventoryRoot);
   function persist(state){
+    if(freeSpace)captureDelivery(freeSpace,state,state.maxMembers??Math.max(0,Object.keys(state.run.agents).length-1));
     if(inventoryRoot&&!state.root)state.root=inventoryRoot;
     if(scoped){
       if(state.root!==inventoryRoot||!writer)throw Error('批次与当前项目不匹配');
@@ -155,8 +158,9 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
         }
         if(route==='mobile'&&inventoryRoot)return json(mobile.info());
-        if(route==='inventory-enabled')return json(!!inventoryRoot);
-        if(route==='workspace')return json(inventoryRoot?{name:basename(inventoryRoot),projectId:projectId(inventoryRoot),sharing:mobile.enabled,index:index?.status()}:{});
+        if(route==='inventory-enabled')return json(!!inventoryRoot&&!freeSpace);
+        if(route==='space'&&freeSpace)return json(spaceView(activeSpace(freeSpace.id)));
+        if(route==='workspace')return json(inventoryRoot?{free:freeSpace?.id,name:freeSpace?.name||basename(inventoryRoot),projectId:projectId(inventoryRoot),sharing:mobile.enabled,index:index?.status()}:{});
         if(route==='update'&&inventoryRoot)return json(desktopStatus());
         if (route==='providers') return json(runtime.list);
         if(route==='lead')return json(lead||code?.plan.team[0].id||null);
@@ -221,6 +225,18 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
             ...diagnostics,watch,watchAvailable,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
       }
+      if(freeSpace&&route==='space-input'&&req.method==='POST'&&req.headers.origin===origin&&
+         req.headers['content-type']==='application/octet-stream'){
+        const chunks=[];
+        let size=0;
+        for await (const chunk of req){
+          size+=chunk.length;
+          if(size>8*1024*1024)return json({error:'文件超过 8 MiB'},413);
+          chunks.push(chunk);
+        }
+        const name=new URLSearchParams(query).get('name');
+        return json({file:addInput(activeSpace(freeSpace.id),name,Buffer.concat(chunks))});
+      }
       if (req.method!=='POST' || req.headers.origin!==origin ||
           req.headers['content-type']!=='application/json') return json({},403);
       let body='';
@@ -231,6 +247,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       }
       const data=JSON.parse(body);
       if(closing)return json({},409);
+      if(route==='space'&&freeSpace)return json(spaceCommand(activeSpace(freeSpace.id),data));
       if(inventoryRoot&&route==='mobile'){
         if(data.action==='stop'){mobile.stop();return json(mobile.info());}
         if(data.action==='start')return json(await mobile.start(data));
@@ -295,6 +312,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         }catch(error){release();throw error;}finally{busy=false;}
       }
       if (route==='start'||route==='resume') {
+        if(freeSpace)activeSpace(freeSpace.id);
         if (active()||closing) return json({error:'请先结束当前批次'},409);
         acquire();
         busy=true;

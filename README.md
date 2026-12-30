@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.2.0"><img alt="Hivanto v2.2.0" src="https://img.shields.io/badge/Hivanto-v2.2.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.3.0"><img alt="Hivanto v2.3.0" src="https://img.shields.io/badge/Hivanto-v2.3.0-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -26,7 +26,7 @@
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
-[![Hivanto v2.2.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-22-zh.png)](docs/features/workbench.md)
+[![Hivanto v2.3.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-23-zh.png)](docs/features/workbench.md)
 
 *项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
 
@@ -59,7 +59,7 @@
 
 一个 **项目** 对应一个本地仓库根目录。项目里可以有多个 **对话**，例如 Codex 开发报表、Antigravity 调整页面。每次启动协作会产生一个 **批次**。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
 
-![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-22-zh.png)
+![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-23-zh.png)
 
 在 Hivanto 安装目录运行下列命令，将路径换成当前项目的 Git 根目录。
 
@@ -74,11 +74,13 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开查看嵌入卡片中的成员消息</summary>
 
-![Hivanto v2.2.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-22-zh.png)
+![Hivanto v2.3.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-23-zh.png)
 
 </details>
 
 ## 安装与升级
+
+本分支为本地试用版。下方下载链接仍指向已发布的 v2.2.0。
 
 1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
 2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Install-Hivanto.cmd) 使用命令行安装。
@@ -121,7 +123,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开 v2.0.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
-![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-22-zh.png)
+![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-23-zh.png)
 
 </details>
 
@@ -141,11 +143,11 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>查看监控详情与深色模式</summary>
 
-![项目协作空间内展开的批次监控](docs/monitor-22-zh.png)
+![项目协作空间内展开的批次监控](docs/monitor-23-zh.png)
 
 展开监控，可看到批次启动时的嫩芽、执行中的枝叶、成员交付或进入检查时的花苞。花开表示批次完成，测试与验收结果请查看「交付」。
 
-![繁體中文 · 深色项目总览](docs/overview-22-zh-TW.png)
+![繁體中文 · 深色项目总览](docs/overview-23-zh-TW.png)
 
 </details>
 
@@ -189,8 +191,8 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
+**v2.3.0 新增** · 本地预览版。可从项目外对话启动[自由空间](docs/free-spaces.md)，管理成员文件、跟随 Codex 项目变化、导入成果或转为正式项目。
+
 **v2.2.0 新增** · 安装不再选择仓库。可在首页新建空间、授权普通文件夹、导入 Git 仓库和管理最近项目。
 
 **v2.1.2 新增** · 手机查看新增 120 分钟和无限制选项，Windows 提供带 Watch 小兔的图形安装器。
-
-**v2.1.1 新增** · 修复协作空间在窄屏下的控件错位、抽屉溢出和手机只读面板的长文本换行问题。

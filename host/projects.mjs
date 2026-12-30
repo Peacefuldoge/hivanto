@@ -1,11 +1,14 @@
 // Only local, explicit user actions can create grants. MCP reads them on each call.
 import {DatabaseSync} from 'node:sqlite';
 import {existsSync,mkdirSync,mkdtempSync,realpathSync,statSync} from 'node:fs';
-import {dirname,join,isAbsolute,resolve} from 'node:path';
+import {dirname,join,isAbsolute,resolve,relative,sep} from 'node:path';
 import {homedir} from 'node:os';
 import {execFileSync} from 'node:child_process';
 import {parseArgs} from 'node:util';
-import {workspace} from './workspace-launch.mjs';
+// A detached workspace worker loads the server, which also reads this catalog.
+export async function openWorkspace(...args){
+  return (await import('./workspace-launch.mjs')).workspace(...args);
+}
 
 const home=()=>resolve(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'));
 function catalog(write,callback){
@@ -24,9 +27,16 @@ export function projectList(){
   return catalog(false,db=>db.prepare('SELECT root FROM projects ORDER BY rowid DESC').all().map(row=>row.root));
 }
 
+// Legacy project folders are named Space-*. UUID folders belong to the free-space catalog.
+export function privateSpacePath(path){
+  const rel=relative(join(home(),'spaces'),path);
+  return !rel||/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(rel.split(sep)[0]);
+}
+
 function directory(path){
   if(!path||!isAbsolute(path)||/^[/\\]{2}/.test(path))throw Error('请选择本机项目的绝对路径');
   const root=realpathSync.native(path);
+  if(privateSpacePath(root))throw Error('请在首页使用「转为项目」，不要直接授权自由空间目录');
   if(!statSync(root).isDirectory()||root===dirname(root)||/^[/\\]{2}/.test(root)||
       root===home()||root===homedir())throw Error('请选择具体项目，不可授权整个磁盘或用户目录');
   return root;
@@ -46,7 +56,7 @@ export function requireRepo(root){
   throw Error('代码协作需要已有提交的 Git 根目录。可先在项目管理中启用 Git 并自行提交文件，或继续文字讨论。');
 }
 
-export async function manageProject(args,open=workspace){
+export async function manageProject(args,open=openWorkspace){
   const {positionals:[action,path,...extra],values:v}=parseArgs({args,allowPositionals:true,
     options:{confirm:{type:'boolean'}}});
   if(extra.length||!['list','new','open','reopen','import','remove','init-git'].includes(action)||

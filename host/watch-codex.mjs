@@ -2,6 +2,7 @@ import {openSync,readSync,closeSync,readdirSync,realpathSync,lstatSync} from 'no
 import {join,resolve,relative,sep,isAbsolute} from 'node:path';
 import {homedir} from 'node:os';
 import {DatabaseSync} from 'node:sqlite';
+import {sessionKey} from './sessions.mjs';
 import {matchesReceipt} from './session-discovery.mjs';
 
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
@@ -97,7 +98,7 @@ function header(path){
     if(o.type==='session_meta')return o.payload;
   }finally{closeSync(fd);}
 }
-export function createWatcher({root,id,start,emit,receipt,home=process.env.CODEX_HOME||join(homedir(),'.codex')}){
+export function createWatcher({root,id,start,emit,receipt,expectedSession,home=process.env.CODEX_HOME||join(homedir(),'.codex')}){
   const base=join(home,'sessions');
   let main,turn,terminal,missing=0,retryAt=0;
   const paths=new Map([['/root','lead']]),feeds=new Map(),seen=new Set(),waiting=[],ended=new Set(),checked=new Map();
@@ -109,7 +110,7 @@ export function createWatcher({root,id,start,emit,receipt,home=process.env.CODEX
       db=new DatabaseSync(join(home,'state_5.sqlite'),{readOnly:true});
       const records=key?db.prepare('SELECT rollout_path FROM threads WHERE id=?').all(key):
         db.prepare("SELECT rollout_path,cwd FROM threads WHERE updated_at>=? AND archived=0 ORDER BY updated_at DESC LIMIT 48").all(Math.floor(start/1000)-3600);
-      for(const r of records)if(key||receipt||same(r.cwd,root))files.add(r.rollout_path);
+      for(const r of records)if(key||receipt||expectedSession||same(r.cwd,root))files.add(r.rollout_path);
     }catch{}finally{db?.close();}
     for(const folder of new Set([day(new Date(start)),day(new Date()),day(new Date(start-86400000))])){
       const dir=join(base,folder);
@@ -137,7 +138,8 @@ export function createWatcher({root,id,start,emit,receipt,home=process.env.CODEX
       checked.set(path,size+':'+mtime);
       let h;
       try{h=header(path);}catch{continue;}
-      if(!h||h.parent_thread_id||h.source?.subagent||!uuid.test(h.id)||!receipt&&!same(h.cwd,root))continue;
+      if(!h||h.parent_thread_id||h.source?.subagent||!uuid.test(h.id)||!receipt&&!expectedSession&&!same(h.cwd,root))continue;
+      if(expectedSession&&sessionKey('codex',h.id)!==expectedSession)continue;
       // A multi-root chat may target a second repository explicitly. Only a
       // recent receipt with the exact returned project can bind such a thread.
       if(receipt&&!same(h.cwd,root)&&!changed&&mtime<start-5000)continue;

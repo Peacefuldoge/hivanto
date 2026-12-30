@@ -68,13 +68,14 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
   const project=projectId(root),keys=new Map(),pending=new Set();
   let closed=false;
   const lookup=rt.discoverSession||discoverSession;
-  function issue(tool){
+  function issue(tool,owner){
     if(keys.size>=32)keys.delete(keys.keys().next().value);
     const contextKey=randomUUID();
-    keys.set(contextKey,{id:contextKey,start:Date.now(),tool});
+    keys.set(contextKey,{id:contextKey,start:Date.now(),tool,owner});
     return {contextKey,lead,project:root};
   }
   async function identify(ticket){
+    if(ticket.owner)return ticket.owner;
     try{
       const native=await lookup({...ticket,root,lead});
       if(native)return sessionKey(lead,native);
