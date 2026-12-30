@@ -112,10 +112,12 @@
         </select>
   <section id="historySettings" hidden>
     <h3>本机对话</h3>
-    <label><input id="nativeTitles" type="checkbox"> 显示原生对话标题</label>
-    <small>仅在本机读取此项目关联的名称，不发送给模型或 Dot。</small>
-    <p id="scanStatus" role="status"></p>
-    <button id="rebuild" type="button">重建历史索引</button>
+    <label><input id="nativeTitles" type="checkbox" aria-describedby="titlesHelp"> 显示原生对话标题</label>
+    <small id="titlesHelp">仅在本机读取此项目关联的名称，不发送给模型或 Dot。</small>
+    <div class="indexActions">
+      <p id="scanStatus" role="status"></p>
+      <button id="rebuild" type="button">重建历史索引</button>
+    </div>
   </section>
   <details id="updates" hidden>
     <summary>版本与更新 <span id="versionInfo"></span></summary>

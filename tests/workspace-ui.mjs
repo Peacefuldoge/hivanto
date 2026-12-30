@@ -162,6 +162,28 @@ try{
         const e=document.querySelector(s);return e.scrollWidth<=e.clientWidth;
       })),String(width));
     }
+    await page.route(host.url+'workspace',r=>r.fulfill({json:{name:'Orchard',projectId:'demo',index:{titles:true,busy:false}}}));
+    await page.goto(host.url);
+    for(const language of [locale,...(en?[]:['zh-TW'])]){
+      await page.selectOption('#language',language);
+      await page.click('[data-open=settings]');
+      await page.locator('#scanStatus:not(:empty)').waitFor();
+      for(const width of [1024,320]){
+        await page.setViewportSize({width,height:720});
+        assert.ok(await page.locator('#historySettings').evaluate(section=>{
+          const bounds=section.getBoundingClientRect();
+          const box=section.querySelector('input').getBoundingClientRect();
+          const help=section.querySelector('small').getBoundingClientRect();
+          return box.width<=20&&help.left>box.right&&help.top>=box.bottom&&
+            section.scrollWidth<=section.clientWidth&&
+            [...section.querySelectorAll('h3,label,small,p,button')].every(el=>{
+              const r=el.getBoundingClientRect();
+              return r.left>=bounds.left+10&&r.right<=bounds.right-10;
+            });
+        }),language+' '+width);
+      }
+      await page.keyboard.press('Escape');
+    }
     await page.close();
   }
   assert.deepEqual(errors,[]);
