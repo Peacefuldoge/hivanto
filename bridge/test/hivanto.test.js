@@ -86,7 +86,9 @@ test('Hivanto MCP serves both tool families and isolates Bridge state by project
   assert.equal(info.serverInfo.name,'hivanto');
   send({ method:'notifications/initialized' });
   const { tools } = await request('tools/list',{});
-  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 7);
+  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 8);
+  assert.equal(tools.find(t=>t.name==='swarm_context').annotations.readOnlyHint,true);
+  assert.equal(tools.find(t=>t.name==='swarm_start').inputSchema.properties.inherit.type,'boolean');
   assert.equal(tools.filter(t => t.name.startsWith('bridge_')).length, 7);
   for (const tool of tools) assert.ok(tool.inputSchema.properties.project);
   const handoff = tools.find(t => t.name === 'swarm_handoff');
@@ -98,6 +100,9 @@ test('Hivanto MCP serves both tool families and isolates Bridge state by project
     assert.equal(Boolean(result.isError),error,result.content[0].text);
     return error ? result.content[0].text : JSON.parse(result.content[0].text);
   }
+  const ticket = await call('swarm_context', first);
+  assert.match(ticket.contextKey,/^[a-f0-9-]{36}$/);
+  assert.match(await call('swarm_start', second, { mode:'solo',goal:'test',contextKey:ticket.contextKey,inherit:true }, true),/凭据/);
   await call('bridge_status', undefined, {}, true);
   await call('bridge_status', home, {}, true);
   assert.match(await call('swarm_handoff', home, { provider:'codex' }, true), /授权/);

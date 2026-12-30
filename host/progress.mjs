@@ -1,3 +1,4 @@
+import {sessionFields} from './sessions.mjs';
 import {modelName,resources} from './resources.mjs';
 import {coverage} from './acceptance.mjs';
 import {summarize} from './metrics.mjs';
@@ -136,7 +137,7 @@ export function progress(state){
       ...(e.evidence==='declared'?{evidence:'declared'}:{})};
   });
   const stages=events.filter(e=>e.kind!=='message').map(e=>({t:e.t,label:e.text,detail:agents[e.who]?.role}));
-  return {id:run.id,title:run.title+' · '+agents['/root']?.name,start:run.start,end:run.end,
+  return {id:run.id,...sessionFields(run),title:run.title+' · '+agents['/root']?.name,start:run.start,end:run.end,
     ...(code?{pendingJobs:Object.keys(state.pending||{}).filter(safeMember),acceptance:coverage(state),
       reassignments:transfers(run),rejections:events.flatMap(e=>e.rejection?[e.rejection]:[]),adaptive:!!run.adaptive,assessments:run.assessments||0,revisions:revisions(run),plans:taskMaps(run)}:{}),
     ...(run.mode==='native'?{traffic:traffic(events)}:{}),

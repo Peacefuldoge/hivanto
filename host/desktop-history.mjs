@@ -1,6 +1,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {readdirSync,lstatSync} from 'node:fs';
 import {join} from 'node:path';
+import {aggregate,sessionFields,sessionColumns} from './sessions.mjs';
 import {labels} from './modes.mjs';
 
 const token=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -29,19 +30,27 @@ export function desktopHistory(directory,root){
     for(const name of readdirSync(directory)){
       if(!/^chat-[a-f0-9]{24}\.sqlite$/.test(name))continue;
       const file=join(directory,name);
-      const meta=query(file,db=>db.prepare(`SELECT id,
+      const meta=query(file,db=>db.prepare(`SELECT id,${sessionColumns},
         json_extract(data,'$.run.start') AS start,
+        json_extract(data,'$.run.previousRunId') AS previousRunId,
+        json_extract(data,'$.run.inheritedFrom') AS inheritedFrom,
+        json_extract(data,'$.run.inheritanceRequested') AS inheritanceRequested,
         json_extract(data,'$.run.status') AS status,
         json_extract(data,'$.run.mode') AS mode,
         coalesce(json_extract(data,'$.lead'),json_extract(data,'$.plan.team[0].id')) AS lead
         FROM tasks WHERE ${condition}`).all(root));
-      for(const {id,start,status,mode,lead} of meta||[]){
+      for(const row of meta||[]){
+        const {id,mode,lead}=row;
         if(!token.test(id)||index.has(id)||!sources.includes(lead)||!Object.hasOwn(labels,mode))continue;
         index.set(id,file);
-        rows.push({id,start,status,desktop:true,title:'桌面 · '+lead+' · '+labels[mode]+' · '+id.slice(0,8)});
+        rows.push({...row,desktop:true,title:'桌面 · '+lead+' · '+labels[mode]+' · '+id.slice(0,8)});
       }
     }
-    return rows;
+    rows.sort((a,b)=>Number(b.status==='running')-Number(a.status==='running')||b.activity-a.activity||b.start-a.start);
+    return aggregate(rows).map(row=>{
+      const {id,start,status,desktop,title,lead,sessionStats}=row;
+      return {id,start,status,desktop,title,lead,...sessionFields(row),sessionStats};
+    });
   }
   function read(id){
     if(!token.test(id))return;

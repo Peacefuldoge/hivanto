@@ -17,6 +17,7 @@ import {store} from './store.mjs';
 import {previewReassignment} from './reassign.mjs';
 import {modes,policy,providerSpec} from './modes.mjs';
 import {startObservation,actionFor} from './observation.mjs';
+import {sessionManager,sessionFields,aggregate,sessionColumns} from './sessions.mjs';
 import {DatabaseSync} from 'node:sqlite';
 
 export const harnesses=['deepseek','antigravity','codex'];
@@ -45,7 +46,7 @@ export function binding(args){
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);
@@ -98,28 +99,51 @@ export async function controls(config,rt){
     return ['observation','discussion'].includes(state.kind)&&state.lead===lead&&
       (state.maxMembers??0)<=max;
   }
-  function recent(db,limit){
+  const conversations=sessionManager(config,rt,authorized,preview);
+  function latest(db){
     // A resumed batch keeps its original rowid and start time. Order by
     // activity, with insertion order to disambiguate same-millisecond starts.
     const rows=db.prepare(`SELECT id,data FROM tasks WHERE json_valid(data)
       ORDER BY json_extract(data,'$.run.status')='running' DESC,
         json_extract(data,'$.run.events[#-1].t') DESC, rowid DESC`).iterate();
-    const states=[];
     for(const {id,data} of rows){
       const state=JSON.parse(data);
-      if(id===state.run?.id&&state.run.events?.length&&authorized(state))states.push(state);
-      if(states.length===limit)break;
+      if(id===state.run?.id&&state.run.events?.length&&authorized(state))return state;
     }
-    return states;
   }
-  function recentCards(anchor){
+  function recentCards(view){
+    const anchor=view.id;
     if(file===':memory:'||!existsSync(file))return {currentId:anchor,history:[]};
     const db=new DatabaseSync(file,{readOnly:true});
     try{
-      const states=recent(db,8);
-      const currentId=states[0]?.run.id??anchor;
-      const history=states.reverse().filter(s=>s.run.id!==anchor).map(s=>cardData(summary(s)));
-      return {currentId,history};
+      // Select only metadata for totals. Load full cards for a bounded window.
+      const rows=db.prepare(`SELECT id,${sessionColumns},json_extract(data,'$.run.start') AS start,
+        json_extract(data,'$.run.status') AS status FROM tasks WHERE json_valid(data)
+        AND json_extract(data,'$.root')=? AND json_extract(data,'$.run.id')=id
+        AND json_extract(data,'$.run.events[0]') IS NOT NULL
+        AND CASE json_extract(data,'$.kind') WHEN 'code' THEN
+          json_extract(data,'$.plan.team[0].id')=? AND json_extract(data,'$.plan.scope')=?
+          AND json_extract(data,'$.plan.maxMembers')<=?
+        ELSE json_extract(data,'$.kind') IN ('discussion','observation')
+          AND json_extract(data,'$.lead')=? AND coalesce(json_extract(data,'$.maxMembers'),0)<=? END
+        ORDER BY status='running' DESC,activity DESC,rowid DESC`).all(root,lead,JSON.stringify(scope),max,lead,max);
+      const key=view.sessionId??null,counts=new Map([[key,0]]),history=[];
+      const read=db.prepare('SELECT data FROM tasks WHERE id=?');
+      let currentId;
+      for(const row of aggregate(rows)){
+        if(row.sessionId===key)currentId??=row.id;
+        if(row.id===anchor){view.sessionStats=row.sessionStats;continue;}
+        if(!counts.has(row.sessionId)&&counts.size>=8)continue;
+        const n=counts.get(row.sessionId)||0;
+        if(n>=8)continue;
+        const state=JSON.parse(read.get(row.id).data);
+        if(!authorized(state))continue;
+        counts.set(row.sessionId,n+1);
+        const card=cardData(summary(state));
+        card.run.sessionStats=row.sessionStats;
+        history.push(card);
+      }
+      return {currentId:currentId??anchor,history:history.reverse()};
     }finally{db.close();}
   }
   function panelState(id=ownId){
@@ -130,7 +154,7 @@ export async function controls(config,rt){
     if(file===':memory:'||!existsSync(file))return;
     const db=new DatabaseSync(file,{readOnly:true});
     try{
-      if(!id)return recent(db,1)[0];
+      if(!id)return latest(db);
       const row=db.prepare('SELECT data FROM tasks WHERE id=?').get(id);
       if(!row)return;
       const state=JSON.parse(row.data);
@@ -147,7 +171,10 @@ export async function controls(config,rt){
           panels.get(oldest).then(p=>p.close(),()=>{});
           panels.delete(oldest);
         }
-        panels.set(id,sidePanel(history=>({...cardData(summary(panelState(id))),...(history?recentCards(id):{})}),frame=>{
+        panels.set(id,sidePanel(history=>{
+          const card=cardData(summary(panelState(id)));
+          return history?{...card,...recentCards(card.run)}:card;
+        },frame=>{
           if(file===':memory:'||!existsSync(file))return;
           const db=new DatabaseSync(file);
           try{
@@ -192,7 +219,7 @@ export async function controls(config,rt){
         sent:view.events.filter(e=>e.kind==='message'&&e.who===key).length,
         received:view.events.filter(e=>e.kind==='message'&&e.to===key).length};
     }
-    return {[visual]:view,id:s.run.id,status:s.run.status,phase:s.phase,lead,graph:s.run.graph,
+    return {[visual]:view,id:s.run.id,status:s.run.status,phase:s.phase,lead,project:root,...sessionFields(s.run),graph:s.run.graph,
       mode:s.run.mode||'federated',driver:s.run.driver,sequence:s.run.sequence,
       members:Object.entries(view.agents).map(member),
       ...(s.isolation?{isolate:true,assignments:s.isolation.slots}:{}),
@@ -219,7 +246,7 @@ export async function controls(config,rt){
     if(busy||host?.snapshot()?.run.status==='running')throw Error('已有批次运行，请查询 swarm_status');
     busy=true;
     try{
-      let plan;
+      let plan,session;
       // Older desktop clients can retain the previous MCP schema until restart.
       // Accept explicit opt-ins in the goal even on those connections.
       if(!id)input=withIntent(input);
@@ -227,7 +254,8 @@ export async function controls(config,rt){
       if(selected&&(selected.driver||input.taskType==='discussion')){
         if(input.acceptance!==undefined||input.repairAttempts!==undefined)throw Error('交付修复与验收契约仅用于代码任务');
         await release();
-        host=await startObservation(config,rt,input,selected,preview);
+        session=await conversations.prepare(input);
+        host=await startObservation({...config,session},rt,input,selected,preview);
         index=null;
         ownId=host.snapshot().run.id;
       }else{
@@ -260,7 +288,11 @@ export async function controls(config,rt){
           if((await bridge.explore(root,scope)).base!==index.base)throw Error('仓库已改变，请重新探索');
           await release();
         }
-        host=await serve(rt,file,{plan,root,reassign},undefined,preview);
+        if(!id){
+          session=await conversations.prepare(input);
+          if(session.context)plan.inheritedContext=session.context;
+        }
+        host=await serve(rt,file,{plan,root,reassign,session},undefined,preview);
         const response=await fetch(host.url+(id?'resume':'code'),{method:'POST',
           headers:{origin:new URL(host.url).origin,'content-type':'application/json'},
           body:JSON.stringify(id?{id}:{})});
@@ -270,7 +302,10 @@ export async function controls(config,rt){
         ownId=body.id;
       }
       await repository.refresh();
-      const result=summary(host.snapshot());
+      const state=host.snapshot();
+      if(session)conversations.follow(state,session.fields);
+      const result=summary(state);
+      if(session?.context)result.inheritedContext=session.context;
       // Release the scheduler lock on completion, even when this desktop
       // keeps its stdio process and the read-only panel alive indefinitely.
       const owner=host;
@@ -290,12 +325,13 @@ export async function controls(config,rt){
       if(config.registered&&(!isAbsolute(project||'')||realpathSync.native(project)!==root))
         throw Error('当前项目与注册的 Git 根目录不匹配，请在目标项目重新注册');
     },
+    context:()=>conversations.issue('swarm_context'),
     async explore({read:selection}){
       if(!selection||!index){index=await bridge.explore(root,scope);read=[];}
       const chosen=[...new Set([...read,...(selection||[])])];
       const sources=await index.read(chosen);
       read=chosen;
-      return {project:root,base:index.base,lead,workers,scope,maxMembers:max,modes,
+      return {...conversations.issue('swarm_explore'),base:index.base,workers,scope,maxMembers:max,modes,
         homogeneous:[lead],nativeDrivers:['session','conversation'],
         planHint:'For code pass jobs and tests together. Each job requires id (M1 onward), provider, task, files (own paths only), dependsOn ([] or earlier IDs). Optional parent denotes supervisor, nativeChildren reserves additional helpers. Set nested=true when using either. tests is an array of relative paths from jobs, never commands. Omit members for code.',
         ...(selection?{sources}:{index:index.index,truncated:index.truncated})};
@@ -303,7 +339,7 @@ export async function controls(config,rt){
     start:input=>launch(input),
     async observe(input){
       if(!host?.record||busy)throw Error('只有当前对话的独立或原生观察任务能回报事件');
-      host.record(input);
+      host.record(input.summary?{...input,summary:rt.scrub(input.summary,600)}:input);
       const result=summary(host.snapshot());
       if(result.status!=='running')delete result.action;
       return result;
@@ -315,17 +351,24 @@ export async function controls(config,rt){
       return {...summary(owner.snapshot()),transfer};
     },
     resume:({id,reassign})=>launch(null,id,reassign),
-    async status({waitSeconds=0,includeHistory=false}={}){
+    async status({waitSeconds=0,includeHistory=false,anchorId}={}){
       const until=Date.now()+waitSeconds*1000;
       let s;
-      try{s=panelState();}
-      catch(e){if(e.errcode!==5)throw e;s=panelState();}
+      const anchor=includeHistory?anchorId:undefined;
+      try{s=panelState(anchor);}
+      catch(e){if(e.errcode!==5)throw e;s=panelState(anchor);}
       while(s?.run.status==='running'&&!['conversation','reported'].includes(s.run.driver)&&Date.now()<until){
         await sleep(400);
-        s=panelState();
+        s=panelState(anchor);
       }
       const result=summary(s);
-      if(includeHistory&&s)result[panelCards]=recentCards(s.run.id);
+      if(includeHistory&&s){
+        const history=recentCards(result[visual]);
+        // A panel anchor selects a redacted card only. Never expose an arbitrary
+        // archived result, graph or review through the tool's text response.
+        if(anchor&&anchor!==ownId)return {status:result.status,[panelCards]:{...cardData(result),...history}};
+        result[panelCards]=history;
+      }
       for(const panel of panels.values()){
         const frame=(await panel.catch(()=>null))?.rendered();
         if(frame&&frame.runId===result.id&&(!result.panel||frame.at>result.panel.at))result.panel=frame;
@@ -337,10 +380,11 @@ export async function controls(config,rt){
       const state=panelState();
       if(!state)throw Error('当前仓库尚无蜂群记录');
       const result=summary(state);
-      return view==='side'?show(result):{...result,[panelCards]:recentCards(state.run.id)};
+      return view==='side'?show(result):{...result,[panelCards]:recentCards(result[visual])};
     },
     active:()=>busy||host?.snapshot()?.run.status==='running',
     async close(){
+      conversations.close();
       await Promise.allSettled([...panels.values()].map(async p=>(await p).close()));
       panels.clear();
       await release();

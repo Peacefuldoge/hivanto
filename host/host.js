@@ -87,7 +87,46 @@ function configureMode(){
   $('remove').disabled=rows.length<=2;
   $('add').disabled=rows.length>=9;
 }
-let selected='',currentId,version=0;
+let selected='',currentId,version=0,followSession='';
+function historyMenu(rows){
+  const labels={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek'};
+  const label=row=>{
+    const [lead,hash]=row.sessionId.split(':');
+    return (labels[lead]||lead)+' · 对话 '+hash.slice(0,8);
+  };
+  const picker=$('history');
+  const signature=JSON.stringify(rows.map(({id,start,status,title,sessionId})=>[id,start,status,title,sessionId]));
+  if(picker.dataset.version!==signature){
+    const groups=new Map();
+    picker.replaceChildren(new Option('当前批次',''));
+    for(const row of rows){
+      const key=row.sessionId||(row.desktop?'unbound':'local');
+      if(!groups.has(key)){
+        const group=document.createElement('optgroup');
+        group.label=row.sessionId?label(row):row.desktop?'未绑定对话':'工作台任务';
+        groups.set(key,group);
+        picker.append(group);
+      }
+      groups.get(key).append(new Option(new Date(row.start).toLocaleString()+' · '+names[row.status]+' · '+row.title,row.id));
+    }
+    picker.dataset.version=signature;
+  }
+  picker.value=selected;
+  const row=rows.find(r=>r.id===selected);
+  inheritanceHistory(rows.filter(t=>t.desktop||t.sessionId),row?.desktop||row?.sessionId?row:null,id=>view(id).catch(fail));
+  $('historySession').hidden=!row?.sessionId;
+  if(!row?.sessionId)return;
+  $('historyScope').textContent=label(row);
+  $('followSession').textContent=followSession?'固定此批次':'跟随此对话';
+  $('followSession').onclick=()=>{
+    followSession=followSession?'':row.sessionId;
+    refresh().catch(fail);
+  };
+  const s=row.sessionStats;
+  const tokens=s?.measured?s.tokens.toLocaleString('zh-CN')+' Token'+
+    (s.measured<s.batches?'（'+s.measured+'/'+s.batches+' 批）':s.partial?'（部分）':''):'Token 未知';
+  $('historyStats').textContent=s?s.batches+' 个批次 · 累计 '+Math.round(s.durationMs/1000)+' 秒 · '+tokens:'';
+}
 function dependencyMap(nodes,pending){
   const make=(tag,attrs={})=>{
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -122,16 +161,15 @@ async function refresh(){
   const ticket=++version;
   const [state,history]=await Promise.all([api('status'+(selected?'?id='+selected:'')),api('history')]);
   if(ticket!==version)return;
+  if(followSession){
+    const latest=history.find(t=>t.sessionId===followSession&&t.id===t.sessionStats?.currentId);
+    if(latest&&latest.id!==selected)return view(latest.id,followSession);
+  }
   const {status,result,running,id,sessions,readOnly}=state;
   currentId=id;
   $('status').textContent=names[status];
   $('status').dataset.status=status;
-  const options=history.map(t=>new Option(new Date(t.start).toLocaleString()+' · '+names[t.status]+' · '+t.title,t.id));
-  if($('history').dataset.version!==JSON.stringify(history)){
-    $('history').replaceChildren(new Option('当前批次',''),...options);
-    $('history').value=selected;
-    $('history').dataset.version=JSON.stringify(history);
-  }
+  historyMenu(history);
   $('connections').textContent=Object.entries(sessions).map(([k,n])=>(k==='lead'?'主控':k)+' · '+n+' 次会话').join('   ');
   const trees=state.worktrees||[];
   $('showTrees').hidden=!id;
@@ -176,7 +214,8 @@ async function refresh(){
   $('export').hidden=$('privacy').hidden=!id;
   $('result').textContent=result;
 }
-function view(id){
+function view(id,session=''){
+  followSession=session;
   selected=id;
   $('history').value=id;
   document.querySelector('iframe').src='panel/'+(id?'?id='+id:'');

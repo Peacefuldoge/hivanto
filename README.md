@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.7.0"><img alt="Hivanto v1.7.0" src="https://img.shields.io/badge/Hivanto-v1.7.0-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.8.0"><img alt="Hivanto v1.8.0" src="https://img.shields.io/badge/Hivanto-v1.8.0-6554ed?style=flat-square"></a>
   <a href="#新机器安装"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="#查看-git-工作树"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -18,12 +18,15 @@
   <a href="#第一次协作">第一次协作</a> ·
   <a href="#四种运行模式">四种运行模式</a> ·
   <a href="#命令速查">命令速查</a> ·
-  <a href="#资源与额度">v1.7.0 资源与额度</a> ·
+  <a href="#对话与批次继承">v1.8.0 对话与批次继承</a> ·
+  <a href="#资源与额度">资源与额度</a> ·
   <a href="#运行中移交">运行中移交</a> ·
   <a href="#真实移交回放与-h1-的创建">协作图实测</a>
 </p>
 
 在 **DeepSeek Harness、Antigravity 或 Codex** 的项目对话里，直接说这次想自己做、用客户端自带的子智能体，还是组织同厂商或跨厂商团队。工作台显示每个可见成员、上下级、消息方向和 Git 工作树。Hivanto 整合了 Swarm Workstation 和 Swarm Bridge，共用一个 CLI、一份用户配置和一个 MCP 服务。
+
+**[v1.8.0 对话与批次继承](#对话与批次继承)**　工作台按项目和原生对话整理批次。新批次默认独立，明确要求续做时才传递上一批的交接摘要。展开「继承记录」即可核对来源。
 
 **[v1.7.0 资源与额度](#资源与额度)**　一个页面查看任务总消耗、各厂商剩余额度和每个智能体的上下文。复用客户端登录，支持跨厂商移交后的分开统计。
 
@@ -36,11 +39,31 @@
 
 在「协作图」里找主控和成员，在「消息」里看追问和回复。想让成员动手写代码，可以先给它们[分配独立工作树](#给原生成员分配独立工作树)。
 
+## 对话与批次继承
+
+同一个 Git 项目可以有多个 Codex、Antigravity 或 DeepSeek 对话。每次新启动任务都会创建一个批次。**在同一对话中，新批次默认只关联历史。** 需要继续之前的工作时，直接说「用 Hivanto 接着上一批的实现，补上边界测试」。
+
+| 你的要求 | 工作台记录 | 新批次收到的内容 |
+| --- | --- | --- |
+| 第一次启动，或新开对话 | 首批 | 无历史摘要 |
+| 明确说「接着上一批做」且上一批成功 | 已继承 | 紧邻上一批的目标与交接摘要，代码任务可含分支、提交、测试与审查结果 |
+| 普通新任务、换题或独立审查 | 未继承 · 独立批次 | 无历史摘要 |
+| 要求续做，但上一批失败或中断 | 未继承 · 无可用摘要 | 不跳过失败批次去寻找更早的结果 |
+| 原生对话身份无法确认 | 未绑定 · 未继承 | 不按时间或目录猜测对话归属 |
+
+![Antigravity 真实对话中的首批、显式继承和独立新批次](docs/sessions-v1.8.png)
+
+展开「继承记录」，箭头表示批次顺序，右侧标记说明有没有传递摘要。点一行回看该批次，点「跟随最新批次」恢复自动跟随。对话栏汇总批次数、耗时和已知 Token，未采集到的用量显示未知。[三客户端实测与复测方法](docs/validation-v1.8.md)
+
+- **项目与对话**。动态注册按授权路径内最近的 Git 根目录识别项目。独立工作台可汇总同仓库三款客户端的记录。侧栏只列出当前主控与授权范围内的近期对话。旧记录仍可回放。
+- **交接边界**。仅在同一项目、原生对话和授权配置内传递一批摘要。工作台只显示关系，不显示摘要正文。未继承表示 Hivanto 没有追加历史摘要，原生客户端自己的聊天记忆仍然存在。
+- **代码状态**。继承不会切换分支、自动合并、复制工作树或沿用旧授权。继续开发前要核对当前代码。运行中移交和恢复暂停的代码任务仍在原批次内完成。
+
 ## 工作台能看到什么
 
 - **原生蜂群**支持按成员分配独立 Git 工作树。四种模式始终保留「工作树」页。
 - **同厂商及跨厂商代码编排**支持执行中增减成员、重新分配任务和调整依赖。可以指定人数上限，也可以要求固定方案。
-- **当前与历史批次**。侧栏默认跟随同一授权项目的最新活动。点「固定此批次」留在所选批次，点「跟随最新批次」切回最新活动。每个批次分别记录消息回执和待交付任务。
+- **当前与历史批次**。绑定后，侧栏默认跟随本对话的最新活动。点「固定此批次」留在所选批次，点「跟随最新批次」切回最新活动。每个批次分别记录消息回执和待交付任务。
 - **[管理和恢复工作树](#管理和恢复工作树)**。代码交付成功后，Hivanto 会回收干净的工作树并保留 Git 分支。可以用命令行预演清理、检查保留原因和恢复目录。
 - **外观主题**提供跟随系统、浅色和深色。侧栏右上角和独立工作台左上角都可切换。独立工作台和内嵌图同步切换。偏好保存在当前网页来源，临时端口变化或客户端限制存储时可能恢复为跟随系统。
 
@@ -104,7 +127,7 @@
 先记下当前项目的 Git 根目录，检查 Git、Node.js 22.16+ 和 npm。
 从 https://github.com/Peacefuldoge/hivanto.git 克隆 main 到用户目录下独立的 Hivanto 文件夹。
 如果该目录已存在，先确认来源和工作区状态，保留已有配置、任务和本地改动，不覆盖其他项目。
-在 Hivanto 安装目录执行 npm ci --ignore-scripts 和 node bin/hivanto.mjs doctor。
+新克隆后在 Hivanto 安装目录执行 git merge --ff-only refs/tags/v1.8.0，再执行 npm ci --ignore-scripts 和 node bin/hivanto.mjs doctor。
 首次安装只授权刚才的项目根目录。先运行 node bin/hivanto.mjs init --allow-dir "<项目根目录绝对路径>" --dry-run，
 将占位符换成实际路径，确认范围正确后去掉 --dry-run 正式注册。已有安装保留原授权，直接复用 init 配置。
 运行 node bin/hivanto.mjs update --auto on，再用 node bin/hivanto.mjs check-update --json 验证。
@@ -140,12 +163,12 @@ New-Item -ItemType Directory -Path $projects -Force | Out-Null
 Set-Location $projects
 git clone https://github.com/Peacefuldoge/hivanto.git
 Set-Location hivanto
-git merge --ff-only refs/tags/v1.7.0
+git merge --ff-only refs/tags/v1.8.0
 npm.cmd ci --ignore-scripts
 node bin/hivanto.mjs doctor
 ```
 
-以上命令在全新克隆的本地 `main` 上快进至 v1.7.0 标签，便于后续使用自动更新。已有安装可直接[检查更新](#检查更新与自动更新)。
+以上命令在全新克隆的本地 `main` 上快进至 v1.8.0 标签，便于后续使用自动更新。已有安装可直接[检查更新](#检查更新与自动更新)。
 
 一次安装会同时解析根项目和 `bridge/` 工作区的依赖。只运行产品可改用 `npm.cmd ci --omit=dev --ignore-scripts`。可选执行 `npm.cmd link --ignore-scripts`，此后可在其他目录用 `hivanto` 代替 `node bin/hivanto.mjs`。不需要从 npm 注册表下载名为 hivanto 的包。
 
@@ -367,7 +390,7 @@ node bin/hivanto.mjs worktrees restore 0123456789ab --root "$repo"
 
 - 手工修改 clients、allowDirs、scope、maxMembers、autoOpen 后重新运行 `init`。重复执行沿用未指定的配置，传入列表会替换该项。省略旧客户端不会自动卸载对应注册。`--no-open` 关闭自动打开，`--open` 重新启用。
 - 从旧版迁移时可保留旧服务。对话中明确说「用 Hivanto」，避免同时派发。统一 CLI 固定使用仓库内置的 Bridge，忽略旧版 SWARM_BRIDGE_HOME。两个旧仓库的 SQLite 记录和已创建工作树不会自动搬迁。新任务保存在 Hivanto 的 `.swarm-local/`。该目录包含明文数据，不要上传。
-- 从 v1.0 或 v1.1 首次升级，先等任务结束并完全退出客户端。在安装仓库的干净 `main` 上依次执行 `git pull --ff-only`、`npm.cmd ci --ignore-scripts`、`node bin/hivanto.mjs init`，重启客户端并新建对话。从 v1.2 可直接使用下方更新命令。v1.7.0 注册使用 `--schema 1.6`，统一服务共 14 个工具。若看不到 `swarm_handoff`、补交或验收参数，请刷新注册并重启客户端。若主控仍要求手动回报原生事件，检查旧进程和注册路径。移动安装目录或 Node 后也要重新注册。卸载说明见[原生对话](host/README.md#原生对话)。
+- 从 v1.0 或 v1.1 首次升级，先等任务结束并完全退出客户端。在安装仓库的干净 `main` 上依次执行 `git pull --ff-only`、`npm.cmd ci --ignore-scripts`、`node bin/hivanto.mjs init`，重启客户端并新建对话。从 v1.2 可直接使用下方更新命令。v1.8.0 注册使用 `--schema 1.8`，统一服务共 15 个工具。若看不到 `swarm_context`、`swarm_handoff`、补交或验收参数，请刷新注册并重启客户端。若主控仍要求手动回报原生事件，检查旧进程和注册路径。移动安装目录或 Node 后也要重新注册。卸载说明见[原生对话](host/README.md#原生对话)。
 
 ## 检查更新与自动更新
 
@@ -408,4 +431,4 @@ npm.cmd run test:ui
 node bridge/scripts/check-ui.js
 ```
 
-执行测试需要完整开发依赖。要启用需要真实 Python 和 Rust 工具链的 Bridge 测试，先设置 `$env:SWARM_TEST_LANGUAGES = '1'`。详见 [v1.7.0 资源统计](docs/validation-v1.7.md)、[v1.6.1 自动评估与子智能体](docs/validation-v1.6.1.md)、[v1.6.0 运行中移交](docs/validation-v1.6.md)、[v1.5.0 交付验收与续作](docs/validation-v1.5.md)、[v1.3 动态编排与工作树实测](docs/validation-v1.3.md)、[v1.2 原生采集与更新验收](docs/validation-v1.2.md)、[v1.1 桌面验收](docs/validation-v1.1.md) 与 [v1.0 安装和工作树验收](docs/validation-v1.0.md)。
+执行测试需要完整开发依赖。要启用需要真实 Python 和 Rust 工具链的 Bridge 测试，先设置 `$env:SWARM_TEST_LANGUAGES = '1'`。详见 [v1.8.0 对话与批次继承](docs/validation-v1.8.md)、[v1.7.0 资源统计](docs/validation-v1.7.md)、[v1.6.1 自动评估与子智能体](docs/validation-v1.6.1.md)、[v1.6.0 运行中移交](docs/validation-v1.6.md)、[v1.5.0 交付验收与续作](docs/validation-v1.5.md)、[v1.3 动态编排与工作树实测](docs/validation-v1.3.md)、[v1.2 原生采集与更新验收](docs/validation-v1.2.md)、[v1.1 桌面验收](docs/validation-v1.1.md) 与 [v1.0 安装和工作树验收](docs/validation-v1.0.md)。

@@ -3,7 +3,7 @@
   const inline=document.documentElement.hasAttribute('data-mcp');
   let current,project,connected=false,serial=1,lastRequest=0,lastUpdate=0,poll;
   const send=(method,params,id)=>parent.postMessage({jsonrpc:'2.0',method,params,id},'*');
-  let first;
+  let first,anchorId;
   if(inline){
     first=Promise.withResolvers();
     window.addEventListener('message',ev=>{
@@ -25,12 +25,13 @@
       if(!data?.card||!data.project||project&&data.project!==project)return;
       project=data.project;
       current=data.card;
+      anchorId??=current.run?.id;
       lastUpdate=Date.now();
       if(!lastRequest)lastRequest=lastUpdate;
       first.resolve();
       poll?.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.7.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.8.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   const cards=new WeakMap();
@@ -62,7 +63,7 @@
       if(!current)await wait(first.promise);
       if(connected&&(manual||Date.now()-lastRequest>=5000)){
         poll={...Promise.withResolvers(),id:++serial};
-        send('tools/call',{name:'swarm_status',arguments:{project,includeHistory:true}},poll.id);
+        send('tools/call',{name:'swarm_status',arguments:{project,includeHistory:true,anchorId}},poll.id);
         try{await wait(poll.promise);lastRequest=Date.now();}
         finally{poll=null;}
       }
@@ -96,8 +97,8 @@
       runs.push(run);
     }
     latest=runs.find(r=>r.id===current.currentId)??current.run;
-    // The shared panel uses the last item as the active batch.
-    runs.sort((a,b)=>Number(a===latest)-Number(b===latest)||a.start-b.start);
-    return {runs,receivedAt:lastUpdate};
+    // Keep the server's activity order, including resumptions of older batches.
+    runs.sort((a,b)=>Number(a===latest)-Number(b===latest));
+    return {runs,anchorId:anchorId??current.run?.id,receivedAt:lastUpdate};
   }};
 })();

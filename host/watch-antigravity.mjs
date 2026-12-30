@@ -5,6 +5,7 @@ import {lstat,open,readdir} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {isAbsolute,join,relative} from 'node:path';
 import {load} from './providers.mjs';
+import {matchesReceipt} from './session-discovery.mjs';
 
 const {addUsage}=await load('usage');
 
@@ -45,6 +46,21 @@ async function transcript(info,needle){
     const text=buffer.toString('utf8',0,bytesRead);
     if(needle&&!text.includes(needle))return [];
     return text.split('\n').map(parse).filter(row=>Number.isInteger(row?.step_index));
+  }finally{await fd.close();}
+}
+
+// Both App and CLI worker logs start with a system assignment. Confirm a
+// foreground launch, including when the first row lies outside the tail read.
+async function foreground(info,first){
+  if(first?.step_index===0)return first.type!=='SYSTEM_MESSAGE';
+  if(info.stat.size<=8*1024*1024)return true;
+  const fd=await open(info.file,'r').catch(()=>null);
+  if(!fd)return false;
+  try{
+    const buf=Buffer.alloc(512);
+    const {bytesRead}=await fd.read(buf,0,buf.length,0);
+    const header=buf.toString('utf8',0,bytesRead).split('\n')[0].split('"content"')[0];
+    return /"type"\s*:\s*"USER_INPUT"/.test(header)&&/"source"\s*:\s*"USER_EXPLICIT"/.test(header);
   }finally{await fd.close();}
 }
 
@@ -90,11 +106,13 @@ function records(rows){
   }
   return events;
 }
-function binding(e,id,root){
+function binding(e,id,root,receipt){
   if(e.kind!=='tool')return false;
-  const lazy=e.name==='call_mcp_tool'&&unpack(e.args.ServerName)==='hivanto'&&unpack(e.args.ToolName)==='swarm_start';
-  if(!lazy&&e.name!=='mcp_hivanto_swarm_start')return false;
+  const tool=receipt?.tool??'swarm_start';
+  const lazy=e.name==='call_mcp_tool'&&unpack(e.args.ServerName)==='hivanto'&&unpack(e.args.ToolName)===tool;
+  if(!lazy&&e.name!=='mcp_hivanto_'+tool)return false;
   const out=parse(e.result);
+  if(receipt)return matchesReceipt(out,receipt);
   return out?.id===id&&out.lead==='antigravity'&&out.mode==='native'&&out.status==='running'&&
     typeof out.project==='string'&&isAbsolute(out.project)&&relative(root,out.project)==='';
 }
@@ -144,26 +162,35 @@ function actions(e){
   return [];
 }
 
-export function createWatcher({root,id,start=Date.now(),emit,brain=defaults('antigravity'),now=Date.now,graceMs=45000}){
+export function createWatcher({root,id,start=Date.now(),emit,receipt,brain,now=Date.now,graceMs=45000}){
   const aliases=new Map(),seen=new Set(),ended=new Map(),touched=new Map();
+  const brains=brain?[brain]:[defaults('antigravity'),defaults('antigravity-cli')];
   const browsers=new Set();
   let bound,anchor,closed=false,missing=0,failed=false,quietFrom,lastChild=0;
   async function bind(){
     if(!uuid.test(id))return;
-    const dirs=await readdir(brain,{withFileTypes:true}).catch(()=>[]);
+    for(const dir of brains){
+      await scan(dir);
+      if(bound)return;
+    }
+  }
+  async function scan(dir){
+    const dirs=await readdir(dir,{withFileTypes:true}).catch(()=>[]);
     for(const entry of dirs){
       if(!entry.isDirectory()||!uuid.test(entry.name))continue;
-      const file=await locate(brain,entry.name);
+      const file=await locate(dir,entry.name);
       if(!file)continue;
       const {size,mtimeMs}=file.stat;
       const token=size+':'+mtimeMs;
-      if(touched.get(entry.name)===token)continue;
-      const first=!touched.has(entry.name);
-      touched.set(entry.name,token);
+      if(touched.get(file.file)===token)continue;
+      const first=!touched.has(file.file);
+      touched.set(file.file,token);
       if(first&&mtimeMs<start-3000)continue; // still follow size changes while open
-      const rows=records(await transcript(file,id));
-      const found=rows.find(e=>binding(e,id,root));
-      if(found){
+      const raw=await transcript(file,id);
+      const rows=records(raw);
+      const found=rows.find(e=>binding(e,id,root,receipt));
+      if(found&&await foreground(file,raw[0])){
+        brain=dir;
         bound=entry.name;
         anchor=found.index;
         aliases.set(bound,{id:'lead'});
@@ -261,7 +288,9 @@ export function createWatcher({root,id,start=Date.now(),emit,brain=defaults('ant
     return {bound:true,missing:missing+(done?count-ended.size:0),done,
       failed:failed||interrupted&&!done||done&&[...ended.values()].some(x=>x==='failed')};
   }
-  return {poll,close(){closed=true;}};
+  return {poll,get nativeSessionId(){return bound;},
+    async discover(){if(!bound&&!closed)await bind();return bound;},
+    close(){closed=true;}};
 }
 
 // An isolated /swarm ACP transport already reports parent tools. Cross-check

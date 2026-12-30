@@ -55,6 +55,15 @@
     <div id="alert" class="alert" role="status" hidden></div>
     <section id="loading" class="empty"><span class="spinner"></span>正在核对本地协作记录</section>
     <section id="board" hidden>
+      <section id="sessionBar" hidden aria-label="本项目对话">
+        <div class="select-run">
+          <span data-icon="chat"></span>
+          <select id="sessionPicker" aria-label="选择项目内的对话"></select>
+          <span data-icon="chevron"></span>
+        </div>
+        <button id="homeSession" type="button" hidden>回到本对话</button>
+        <div id="sessionStats"></div>
+      </section>
       <div class="runbar">
         <div class="select-run">
           <span data-icon="stack"></span>
@@ -64,6 +73,11 @@
         <span id="followStatus">自动跟随</span>
         <button id="follow" type="button" class="follow" aria-describedby="followStatus">固定此批次</button>
       </div>
+      <details id="inheritance" hidden>
+        <summary>继承记录<span></span></summary>
+        <ol aria-label="按启动时间排列的批次"></ol>
+        <small hidden></small>
+      </details>
       <div class="summary"><span id="status"></span><span id="count"></span><span id="duration"></span><span id="mode"></span></div>
       <nav id="tabs" aria-label="视图">
         <button type="button" data-tab="map" aria-pressed="true"><span data-icon="graph"></span>协作图</button>

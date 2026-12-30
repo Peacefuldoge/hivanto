@@ -1,29 +1,29 @@
 import {lstat,readFile,readdir} from 'node:fs/promises';
 import {homedir} from 'node:os';
-import {isAbsolute,join,resolve} from 'node:path';
+import {isAbsolute,join,resolve,relative,sep} from 'node:path';
 import {promisify} from 'node:util';
 import {zstdDecompress} from 'node:zlib';
 import {load} from './providers.mjs';
+import {matchesReceipt} from './session-discovery.mjs';
 
 const {projectKey,deepseekTokens,addUsage}=await load('usage');
 
 const decompress=promisify(zstdDecompress);
-const launch='mcp__hivanto__swarm_start';
 const limit=32*1024*1024;
 const safeId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id);
 const state=kind=>kind==='completed'?'done':['aborted','interrupted'].includes(kind)?'stop':
   ['error','blocked','max-tokens','failed'].includes(kind)?'failed':undefined;
 const canonical=path=>process.platform==='win32'?resolve(path).toLowerCase():resolve(path);
 
-// DSH's readable project directory is lossy. Every candidate must also have
-// the exact cwd in its v4 header and either an MCP receipt or an owned ACP id.
-function matches(message,id){
+// The directory slug is lossy. A nested cwd is accepted for discovery only
+// with a receipt that confirms the exact repository chosen for this batch.
+function matches(message,id,receipt){
   if(!id||message?.isError||!Array.isArray(message?.content))return false;
   for(const block of message.content){
     if(block?.type!=='text'||typeof block.text!=='string')continue;
     try{
       const result=JSON.parse(block.text);
-      if(result?.id===id&&result.lead==='deepseek')return true;
+      if(receipt?matchesReceipt(result,receipt):result?.id===id&&result.lead==='deepseek')return true;
     }catch{/* Ordinary tool text is not an MCP start receipt. */}
   }
   return false;
@@ -31,22 +31,28 @@ function matches(message,id){
 
 // Keep only lifecycle metadata and numeric usage. In particular, never cache model content,
 // private reasoning, tool arguments, message bodies, names or result URLs.
-function journal(raw,key,root,id){
+function journal(raw,key,root,id,receipt){
   const lines=raw.toString('utf8').split('\n');
   const header=JSON.parse(lines[0]);
   if(header.type!=='session'||header.version!==4||header.id!==key||
-     typeof header.cwd!=='string'||!isAbsolute(header.cwd)||canonical(header.cwd)!==canonical(root))return;
+     typeof header.cwd!=='string'||!isAbsolute(header.cwd))return;
+  if(canonical(header.cwd)!==canonical(root)){
+    const rel=relative(root,header.cwd);
+    if(!receipt||isAbsolute(rel)||rel==='..'||rel.startsWith('..'+sep))return;
+  }
+  const launch='mcp__hivanto__'+(receipt?.tool??'swarm_start');
   const rows=[],calls=new Set();
-  let anchor,size;
+  let anchor,size,seeding=header.isSeeded;
   for(let i=1;i<lines.length;i++){
     const line=lines[i];
+    if(receipt&&!/"type"\s*:\s*"(?:tool\/|session\/end-seed")/.test(line.slice(0,150)))continue;
     if(!line||!/"type"\s*:\s*"(?:turn\/(?:start|end)|subagent\/catalog|request\/context|assistant\/message|agent\/inbox\/spliced|user\/message|tool\/(?:call|result|ptc-dispatch(?:-start)?)|session\/end-seed)"/.test(line.slice(0,150)))continue;
     const {type,seq,time,data:d}=JSON.parse(line);
     if(!Number.isSafeInteger(seq)||!Number.isFinite(time)||!d)continue;
     const add=(kind,fields={})=>rows.push({seq,time,kind,...fields});
     if(type==='session/end-seed'&&header.isSeeded){
       // A fork can contain an inherited copy of another run's start receipt.
-      rows.length=0;calls.clear();anchor=size=undefined;
+      rows.length=0;calls.clear();anchor=size=undefined;seeding=false;
     }else if(type==='request/context'){
       size=Number.isSafeInteger(d.contextWindow)&&d.contextWindow>0?d.contextWindow:undefined;
     }else if(type==='assistant/message'){
@@ -60,10 +66,10 @@ function journal(raw,key,root,id){
       const step=d.name==='wait_agent'?'wait':['write','edit','apply_patch'].includes(d.name)?'implement':
         ['read','glob','grep'].includes(d.name)?'analyze':null;
       if(step)add('progress',{step});
-    }else if(type==='tool/result'&&calls.delete(d.message?.source?.callId)&&matches(d.message,id)){
+    }else if(type==='tool/result'&&calls.delete(d.message?.source?.callId)&&matches(d.message,id,receipt)){
       anchor=seq;
     }else if(type==='tool/ptc-dispatch'&&d.name===launch&&
-      calls.delete(JSON.stringify([d.parentCallId,d.subCallId]))&&matches(d,id)){
+      calls.delete(JSON.stringify([d.parentCallId,d.subCallId]))&&matches(d,id,receipt)){
       anchor=seq;
     }else if(type==='subagent/catalog'&&safeId(d.childId)){
       add('spawn',{child:d.childId,created:d.childCreatedAt});
@@ -81,18 +87,18 @@ function journal(raw,key,root,id){
       }
     }
   }
-  return {anchor,rows,parent:header.parentSession,origin:header.origin,created:header.createdAt};
+  return {anchor:seeding?undefined:anchor,rows,parent:header.parentSession,origin:header.origin,created:header.createdAt};
 }
 
-export function createWatcher({root,id,start=Date.now(),sessionId,emit,
+export function createWatcher({root,id,start=Date.now(),sessionId,emit,receipt,
   home=process.env.DSH_HOME||join(homedir(),'.dsh')}){
   const dir=join(home,'sessions',projectKey(root));
   const cache=new Map(),members=new Map(),sent=new Set(),ended=new Map(),steps=new Map();
   const counters=new Map();
   let current=sessionId,closed=false,terminalAt;
-  async function read(key){
+  async function read(key,base=dir){
     if(!safeId(key))return;
-    const folder=join(dir,key);
+    const folder=join(base,key);
     if(!(await lstat(folder).catch(()=>null))?.isDirectory())return;
     for(const suffix of ['.zstd','']){
       const path=join(folder,'session.v4.jsonl'+suffix);
@@ -108,7 +114,8 @@ export function createWatcher({root,id,start=Date.now(),sessionId,emit,
       }
       try{
         const bytes=await readFile(path);
-        const data=journal(suffix?await decompress(bytes,{maxOutputLength:limit}):bytes,key,root,id);
+        const raw=suffix?await decompress(bytes,{maxOutputLength:limit}):bytes;
+        const data=receipt&&!raw.includes(id)?undefined:journal(raw,key,root,id,receipt);
         cache.set(key,{stamp,data});
         return data;
       }catch{
@@ -118,18 +125,34 @@ export function createWatcher({root,id,start=Date.now(),sessionId,emit,
     }
   }
 
-  async function poll(){
-    if(closed||!(await lstat(dir).catch(()=>null))?.isDirectory())return {bound:false};
-    if(!current){
-      for(const entry of await readdir(dir,{withFileTypes:true})){
+  async function discover(){
+    if(closed||current)return current;
+    const candidates=[dir];
+    if(receipt){
+      // A chat can be opened in a subdirectory. Treat the lossy slug only
+      // as an index, and verify both header cwd and receipt project.
+      const base=join(home,'sessions'),prefix=projectKey(root).slice(0,-2).toLowerCase()+'-';
+      for(const entry of await readdir(base,{withFileTypes:true}).catch(()=>[])){
+        if(!entry.isDirectory()||!entry.name.toLowerCase().startsWith(prefix))continue;
+        const path=join(base,entry.name);
+        if(canonical(path)!==canonical(dir))candidates.push(path);
+      }
+    }
+    for(const base of candidates){
+      if(!(await lstat(base).catch(()=>null))?.isDirectory())continue;
+      for(const entry of await readdir(base,{withFileTypes:true})){
         if(!entry.isDirectory())continue;
-        const candidate=await read(entry.name);
+        const candidate=await read(entry.name,base);
         if(!candidate||candidate.origin==='subagent'||candidate.anchor===undefined)continue;
         current=entry.name;
         for(const key of cache.keys())if(key!==current)cache.delete(key);
-        break;
+        return current;
       }
     }
+  }
+  async function poll(){
+    if(closed||!(await lstat(dir).catch(()=>null))?.isDirectory())return {bound:false};
+    if(!current)await discover();
     const lead=current&&await read(current);
     if(!lead||(!sessionId&&lead.anchor===undefined))return {bound:false};
     members.set(current,'lead');
@@ -238,5 +261,6 @@ export function createWatcher({root,id,start=Date.now(),sessionId,emit,
     const done=!!terminal&&!failed&&(ended.size===members.size-1||!awaiting&&Date.now()-terminalAt>=5000);
     return {bound:true,done,failed,missing,...(failed?{reason:members.size===1?'DeepSeek 没有公开本批的原生委派':'DeepSeek 原生回合未完成'}:{})};
   }
-  return {poll,close(){closed=true;cache.clear();members.clear();sent.clear();ended.clear();steps.clear();counters.clear();}};
+  return {poll,discover,get nativeSessionId(){return sessionId?undefined:current;},
+    close(){closed=true;cache.clear();members.clear();sent.clear();ended.clear();steps.clear();counters.clear();}};
 }

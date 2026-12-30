@@ -122,6 +122,37 @@ try {
   await page.setViewportSize({width:1360,height:930});
   assert.deepEqual(errors,[]);
   console.log('Mode switch, solo, nested native graph and member routes verified');
+  // Give existing sample batches two conversation identities. A resumed
+  // earlier batch is the latest activity, even with a newer sibling present.
+  const rows=await (await fetch(host.url+'history')).json();
+  const [a,b,c]=rows;
+  Object.assign(a,{previousRunId:b.id,inheritedFrom:b.id});
+  for(const row of [a,b,c]){
+    row.sessionId='codex:'+(row===c?'c':'a').repeat(24);
+    row.sessionStats={currentId:row===c?c.id:b.id,batches:row===c?1:2,measured:1,tokens:8321,durationMs:14000};
+  }
+  await page.route(host.url+'history',route=>route.fulfill({json:rows}));
+  await page.selectOption('#history',a.id);
+  await page.locator('#historyStats').filter({hasText:'8,321 Token（1/2 批）'}).waitFor();
+  await page.locator('#inheritance summary').filter({hasText:'已继承'}).click();
+  assert.equal(await page.locator('#inheritance li').count(),2);
+  await page.locator('#inheritance [data-batch="'+b.id+'"]').click();
+  await page.locator('#inheritance summary').filter({hasText:'首批'}).waitFor();
+  assert.equal(await page.inputValue('#history'),b.id);
+  await page.selectOption('#history',a.id);
+  await page.locator('#inheritance summary').filter({hasText:'已继承'}).waitFor();
+  assert.equal(await page.locator('#history optgroup').count(),2);
+  await page.click('#followSession');
+  await page.locator('#followSession').filter({hasText:'固定此批次'}).waitFor();
+  assert.equal(await page.inputValue('#history'),b.id);
+  await page.selectOption('#history',c.id);
+  await page.locator('#historyScope').filter({hasText:'cccccccc'}).waitFor();
+  assert.equal(await page.innerText('#followSession'),'跟随此对话');
+  await page.unroute(host.url+'history');
+  await page.selectOption('#history','');
+  await page.locator('#historySession').waitFor({state:'hidden'});
+  assert.deepEqual(errors,[]);
+  console.log('Standalone history grouping, scoped follow and selection verified');
   const file='tests/probe.test.mjs';
   const team=['antigravity','codex','deepseek'].map(id=>({id,name:id}));
   codeHost=await serve({
@@ -318,6 +349,11 @@ try {
     await view.setContent('<iframe title="card"></iframe>');
     await view.evaluate(({html,card})=>{
       window.addEventListener('message',event=>{
+        if(event.data.method==='tools/call'){
+          window.pollArgs=event.data.params.arguments;
+          event.source.postMessage({jsonrpc:'2.0',id:event.data.id,result:{structuredContent:{card,project:'demo'}}},'*');
+          return;
+        }
         if(event.data.method!=='ui/initialize')return;
         event.source.postMessage({jsonrpc:'2.0',id:1,result:{}},'*');
         event.source.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',
@@ -326,6 +362,9 @@ try {
       document.querySelector('iframe').srcdoc=html;
     },{html:cardPage,card});
     await view.frameLocator('iframe').locator('.edge.peer').first().waitFor();
+    await view.frameLocator('iframe').locator('#refresh').click();
+    await view.waitForFunction(()=>!!window.pollArgs);
+    assert.deepEqual(await view.evaluate(()=>window.pollArgs),{project:'demo',includeHistory:true,anchorId:card.run.id});
     await view.frameLocator('iframe').locator('[data-tab="worktrees"]').click();
     await view.frameLocator('iframe').locator('#wtGraph').getByText('已合并').waitFor();
     await view.frameLocator('iframe').locator('[data-tab="resources"]').click();

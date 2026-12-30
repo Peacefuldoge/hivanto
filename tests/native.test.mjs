@@ -129,7 +129,7 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   await request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'offline',version:'1'}});
   proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   const {tools}=await request('tools/list',{});
-  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_context','swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status']);
   assert.deepEqual(tools.find(t=>t.name==='swarm_start').inputSchema.properties.mode.enum,['solo','native','homogeneous','federated']);
   const uri=tools.find(t=>t.name==='swarm_panel')._meta.ui.resourceUri;
   for(const name of ['swarm_start','swarm_resume','swarm_handoff']){
@@ -173,9 +173,15 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
   git('-c','commit.gpgSign=false','commit','-qm','base');
   const base=git('rev-parse','HEAD');
   const config={...binding(['antigravity','--root',root,'--max-members','1',...(registered?['--registered']:[])]),file:join(parent,'test.sqlite')};
+  const inherited=[];
   const rt={list:['antigravity','codex'].map(id=>({id})),scrub:String,validate(){},
+    discoverSession:async({tool})=>tool==='swarm_explore'?'test-thread':undefined,
     probe:async()=>({model:'test'}),open:()=>({close(){},async ask(prompt){
       const input=JSON.parse(prompt.split('\n').at(-1));
+      if(input.inheritedContext){
+        assert.ok(!input.job,'Do not forward historical text to another provider');
+        inherited.push(input.inheritedContext);
+      }
       if(input.sha)return JSON.stringify({sha:input.sha,approved:true,issues:[]});
       if(input.job)return JSON.stringify({files:{'unit.test.mjs':"import test from 'node:test'; test('ok',()=>{});"}});
       if(input.index)return '{"read":["readme.txt"]}';
@@ -185,9 +191,9 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
   const api=await controls(config,rt);
   try{
     await assert.rejects(api.start({goal:'test'}),/explore/);
-    await api.explore({});
+    const {contextKey}=await api.explore({});
     await assert.rejects(api.start({goal:'test',maxMembers:2}),/上限/);
-    const current=await api.start({goal:'test'});
+    const current=await api.start({goal:'test',contextKey});
     assert.equal(current.status,'running');
     assert.equal(current.autoOpen,'native');
     assert.equal(current.documentPath,undefined);
@@ -222,14 +228,22 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
       assert.deepEqual([...html.matchAll(/<button [^>]*data-tab="(\w+)"/g)].map(m=>m[1]),
         ['map','messages','flow','worktrees','resources','delivery']);
       assert.equal((await (await fetch(panel.sideUrl+'snapshot')).json()).status,'done');
-      await viewer.explore({});
-      const next=await viewer.start({goal:'second'});
+      const ticket=await viewer.explore({});
+      const next=await viewer.start({goal:'second',contextKey:ticket.contextKey,inherit:registered});
+      assert.equal(next.previousRunId,current.id);
+      if(registered){
+        assert.equal(next.inheritedFrom,current.id);
+        assert.equal(next.inheritedContext.branch,done.branch);
+        assert.deepEqual(next.inheritedContext.validation,{passed:true,approved:true});
+        assert.ok(next.inheritedContext.commits.length);
+      }else assert.ok(!next.inheritedContext);
       assert.equal(next.autoOpen,'disabled');
       assert.equal(next.sideUrl,undefined);
       assert.notEqual(next.id,current.id);
       assert.equal((await api.status({})).id,current.id);
       assert.equal((await (await fetch(current.sideUrl+'snapshot')).json()).run.id,current.id);
       assert.equal((await viewer.status({waitSeconds:24})).status,'done');
+      assert.equal(inherited.length>0,registered);
     }finally{await viewer.close();}
     const {sideUrl}=await api.panel({view:'side'});
     const snap=await (await fetch(sideUrl+'snapshot')).json();

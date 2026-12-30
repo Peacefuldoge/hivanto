@@ -2,6 +2,7 @@ import {openSync,readSync,closeSync,readdirSync,realpathSync,lstatSync} from 'no
 import {join,resolve,relative,sep,isAbsolute} from 'node:path';
 import {homedir} from 'node:os';
 import {DatabaseSync} from 'node:sqlite';
+import {matchesReceipt} from './session-discovery.mjs';
 
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const same=(a,b)=>typeof a==='string'&&relative(resolve(a.replace(/^\\\\\?\\/,'')||'.'),resolve(b))==='';
@@ -81,7 +82,7 @@ function read(file,feed,accept,needle){
 function header(path){
   const fd=openSync(path,'r');
   try{
-    const b=Buffer.alloc(cap);
+    const b=Buffer.alloc(Math.min(cap,lstatSync(path).size));
     const n=readSync(fd,b,0,b.length,0);
     const end=b.indexOf(10);
     if(end<0||end>=n)return;
@@ -89,7 +90,7 @@ function header(path){
     if(o.type==='session_meta')return o.payload;
   }finally{closeSync(fd);}
 }
-export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||join(homedir(),'.codex')}){
+export function createWatcher({root,id,start,emit,receipt,home=process.env.CODEX_HOME||join(homedir(),'.codex')}){
   const base=join(home,'sessions');
   let main,turn,terminal,missing=0,retryAt=0;
   const paths=new Map([['/root','lead']]),feeds=new Map(),seen=new Set(),waiting=[],ended=new Set(),checked=new Map();
@@ -101,7 +102,7 @@ export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||j
       db=new DatabaseSync(join(home,'state_5.sqlite'),{readOnly:true});
       const records=key?db.prepare('SELECT rollout_path FROM threads WHERE id=?').all(key):
         db.prepare("SELECT rollout_path,cwd FROM threads WHERE updated_at>=? AND archived=0 ORDER BY updated_at DESC LIMIT 48").all(Math.floor(start/1000)-3600);
-      for(const r of records)if(key||same(r.cwd,root))files.add(r.rollout_path);
+      for(const r of records)if(key||receipt||same(r.cwd,root))files.add(r.rollout_path);
     }catch{}finally{db?.close();}
     for(const folder of new Set([day(new Date(start)),day(new Date()),day(new Date(start-86400000))])){
       const dir=join(base,folder);
@@ -114,33 +115,43 @@ export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||j
       const info=lstatSync(file);
       // On Windows LastWriteTime may stay at creation until the writer closes.
       // File size and a matching MCP receipt are reliable while a turn is live.
-      if(!info.isFile()||!key&&checked.get(file)===info.size)continue;
+      if(!info.isFile()||info.nlink!==1||!key&&checked.get(file)===info.size+':'+info.mtimeMs)continue;
       const path=realpathSync.native(file),rel=relative(realpathSync.native(base),path);
       if(isAbsolute(rel)||rel.startsWith('..')||!path.endsWith('.jsonl'))continue;
       result.push([path,info.mtimeMs,info.size]);
     }catch{}
-    return result.sort((a,b)=>b[1]-a[1]).slice(0,48).map(([path,,size])=>{
-      if(!key)checked.set(path,size);
-      return path;
-    });
+    return result.sort((a,b)=>b[1]-a[1]).slice(0,48);
   }
   function bind(){
-    if(Date.now()<retryAt)return;
+    if(!receipt&&Date.now()<retryAt)return;
     retryAt=Date.now()+800;
-    for(const path of candidates()){
+    for(const [path,mtime,size] of candidates()){
+      const changed=checked.has(path);
+      checked.set(path,size+':'+mtime);
       let h;
       try{h=header(path);}catch{continue;}
-      if(!h||h.parent_thread_id||h.source?.subagent||!uuid.test(h.id)||!same(h.cwd,root))continue;
+      if(!h||h.parent_thread_id||h.source?.subagent||!uuid.test(h.id)||!receipt&&!same(h.cwd,root))continue;
+      // A multi-root chat may target a second repository explicitly. Only a
+      // recent receipt with the exact returned project can bind such a thread.
+      if(receipt&&!same(h.cwd,root)&&!changed&&mtime<start-5000)continue;
       const feed={id:h.id,path,who:'/root',alias:'lead'};
       read(path,feed,row=>{
-        if(main)return accept(feed,row);
+        if(main)return receipt?undefined:accept(feed,row);
         const p=row.payload,x=p.item;
         if(row.type==='event_msg'&&p.type==='token_count'&&(!p.thread_id||p.thread_id===h.id)){
           feed.base=counts(p.info?.total_token_usage)??feed.base;
           return;
         }
         if(row.type!=='event_msg'||p.type!=='item_completed'||x?.type!=='McpToolCall'||
-          x.server!=='hivanto'||x.tool!=='swarm_start'||x.status!=='completed'||p.thread_id&&p.thread_id!==h.id)return;
+          x.server!=='hivanto'||x.tool!==(receipt?.tool??'swarm_start')||x.status!=='completed'||
+          x.result?.isError||p.thread_id&&p.thread_id!==h.id)return;
+        if(receipt){
+          let data;
+          try{data=JSON.parse(x.result.content[0].text);}catch{return;}
+          if(!matchesReceipt(data,receipt))return;
+          main=feed;
+          return;
+        }
         let key=x.result?.structuredContent?.card?.run?.id;
         if(!key)try{key=JSON.parse(x.result.content[0].text).id;}catch{}
         if(key!==id)return;
@@ -200,14 +211,16 @@ export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||j
     if(feed!==main&&!feed.live)return;
     waiting.push({from:p.author,to:feed.alias,final:head[1]==='FINAL_ANSWER'});
   }
-  return {async poll(){
+  return {get nativeSessionId(){return main?.id;},
+    discover(){if(!main)bind();return main?.id;},
+    async poll(){
     if(!main)bind();
     else read(main.path,main,row=>accept(main,row));
     if(!main)return {bound:false};
     for(const feed of feeds.values()){
       if(feed===main)continue;
       if(!feed.path){
-        for(const path of candidates(feed.id)){
+        for(const [path] of candidates(feed.id)){
           let h;
           try{h=header(path);}catch{continue;}
           const spawn=h?.source?.subagent?.thread_spawn;

@@ -1,3 +1,4 @@
+import {resources} from './resources.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
@@ -20,7 +21,13 @@ export function store(file=':memory:'){
     const external=db.prepare('SELECT data FROM bridge_runs WHERE id=?');
     const list=db.prepare("SELECT id,json_extract(data,'$.run.start') AS start,json_extract(data,'$.run.status') AS status,substr(json_extract(data,'$.goal'),1,48) AS title FROM tasks "+
       "UNION ALL SELECT 'bridge-'||id,json_extract(data,'$.start'),'archive','Bridge · '||json_extract(data,'$.title') FROM bridge_runs ORDER BY start DESC");
-    const save=state=>put.run(state.run.id,JSON.stringify(state));
+    function save(state){
+      if(state.run.projectId){
+        const {total,partial}=resources(state);
+        state.run.sessionUsage={total,partial};
+      }
+      return put.run(state.run.id,JSON.stringify(state));
+    }
     function read(id){
       if(typeof id!=='string')return null;
       if(!id.startsWith('bridge-'))return JSON.parse(get.get(id)?.data??'null');

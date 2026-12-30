@@ -47,6 +47,15 @@
   </details>
   <div class="row"><label for="history">任务记录</label><span id="status">连接中</span></div>
   <select id="history"><option value="">当前批次</option></select>
+  <div id="historySession" hidden>
+    <div class="row"><strong id="historyScope"></strong><button id="followSession" type="button">跟随此对话</button></div>
+    <small id="historyStats"></small>
+  </div>
+  <details id="inheritance" hidden>
+    <summary>继承记录<span></span></summary>
+    <ol aria-label="按启动时间排列的批次"></ol>
+    <small hidden></small>
+  </details>
   <p id="connections"></p>
   <div id="checks" hidden></div>
   <button id="showTrees" type="button" hidden>查看 Git 工作树</button>

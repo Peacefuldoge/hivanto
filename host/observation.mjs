@@ -80,7 +80,7 @@ async function discussion(rt,lead,input,policy,save){
     const info=await rt.probe(spec.id,spec.model||'');
     team.push({...spec,role:entry.role,model:info.model,effort:spec.effort||''});
   }
-  return startTeam({goal:input.goal,team,mode},rt,save);
+  return startTeam({goal:input.goal,team,mode,inheritedContext:input.inheritedContext},rt,save);
 }
 
 export async function startObservation(config,rt,input,policy,notify,externalStore){
@@ -88,12 +88,15 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
   const {mode,driver,nested,maxMembers}=policy;
   const db=externalStore||store(file);
   let state,job,closed=false,timer;
-  const save=s=>{state=s;db.save(s);notify(s);};
+  const save=s=>{
+    if(config.session)Object.assign(s.run,config.session.fields);
+    state=s;db.save(s);notify(s);
+  };
   const closeDb=()=>{if(!closed){closed=true;clearTimeout(timer);if(!externalStore)db.close();}};
   try{
     if(input.isolate&&(mode!=='native'||driver!=='conversation'))throw Error('仅当前原生对话支持独立工作树');
     if(input.taskType==='discussion'){
-      job=await discussion(rt,lead,input,policy,s=>save(Object.assign(s,{kind:'discussion',mode,root,lead})));
+      job=await discussion(rt,lead,{...input,inheritedContext:config.session?.context},policy,s=>save(Object.assign(s,{kind:'discussion',mode,root,lead})));
       return {snapshot:()=>state,finished:job.finished,async close(){
         if(job.run.status==='running')job.cancel();
         try{await job.finished;}finally{closeDb();}
@@ -200,7 +203,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
     }else if(driver==='conversation'||driver==='reported'){
       const ready=Promise.withResolvers();
       finished=ready.promise;
-      record=({id,events=[],status='running',sequence})=>{
+      record=({id,events=[],status='running',sequence,summary})=>{
         if(id!==state.run.id||state.run.status!=='running')throw Error('当前对话没有匹配的观察任务');
         if(sequence!==undefined&&sequence!==state.run.sequence)throw Error('事件序号已变化，请先检查状态');
         if(!events.length&&status==='running')throw Error('缺少事件');
@@ -210,6 +213,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
           throw Error('尚未观察到原生成员，不得标记成功');
         if(status==='done'&&nested&&!Object.values(next.run.agents).some(a=>a.parent&&a.parent!=='/root'))
           throw Error('尚未观察到下级委派，不得标记嵌套成功');
+        if(summary&&status==='done')next.handover=summary;
         if(status==='running')save(next);
         else{
           state=next;
@@ -223,7 +227,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
     }else{
       finished=(async()=>{
         try{
-          const outcome=await (rt.native||runNative)(rt,{lead,goal:input.goal,limit:maxMembers,nested,
+          const outcome=await (rt.native||runNative)(rt,{lead,goal:input.goal,inheritedContext:config.session?.context,limit:maxMembers,nested,
             model:policy.spec?.model,effort:policy.spec?.effort},ctrl.signal,e=>{
             if(e.kind==='usage')nativeUsage(state,e);
             else applyEvent(state,e,source);

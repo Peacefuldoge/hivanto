@@ -140,11 +140,15 @@
       live.events.at(-1)?.rejection?.retrying);
     $('activity').dataset.active=active&&net==='ok';
     $('projectStatus').textContent=net!=='ok'?'上次同步记录':
-      !active?'项目空闲':rework?'当前协作 · 返工中':'当前协作 · 运行中';
+      !active?(live.sessionId?'对话空闲':state.data.grouped?'未绑定批次':'项目空闲'):rework?'当前协作 · 返工中':'当前协作 · 运行中';
     $('batchStatus').textContent=(active?'批次 ':'最近批次 ')+short(live)+' · '+
       (names[live.status]||'未确认')+' · '+hh(live.events.at(-1).t);
     $('historyNote').hidden=!past&&snap.atEnd;
     $('pinnedStatus').textContent=(past?'正在查看历史 ':'正在回放 ')+short(selected);
+    inheritanceHistory(state.data.runs,selected,id=>{
+      state.follow=false;
+      choose(state.data.runs.find(r=>r.id===id),true);
+    });
   }
   function frame(){
     const {run,tab}=state;
@@ -176,7 +180,8 @@
     const following=atEnd&&run.id===state.data.runs.at(-1).id;
     $('followStatus').textContent=!state.follow?'已固定':following?'自动跟随':'暂停跟随';
     $('follow').textContent=state.follow?'固定此批次':'跟随最新批次';
-    $('follow').title=state.follow?'保留所选批次，新批次开始时不切换':'立即切换到最新批次，并自动跟随后续批次';
+    $('follow').title=state.follow?'保留所选批次，新批次开始时不切换':
+      run.sessionId?'跟随所选对话的最新批次':'立即切换到最新批次，并自动跟随后续批次';
     $('footnote').textContent=stopped?'本地快照 · 视窗服务已停止':net==='error'?'上次连接的记录 · 暂未同步':
       tab==='resources'?'用量按本批次累计，包含缓存读取。上下文仅显示各成员最近一次会话的剩余量。':
       !atEnd?'回放期间固定在所选事件，点“最新”返回当前批次末尾。':
@@ -762,7 +767,80 @@
     $('runPicker').value=run.id;
     render();
   }
+  // Only the embedded panel receives multiple conversations. Scope the whole
+  // timeline (including replay, follow and delivery) before choosing a run.
+  let sessionChoice,allConversations;
+  function conversationView(input){
+    allConversations=input;
+    const sessions=new Map();
+    const add=r=>{
+      const key=r.sessionId||'';
+      if(!sessions.has(key))sessions.set(key,[]);
+      sessions.get(key).push(r);
+    };
+    const anchor=input.runs.find(r=>r.id===input.anchorId);
+    const home=anchor?.sessionId||'';
+    const pinned=!state.follow||state.cursor!==null;
+    const fresh=input.runs.find(r=>r.id===state.run?.id);
+    // Discovery may complete while the user is replaying an unbound batch.
+    if((pinned||sessionChoice==='')&&fresh?.sessionId&&!state.run?.sessionId)sessionChoice=fresh.sessionId;
+    input.runs.forEach(add);
+    if(sessionChoice===home)sessionChoice=undefined;
+    const scope=sessionChoice??home;
+    const dropped=!sessions.has(scope);
+    // Retain a pin outside the history window and never jump to an unrelated
+    // session if a manually selected conversation falls out of that window.
+    if(!fresh&&state.run&&(state.run.sessionId||'')===scope&&(pinned||dropped)){
+      if(dropped)sessions.set(scope,[]);
+      sessions.get(scope).unshift(state.run);
+    }
+    const runs=sessions.get(scope);
+    if(!runs)throw Error('对话暂不可用');
+    // A manually selected conversation can have an older resumed batch.
+    const current=runs.at(-1).sessionStats?.currentId;
+    if(current)runs.sort((a,b)=>Number(a.id===current)-Number(b.id===current));
+    const picker=$('sessionPicker');
+    const labels={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek'};
+    const ordered=[...sessions].reverse().sort(([a],[b])=>Number(b===home)-Number(a===home));
+    const options=ordered.map(([id,batches])=>{
+      const [provider,hash='']=id.split(':');
+      const label=id?(id===home?'本对话':'对话')+' · '+(labels[provider]||provider)+' · '+hash.slice(0,8):'未绑定对话';
+      const n=batches.at(-1).sessionStats?.batches;
+      return new Option(label+(n?' · '+n+' 个批次':''),id);
+    });
+    const signature=JSON.stringify(options.map(o=>[o.value,o.text]));
+    if(signature!==picker.dataset.options){
+      picker.replaceChildren(...options);
+      picker.dataset.options=signature;
+    }
+    picker.value=scope;
+    $('sessionBar').hidden=false;
+    $('homeSession').hidden=scope===home;
+    $('homeSession').textContent=home?'回到本对话':'回到未绑定记录';
+    const stats=$('sessionStats'),s=runs.at(-1).sessionStats;
+    if(dropped)stats.textContent='超出近期对话范围，仅显示上次记录';
+    else if(!scope)stats.textContent='仅显示未绑定的批次';
+    else if(!s)stats.textContent='近期 '+runs.length+' 批次';
+    else{
+      const tokens=s.measured?s.tokens.toLocaleString('zh-CN')+' Token':'Token 未知';
+      const partial=!s.measured?'':s.measured<s.batches?'（'+s.measured+'/'+s.batches+' 批）':s.partial?'（部分）':'';
+      stats.innerHTML='<span>累计 <b>'+esc(elapsed(s.durationMs))+'</b></span><span>'+esc(tokens+partial)+'</span>';
+    }
+    return {...input,runs,grouped:sessions.size>1};
+  }
+  if(embedded){
+    function switchSession(key){
+      sessionChoice=key;
+      state.follow=true;
+      state.cursor=null;
+      applyData(allConversations);
+      announce('已切换对话，跟随最新批次');
+    }
+    $('sessionPicker').onchange=e=>switchSession(e.target.value);
+    $('homeSession').onclick=()=>switchSession(undefined);
+  }
   function applyData(input){
+    if(embedded&&input.runs?.length)input=conversationView(input);
     state.data=input;
     if(!input.runs?.length){
       $('loading').hidden=false;$('board').hidden=true;
@@ -770,9 +848,6 @@
       stopPlaying();state.run=null;snap=null;return;
     }
     $('loading').hidden=true;$('board').hidden=false;
-    // Keep a pinned view in memory if it falls out of the bounded recent list.
-    if(embedded&&state.run&&(!state.follow||state.cursor!==null)&&!input.runs.some(r=>r.id===state.run.id))
-      input.runs.unshift(state.run);
     const picks=input.runs.slice().reverse();
     const opts=picks.map(r=>`<option value="${esc(r.id)}">${embedded?esc(r.id.slice(0,8))+' · ':''}${esc(r.title)} · ${date(r.start)} ${hh(r.events[0].t).slice(0,5)}</option>`).join('');
     if($('runPicker').innerHTML!==opts)$('runPicker').innerHTML=opts;

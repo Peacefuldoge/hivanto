@@ -101,7 +101,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       run.sessions[id]=(run.sessions[id]||0)+1;
     },id!=='lead',onUsage),()=>save(state)));
     const build=data=>rules+'\n'+runnerRules+'\n'+instruction+'\n'+JSON.stringify({
-      ...data,acceptance:state.acceptance?.context
+      ...data,acceptance:state.acceptance?.context,inheritedContext:id==='lead'?plan.inheritedContext:undefined
     });
     let prompt=build(context);
     if(prompt.length>115000&&context.handoff){

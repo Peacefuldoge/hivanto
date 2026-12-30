@@ -22,7 +22,8 @@ import {desktopStatus} from './desktop-update.mjs';
 const asset = path => readFileSync(new URL(path,import.meta.url),'utf8');
 const panel = '../native-swarm/assets/panel/';
 const pages = new Map([
-  ['',asset('index.html')],['host.css',asset('host.css')],['host.js',asset('host.js')],
+  ['',asset('index.html')],['host.css',asset('host.css')+'\n'+asset('history-view.css')],
+  ['host.js',asset('host.js')+'\n'+asset('history-view.js')],
   ['panel/',asset(panel+'index.html').replace('<html ','<html data-federated ').replace(' · Codex',' · 联合协作')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
       '<section id="about" hidden class="info">本机联合协作 · 仅显示本次分工、定向消息和交付。<span id="checked"></span><button id="closeAbout">收起</button><button hidden id="shutdown"></button></section>')],
@@ -160,6 +161,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const ready=Promise.withResolvers();
         busy=true;
         job.finished=develop(code.plan,runtime,state=>{
+          if(code.session)Object.assign(state.run,code.session.fields);
           job.run=state.run;
           persist(state);
           ready.resolve();
