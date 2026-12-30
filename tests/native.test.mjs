@@ -17,6 +17,7 @@ import {bridge} from '../host/providers.mjs';
 test('registered stdio loads changed UI assets without dropping the MCP connection',{timeout:30000},async t=>{
   const dir=await mkdtemp(join(tmpdir(),'swarm-generation-'));
   t.after(()=>rm(dir,{recursive:true,force:true,maxRetries:3}));
+  await cp('package.json',join(dir,'package.json'));
   await cp('host',join(dir,'host'),{recursive:true});
   await cp('tools',join(dir,'tools'),{recursive:true});
   await cp('native-swarm/assets/panel',join(dir,'native-swarm/assets/panel'),{recursive:true});

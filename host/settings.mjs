@@ -54,7 +54,7 @@ function installSkill(){
   save(file,body);
 }
 
-export async function configure(prev,args){
+export async function configure(prev,args,refresh=false){
   const {values:v}=parseArgs({args,options:{
     client:{type:'string',multiple:true},'allow-dir':{type:'string',multiple:true},
     scope:{type:'string',multiple:true},'max-members':{type:'string'},
@@ -81,7 +81,7 @@ export async function configure(prev,args){
     if(!v['dry-run']&&!rt.client(id)?.available)throw Error('客户端不可用 · '+id);
   }
   if(v['dry-run'])return console.log(JSON.stringify({file:settingsPath,...config},null,2));
-  save(settingsPath,JSON.stringify(config,null,2)+'\n');
+  if(!refresh)save(settingsPath,JSON.stringify(config,null,2)+'\n');
   console.log('Hivanto · '+settingsPath);
   for(const id of config.clients){
     await launch([id,'--register',...flags]);

@@ -94,7 +94,7 @@ export function progress(state){
 }
 
 export function cardData(s){
-  return {status:s.status,phase:s.phase,lead:s.lead,commits:s.commits?.length||0,
+  return {status:s.status,phase:s.phase,update:s.update,lead:s.lead,commits:s.commits?.length||0,
     run:s[visual],branch:/^swarm\/[a-f0-9]+$/.test(s.branch)?s.branch:undefined,
     nodes:(s.graph||[]).map(n=>({id:n.id,provider:n.provider,after:n.dependsOn,
       waiting:s.pending?.includes(n.id),count:n.files.length,language:languages(n.files),

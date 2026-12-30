@@ -311,8 +311,8 @@ async function updateView(route='update',body){
     const info=await api(route,body);
     $('updates').hidden=false;
     automatic.checked=info.auto;
-    $('versionInfo').textContent='v'+info.current+(info.available?' → v'+info.latest:'');
-    note.textContent=(info.available?'新版本 v'+info.latest+' 可用':info.latest?'当前版本无需升级':'尚未检查')+
+    $('versionInfo').textContent=(info.current?'v'+info.current+' · ':'')+info.label;
+    note.textContent=info.label+(info.auto?' · 自动更新已开启':' · 自动更新已关闭')+
       (info.checkedAt?' · '+new Date(info.checkedAt).toLocaleString():'');
   }catch(e){
     if(route==='auto-update')automatic.checked=!automatic.checked;
@@ -322,3 +322,4 @@ async function updateView(route='update',body){
 $('checkUpdate').onclick=()=>updateView('check-update',{});
 $('autoUpdate').onchange=()=>updateView('auto-update',{enabled:$('autoUpdate').checked});
 void updateView();
+setInterval(()=>{if(!document.hidden&&!$('updates').hidden&&!$('checkUpdate').disabled)void updateView();},10000);

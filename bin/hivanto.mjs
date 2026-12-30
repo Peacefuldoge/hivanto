@@ -11,7 +11,7 @@ const help=`Hivanto ${version}
   doctor                      Check dependencies and provider discovery
   check-update [--json]       Check the latest stable GitHub release
   update [--json]             Fast-forward a clean official main installation
-  update --auto on|off        Enable or disable daily checks and upgrades at start, chat or init
+  update --auto on|off        Check on desktop launch and install when idle
   start [--root DIR] [--lead CLIENT]   View this project's desktop runs, worktrees and team dashboard
   worktrees [--root DIR] [--format json|tsv]   Inspect Git worktrees
   chat CLIENT [--root DIR]    Launch a client session
@@ -32,13 +32,13 @@ async function main(){
     if(!import.meta.url.includes('?updated')&&['start','chat','init'].includes(command)){
       const result=await autoUpdate();
       if(result?.updated){
-        console.error('Hivanto · 已自动升级到 '+result.current+'，重新运行 init 并重启桌面客户端以刷新注册。');
+        console.error('Hivanto · 已自动升级到 '+result.current+'，请在工作台查看注册状态。');
         return import('./hivanto.mjs?updated');
       }
     }
-    // Hold the shared lease until the command actually exits, including the
-    // entire lifetime of stdio clients and long-running HTTP services.
-    process.once('exit',holdInstallation());
+    if(command==='mcp'&&args.includes('--registered'))
+      (await import('../host/desktop-lease.mjs')).beginStartup();
+    else process.once('exit',holdInstallation());
   }
   const {loadSettings,configure,doctor}=await import('../host/settings.mjs');
   // An inherited v0.x Workstation override must not select a second Bridge

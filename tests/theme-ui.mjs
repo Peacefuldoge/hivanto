@@ -53,6 +53,8 @@ try{
   await page.setViewportSize({width:320,height:860});
   assert.ok(await fit());
   await page.goto(side.url);
+  await page.waitForFunction(()=>document.getElementById('releaseLine').textContent.includes('自动更新'));
+  assert.match(await page.locator('#releaseLine').innerText(),/^v1\.3\.2 · /);
   await page.locator('#board').waitFor();
   await mark();
   assert.equal(await bg(page),dark);

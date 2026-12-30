@@ -1,13 +1,13 @@
 import { realpathSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { settings } from './config.js';
-import { Engine } from './engine.js';
+import { Engine, terminal } from './engine.js';
 import { web } from './web.js';
 
 // Only allocate a Bridge engine (and its local control panel) when a Bridge
 // tool is actually used. The swarm_* scheduler owns its own lifecycle.
 export function createBridgeSessions({
-  project, scope = ['.'], maxMembers, file = process.env.SWARM_BRIDGE_CONFIG, providers = [],
+  project, activity, scope = ['.'], maxMembers, file = process.env.SWARM_BRIDGE_CONFIG, providers = [],
 }) {
   const sessions = new Map();
   let closing;
@@ -22,6 +22,12 @@ export function createBridgeSessions({
         config.providers.set(provider.id, provider);
     }
     const engine = new Engine(config);
+    // Applies equally to MCP and tasks started from the Bridge web UI.
+    if (activity) {
+      const enter = activity(() => engine.active.size > 0 ||
+        [...engine.tasks.values()].some(task => !terminal(task.status)));
+      engine.enterTask = enter;
+    }
     const stopArchive = process.env.SWARM_DB
       ? (await import('./archive.js')).archive(engine, process.env.SWARM_DB)
       : undefined;

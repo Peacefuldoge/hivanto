@@ -1,3 +1,4 @@
+import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import {homedir} from 'node:os';
@@ -36,9 +37,14 @@ export function updater({root=installation,home=process.env.HIVANTO_HOME||join(h
   }
   function write(patch){
     mkdirSync(dirname(file),{recursive:true,mode:0o700});
-    const temp=file+'.'+randomUUID();
-    writeFileSync(temp,JSON.stringify({...read(),...patch},null,2)+'\n',{flag:'wx',mode:0o600});
-    renameSync(temp,file);
+    // Serialize read/merge/rename across checkers and a simultaneous opt-out.
+    const mutex=new DatabaseSync(join(home,'update-preferences.sqlite'));
+    try{
+      mutex.exec('PRAGMA busy_timeout=2000; BEGIN EXCLUSIVE');
+      const temp=file+'.'+randomUUID();
+      writeFileSync(temp,JSON.stringify({...read(),...patch},null,2)+'\n',{flag:'wx',mode:0o600});
+      renameSync(temp,file);
+    }finally{mutex.close();}
   }
   function status(){
     const cache=read();
@@ -63,8 +69,8 @@ export function updater({root=installation,home=process.env.HIVANTO_HOME||join(h
     write({latest:tag.slice(1),checkedAt:now()});
     return status();
   }
-  async function update(automatic=false){
-    if(automatic){
+  async function update(automatic=false,onInstall){
+    if(automatic===true){
       const state=read();
       const age=now()-state.lastAttempt;
       if(state.autoFor!==root||(Number.isSafeInteger(state.lastAttempt)&&age>=0&&age<86400000))return;
@@ -75,26 +81,41 @@ export function updater({root=installation,home=process.env.HIVANTO_HOME||join(h
     // Never let a tag substitution or Git URL rewrite change the release.
     const commit=await get('/commits/v'+info.latest);
     if(typeof commit?.sha!=='string'||!/^[a-f0-9]{40}$/.test(commit.sha))throw Error('GitHub 返回了无效的版本提交');
-    const unlock=lease(root,true);
-    try{
-      const fresh=status();
-      if(automatic&&!fresh.auto)return;
-      if(!newer(info.latest,fresh.current))return {...fresh,updated:false};
-      apply(root,{version:info.latest,sha:commit.sha});
-      return {...status(),updated:true};
-    }finally{unlock();}
+    const guard=()=>{
+      const unlock=lease(root,true);
+      try{
+        const fresh=status();
+        if(automatic&&!fresh.auto)throw Error('已关闭自动更新');
+        if(!newer(info.latest,fresh.current))throw Error('已安装该版本');
+        return unlock;
+      }catch(e){unlock();throw e;}
+    };
+    // Probe before downloading, then take the definitive lock immediately
+    // before replacing files. Work may have started during preparation.
+    guard()();
+    onInstall?.();
+    apply(root,{version:info.latest,sha:commit.sha,guard});
+    return {...status(),updated:true};
   }
   return {status,setAuto,check,update};
 }
 
 const service=updater();
 export const updateStatus=service.status;
+export const desktopUpdate=onInstall=>service.update('desktop',onInstall);
 export const checkUpdate=service.check;
 export const setAutoUpdate=service.setAuto;
 export const holdInstallation=()=>lease(installation);
 
 export async function autoUpdate(){
-  try{return await service.update(true);}
+  try{
+    const before=updateStatus();
+    if(!before.auto)return;
+    const {cycle}=await import('./desktop-update.mjs');
+    await cycle();
+    const after=updateStatus();
+    return {...after,updated:after.current!==before.current};
+  }
   catch(e){console.error('Hivanto · 本次未自动升级 · '+e.message);}
 }
 
@@ -105,10 +126,14 @@ export async function updateCommand(command,args){
     if(!['on','off'].includes(values.auto))throw Error('请使用 update --auto on 或 update --auto off');
     info=setAutoUpdate(values.auto==='on');
   }else info=await (command==='update'?service.update():checkUpdate());
+  if(info.updated){
+    try{(await import('./desktop-update.mjs')).rebind(installation);info.refreshed=true;}
+    catch{info.refreshed=false;}
+  }
   if(values.json)return console.log(JSON.stringify(info));
   console.log('Hivanto '+info.current+' · 自动更新'+(info.auto?'已开启':'已关闭'));
-  if(info.updated)console.log('升级完成。请运行 hivanto init 并重启客户端，刷新桌面注册。');
-  else if(values.auto!==undefined)console.log('开启后在启动工作台、chat 或 init 时每天最多自动升级一次。');
+  if(info.updated)console.log(info.refreshed?'升级完成，已刷新注册。':'升级完成，刷新注册失败。请运行 hivanto init。');
+  else if(values.auto!==undefined)console.log('开启后注册的桌面客户端启动时检查更新，空闲时自动安装。');
   else if(info.available)console.log('发现正式版 '+info.latest+' · '+info.url+'\n请退出运行中的客户端和工作台，再执行 hivanto update。');
   else console.log('没有更高的正式版 · 最新发布 '+info.latest);
 }

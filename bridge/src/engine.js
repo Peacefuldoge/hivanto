@@ -71,6 +71,11 @@ export class Engine extends EventEmitter {
   }
 
   async start(input, samples = {}) {
+    const done = this.enterTask?.();
+    try { return await this.startPlan(input, samples); }
+    finally { done?.(); }
+  }
+  async startPlan(input, samples) {
     const plan = checkPlan(input, this.config.providers);
     const { project, demo } = this.config;
     const base = demo ? null : await gitBase(project);
@@ -342,6 +347,11 @@ export class Engine extends EventEmitter {
     this.pump();
   }
   retry(taskId) {
+    const done = this.enterTask?.();
+    try { return this.retryTask(taskId); }
+    finally { done?.(); }
+  }
+  retryTask(taskId) {
     const t = this.get(taskId);
     if (!terminal(t.status) || t.status === 'succeeded' || this.stopping)
       throw new Error('此任务当前不能重试');

@@ -26,7 +26,7 @@
       lastUpdate=Date.now();
       first.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.3.1'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.3.2'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   let previous='',frame,paint;
@@ -60,6 +60,16 @@
       current=await response.json();
       frame=response.headers.get('X-Swarm-Frame');
     }
+    const line=document.getElementById('releaseLine');
+    const update=current.update;
+    if(!inline&&current.viewVersion&&line.dataset.release!==current.viewVersion){
+      location.reload();
+      return {runs:[]};
+    }
+    const label=update?.current?'v'+update.current+' · '+update.label+
+      (update.auto?' · 自动更新已开启':' · 自动更新已关闭'):'v'+line.dataset.release;
+    if(line.textContent!==label)line.textContent=label;
+    if(update?.checkedAt)line.title='上次检查 '+new Date(update.checkedAt).toLocaleString();
     const run=current.run;
     if(!run?.events?.length)return {runs:[]};
     const valid=k=>/^\/root(?:\/M[1-8])?$/.test(k);

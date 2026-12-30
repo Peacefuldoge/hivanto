@@ -5,6 +5,8 @@ import {isAbsolute,join,dirname,relative,sep} from 'node:path';
 import {realpathSync,statSync,existsSync} from 'node:fs';
 import {cardPage,sidePanel,cardData} from './card.mjs';
 import {visual,progress} from './progress.mjs';
+import {protect,ready,activity} from './desktop-lease.mjs';
+import {desktopStatus,watchUpdates} from './desktop-update.mjs';
 import {repositorySnapshot} from './inventory.mjs';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {serve} from './server.mjs';
@@ -337,7 +339,7 @@ export async function router(config,rt){
       const api=await sessions.get(root);
       api.verify(config.allowed?root:input.project);
       const result=await api[name](input);
-      return {...result,project:root};
+      return {...result,project:root,update:desktopStatus()};
     },
     active:async()=> (await Promise.all([...sessions.values()].map(async p=>(await p).active()))).some(Boolean),
     close:()=>Promise.allSettled([...sessions.values()].map(async p=>(await p).close()))
@@ -357,10 +359,15 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const rt=await providers();
   const initial=await router(config,rt);
   const sessions=config.unified?createBridgeSessions({
+    activity:config.registered?activity:undefined,
     project:(input,roots)=>config.allowed?projectRoot(config.allowed,input.project,roots):config.root,
     scope:config.scope,maxMembers:config.max,providers:rt.list.map(({id})=>rt.client(id))
   }):undefined;
-  const api=config.registered?refreshable(initial,bridgeHome,config):initial;
+  const api=config.registered?protect(refreshable(initial,bridgeHome,config)):initial;
+  if(config.registered&&config.unified){
+    ready();
+    watchUpdates();
+  }
   const close=()=>Promise.allSettled([api.close(),sessions?.close()]).finally(()=>process.exit(0));
   process.stdin.once('end',close);
   process.once('SIGINT',close);

@@ -12,11 +12,12 @@ const busy='安装目录正在使用，请先退出 Hivanto 工作台、桌面�
 
 // Shared transactions survive for exactly the lifetime of the process. SQLite
 // automatically releases them on crashes, without a stale PID file to clear.
-export function lease(root,exclusive=false){
+export function lease(root,exclusive=false,wait=0){
   const folder=join(root,'.swarm-local');
   mkdirSync(folder,{recursive:true,mode:0o700});
   const lock=new DatabaseSync(join(folder,'update-lock.sqlite'));
   try{
+    if(wait)lock.exec('PRAGMA busy_timeout='+Number(wait));
     lock.exec(exclusive?'BEGIN EXCLUSIVE':'BEGIN; SELECT count(*) FROM sqlite_schema');
     if(exclusive){
       // Older schedulers did not take the installation lease.
@@ -28,7 +29,7 @@ export function lease(root,exclusive=false){
     return ()=>lock.close();
   }catch(error){
     lock.close();
-    if([5,6].includes(error.errcode))throw Error(busy);
+    if([5,6].includes(error.errcode))throw Object.assign(Error(busy),{code:'HIVANTO_BUSY'});
     throw error;
   }
 }
@@ -105,7 +106,7 @@ function fetchTag(git,tag){
   return git('rev-parse','--verify','FETCH_HEAD^{commit}');
 }
 
-export function installRelease(root,{version,sha},download=fetchTag){
+export function installRelease(root,{version,sha,guard},download=fetchTag){
   if(!/^\d+\.\d+\.\d+$/.test(version)||!/^[0-9a-f]{40}$/.test(sha))throw Error('发行信息无效');
   const git=repository(root);
   const head=preflight(root,git);
@@ -113,9 +114,11 @@ export function installRelease(root,{version,sha},download=fetchTag){
   if(git('merge-base',head,sha)!==head)throw Error('本地版本无法快进，已保留本地提交');
   const stage=mkdtempSync(join(root,'.swarm-local','upgrade-'));
   const changes=[];
-  let cleanup=true;
+  let cleanup=true,unlock;
   try{
     prepare(root,stage,git,sha,version);
+    // Only the actual swap must block new tasks; git fetch and npm run outside it.
+    unlock=guard?.();
     if(preflight(root,git)!==head)throw Error('安装仓库已变化，已停止更新');
     for(const [id,folder] of [['main','node_modules'],['bridge','bridge/node_modules']]){
       const current=join(root,folder),next=join(stage,folder),previous=join(stage,'old-'+id);
@@ -138,6 +141,7 @@ export function installRelease(root,{version,sha},download=fetchTag){
     }
     throw error;
   }finally{
+    unlock?.();
     if(cleanup)try{rmSync(stage,{recursive:true,force:true,maxRetries:3});}catch{/* Unlocked at next restart. */}
   }
 }

@@ -3,10 +3,12 @@ import {randomBytes} from 'node:crypto';
 import {readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {cardData} from './progress.mjs';
 import {report} from './report.mjs';
+import {desktopStatus} from './desktop-update.mjs';
 export {cardData};
 
 const asset=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 const panel='../native-swarm/assets/panel/';
+const release=JSON.parse(asset('../package.json')).version;
 const template=asset(panel+'index.html');
 const mark=template.match(/<svg\b[\s\S]*?<\/svg>/)?.[0]||'';
 const styles='<style>'+asset(panel+'panel.css')+'\n'+asset('report.css')+'</style>';
@@ -17,6 +19,7 @@ const client=report.toString()+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel
 // as one offline resource. Neither transport carries the private host URL.
 function embedded(inline){
   return template
+    .replace('</header>','</header><div id="releaseLine" role="status" data-release="'+release+'"></div>')
     .replace('<html ','<html data-embedded '+(inline?'data-mcp ':''))
     .replace('<link rel="stylesheet" href="panel.css">',()=>styles)
     .replace('<script src="panel.js" defer></script>','')
@@ -28,7 +31,7 @@ function embedded(inline){
     .replace('<div id="mapView"', '<section id="deliveryView" hidden></section><div id="mapView"')
     .replace('</body>',()=>'<script>'+client+'</script></body>');
 }
-const sidePage=embedded(false);
+export const sidePage=embedded(false);
 export const cardPage=embedded(true);
 
 export function documentCard(card){
@@ -49,8 +52,8 @@ export async function sidePanel(snapshot,onFrame){
   const prefix='/'+randomBytes(18).toString('hex')+'/';
   const peers=new Set();
   const frames=new Map();
-  let address,rendered=null;
-  const server=createServer((req,res)=>{
+  let address,rendered=null,page=sidePage,loaded=release;
+  const server=createServer(async(req,res)=>{
     if(req.headers.host!==address||req.method!=='GET'||![prefix,prefix+'snapshot',prefix+'events',prefix+'rendered'].includes(req.url)){
       res.writeHead(404);res.end();return;
     }
@@ -82,8 +85,14 @@ export async function sidePanel(snapshot,onFrame){
     const json=req.url!==prefix;
     let body,card;
     try{
-      if(json)card=snapshot();
-      body=json?JSON.stringify(card):sidePage;
+      const update=desktopStatus();
+      if(update.current&&loaded!==update.current&&update.phase!=='installing'){
+        const fresh=await import('./card.mjs?release='+encodeURIComponent(update.current));
+        page=fresh.sidePage;
+        loaded=update.current;
+      }
+      if(json)card={...snapshot(),update,viewVersion:loaded};
+      body=json?JSON.stringify(card):page;
     }
     catch{res.writeHead(503);res.end();return;}
     if(card?.run?.events?.length){
