@@ -6,6 +6,8 @@ import {providers,delivery} from './providers.mjs';
 import {store} from './store.mjs';
 import {delegation} from './delegation.mjs';
 import {consider,graphRows} from './adaptive.mjs';
+import {liveHandoffs,WorkerChanged} from './live-handoff.mjs';
+import {deliverHandoff} from './handoff-delivery.mjs';
 import {loadAcceptance,checkScope} from './acceptance.mjs';
 
 const parse=text=>JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));
@@ -30,7 +32,7 @@ function replanCode(error,revision){
   return 'REPLAN_PROVIDER';
 }
 
-export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null,pauseAfter){
+export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null,pauseAfter,control={}){
   const bridge=await delivery();
   const {goal,team,change}=plan;
   if(typeof goal!=='string'||!goal.trim()||goal.length>4000||!Array.isArray(team)||team.length<2)
@@ -75,6 +77,8 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     save(state);
     console.log(rejection?text.slice(0,180):id+' '+text.slice(0,180));
   }
+  const live=liveHandoffs(state,rt,sessions,specs,stop,log);
+  control.handoff=live.handoff;
   const pause=stage=>{
     if(pauseAfter===stage)controller.abort(Error('已到达 '+stage+' 检查点'));
     stop.throwIfAborted();
@@ -89,18 +93,23 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     state.models[id]=specs[id];
     agents[who(id)].duty=info.model;
   }
-  async function ask(id,instruction,context,fresh=false){
-    stop.throwIfAborted();
+  async function ask(id,instruction,context,fresh=false,signal=stop){
+    signal.throwIfAborted();
     if(fresh){await sessions.get(id)?.close();sessions.delete(id);}
     if(!sessions.has(id))sessions.set(id,rt.open(specs[id],()=>{
       run.sessions[id]=(run.sessions[id]||0)+1;
     },id!=='lead'));
-    const prompt=rules+'\n'+runnerRules+'\n'+instruction+'\n'+JSON.stringify({
-      ...context,acceptance:state.acceptance?.context
+    const build=data=>rules+'\n'+runnerRules+'\n'+instruction+'\n'+JSON.stringify({
+      ...data,acceptance:state.acceptance?.context
     });
+    let prompt=build(context);
+    if(prompt.length>115000&&context.handoff){
+      // Prefer verified sources over partial output when close to the cap.
+      prompt=build({...context,handoff:{...context.handoff,draft:undefined}});
+    }
     if(prompt.length>115000)throw Error('代码或审查上下文过长');
-    const raw=await sessions.get(id).ask(prompt,stop);
-    stop.throwIfAborted();
+    const raw=await sessions.get(id).ask(prompt,signal);
+    signal.throwIfAborted();
     try{return parse(raw);}catch{
       if(context.job)throw new bridge.DeliveryRejection(id,'JSON',context.job.files);
       throw Error(id+' 未返回合法 JSON');
@@ -231,7 +240,15 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       if(plan.nested)await delegates.assign();
     }
     async function write(id,reason){
-      try{await deliver(id,reason);}
+      try{
+        for(;;){
+          try{return await deliver(id,reason);}
+          catch(error){
+            if(!(error instanceof WorkerChanged))throw error;
+            stop.throwIfAborted();
+          }
+        }
+      }
       catch(error){
         if(!(error instanceof bridge.DeliveryRejection))
           log(id,stop.aborted?'stop':'failed',stop.aborted?'交付已停止':'成员交付未完成');
@@ -247,7 +264,8 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       }
       const first=!state.commits.some(c=>c.id===id);
       const feedback=state.deliveryFeedback?.[id];
-      log(id,first&&!feedback?'start':'resume',feedback?'根据拒收原因补交':
+      if(state.transfers?.[id])log(id,'resume','接手原工作树与任务');
+      else log(id,first&&!feedback?'start':'resume',feedback?'根据拒收原因补交':
         reason.startsWith('{')?'根据审查证据返工':reason.slice(0,280));
       if(job.nativeChildren)await delegates.helpers(id);
       const inputs=Object.fromEntries([...job.files,...job.dependsOn.flatMap(k=>jobs[k].files)].map(f=>[f,contents[f]]));
@@ -262,10 +280,13 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
         const attempts=run.deliveryAttempts??={};
         const attempt=attempts[id]=(attempts[id]??0)+1;
         try{
-          const out=await ask(id,'作为 '+id+' 仅交付分配给你的文件。返回 {"files":{"相对路径":"完整文件内容"}}。禁止弱化测试。首次覆盖自己全部文件，返工只交有变化的文件。依赖交接已在 contents 中。'+
-            (repair?'前次文件尚未写入，请根据 repair 原因修正并重新提交。':''),
-            {...request,repair});
-          sha=await repo.apply(id,out?.files,first);
+          const call=(instruction,data,signal)=>ask(id,instruction,data,false,signal);
+          const data={...request,repair};
+          const output=state.transfers?.[id]
+            ?await deliverHandoff(state,id,data,first,bridge,live.turn,call,log)
+            :(await live.turn(id,job.files,signal=>call('作为 '+id+' 仅交付分配给你的文件。返回 {"files":{"相对路径":"完整文件内容"}}。禁止弱化测试。首次覆盖自己全部文件，返工只交有变化的文件。依赖交接已在 contents 中。'+
+              (repair?'前次文件尚未写入，请根据 repair 原因修正并重新提交。':''),data,signal)))?.files;
+          sha=await repo.apply(id,output,first);
           break;
         }catch(error){
           if(!(error instanceof bridge.DeliveryRejection))throw error;
@@ -282,6 +303,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       state.commits.push({id,sha});
       const checkpoint=repo.checkpoint();
       state.git.workers[id]=checkpoint.workers[id];
+      if(state.transfers)delete state.transfers[id];
       delete state.pending[id];
       if(run.adaptive)state.reconsider='wave';
       else for(const k of members)if(jobs[k].dependsOn.includes(id))log(id,'message','依赖交付 '+sha,k);
@@ -289,9 +311,10 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
         log(id,'message','交付 '+sha,job.parent||'lead');
       log(id,'done','工作树提交完成');
     }
+    const isolateFailure=id=>!!state.transfers?.[id];
     while(true){
       if(state.phase==='work'){
-        if(!run.adaptive)await schedule(jobs,state.pending,write,stop,e=>controller.abort(e));
+        if(!run.adaptive)await schedule(jobs,state.pending,write,stop,e=>controller.abort(e),isolateFailure);
         else while(state.reconsider||Object.keys(state.pending).length){
           if(state.reconsider)await reconsider();
           if(!Object.keys(state.pending).length)break;
@@ -299,7 +322,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
             jobs[id].dependsOn.every(k=>!Object.hasOwn(state.pending,k))));
           if(!Object.keys(wave).length)throw Error('没有可调度的任务');
           for(const id of Object.keys(wave))if(!state.git.workers[id])await allocate(id);
-          await schedule(jobs,wave,async(id,reason)=>{await write(id,reason);delete wave[id];},stop,e=>controller.abort(e));
+          await schedule(jobs,wave,async(id,reason)=>{await write(id,reason);delete wave[id];},stop,e=>controller.abort(e),isolateFailure);
         }
         if(plan.nested)await delegates.confirm();
         state.phase='test';

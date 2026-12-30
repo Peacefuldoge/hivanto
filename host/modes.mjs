@@ -65,13 +65,14 @@ export function providerSpec(id,member={}){
 
 // The hierarchy is separate from the data flow. A supervisor assigns work,
 // then consumes the child output through a dependency or a final handoff.
-export function hierarchy(map,plan,max){
+export function hierarchy(map,plan,max,replacements){
   const ids=Object.keys(map);
   let total=ids.length, nested=false;
   for(const [id,job] of Object.entries(map)){
     const {parent,nativeChildren}=job;
-    if(plan.mode==='homogeneous' &&job.provider!==plan.team[0].id)throw Error('同厂商模式禁止其他客户端');
-    if(plan.mode==='federated'&&job.provider===plan.team[0].id)throw Error('跨厂商任务应由非主控厂商执行');
+    const transferred=replacements?.[id]?.id===job.provider;
+    if(!transferred&&plan.mode==='homogeneous' &&job.provider!==plan.team[0].id)throw Error('同厂商模式禁止其他客户端');
+    if(!transferred&&plan.mode==='federated'&&job.provider===plan.team[0].id)throw Error('跨厂商任务应由非主控厂商执行');
     if(parent!==undefined){
       if(!ids.includes(parent)||parent===id)throw Error('无效的父成员 '+id);
       const chain=new Set([id]);

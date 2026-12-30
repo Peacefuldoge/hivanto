@@ -92,6 +92,11 @@ export function serveWorkstation(actions, sessions) {
       includeHistory:z.boolean().optional().describe('Request the authorized project history for the embedded panel only.'),
       waitSeconds: z.int().min(0).max(25).optional(),
     }, true);
+    tool('handoff', 'For an explicit request during a running code swarm, e.g. “移交给 Codex” or “移交给 Antigravity”, transfer one worker in place immediately. The new session receives scoped context and code and replans its remaining work. May incur model charges. No preview or second confirmation. Never restart the swarm. Follow progress via swarm_status.', {
+      provider:z.enum(['codex','antigravity']),
+      id:z.string().uuid().optional().describe('Current run ID from this conversation, when known.'),
+      member:memberId.optional().describe('Source worker ID if identified. Otherwise omit for automatic selection. If ambiguous, ask which member.'),
+    });
     tool('resume', 'Resume a failed or paused code swarm on request. May incur model charges. To replace ONE pending federated worker, preview reassign without confirm first. Show the user team and billing impact. Only with explicit authorization repeat with the returned confirm inside reassign. The same run keeps existing commits and locks the team, including when the new provider is the lead. Never start a replacement swarm implicitly. After actual resume follow panelAction and poll swarm_status.', {
       id:z.string().uuid(),
       reassign:z.strictObject({

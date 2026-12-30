@@ -14,7 +14,7 @@ const edges=jobs=>Object.entries(jobs).map(([id,j])=>({id,dependsOn:j.dependsOn}
 export function revision(state,raw,bridge){
   const {jobs,plan,files,tests,commits,pending}=state;
   const frozen=new Set(commits.map(c=>c.id));
-  const next=graph(raw,plan,bridge,{revision:true});
+  const next=graph(raw,plan,bridge,{revision:true,replacements:state.replacements});
   const ids=Object.keys(next.jobs);
   if(files.some(f=>!next.files.includes(f))||tests.some(f=>!next.tests.includes(f))||
     (plan.native?.jobs&&(next.files.length!==files.length||next.tests.length!==tests.length)))

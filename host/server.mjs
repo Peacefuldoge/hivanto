@@ -156,7 +156,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           job.run=state.run;
           persist(state);
           ready.resolve();
-        },ctrl.signal,code.root,prior,prior?undefined:code.pauseAfter).catch(e=>{
+        },ctrl.signal,code.root,prior,prior?undefined:code.pauseAfter,job).catch(e=>{
           ready.reject(e);
           console.error(runtime.scrub(e.message,300));
         });
@@ -206,7 +206,12 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
   });
   await new Promise((ok,fail)=>server.once('error',fail).listen(0,'127.0.0.1',ok));
   origin='http://127.0.0.1:'+server.address().port;
-  return {url:origin+prefix,get finished(){return current?.finished;},snapshot:()=>current?.run.id?db.read(current.run.id):null,async close(){
+  return {url:origin+prefix,
+    async handoff(input){
+      if(closing||current?.run.status!=='running'||!current.handoff)throw Error('没有运行中的代码交付');
+      return current.handoff(input);
+    },
+    get finished(){return current?.finished;},snapshot:()=>current?.run.id?db.read(current.run.id):null,async close(){
     if(closing)return;
     closing=true;
     if(current?.run.status==='running')(current.pause||current.cancel)();

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { launch, scrub } from './process.js';
 import { version } from './config.js';
 import { runAcp } from './acp.js';
+import { sourceDraft } from './source-draft.js';
 
 // One ephemeral, read-only app-server thread per mailbox. Ignore unrelated notifications.
 export async function codex(ctx) {
@@ -23,7 +24,9 @@ export async function codex(ctx) {
     pending.clear();
     active?.reject(closed);
   }
-  const abort = () => { stop(signal.reason); void child.dispose(0); };
+  // Reject the turn immediately. Give the private server a brief chance to
+  // exit on stdin EOF before falling back to process-tree termination.
+  const abort = () => { stop(signal.reason); void child.dispose(150); };
   signal.addEventListener('abort',abort,{once:true});
   const send = data => child.proc.stdin.write(JSON.stringify(data)+'\n');
   function request(method,params) {
@@ -36,6 +39,7 @@ export async function codex(ctx) {
   }
   child.closed.then(()=>stop(Error('Codex app-server 已断开')));
   lines.on('line',line=>{
+    if (signal.aborted) return;
     let msg;
     try { msg=JSON.parse(line); } catch { return; }
     if (!msg || typeof msg!=='object') return;
@@ -59,8 +63,12 @@ export async function codex(ctx) {
     if (data?.threadId!==thread) return;
     if (msg.method==='turn/started' && data.turn?.id && !active.id) active.id=data.turn.id;
     if (!active.id || (data.turnId ?? data.turn?.id)!==active.id) return;
-    if (msg.method==='item/completed' && data.item?.type==='agentMessage')
+    if (msg.method==='item/agentMessage/delta' && typeof data.itemId==='string' && typeof data.delta==='string')
+      ctx.preview?.(data.itemId,data.delta,false);
+    if (msg.method==='item/completed' && data.item?.type==='agentMessage') {
       active.text=data.item.text;
+      if (typeof active.text==='string') ctx.preview?.(data.item.id,active.text,true);
+    }
     if (msg.method==='turn/completed' && data.turn) {
       if (data.turn.status==='completed' && active.text) active.resolve(active.text);
       else active.reject(Error(scrub(data.turn.error?.message || 'Codex 未完整交付')));
@@ -95,9 +103,10 @@ export async function codex(ctx) {
 // A session is single-consumer. The owner closes it on completion, cancellation or timeout.
 export function resident({provider, model, effort, timeoutMs=180000, onSession=()=>{},sourceFiles=false}) {
   const ctrl=new AbortController();
-  let task, pending, wake, failure, output='';
+  let task, pending, wake, failure, output='', preview='', item;
   const stop = reason=>{
     failure ??= reason;
+    output=preview='';
     ctrl.abort(failure);
     pending?.reject(failure);
     wake?.resolve(null);
@@ -109,13 +118,20 @@ export function resident({provider, model, effort, timeoutMs=180000, onSession=(
         provider,model,effort,prompt,cwd,signal:ctrl.signal,workspace:'scratch',
         event(){}, approve:async()=>false,session:onSession,
         write(chunk){ if(output.length<=64000) output+=chunk; },
+        // Codex reports deltas separately from the authoritative final answer.
+        // Keep at most one visible message and never concatenate distinct items.
+        preview:sourceFiles?(id,text,replace)=>{
+          if (replace || id!==item) preview='';
+          item=id;
+          preview+=text.slice(0,64000-preview.length);
+        }:undefined,
         next(){
           if(ctrl.signal.aborted) return null;
           if(!output.trim() || output.length>64000) throw Error('会话输出为空或过长');
           wake=Promise.withResolvers();
           // Never transform JSON-encoded source code with a free-text log filter.
           pending.resolve(sourceFiles ? output : scrub(output,64000));
-          output='';
+          output=preview='';
           return wake.promise;
         }
       };
@@ -124,6 +140,9 @@ export function resident({provider, model, effort, timeoutMs=180000, onSession=(
     } finally { await rmdir(cwd).catch(()=>{}); }
   }
   return {
+    draft(paths) {
+      return sourceFiles && pending && !failure ? sourceDraft(output || preview,paths) : {};
+    },
     async ask(prompt,signal) {
       signal.throwIfAborted();
       if(failure) throw failure;

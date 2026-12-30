@@ -121,7 +121,9 @@ export async function runAcp(ctx, { probe = false } = {}) {
   const agent = conn.agent;
   const cancel = () => {
     cancelSent = (async () => {
-      if (sid) {
+      // An idle resident has already received its final prompt response.
+      // Cancelling it again can trigger a duplicate response from the peer.
+      if (sid && state.receiving) {
         await Promise.race([agent.notify('session/cancel', { sessionId: sid }).catch(() => {}), sleep(150)]);
         await sleep(200);
       }

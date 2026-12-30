@@ -48,6 +48,9 @@ export function applyReassignment(state,request,available){
   delete jobs[id].model;
   delete jobs[id].effort;
   delete state.models[id];
+  // A confirmed offline replacement starts a new delivery. Never advance
+  // the former provider's unfinished live receipt with the new session.
+  if(state.transfers)delete state.transfers[id];
   (state.replacements??={})[id]=providerSpec(to);
   Object.assign(run.agents['/root/'+id],{name:to,role:id+' · '+to,duty:'检测模型'});
   run.graph=graphRows(jobs);

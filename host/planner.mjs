@@ -34,7 +34,7 @@ export function bounds(plan){
     throw Error('成员数必须在 1–8 之间且下限不能超过上限');
   return {min,max};
 }
-export function graph(raw,plan,bridge,{revision=false}={}){
+export function graph(raw,plan,bridge,{revision=false,replacements}={}){
   const {min,max}=bounds(plan);
   const jobs=raw.jobs;
   if(!Array.isArray(jobs)||jobs.length<min||jobs.length>max)throw Error('成员数量不符合限制');
@@ -43,7 +43,10 @@ export function graph(raw,plan,bridge,{revision=false}={}){
     // Revised graphs may have gaps. Never renumber a member who already
     // owns a worktree or whose commits have been handed to a dependent.
     const id=revision?job.id:'M'+(i+1);
-    if(typeof id!=='string'||!/^M[1-8]$/.test(id)||Object.hasOwn(map,id)||job.id!==id||!plan.team.slice(1).some(s=>s.id===job.provider)||
+    const providerAllowed=plan.team.slice(1).some(s=>s.id===job.provider)||
+      (revision&&!!job.provider&&replacements?.[id]?.id===job.provider);
+    if(typeof id!=='string'||!/^M[1-8]$/.test(id)||Object.hasOwn(map,id)||job.id!==id||
+      !providerAllowed||
       typeof job.task!=='string'||!job.task.trim()||job.task.length>4000||
       !Array.isArray(job.dependsOn)||new Set(job.dependsOn).size!==job.dependsOn.length)
       throw Error('成员编号、指令、厂商或依赖不合法 '+id);
@@ -53,7 +56,7 @@ export function graph(raw,plan,bridge,{revision=false}={}){
     map[id]={files:job.files,provider:job.provider,task:job.task,dependsOn:[...job.dependsOn]};
     for(const k of ['parent','model','effort','nativeChildren'])if(job[k]!==undefined)map[id][k]=job[k];
   }
-  hierarchy(map,plan,max);
+  hierarchy(map,plan,max,replacements);
   bridge.paths(files);
   if(plan.files&&plan.files.some(f=>!files.includes(f)))throw Error('分工遗漏指定文件');
   const tests=plan.tests||raw.tests;
@@ -108,18 +111,23 @@ export async function explorePlan(plan,bridge,root,ask,log){
 
 // Dispatch a node as soon as its own prerequisites commit. Unrelated jobs
 // do not impose a global barrier. Drain outstanding writers before closing.
-export async function schedule(jobs,pending,work,signal,abort){
-  const active=new Map();
+export async function schedule(jobs,pending,work,signal,abort,isolateFailure=()=>false){
+  const active=new Map(),failed=new Map();
   try{
     while(Object.keys(pending).length){
       signal.throwIfAborted();
       for(const id of Object.keys(pending)){
-        if(active.has(id)||jobs[id].dependsOn.some(d=>Object.hasOwn(pending,d)))continue;
+        if(active.has(id)||failed.has(id)||jobs[id].dependsOn.some(d=>Object.hasOwn(pending,d)))continue;
         active.set(id,work(id,pending[id]).then(()=>({id}),error=>({id,error})));
       }
-      if(!active.size)throw Error('没有可调度的任务');
+      if(!active.size)throw failed.values().next().value??Error('没有可调度的任务');
       const {id,error}=await Promise.race(active.values());
-      if(error)throw error;
+      if(error){
+        if(!isolateFailure(id))throw error;
+        // Keep this ID pending to block its dependents. Independent writers
+        // can still finish before the failed batch is checkpointed.
+        failed.set(id,error);
+      }
       active.delete(id);
     }
   }catch(e){abort(e);await Promise.allSettled(active.values());throw e;}

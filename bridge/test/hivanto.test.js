@@ -86,16 +86,26 @@ test('Hivanto MCP serves both tool families and isolates Bridge state by project
   assert.equal(info.serverInfo.name,'hivanto');
   send({ method:'notifications/initialized' });
   const { tools } = await request('tools/list',{});
-  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 6);
+  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 7);
   assert.equal(tools.filter(t => t.name.startsWith('bridge_')).length, 7);
   for (const tool of tools) assert.ok(tool.inputSchema.properties.project);
+  const handoff = tools.find(t => t.name === 'swarm_handoff');
+  assert.deepEqual(handoff.inputSchema.required, ['provider']);
+  assert.deepEqual(handoff.inputSchema.properties.provider.enum, ['codex', 'antigravity']);
+  assert.equal(handoff.annotations.readOnlyHint, false);
   async function call(name, project, args = {}, error = false) {
     const result = await request('tools/call', { name, arguments: { project, ...args } });
     assert.equal(Boolean(result.isError),error,result.content[0].text);
-    if (!error) return JSON.parse(result.content[0].text);
+    return error ? result.content[0].text : JSON.parse(result.content[0].text);
   }
   await call('bridge_status', undefined, {}, true);
   await call('bridge_status', home, {}, true);
+  assert.match(await call('swarm_handoff', home, { provider:'codex' }, true), /授权/);
+  assert.match(await call('swarm_handoff', first, { provider:'antigravity' }, true), /原对话/);
+  for (const extra of [{ member:'lead' }, { provider:'deepseek' }, { id:'latest' }, { confirm:true }]) {
+    const error = await call('swarm_handoff', first, { provider:'codex', ...extra }, true);
+    assert.match(error, /validation|invalid/i);
+  }
   assert.deepEqual((await call('swarm_explore',first)).index,[]);
   const status = await call('bridge_status', first);
   assert.equal(status.project,first);

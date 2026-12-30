@@ -129,10 +129,10 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   await request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'offline',version:'1'}});
   proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   const {tools}=await request('tools/list',{});
-  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_explore','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status']);
   assert.deepEqual(tools.find(t=>t.name==='swarm_start').inputSchema.properties.mode.enum,['solo','native','homogeneous','federated']);
   const uri=tools.find(t=>t.name==='swarm_panel')._meta.ui.resourceUri;
-  for(const name of ['swarm_start','swarm_resume']){
+  for(const name of ['swarm_start','swarm_resume','swarm_handoff']){
     assert.equal(tools.find(t=>t.name===name)._meta?.ui,undefined);
   }
   const resume=tools.find(t=>t.name==='swarm_resume').inputSchema;
@@ -140,6 +140,12 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   assert.deepEqual(resume.properties.reassign.required,['member','provider']);
   assert.deepEqual(resume.properties.reassign.properties.provider.enum,['codex','deepseek','antigravity']);
   assert.ok(resume.properties.reassign.properties.confirm.pattern);
+  const handoff=tools.find(t=>t.name==='swarm_handoff').inputSchema;
+  assert.deepEqual(handoff.required,['provider','project']);
+  assert.equal(handoff.additionalProperties,false);
+  assert.equal(handoff.properties.id.format,'uuid');
+  assert.equal(handoff.properties.member.pattern,'^M[1-8]$');
+  assert.equal(handoff.properties.confirm,undefined);
   assert.deepEqual(tools.find(t=>t.name==='swarm_panel').inputSchema.properties.view.enum,['inline','side']);
   const {contents}=await request('resources/read',{uri});
   assert.equal(contents[0].mimeType,'text/html;profile=mcp-app');

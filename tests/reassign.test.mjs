@@ -121,3 +121,16 @@ test('M3 can hand off rework to a Codex worker under a Codex lead without replac
   assert.equal(after.run.events[before.run.events.length].kind,'reassign');
   assert.equal(after.run.reassignments[0].afterCommits,3);
 });
+
+test('offline replacement cannot complete the former live worker’s unfinished receipt',()=>{
+  const state={kind:'code',schema:4,phase:'work',root:'project',
+    plan:{native:{},mode:'federated',team:available.map(id=>({id}))},
+    run:{id:'batch',status:'paused',sequence:2,events:[],stages:[],agents:{'/root/M3':{}},
+      reassignments:[{id:'M3',seq:2,live:true,units:2,completed:1}]},
+    jobs:{M3:{provider:'antigravity'}},models:{},pending:{M3:'again'},commits:[],
+    transfers:{M3:{seq:2,staged:{'x.js':'old'}}}};
+  const {confirm}=previewReassignment(state,change,available);
+  applyReassignment(state,{...change,confirm},available);
+  assert.equal(state.transfers.M3,undefined);
+  assert.equal(state.run.reassignments[0].completed,1);
+});

@@ -158,3 +158,16 @@ test('auto-planning switches a pending provider and adds a scoped test on review
   assert.deepEqual(state.checks.map(c=>c.test.passed),[false,true]);
   assert.ok(git('show',state.target+':'+extra).includes('assert.ok'));
 });
+
+test('a live worker exception stays bound to its ID during later graph revisions',()=>{
+  const state={plan,...graph({jobs,tests},plan,bridge),commits:[{id:'M1'}],pending:{M2:'',M3:''},
+    run:{events:[]},replacements:{M1:{id:'lead'}}};
+  state.jobs.M1.provider='lead';
+  const changed=structuredClone(split);
+  changed[0].provider='lead';
+  const next=revision(state,{jobs:changed,tests},bridge);
+  assert.equal(next.jobs.M1.provider,'lead');
+  assert.deepEqual(next.delta.added,['M4','M5']);
+  changed.at(-1).provider='lead';
+  assert.throws(()=>revision(state,{jobs:changed,tests},bridge),/厂商/);
+});

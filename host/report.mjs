@@ -30,7 +30,8 @@ export function report(card,documentMode=false){
     }).join(''));
   }
   if(run?.reassignments?.length)html+=group('成员交接',run.reassignments.map(r=>
-    row(esc(r.id)+' · '+esc(r.from)+' → '+esc(r.to),clock(r.t)+(r.head?' · '+esc(r.head.slice(0,8)):''))).join(''));
+    row(esc(r.id)+' · '+esc(r.from)+' → '+esc(r.to),clock(r.t)+(r.head?' · '+esc(r.head.slice(0,8)):''),
+      r.live?badge('运行中移交'+(r.units?' · '+r.completed+'/'+r.units+' 步':'')):'')).join(''));
   if(run?.adaptive){
     const changes=run.revisions||[];
     const plan=edges=>(edges||[]).map(n=>esc(n.id)+' ← '+esc(n.dependsOn.join(' + ')||'主控')).join('　');

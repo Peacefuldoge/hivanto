@@ -1,6 +1,6 @@
 ---
 name: hivanto
-description: 在当前项目使用 Hivanto 工作台，选择独立、原生、同厂商或跨厂商协作，跟踪成员、消息、嵌套委派和工作树。
+description: 在当前项目使用 Hivanto 工作台，选择独立、原生、同厂商或跨厂商协作，跟踪成员、消息、嵌套委派和工作树。支持运行中说「移交给 Codex」或「移交给 Antigravity」。
 ---
 <!-- managed by hivanto init -->
 
@@ -21,7 +21,9 @@ description: 在当前项目使用 Hivanto 工作台，选择独立、原生、�
 
 代码交付遇到拒收，核对 rejections、pending 和 checks，报告成员状态和测试结果。仅当项目明确指定独立验收时，为该批次设置 acceptance 并单独报告核验范围。只有用户授权额外调用才设置 repairAttempts=1。
 
-用户要求更换一名待交付成员时，先用 swarm_resume 的 id 和 reassign={member,provider} 预览，说明团队变化、复用提交、分工固定和可能费用。确认授权后才可在原 reassign 里补上返回的 confirm 并续作。不得自动新开批次。
+Hivanto 代码批次运行中，用户直接说「移交给 Codex」或「移交给 Antigravity」即授权当次移交。立刻调用 swarm_handoff，provider 分别传 codex 或 antigravity，已知本对话批次 id 时一并传入。用户指明原成员或上下文已唯一确定时传 member（如 M2），否则省略让调度器选择。仅在来源不明确且工具无法唯一确定时询问成员编号。无需预览或二次确认。由工作台关闭该成员旧会话并让新会话接手代码、上下文和剩余分工。保持原面板，用 swarm_status 核实进展。不可自行取消批次、重启或改用 swarm_resume。
+
+已暂停或失败的代码批次中，用户要求更换一名待交付成员时，先用 swarm_resume 的 id 和 reassign={member,provider} 预览，说明团队变化、复用提交、分工固定和可能费用。确认授权后才可在原 reassign 里补上返回的 confirm 并续作。不得自动新开批次。
 
 每次只启动一次。按返回的 panelAction 立即在当前对话右侧打开工作台并保持可见。禁止系统浏览器。若当前原生对话自动采集，按上文执行。只有 solo 或明确选择 driver=reported 时才通过 swarm_observe 提交真实事件，最终回报 done 或 failed。其他模式用 swarm_status 跟踪到结束，区分可见回执和排队。不要重新启动。代码任务报告测试、审查、专用分支，未经授权不合入用户分支。只在用户明确要求时 swarm_resume。
 

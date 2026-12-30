@@ -115,6 +115,9 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
           toolCall: { toolCallId: 'x', title: sample.title, rawInput: { command: sample.command, other: 'HIDDEN_RAW' } },
         },
       });
+    } else if (mode === 'draft' && text === 'hang') {
+      write('{"files":{"a.js":"first","skip.js":"OTHER_MEMBER",');
+      write('"b.js":"work\\nin progress\\u00');
     } else if (mode === 'hang') {
       write('Waiting');
     } else if (mode === 'shutdown') {

@@ -45,7 +45,7 @@ export function binding(args){
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3','1.5'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);
@@ -306,6 +306,12 @@ export async function controls(config,rt){
       const result=summary(host.snapshot());
       if(result.status!=='running')delete result.action;
       return result;
+    },
+    async handoff(input){
+      const owner=host;
+      if(!owner?.handoff)throw Error('请在启动代码批次的原对话中移交运行中的成员');
+      const transfer=await owner.handoff(input);
+      return {...summary(owner.snapshot()),transfer};
     },
     resume:({id,reassign})=>launch(null,id,reassign),
     async status({waitSeconds=0,includeHistory=false}={}){
