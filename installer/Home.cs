@@ -91,7 +91,12 @@ internal sealed partial class Setup {
             ShowItemToolTips = true, HeaderStyle = ColumnHeaderStyle.Nonclickable };
         recent.Columns.Add(T("空间名称","Workspace name"),210);
         recent.Columns.Add(T("空间类型","Workspace type"),143);
-        recent.Columns.Add(T("位置","Location"),202);
+        recent.Columns.Add(T("位置","Location"),-2);
+        // Wait for native scrollbar layout to finish before sizing the final column.
+        recent.ClientSizeChanged += delegate {
+            if (recent.IsHandleCreated) recent.BeginInvoke(new MethodInvoker(FitLocationColumn));
+        };
+        recent.ColumnWidthChanged += (s,e) => { if (e.ColumnIndex < 2) FitLocationColumn(); };
         // Increase row height without rescaling the labels.
         recent.SmallImageList = new ImageList { ImageSize = new Size(1,27) };
         empty = Line(T("新建空间或打开文件夹，开始第一次协作。","Create a workspace or open a folder to get started."),32,384,576,111,10,ink);
@@ -132,6 +137,14 @@ internal sealed partial class Setup {
         git.Text = IsFree ? T("转为项目","To project") : T("启用 Git","Enable Git");
     }
 
+    void FitLocationColumn() {
+        // The last column fills the client area left by the other columns and any scrollbar.
+        if (!recent.IsHandleCreated || recent.ClientSize.Width == 0) return;
+        var columns = recent.Columns;
+        int remaining = Math.Max(1,recent.ClientSize.Width - columns[0].Width - columns[1].Width);
+        if (columns[2].Width != remaining) columns[2].Width = remaining;
+    }
+
     void ShowList(string[][] items) {
         string key = Selected == null ? null : Selected[0];
         entries = items;
@@ -156,6 +169,7 @@ internal sealed partial class Setup {
                 recent.Items.Add(item);
             }
         } finally { recent.EndUpdate(); }
+        FitLocationColumn();
         empty.Visible = recent.Items.Count == 0;
         if (recent.Items.Count > 0) {
             recent.Items[next].Selected = true;
