@@ -33,6 +33,8 @@ Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native a
 
 Open a batch in Project Workspace, choose **Phone view**, select a private IPv4 interface on the phone’s subnet and enable sharing for 15, 30 or 60 minutes. Scan the one-use QR in the phone camera. The browser shows agents, progress, tests and the latest 60 messages every two seconds. Disconnect from the desktop at any time without cancelling the job.
 
+**[v2.1.0 live test](docs/v2.1.md#live-en)** A tester scanned the QR code and confirmed the dashboard displayed on a physical phone. After the tester stopped sharing on the desktop, Codex, DeepSeek and Antigravity finished the discussion. Four of the eight messages went directly between the two workers.
+
 Use a trusted LAN only. HTTP is unencrypted. Messages are summarized by default. Workspace discussion text requires explicit opt-in and may be sensitive. Native chats and code always use summaries. Closing the drawer leaves sharing active. [Details and offline soak tests](docs/v2.1.md#english)
 
 ## Where to open Hivanto

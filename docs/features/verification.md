@@ -18,6 +18,8 @@ node bridge/scripts/check-ui.js
 
 ## 历次验收
 
+- [v2.1.0 三端真实协作与手机扫码实测](../v2.1.md#live-zh)
+
 - [v1.10.0 项目协作空间](../validation-v1.10.md)
 
 - [v1.8.0 对话与批次继承](../validation-v1.8.md)

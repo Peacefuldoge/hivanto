@@ -20,6 +20,10 @@ node bridge/scripts/check-ui.js
 
 To enable the optional Bridge checks that require real Python and Rust toolchains, set `$env:SWARM_TEST_LANGUAGES = '1'` before running the tests.
 
+## Live verification
+
+- [v2.1.0 Three-provider discussion and physical phone pairing](../v2.1.md#live-en)
+
 ## Verification reports in Chinese
 
 - [v1.10.0 Project Workspace](../validation-v1.10.md)
