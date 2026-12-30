@@ -55,7 +55,10 @@ try{
       const body=await page.innerText('body');
       assert.doesNotMatch(body,/undefined|NaN|localhost|127\.0\.0\.1/);
       if(en)assert.doesNotMatch(body.replace('简体中文','').replace('繁體中文',''),/[一-鿿]/);
-      if(process.env.HIVANTO_DOC_SHOTS==='1')await page.screenshot({path:'docs/'+name+'-110-'+suffix+'.png'});
+      if(process.env.HIVANTO_DOC_SHOTS==='1'){
+        const file=name==='overview-tw-dark'?'overview-20-zh-TW':name+'-20-'+suffix;
+        await page.screenshot({path:'docs/'+file+'.png',animations:'disabled'});
+      }
     };
     await page.goto(host.url);
     await page.locator('#home[aria-current=true]').waitFor();
@@ -72,10 +75,22 @@ try{
     await frame.locator('.node').first().waitFor();
     await frame.locator('#watch[data-health=normal]').waitFor();
     assert.equal(await page.locator('#history option').count(),2);
+    assert.equal(await page.locator('.brandZh').isVisible(),!en);
+    assert.equal(await frame.locator('#watch').getAttribute('data-garden'),'stem');
     await shot('workspace');
     await frame.locator('[data-tab=messages]').click();
     await page.click('#home');
     await shot('overview');
+    assert.equal(await page.locator('.activity .watch-bunny .bunny').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+    if(!en){
+      await page.selectOption('#language','zh-TW');
+      assert.equal(await page.innerText('.brandZh'),'萬朵集');
+      await page.emulateMedia({colorScheme:'dark'});
+      await shot('overview-tw-dark');
+      await page.emulateMedia({colorScheme:'light'});
+      await page.selectOption('#language','zh-CN');
+      assert.equal(await page.innerText('.brandZh'),'万朵集');
+    }
     await page.click('[data-source=antigravity]');
     assert.equal(await page.locator('.activity').count(),2);
     await page.selectOption('#filter','running');
@@ -86,6 +101,10 @@ try{
     assert.equal(await page.locator('.activity').count(),3);
     await page.locator('.activity').first().click();
     await page.locator('#watchDrawer[open]').waitFor();
+    await page.locator('#watchHeadline [data-garden=stem] .garden').waitFor();
+    if(en)await page.emulateMedia({colorScheme:'dark'});
+    await shot('monitor');
+    if(en)await page.emulateMedia({colorScheme:'light'});
     await page.keyboard.press('Escape');
     await page.locator('.openTab').filter({hasText:labels[1]}).locator('button').first().click();
     await page.locator('.openTab').filter({hasText:labels[0]}).locator('button').first().click();

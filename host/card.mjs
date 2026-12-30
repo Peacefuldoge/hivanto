@@ -12,7 +12,7 @@ const asset=file=>readFileSync(new URL(file,import.meta.url),'utf8');
 const panel='../native-swarm/assets/panel/';
 const release=JSON.parse(asset('../package.json')).version;
 const template=deliveryHtml(asset(panel+'index.html'));
-const mark=template.match(/<svg\b[\s\S]*?<\/svg>/)?.[0]||'';
+const mark=template.match(/<svg data-brand-mark\b[\s\S]*?<\/svg>/)?.[0]||'';
 const styles='<style>'+asset(panel+'panel.css')+'\n'+asset('report.css')+'\n'+asset('history-view.css')+'</style>';
 const client=asset(panel+'labels.js')+'\n'+asset(panel+'language.js')+'\n'+deliveryClient+asset('history-view.js')+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel.js')
   .replace('若服务已退出，请让 Codex 重新打开蜂群视窗。','请在当前对话中重新打开工作台。');
@@ -22,6 +22,7 @@ const client=asset(panel+'labels.js')+'\n'+asset(panel+'language.js')+'\n'+deliv
 function embedded(inline){
   return template
     .replace('</header>','</header><div id="releaseLine" role="status" data-release="'+release+'"></div>')
+    .replace(/<link rel="icon"[^>]*>/,'')
     .replace('<html ','<html data-embedded '+(inline?'data-mcp ':''))
     .replace('<link rel="stylesheet" href="panel.css">',()=>styles)
     .replace('<script src="labels.js" defer></script>','')

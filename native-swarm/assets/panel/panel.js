@@ -198,12 +198,43 @@
     W06:'前置任务阻塞',W07:'测试连续失败',W08:'审查连续退回',W09:'额度耗尽',W10:'反复调整仍无交付',
     W11:'未收到心跳',W12:'实时采集不可用'
   };
+  // Use only the selected execution's published events, never the replay cursor.
+  // A root resume can reuse a batch id. Earlier deliveries belong to the old turn.
+  function gardenStage(run){
+    if(run.status==='done')return 'flower';
+    if(run.status==='archive')return '';
+    const phase=run.delivery?.phase??window.workstation?.phaseFor?.(run);
+    if(['test','review'].includes(phase))return 'bud';
+    let stage='';
+    for(const event of run.events){
+      if(event.who===ROOT){
+        if(event.kind==='resume'||event.kind==='start')stage='sprout';
+      }else if(event.who){
+        if(event.kind==='done')stage='bud';
+        else if(stage!=='bud'&&['start','resume'].includes(event.kind))stage='stem';
+      }
+    }
+    if(phase==='work'&&stage!=='bud')return 'stem';
+    return stage;
+  }
   function showWatch(run){
     const box=$('watch'),watch=run.watch;
     box.hidden=watch?.enabled!==true;
     if(box.hidden||box.dataset.batch!==run.id)box.open=false;
-    if(box.hidden)return;
+    if(box.hidden){
+      delete box.dataset.batch;
+      delete box.dataset.garden;
+      return;
+    }
+    const stage=gardenStage(run);
+    const changed=box.dataset.batch!==run.id||(box.dataset.garden||'')!==stage;
     box.dataset.batch=run.id;
+    if(changed){
+      if(stage)box.dataset.garden=stage;
+      else delete box.dataset.garden;
+      if(workspace)parent.updateWatchGarden?.(run.id);
+    }
+    box.toggleAttribute('data-record',run.status==='done'&&!watch.active);
     // Watch is a separate snapshot. Never move the activity cursor or synthesize a roster member.
     const live=run.status==='running',unavailable=live&&net!=='ok';
     const health=unavailable||!Object.hasOwn(watchHealth,watch.health)?'offline':watch.health;

@@ -2,6 +2,9 @@
 body{display:grid;grid-template-columns:clamp(268px,20vw,308px) minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);height:100dvh;overflow:hidden}
 header{grid-column:1/-1;height:auto;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--line);justify-content:flex-start;gap:12px}
 h1 svg{width:29px;height:29px}
+.brandZh{font-size:15px;color:var(--accent);letter-spacing:.04em;white-space:nowrap}
+html:lang(en) .brandZh{display:none}
+@media(max-width:980px){.brandZh{display:none}}
 .brandLabel{font-size:13px;color:var(--muted)}
 #projectName{font-size:13px;border-left:1px solid var(--line);padding-left:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #connection{font-size:12px;color:var(--green);margin-left:auto;white-space:nowrap}
@@ -9,14 +12,14 @@ h1 svg{width:29px;height:29px}
 .ic{height:18px;width:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none}
 .icon,#separate,.drawerHead button{height:32px;width:32px;display:grid;place-content:center;padding:0;color:var(--muted);background:none;border:0;border-radius:8px;flex:none}
 button:hover,.icon:hover,#separate:hover,.drawerHead button:hover{background:var(--soft);color:var(--ink)}
-button{transition:background-color .15s ease}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s ease}}
 aside{min-height:0;display:flex;flex-direction:column;padding:18px 14px 10px;background:var(--surface);border-right:1px solid var(--line)}
 body.navClosed{grid-template-columns:0 minmax(0,1fr)}
 .navClosed aside{display:none}
 main{grid-column:2;grid-row:2;height:auto;display:flex;flex-direction:column;min-height:0;border:0;padding:0;background:var(--bg);overflow:hidden}
 aside button{background:none;text-align:left;border:0;width:100%;display:flex;align-items:center;gap:11px;padding:10px 13px;color:var(--muted)}
-#newTeam,#empty button{background:#5649df;color:white;justify-content:center;border:0;min-height:38px}
-#newTeam:hover,#empty button:hover{background:#473acb}
+#newTeam,#empty button{background:#6944c8;color:white;justify-content:center;border:0;min-height:38px}
+#newTeam:hover,#empty button:hover{background:#5635ab}
 aside nav{margin:16px 0 12px}
 aside button[aria-current=true]{background:var(--tint);color:var(--accent)}
 #watchCount{margin-left:auto;font-size:12px}
@@ -88,6 +91,7 @@ h3{font-size:16px}
 .activity small{font-weight:400;margin-top:3px}
 .badge,.note{font-weight:500;font-size:12px;color:var(--muted)}
 .arrow{font-size:19px;color:var(--connector)}
+#empty h3 svg{display:inline-block;vertical-align:middle;margin-right:8px}
 #empty,#activityList p{text-align:center;padding:45px 16px}
 #batch{display:flex;flex-direction:column;flex:1;min-height:0}
 #batchBar,.pick{display:flex;align-items:center;gap:8px;min-width:0}
@@ -109,6 +113,15 @@ dialog details,#export,#showTrees{margin-top:16px}
 #incidentLog #watchRecords p{display:flex;gap:10px;justify-content:space-between}
 #detailTitle{overflow-wrap:anywhere}
 #watchHeadline{color:var(--accent);padding:12px;background:var(--tint);border-radius:12px}
+#watchHeadline .watch-bunny[data-garden],#watchHeadline .watch-bunny[data-garden] svg{width:112px;height:94px}
+#watchHeadline .watch-bunny[data-garden] .garden{display:inline}
+:is(.conversation,.activity) .watch-bunny :is(.held-flower,.paws){display:none}
+:is(.conversation,.activity) .watch-bunny svg *{animation:none!important}
+#watchHeadline [data-record] svg *{animation-iteration-count:1}
+#watchHeadline [data-record] .wave{animation-iteration-count:3}
+#pulse:has([data-health=decision]){color:var(--bad)}
+#pulse:has([data-health=attention]){color:var(--amber)}
+#pulse:has([data-health=done]){color:var(--green)}
 #watchControls{margin:16px 0}
 #theme{margin-left:12px}
 #error:not(:empty){background:var(--surface);border:1px solid var(--bad);border-radius:8px;padding:9px 15px}

@@ -6,4 +6,4 @@ const asset=file=>readFileSync(new URL('../../native-swarm/assets/panel/'+file,i
 export const bunnySvg=asset('index.html').match(/<svg data-watch-bunny\b[\s\S]*?<\/svg>/)[0];
 const animations=asset('panel.css').split('/* watch-bunny:start */')[1].split('/* watch-bunny:end */')[0];
 export const bunnyCss=animations.replaceAll('#watch','.watch-bunny')+
-  '@media(prefers-reduced-motion:reduce){.watch-bunny *{animation:none!important}}';
+  '@media(prefers-reduced-motion:reduce){.watch-bunny *{animation:none!important;transition:none!important}}';

@@ -1,15 +1,15 @@
 :root {
   color-scheme:light dark;
-  --bg:light-dark(#f6f7fc,#0e111b);--surface:light-dark(white,#191e2d);
-  --soft:light-dark(#edf0f8,#232a3d);--ho:light-dark(#e4e8f7,#313953);
-  --ink:light-dark(#18203a,#f3f5ff);--muted:light-dark(#505d7a,#c0c9e1);
-  --sub:light-dark(#616e89,#9daac9);--line:light-dark(#dce1ef,#333c55);
+  --bg:light-dark(#f6f5fa,#191824);--surface:light-dark(white,#242332);
+  --soft:light-dark(#f0eef6,#302e40);--ho:light-dark(#eae6f8,#403b56);
+  --ink:light-dark(#29243c,#faf7ff);--muted:light-dark(#625d76,#bfbace);
+  --sub:light-dark(#616e89,#9daac9);--line:light-dark(#e3dfee,#413e54);
   --grid:light-dark(#bfcbe3,#3e4d72);--connector:light-dark(#8998bd,#8194bf);
-  --blue:light-dark(#4b43d5,#adb6ff);--blue-soft:light-dark(#e9eaff,#2c3259);
-  --green:light-dark(#077664,#64e3c2);--amber:light-dark(#985210,#ffc170);
+  --blue:light-dark(#6341bb,#c6aaff);--blue-soft:light-dark(#f0eafe,#383054);
+  --green:light-dark(#147662,#76dbbb);--amber:light-dark(#9b5518,#ffbd78);
   --caution:light-dark(#8a6c05,#e6cc66);
-  --bad:light-dark(#b12a45,#ff91a6);--purp:light-dark(#823bb4,#d39aff);
-  --graph:light-dark(#f0f3fe,#12182a);--shadow:0 2px 3px #151a430a,0 8px 22px #1014350a;
+  --bad:light-dark(#b63553,#ff98a8);--purp:light-dark(#823bb4,#d39aff);
+  --graph:light-dark(#f3f0fb,#1e1c2d);--shadow:0 2px 3px #151a430a,0 8px 22px #1014350a;
   --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;
 }
 :root[data-host-theme=dark]{color-scheme:dark}
@@ -377,7 +377,7 @@ details.event-text[open] summary .reduce{display:inline}
 #watch[data-health=decision] svg .decision,#watch[data-health=done] svg .done,
 #watch[data-health=paused] svg .paused,#watch[data-health=offline] svg .offline{display:inline}
 #watch .bunny{transform-origin:32px 57px;animation:watchBreathe 3s ease-in-out infinite}
-#watch .eyes{transform-origin:32px 40px;animation:watchBlink 3.6s infinite}
+#watch .eyes{transform-origin:32px 33.5px;animation:watchBlink 3.6s infinite}
 #watch .ear{transform-origin:22px 24px;animation:watchEar 4s ease-in-out infinite}
 #watch[data-health=normal] .look{animation:watchLook 4s ease-in-out infinite}
 #watch[data-health=attention] .ear{animation:watchUp 2.5s ease-in-out infinite}
@@ -409,7 +409,26 @@ details.event-text[open] summary .reduce{display:inline}
 @keyframes watchSleep{0%,100%{transform:scale(1,.91) rotate(-4deg)}50%{transform:scale(1.05,.79) rotate(-7deg)}}
 @keyframes watchZ{0%{opacity:0;transform:translate(-6px,9px)}25%,70%{opacity:1}100%{opacity:0;transform:translate(5px,-10px)}}
 @keyframes watchSigh{50%{transform:rotate(4deg) scaleY(.91)}}
+#watch svg>.attention,#watch svg>.decision{translate:5px -5px}
+#watch svg>.offline{translate:6px -5px}
+#watch svg>.paused{translate:7px -6px}
+#watch svg>.done{translate:3px -7px}
+/* The flower stays in the left paw. Plants stay grounded while the bunny hops. */
+#watch .garden{display:none}
+#watch .stems{transform-origin:32px 59px;transition:transform .3s}
+#watch .buds{transition:opacity .3s}
+#watch .bloom{transition:transform .3s;transform-origin:0 0}
+#watch[data-garden=sprout] .stems{transform:scaleY(0)}
+#watch:is([data-garden=sprout],[data-garden=stem]) .buds{opacity:0}
+#watch:not([data-garden=flower]) .bloom{transform:scale(0)}
 /* watch-bunny:end */
+@media(min-width:381px){
+  html:not([data-mcp],[data-workspace]) #watch[open][data-garden] summary>svg{width:98px;height:82px}
+  html:not([data-mcp],[data-workspace]) #watch[open][data-garden] .garden{display:inline}
+}
+[data-mcp] #watch svg *{animation:none!important;transition:none!important}
+#watch[data-record] svg *{animation-iteration-count:1}
+#watch[data-record] .wave{animation-iteration-count:3}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }

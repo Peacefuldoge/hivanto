@@ -1,11 +1,11 @@
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#f6f7fc,#0e111b);--surface:light-dark(white,#191e2d);
-  --soft:light-dark(#edf0f8,#232a3d);--ink:light-dark(#18203a,#f3f5ff);
-  --muted:light-dark(#505d7a,#c0c9e1);--line:light-dark(#dce1ef,#333c55);
-  --connector:light-dark(#8998bd,#8194bf);--accent:light-dark(#4b43d5,#adb6ff);
-  --tint:light-dark(#e9eaff,#2c3259);--green:light-dark(#077664,#64e3c2);
-  --amber:light-dark(#985210,#ffc170);--bad:light-dark(#b12a45,#ff91a6);
+  --bg:light-dark(#f6f5fa,#191824);--surface:light-dark(white,#242332);
+  --soft:light-dark(#f0eef6,#302e40);--ink:light-dark(#29243c,#faf7ff);
+  --muted:light-dark(#625d76,#bfbace);--line:light-dark(#e3dfee,#413e54);
+  --connector:light-dark(#8998bd,#8194bf);--accent:light-dark(#6341bb,#c6aaff);
+  --tint:light-dark(#f0eafe,#383054);--green:light-dark(#147662,#76dbbb);
+  --amber:light-dark(#9b5518,#ffbd78);--bad:light-dark(#b63553,#ff98a8);
   accent-color:var(--accent);
 }
 :root[data-theme=light]{color-scheme:light}

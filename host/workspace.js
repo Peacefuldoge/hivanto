@@ -151,7 +151,12 @@ const workspace=(()=>{
       button.title=caption(r);
       const h=mood(group);
       button.append(status(r),title);
-      if(h)button.append(bunny(h));
+      if(h){
+        const icon=bunny(h);
+        const batch=group.find(row=>watched(row)&&row.watch.health===h);
+        icon.title=health[h]+' · '+short(batch);
+        button.append(icon);
+      }
       const subtitle=literal('small',[originOf(r),r.sessionId?text(group.length+' 个批次'):short(r),
         text(r.ambiguous?'归属待确认':names[r.status])].join(' · '));
       button.append(subtitle);
@@ -365,14 +370,38 @@ const workspace=(()=>{
     overview();
     if(id||session)error('本项目中找不到指定批次');
   }
+  // The panel owns the event stream. A drawer may open before that frame loads.
+  window.updateWatchGarden=id=>{
+    const icon=$('watchHeadline').querySelector('.watch-bunny');
+    if(!icon||icon.dataset.batch!==id)return;
+    const box=frame.contentDocument?.getElementById('watch');
+    const stage=box?.dataset.batch===id&&!box.hidden&&box.dataset.garden;
+    if(stage)icon.dataset.garden=stage;
+    else delete icon.dataset.garden;
+  };
   function watch(state){
     const w=state.watch;
     $('watchButton').hidden=!state.watchAvailable||!!w?.enabled;
-    $('watchHeadline').replaceChildren();
+    const headline=$('watchHeadline');
     $('incidentLog').replaceChildren();
-    if(!state.id)return;
-    if(w?.enabled)$('watchHeadline').append(bunny(w.health));
-    $('watchHeadline').append(el('b','',(health[w?.health]||'未开启监控')+' · '+short(state)));
+    if(!state.id){headline.replaceChildren();return;}
+    let icon=headline.querySelector('.watch-bunny');
+    if(!w?.enabled||icon?.dataset.batch!==state.id){
+      headline.replaceChildren();
+      if(w?.enabled){
+        icon=bunny(w.health);
+        icon.dataset.batch=state.id;
+        headline.append(icon);
+      }
+      headline.append(el('b'));
+    }
+    if(w?.enabled){
+      icon.dataset.health=w.health;
+      icon.title=health[w.health];
+      icon.toggleAttribute('data-record',state.status==='done'&&!w.active);
+      window.updateWatchGarden(state.id);
+    }
+    headline.querySelector('b').textContent=(health[w?.health]||'未开启监控')+' · '+short(state);
     const panel=frame.contentDocument;
     if(panel?.getElementById('watch')?.dataset.batch===state.id&&panel.getElementById('watchRecords')){
       $('incidentLog').append(panel.getElementById('watchRecords').cloneNode(true));

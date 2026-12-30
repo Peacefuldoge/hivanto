@@ -17,6 +17,7 @@ window.hivantoLabels = {
   "无法更新对话索引":["無法更新對話索引","Could not update chat index"],
   "已就绪":["已就緒","Ready"],
   "保存":["儲存","Save"],
+  "万朵集": ["萬朵集","Hivanto"],
   "项目协作空间": ["專案協作空間","Project Workspace"],
   "切换导航": ["切換導覽","Toggle navigation"],
   "项目导航": ["專案導覽","Project navigation"],

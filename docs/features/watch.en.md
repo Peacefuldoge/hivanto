@@ -17,13 +17,15 @@ node bin/hivanto.mjs watch stop --root PROJECT --run UUID
 
 The bunny blinks during normal checks, perks up for alerts, tilts for decisions, waves on success, sleeps on pause or stop and droops when offline. It follows reduced motion settings. Expand for recent incidents. During replay the summary stays on that batch's latest check.
 
+In the workspace drawer or expanded panels wider than 380 pixels, plants track the selected batch. A sprout marks startup, stems indicate work, buds follow a member delivery or a test or review phase, and open flowers indicate batch completion. A resumed turn starts from its own events. Pausing or losing contact does not erase recorded milestones. If evidence is missing the garden may be absent. Check Delivery for test, approval and merge results. The Inline Card uses a static pose.
+
 Watch is off by default. One background process per project checks subscribed runs every 10 seconds, without taking scheduler locks. It can outlive the panel. A stale snapshot after 45 seconds or a missing scheduler heartbeat after 90 seconds indicates a connection problem. Heartbeats require a recent host. Quiet work (15 minutes) and lack of confirmed progress (30 minutes) are advisory. Tests are exempt from these timers. Only explicit source flags trigger input or quota alerts. Native capture may be partial. A sleeping or offline machine cannot send alerts.
 
 Watch stores summaries and the queue under `~/.hivanto/watch` or `HIVANTO_HOME/watch`. Muting drops pending messages. Stop removes a subscription and its summary without stopping a task. Monitoring ends at pause or a terminal state. Subscribe again after resuming, or repeat start after worker failure. The worker exits once all runs finish and the queue settles.
 
-<img src="../watch-en.png" width="440" alt="Watch showing a quiet member and an available Dot summary">
+<img src="../watch-en.png" width="440" alt="Watch shows a completed batch and its flowers">
 
-*This screen uses a simulated Antigravity run. No phone notification was sent.*
+*This screen uses a simulated Codex run. No phone notification was sent.*
 
 ## Dot
 

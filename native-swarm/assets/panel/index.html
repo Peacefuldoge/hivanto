@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
   <title>Hivanto · 蜂群工作台</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%238859dd%22%20d%3D%22M16%2013C14%20-7%201%201%209%2013C-3%2010%20-2%2025%208%2023C4%2032%2014%2034%2016%2027C19%2034%2029%2032%2024%2023C34%2025%2035%2010%2023%2013C31%201%2018%20-7%2016%2013Z%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2219%22%20r%3D%224%22%20fill%3D%22%23ffce65%22%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="panel.css">
   <script src="labels.js" defer></script>
   <script src="language.js" defer></script>
@@ -16,20 +16,10 @@
   <main id="app">
     <header class="mast">
       <div class="brand">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
-          <defs>
-            <linearGradient id="hive" x1="0" y1="0" x2="0.85" y2="1">
-              <stop stop-color="#51c9ff"/>
-              <stop offset=".42" stop-color="#537aff"/>
-              <stop offset="1" stop-color="#7249ed"/>
-            </linearGradient>
-            <linearGradient id="nectar" x2=".45" y2="1">
-              <stop stop-color="#ffdc58"/>
-              <stop offset="1" stop-color="#ff9419"/>
-            </linearGradient>
-          </defs>
-          <path fill="url(#hive)" d="M2 7.8Q2 6 3.56 5.1L9.44 1.7Q11 0.8 12.56 1.7L18.44 5.1Q20 6 20 7.8L20 14.7Q20 16.5 18.44 17.4L12.56 20.8Q11 21.7 9.44 20.8L3.56 17.4Q2 16.5 2 14.7ZM2 21.3Q2 19.5 3.56 20.4L9.44 23.8Q11 24.7 12.56 23.8L18.44 20.4Q20 19.5 20 21.3L20 42.7Q20 44.5 18.44 43.6L12.56 40.2Q11 39.3 9.44 40.2L3.56 43.6Q2 44.5 2 42.7ZM2 56.2Q2 58 3.56 58.9L9.44 62.3Q11 63.2 12.56 62.3L18.44 58.9Q20 58 20 56.2L20 49.3Q20 47.5 18.44 46.6L12.56 43.2Q11 42.3 9.44 43.2L3.56 46.6Q2 47.5 2 49.3ZM62 56.2Q62 58 60.44 58.9L54.56 62.3Q53 63.2 51.44 62.3L45.56 58.9Q44 58 44 56.2L44 49.3Q44 47.5 45.56 46.6L51.44 43.2Q53 42.3 54.56 43.2L60.44 46.6Q62 47.5 62 49.3ZM62 42.7Q62 44.5 60.44 43.6L54.56 40.2Q53 39.3 51.44 40.2L45.56 43.6Q44 44.5 44 42.7L44 21.3Q44 19.5 45.56 20.4L51.44 23.8Q53 24.700000000000003 54.56 23.8L60.44 20.4Q62 19.5 62 21.3ZM62 7.8Q62 6 60.44 5.1L54.56 1.7Q53 0.7999999999999972 51.44 1.7L45.56 5.1Q44 6 44 7.8L44 14.7Q44 16.5 45.56 17.4L51.44 20.8Q53 21.700000000000003 54.56 20.8L60.44 17.4Q62 16.5 62 14.7Z"/>
-          <path fill="url(#nectar)" d="M22.6 28.39Q22.6 26.595 24.16 25.7L30.44 22.09Q32 21.19 33.56 22.09L39.84 25.7Q41.4 26.595 41.4 28.39L41.4 35.61Q41.4 37.405 39.84 38.3L33.56 41.91Q32 42.81 30.44 41.91L24.16 38.3Q22.6 37.405 22.6 35.61Z"/>
+        <svg data-brand-mark="" xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true">
+          <path fill="#8859dd" d="M16 13C14 -7 1 1 9 13C-3 10 -2 25 8 23C4 32 14 34 16 27C19 34 29 32 24 23C34 25 35 10 23 13C31 1 18 -7 16 13Z"/>
+          <path fill="#d8baff" d="M13 13Q7 7 10 5Q13 6 13 13M19 13Q25 7 22 5Q19 6 19 13"/>
+          <g fill="#321943"><circle cx="12" cy="19" r="1.5"/><circle cx="20" cy="19" r="1.5"/></g><ellipse cx="16" cy="21" rx="1.65" ry="1.35" fill="#ffce65"/>
         </svg>
         <h1>Hivanto <span>蜂群工作台</span></h1>
       </div>
@@ -83,43 +73,119 @@
       <div class="summary"><span id="status"></span><span id="count"></span><span id="duration"></span><span id="mode"></span></div>
       <details id="watch" hidden>
         <summary>
-          <svg data-watch-bunny viewBox="-12 -12 88 85" width="52" height="50" aria-hidden="true">
-            <ellipse cx="32" cy="60" rx="24" ry="3" fill="#9670dc" opacity=".18"/>
+          <svg data-watch-bunny viewBox="-14 -11 94 79" width="52" height="50" aria-hidden="true">
+            <g class="garden">
+              <ellipse cx="32" cy="60" rx="42" ry="3.6" fill="#a6bd87" opacity=".34"/>
+              <g fill="#a1bf8a">
+                <path d="M0 59Q-9 59 -10 53Q-4 51 0 59M1 59Q5 51 10 53Q9 59 1 59"/>
+                <path d="M65 59Q56 59 55 53Q61 51 65 59M66 59Q70 51 75 53Q74 59 66 59"/>
+              </g>
+              <g class="stems">
+                <path d="M0 59Q-1 53 -3 44M65 59Q75 38 63 44" fill="none" stroke="#93b27d" stroke-width="1.5" stroke-linecap="round"/>
+                <g class="buds">
+                  <ellipse cx="-3" cy="44" rx="2.6" ry="3.4" fill="#ffca58"/>
+                  <ellipse cx="63" cy="44" rx="2.6" ry="3.4" fill="#a17be7"/>
+                  <g transform="translate(-3 44)" fill="#ffca58">
+                    <g class="bloom">
+                      <circle cy="-3.5" r="2.7"/>
+                      <circle cy="3.5" r="2.7"/>
+                      <circle cx="-3" cy="-1.75" r="2.7"/>
+                      <circle cx="-3" cy="1.75" r="2.7"/>
+                      <circle cx="3" cy="-1.75" r="2.7"/>
+                      <circle cx="3" cy="1.75" r="2.7"/>
+                      <circle r="2.2" fill="#fff8dc"/>
+                    </g>
+                  </g>
+                  <g transform="translate(63 44) rotate(28)">
+                    <g class="bloom">
+                      <circle cy="4" r="3" fill="#d8bcff"/>
+                      <path d="M-6 4Q-4 3 -4 0Q0 -8 4 0Q4 3 6 4Q4 6 2 4Q0 7 -2 4Q-4 6 -6 4" fill="#a17be7"/>
+                      <path d="M-3 -2Q0 -7 3 -2L0 -3" fill="#93b580"/>
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </g>
             <g class="bunny">
               <g class="ear">
-                <path fill="#b39af3" d="M17 26C8 10 15 2 21 4Q28 5 30 23Z"/>
-                <path fill="#ffccdf" d="M22 22Q16 10 20 10Q23 10 25 22Z"/>
+                <path fill="#ba9af7" d="M16 25C9 13 14 2 20 3Q29 4 30 23Z"/>
+                <path fill="#8e60df" d="M13.3 13C13.6 6 17 2.5 20 3Q25 3 27.3 10Q20 8 13.3 13"/>
+                <ellipse transform="rotate(-14 21 14)" cx="21" cy="14" rx="3.3" ry="6" fill="#ffc8dc"/>
               </g>
               <g transform="translate(64 0) scale(-1 1)">
                 <g class="ear">
-                  <path fill="#b39af3" d="M17 26C8 10 15 2 21 4Q28 5 30 23Z"/>
-                  <path fill="#ffccdf" d="M22 22Q16 10 20 10Q23 10 25 22Z"/>
+                  <path fill="#ba9af7" d="M16 25C9 13 14 2 20 3Q29 4 30 23Z"/>
+                  <path fill="#8e60df" d="M13.3 13C13.6 6 17 2.5 20 3Q25 3 27.3 10Q20 8 13.3 13"/>
+                  <ellipse transform="rotate(-14 21 14)" cx="21" cy="14" rx="3.3" ry="6" fill="#ffc8dc"/>
                 </g>
               </g>
-              <path fill="#b39af3" d="M6 42C6 28 16 18 32 18S58 28 58 42Q58 58 32 58T6 42"/>
-              <path fill="#fff7eb" d="M12 43C12 33 21 28 32 31C43 28 52 33 52 43C52 57 12 57 12 43Z"/>
-              <g fill="#ffb4be"><ellipse cx="18" cy="44" rx="3.6" ry="2.1"/><ellipse cx="46" cy="44" rx="3.6" ry="2.1"/></g>
-              <g fill="none" stroke="#47345d" stroke-width="1.9" stroke-linecap="round">
-                <g class="look"><g class="eyes" fill="#47345d" stroke="none"><ellipse cx="23" cy="40" rx="2.2" ry="2.8"/><ellipse cx="41" cy="40" rx="2.2" ry="2.8"/></g></g>
-                <path class="normal" d="M29 43Q32 47 35 43"/>
-                <ellipse class="attention" cx="32" cy="45" rx="2" ry="2.5" fill="#f99a9c"/>
-                <path class="decision" d="M28 45Q30 43 33 45M38 34Q41 32 44 34"/>
-                <g class="done"><path d="M19 41Q23 34 27 41M37 41Q41 34 45 41"/><path d="M27 43H37Q32 54 27 43Z" fill="#ff909d"/></g>
-                <path class="paused" d="M19 41Q23 45 27 41M37 41Q41 45 45 41M30 46Q32 47 34 46"/>
-                <path class="offline" d="M19 35l4 -2M41 33l4 2M29 46Q32 42 35 46"/>
+              <ellipse fill="#ba9af7" cx="32" cy="50" rx="20" ry="10"/>
+              <path fill="#ba9af7" d="M9 36C9 23 18 15 32 15S55 23 55 36Q55 52 32 52T9 36"/>
+              <path fill="#fffcf6" d="M13 36C13 27 21 22 32 22S51 27 51 36C51 49 13 49 13 36"/>
+              <g fill="#ffc0d1">
+                <ellipse cx="19" cy="37" rx="3.4" ry="2.25"/>
+                <ellipse cx="45" cy="37" rx="3.4" ry="2.25"/>
               </g>
-              <path fill="#ffce66" d="M48 18Q49 25 56 26Q49 27 48 34Q47 27 40 26Q47 25 48 18"/>
-              <g fill="#d5c2ff">
-                <ellipse cx="21" cy="55" rx="7" ry="5"/>
-                <ellipse class="paw" cx="43" cy="55" rx="7" ry="5"/>
-                <g class="done wave"><rect x="46" y="38" width="12" height="20" rx="6"/><ellipse cx="52" cy="45" rx="3.5" ry="4" fill="#ffb4be"/></g>
+              <g stroke="#4b203f" stroke-width="1.5" stroke-linecap="round" fill="none">
+                <g class="look">
+                  <g class="eyes" fill="#4b203f" stroke="none">
+                    <circle cx="23" cy="33.5" r="2.05"/>
+                    <circle cx="41" cy="33.5" r="2.05"/>
+                  </g>
+                </g>
+                <path class="normal" d="M29.5 34.5q1.25 1.6 2.5 0q1.25 1.6 2.5 0"/>
+                <ellipse class="attention" cx="32" cy="36" rx="1.65" ry="2.1" fill="#ff99ac"/>
+                <path class="decision" d="M29 37q2 -2 4 0M39 28q2 -1.4 4 0"/>
+                <g class="done">
+                  <path d="M21 34q3 -5 6 0M37 34q3 -5 6 0"/>
+                  <path d="M28.5 35H35.5Q32 42 28.5 35" fill="#ff91a0" stroke-width=".9"/>
+                </g>
+                <path class="paused" d="M21 34q3 3 6 0M37 34q3 3 6 0M31 36q1 1 2 0"/>
+                <path class="offline" d="M20 29l4 -2M40 27l4 2M29.5 37q2.5 -3 5 0"/>
+              </g>
+              <path fill="#ffcc55" d="M49 12Q50 18 55 19Q50 20 49 26Q48 20 43 19Q48 18 49 12"/>
+              <g class="held-flower" fill="#8954dc">
+                <ellipse cx="32" cy="51" rx="7" ry="6"/>
+                <g transform="translate(32 51) scale(1 1)">
+                  <ellipse cx="3.2" cy="-6" rx="3.5" ry="6.7" transform="rotate(20 3.2 -6)"/>
+                  <ellipse cx="3.2" cy="-7" rx="1.45" ry="3.4" fill="#cbaafa" transform="rotate(20 3.2 -7)"/>
+                  <ellipse cx="6" cy="-1" rx="5.5" ry="4.5"/>
+                  <circle cx="4.4" cy="4" r="5"/>
+                  <circle cx="3.1" cy="0" r="1.2" fill="#47213e"/>
+                </g>
+                <g transform="translate(32 51) scale(-1 1)">
+                  <ellipse cx="3.2" cy="-6" rx="3.5" ry="6.7" transform="rotate(20 3.2 -6)"/>
+                  <ellipse cx="3.2" cy="-7" rx="1.45" ry="3.4" fill="#cbaafa" transform="rotate(20 3.2 -7)"/>
+                  <ellipse cx="6" cy="-1" rx="5.5" ry="4.5"/>
+                  <circle cx="4.4" cy="4" r="5"/>
+                  <circle cx="3.1" cy="0" r="1.2" fill="#47213e"/>
+                </g>
+                <ellipse cx="32" cy="52" rx="1.25" ry="1" fill="#ffcd56"/>
+              </g>
+              <g class="paws" fill="#d7bfff">
+                <circle cx="21" cy="54" r="6.2"/>
+                <circle class="paw" cx="43" cy="54" r="6.2"/>
+                <g class="done wave">
+                  <rect x="45" y="37" width="11" height="20" rx="5.5"/>
+                  <ellipse cx="50.5" cy="44" rx="3.5" ry="4" fill="#ffacbf"/>
+                </g>
               </g>
             </g>
-            <g class="attention" fill="#f38542"><rect x="58" y="3" width="6" height="14" rx="3" transform="rotate(10 61 10)"/><circle cx="59" cy="22" r="3"/></g>
-            <g class="decision" fill="#9061e4"><path d="M54 10C54 1 68 2 66 10C65 14 60 13 60 17" stroke="#9061e4" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="60" cy="23" r="2.4"/></g>
-            <g class="done" fill="#ffce66"><path d="M-5 9Q-4 16 3 17Q-4 18 -5 25Q-6 18 -13 17Q-6 16 -5 9"/><path d="M63 20Q64 27 71 28Q64 29 63 36Q62 29 55 28Q62 27 63 20"/></g>
+            <g class="attention" fill="#f38542">
+              <rect x="58" y="3" width="6" height="14" rx="3" transform="rotate(10 61 10)"/>
+              <circle cx="59" cy="22" r="3"/>
+            </g>
+            <g class="decision" fill="#9061e4">
+              <path d="M54 10C54 1 68 2 66 10C65 14 60 13 60 17" stroke="#9061e4" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <circle cx="60" cy="23" r="2.4"/>
+            </g>
+            <g class="done" fill="#ffce66">
+              <path d="M-5 9Q-4 16 3 17Q-4 18 -5 25Q-6 18 -13 17Q-6 16 -5 9"/>
+              <path d="M63 20Q64 27 71 28Q64 29 63 36Q62 29 55 28Q62 27 63 20"/>
+            </g>
             <g class="paused" stroke="#9479d0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none">
-              <path d="M53 23h6l-6 6h6"/><path d="M57 11h9l-9 9h9"/>
+              <path d="M53 23h6l-6 6h6"/>
+              <path d="M57 11h9l-9 9h9"/>
             </g>
             <path class="offline" d="M53 4Q62 -3 72 4M57 9Q62 5 68 9M61 14h2M55 -2l15 17" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
           </svg>

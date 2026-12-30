@@ -1,17 +1,15 @@
 <a name="hivanto"></a>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
-<p align="center">
-  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto · 七枚蜂房拼成字母 H，山谷上空的星光连成蜂巢"></a>
-</p>
+<h1 align="center"><img src="docs/hivanto.svg" width="38" height="38" align="absmiddle" alt=""> Hivanto 万朵集</h1>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.10.1"><img alt="Hivanto v1.10.1" src="https://img.shields.io/badge/Hivanto-v1.10.1-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.0.0"><img alt="Hivanto v2.0.0" src="https://img.shields.io/badge/Hivanto-v2.0.0-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
-  <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
-  <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
+  <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
+  <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
 </p>
 
-<h1 align="center">在项目对话里组织多智能体协作</h1>
+<p align="center"><strong>在项目对话里组织多智能体协作</strong></p>
 
 <p align="center">
   <a href="docs/features/install.md#用-ai-对话安装"><strong>让 AI 帮我安装</strong></a> ·
@@ -25,7 +23,7 @@
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
-[![Hivanto v1.10.1 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-110-zh.png)](docs/features/workbench.md)
+[![Hivanto v2.0.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-20-zh.png)](docs/features/workbench.md)
 
 *项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
 
@@ -46,7 +44,7 @@
 
 一个 **项目** 对应一个本地仓库根目录。项目里可以有多个 **对话**，例如 Codex 开发报表、Antigravity 调整页面。每次启动协作会产生一个 **批次**。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
 
-![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-110-zh.png)
+![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-20-zh.png)
 
 在 Hivanto 安装目录运行下列命令，将路径换成当前项目的 Git 根目录。
 
@@ -61,7 +59,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开查看嵌入卡片中的成员消息</summary>
 
-![Hivanto v1.10.1 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-110-zh.png)
+![Hivanto v2.0.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-20-zh.png)
 
 </details>
 
@@ -131,9 +129,9 @@ node bin/hivanto.mjs init --allow-dir "$project"
 项目协作空间、对话侧栏和嵌入卡片共用「交付」页。选择代码批次，点「资源」右侧的「交付」，查看各成员的依赖与提交、集成测试和审查结果。回放时，交付页仍展示该批次最新的验收状态。
 
 <details>
-<summary>展开 v1.10.1 对话侧栏的「交付」截图 · CSV 导出示例</summary>
+<summary>展开 v2.0.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
-![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-110-zh.png)
+![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-20-zh.png)
 
 </details>
 
@@ -147,8 +145,19 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 <p align="center">
   <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch 小兔用动画展示正常巡检、发现异常、等待决策、任务完成、暂停监控和连接中断"></a>
-  <br><em>开启 Watch 后，小兔会随本批次的状态变化。图中并排展示六种表情。</em>
+  <br><em>兔子的表情提示巡检状态，身边的花草随批次进展从萌芽到盛开。</em>
 </p>
+
+<details>
+<summary>查看监控详情与深色模式</summary>
+
+![项目协作空间内展开的批次监控](docs/monitor-20-zh.png)
+
+展开监控，可看到批次启动时的嫩芽、执行中的枝叶、成员交付或进入检查时的花苞。花开表示批次完成，测试与验收结果请查看「交付」。
+
+![繁體中文 · 深色项目总览](docs/overview-20-zh-TW.png)
+
+</details>
 
 **可选的 Dot 巡检**　首次使用时，在安装目录运行 `node bin/hivanto.mjs watch dot-install`。开启本地摘要后，将复制的指令只发给自己已连接这台电脑的 Dot，核对首次读数和保存的巡检计划。工作台可手动记录确认进度，看到对话提醒后仍需另行核对手机通知。[设置与撤销授权](docs/features/watch.md#dot)
 
@@ -180,8 +189,8 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## 最近更新
 
+**v2.0.0 新增** · 中文名暂定「[万朵集](docs/brand-zh.md)」。项目协作空间、对话侧栏与嵌入卡片采用兔耳花标志，Watch 用小兔和花园展示巡检状态与批次进展。
+
 **v1.10.1 新增** · 恢复历史对话归属，支持三端原生标题、项目别名、活动筛选和空闲时刷新 MCP 工具。
 
 **v1.10.0 新增** · 项目协作空间支持从对话打开浏览器，跨客户端切换对话，统一查看交付、资源与监控。
-
-**v1.9.2 新增** · [Dot](docs/features/watch.md#dot) 在只读环境中也能读取脱敏快照，工作台支持手动确认通知进度。

@@ -33,6 +33,24 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
   await page.click('#watch summary');
+  const garden=page.locator('#watch .garden');
+  assert.equal(await garden.isVisible(),false,'compact panel keeps text space');
+  await page.setViewportSize({width:440,height:880});
+  await garden.waitFor();
+  assert.equal(await page.getAttribute('#watch','data-garden'),'stem');
+  const step=async(kind,who,stage)=>{
+    run.events.push({kind,who,t:run.events.at(-1).t+100,text:'demo'});
+    side.notify();
+    await page.waitForSelector('#watch[data-garden='+stage+']');
+  };
+  await step('done','/root/M1','bud');
+  await page.click('#prev');
+  assert.equal(await page.getAttribute('#watch','data-garden'),'bud','Watch ignores playback position');
+  await page.click('#latest');
+  run.status='done';
+  await step('done','/root','flower');
+  run.status='running';
+  await step('resume','/root','sprout');
   await page.selectOption('#language','zh-TW');
   assert.match(await page.innerText('#watchRecords'),/M1 · 成員長時間無活動/);
   await page.selectOption('#language','en');

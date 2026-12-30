@@ -130,7 +130,11 @@ try{
       e.source.postMessage({jsonrpc:'2.0',method:'ui/notifications/tool-result',params:{structuredContent:{card,project:'demo'}}},'*');
     });
     document.querySelector('iframe').srcdoc=src;
-  },{src:cardPage,card});
+  },{src:cardPage,card:{...card,run:{...card.run,watch:{enabled:true,health:'done',active:true}}}});
+  await frame.locator('#watch[data-garden=flower]').waitFor();
+  assert.equal(await frame.locator('.bunny').evaluate(el=>getComputedStyle(el).animationName),'none');
+  await frame.locator('#watch summary').click();
+  assert.equal(await frame.locator('#watch .garden').isVisible(),false);
   await frame.locator('#board').waitFor();
   assert.equal(await bg(frame),light);
   await frame.locator('#language').selectOption('zh-TW');

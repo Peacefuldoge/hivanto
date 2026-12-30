@@ -14,7 +14,7 @@ Ask a registered client to “Open Hivanto Project Workspace in my browser.” O
 - **Watch center** summarizes monitored batches. Select the bunny or a monitored batch to inspect Watch and Dot. Switching views does not transfer access.
 - **New collaboration** opens model and team settings. Only one standalone scheduler can run per store. Opening a workspace never recovers interrupted jobs. If the scheduler has exited, use Recover interrupted batch in the selected batch’s details. Resuming eligible tasks requires a separate confirmation.
 
-![Project Workspace v1.10.0 with sample data](../overview-110-en.png)
+![Project Workspace v2.0.0 with sample data](../overview-20-en.png)
 
 ### Recover earlier chats
 
