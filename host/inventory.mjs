@@ -1,7 +1,8 @@
 // Only the local CLI and dashboard receive the full repository inventory.
+import {existsSync} from 'node:fs';
 import {execFile} from 'node:child_process';
 import {promisify,parseArgs} from 'node:util';
-import {basename,relative} from 'node:path';
+import {basename,relative,join} from 'node:path';
 import {parseWorktrees} from '../tools/parseWorktrees.mjs';
 import {worktreeStats} from '../tools/worktreeStats.mjs';
 import {worktreeTsv} from '../tools/worktreeTsv.mjs';
@@ -29,6 +30,7 @@ export function repositorySnapshot(root,read=inventory){
     if(!root||Date.now()<next)return data;
     if(!inflight)inflight=(async()=>{
       try{
+        if(read===inventory&&!existsSync(join(root,'.git')))throw Error('Not a Git root');
         const {stats,rows}=await read(root);
         const safe=rows.map((row,i)=>({
           id:'W'+(i+1),current:relative(root,row.path)==='',primary:i===0,

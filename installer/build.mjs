@@ -44,7 +44,7 @@ try{
 }finally{await browser.close();}
 writeFileSync('dist/Version.cs','[assembly: System.Reflection.AssemblyVersion("'+version+'.0")]\n');
 execFileSync(compiler,['/nologo','/codepage:65001','/target:winexe','/platform:anycpu','/optimize+',
-  '/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/win32icon:'+resolve('dist/hivanto.ico'),
+  '/reference:System.Web.Extensions.dll','/reference:Microsoft.CSharp.dll','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/win32icon:'+resolve('dist/hivanto.ico'),
   '/resource:'+resolve('dist/hero.png')+',hero.png','/resource:'+resolve('dist/hivanto.ico')+',app.ico',
-  '/out:'+resolve('dist/Hivanto-Setup.exe'),resolve('dist/Version.cs'),resolve('installer/Setup.cs')],{stdio:'inherit'});
+  '/out:'+resolve('dist/Hivanto-Setup.exe'),resolve('dist/Version.cs'),resolve('installer/Setup.cs'),resolve('installer/Home.cs')],{stdio:'inherit'});
 console.log('Built dist/Hivanto-Setup.exe v'+version);

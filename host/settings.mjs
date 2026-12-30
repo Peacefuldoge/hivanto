@@ -18,7 +18,7 @@ export function validate(c){
     throw Error('配置只接受 '+keys.join(', '));
   if(c.clients!==undefined&&(!strings(c.clients)||c.clients.some(id=>!clients.includes(id))))
     throw Error('clients 仅支持 '+clients.join(', '));
-  if(c.allowDirs!==undefined&&(!strings(c.allowDirs)||!c.allowDirs.every(isAbsolute)))
+  if(c.allowDirs!==undefined&&(!Array.isArray(c.allowDirs)||!c.allowDirs.every(p=>typeof p==='string'&&isAbsolute(p))))
     throw Error('allowDirs 需为绝对路径列表');
   if(c.scope!==undefined&&!strings(c.scope))throw Error('scope 需为非空列表');
   if(c.maxMembers!==undefined&&(!Number.isInteger(c.maxMembers)||c.maxMembers<1||c.maxMembers>8))
@@ -76,12 +76,12 @@ export async function configure(prev,args,refresh=false,failures){
   if(!selected.length)throw Error('未检测到客户端。请先运行 hivanto doctor');
   const config=validate({
     clients:[...new Set(selected)],
-    allowDirs:[...new Set((v['allow-dir']||prev.allowDirs||[process.cwd()]).map(p=>realpathSync.native(resolve(p))))],
+    allowDirs:[...new Set((v['allow-dir']||prev.allowDirs||[]).map(p=>realpathSync.native(resolve(p))))],
     scope:v.scope||prev.scope||['.'],
     maxMembers:Number(v['max-members']??prev.maxMembers??4),
     autoOpen:v.open?true:v['no-open']?false:prev.autoOpen??true,env:prev.env||{}
   });
-  const flags=[...config.allowDirs.flatMap(p=>['--allow-dir',p]),...config.scope.flatMap(p=>['--scope',p]),
+  const flags=['--projects',...config.allowDirs.flatMap(p=>['--allow-dir',p]),...config.scope.flatMap(p=>['--scope',p]),
     '--max-members',String(config.maxMembers),...(config.autoOpen?[]:['--no-open'])];
   for(const id of config.clients){
     binding([id,...flags]);

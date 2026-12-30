@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.2"><img alt="Hivanto v2.1.2" src="https://img.shields.io/badge/Hivanto-v2.1.2-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.2.0"><img alt="Hivanto v2.2.0" src="https://img.shields.io/badge/Hivanto-v2.2.0-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -15,7 +15,7 @@
 <p align="center"><strong>万朵集 · 在项目对话里组织多智能体协作</strong></p>
 
 <p align="center">
-  <a href="docs/features/install.md#用-ai-对话安装"><strong>让 AI 帮我安装</strong></a> ·
+  <a href="#安装与升级"><strong>一键安装</strong></a> ·
   <a href="docs/features/install.md#1-准备环境">手动安装</a> ·
   <a href="#从哪里打开-hivanto">选择入口</a> ·
   <a href="#第一次协作">第一次协作</a> ·
@@ -26,7 +26,7 @@
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
-[![Hivanto v2.1.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-21-zh.png)](docs/features/workbench.md)
+[![Hivanto v2.2.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-22-zh.png)](docs/features/workbench.md)
 
 *项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
 
@@ -59,7 +59,7 @@
 
 一个 **项目** 对应一个本地仓库根目录。项目里可以有多个 **对话**，例如 Codex 开发报表、Antigravity 调整页面。每次启动协作会产生一个 **批次**。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
 
-![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-21-zh.png)
+![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-22-zh.png)
 
 在 Hivanto 安装目录运行下列命令，将路径换成当前项目的 Git 根目录。
 
@@ -74,71 +74,36 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开查看嵌入卡片中的成员消息</summary>
 
-![Hivanto v2.1.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-21-zh.png)
+![Hivanto v2.2.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-22-zh.png)
 
 </details>
 
 ## 安装与升级
 
-Windows 可下载 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.2/Hivanto-Setup.exe)（图形安装器，未签名）或 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.2/Install-Hivanto.cmd)，安装 Git 与 Node.js 22.16+ 后双击，选择一个有提交的可信 Git 项目。它会克隆到本机应用目录，安装依赖、发现客户端、注册 MCP 并运行诊断。已有安装请在原安装目录执行：
+1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
+2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Install-Hivanto.cmd) 使用命令行安装。
+3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
 
-```powershell
-node bin/hivanto.mjs setup --root "D:\Projects\MyProject"
-```
+### 从首页开始
 
-加 `--dry-run` 可先预览。依赖缺失或版本不符会自动修复，文件损坏可加 `--repair`。保留原授权并加入所选项目。登录和重启客户端需自行完成。
+安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivanto。
 
-准备 Git、Node.js 22.16+、npm 和至少一款已登录的客户端。第一次安装请把 Hivanto 放在目标项目之外，只授权需要使用的项目。[完整安装指南](docs/features/install.md) · [已有安装如何升级](docs/features/updates.md)
+![Hivanto 项目管理首页](installer/home-zh.png)
 
-<details>
-<summary>让 AI 帮我安装</summary>
+- **新建协作空间** 在本机创建独立空目录，可直接发起文字讨论。
+- **打开文件夹** 选择可信的普通目录，确认授权后即可协作。
+- **导入 Git 仓库** 选择已有提交的仓库根目录，使用代码协作、工作树和交付审阅。
+- **最近项目** 可重新打开项目或移除单项授权。选中普通文件夹后可确认 **启用 Git**。Hivanto 只初始化仓库，请自行选择文件并创建首次提交。
 
-在目标项目的对话里，把下面这段话发给能使用本机终端的编程助手。
-
-```text
-请帮我在本机安装 Hivanto，并为已安装的 DeepSeek Harness、Antigravity 和 Codex 注册。
-先记下当前项目的 Git 根目录，检查 Git、Node.js 22.16+ 和 npm。
-从 https://github.com/Peacefuldoge/hivanto.git 克隆 main 到用户目录下独立的 Hivanto 文件夹。
-如果该目录已存在，先确认来源和工作区状态，保留已有配置、任务和本地改动，不覆盖其他项目。
-新克隆后在 Hivanto 安装目录执行 npm ci --ignore-scripts 和 node bin/hivanto.mjs doctor。
-首次安装只授权刚才的项目根目录。先运行 node bin/hivanto.mjs init --allow-dir "<项目根目录绝对路径>" --dry-run，
-将占位符换成实际路径，确认范围正确后去掉 --dry-run 正式注册。已有安装保留原授权，直接复用 init 配置。
-运行 node bin/hivanto.mjs update --auto on，再用 node bin/hivanto.mjs check-update --json 验证。
-汇报安装路径、版本、自动更新状态、各客户端注册结果和需要我完成的登录或重启步骤。
-不要代填凭据、关闭正在工作的客户端或修改当前项目文件。
-```
-
-</details>
-
-<details>
-<summary>在 Windows 上用 PowerShell 手动安装</summary>
-
-保存工作并退出准备注册的客户端。在目标 Git 项目中执行以下命令，确保安装目录尚未被占用。
-
-```powershell
-$project = git rev-parse --show-toplevel
-if ($LASTEXITCODE) { throw "请在目标 Git 仓库中执行" }
-git clone https://github.com/Peacefuldoge/hivanto.git "$HOME/hivanto"
-if ($LASTEXITCODE) { throw "请检查克隆目标目录" }
-Set-Location "$HOME/hivanto"
-npm.cmd ci --ignore-scripts
-node bin/hivanto.mjs doctor
-node bin/hivanto.mjs init --allow-dir "$project" --dry-run
-```
-
-预览中的项目路径和客户端列表正确后，再执行正式注册。
-
-```powershell
-node bin/hivanto.mjs init --allow-dir "$project"
-```
-
-只注册一个客户端时，给两次 `init` 都加上 `--client codex`、`--client antigravity` 或 `--client deepseek`。macOS 和 Linux 的桌面集成测试范围有限。
-
-</details>
+源码安装时，在安装目录运行 `node bin/hivanto.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。两种方式都可运行 `node bin/hivanto.mjs project new` 新建空间。如需指定客户端，请参考 `node bin/hivanto.mjs init --client codex`。[安装与项目管理](docs/features/install.md) · [升级已有安装](docs/features/updates.md)
 
 ## 第一次协作
 
-1. 注册后重新打开客户端，在已授权的 Git 仓库里新建对话。
+**没有仓库也能开始。** 从首页点「新建协作空间」，在浏览器点「新建协作」，选择客户端和模型，输入讨论目标，例如「请从开发和测试两个角度列出首版发布清单」。运行真实任务会消耗模型额度。
+
+已有代码项目时，可以这样试用仓库分析。
+
+1. 导入 Git 仓库，然后在已注册的客户端中打开该项目并新建对话。
 2. 发送下面这段只读任务。
 
    > 用 Hivanto 启动原生蜂群，打开工作台。请一名子智能体找出仓库的测试入口，再给它发消息，确认如何单独运行一个测试。等它回复后，列出命令和依据。只读，不运行测试，不修改文件。
@@ -156,7 +121,7 @@ node bin/hivanto.mjs init --allow-dir "$project"
 <details>
 <summary>展开 v2.0.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
-![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-21-zh.png)
+![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-22-zh.png)
 
 </details>
 
@@ -176,11 +141,11 @@ node bin/hivanto.mjs init --allow-dir "$project"
 <details>
 <summary>查看监控详情与深色模式</summary>
 
-![项目协作空间内展开的批次监控](docs/monitor-21-zh.png)
+![项目协作空间内展开的批次监控](docs/monitor-22-zh.png)
 
 展开监控，可看到批次启动时的嫩芽、执行中的枝叶、成员交付或进入检查时的花苞。花开表示批次完成，测试与验收结果请查看「交付」。
 
-![繁體中文 · 深色项目总览](docs/overview-21-zh-TW.png)
+![繁體中文 · 深色项目总览](docs/overview-22-zh-TW.png)
 
 </details>
 
@@ -224,8 +189,8 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## 最近更新
 
+**v2.2.0 新增** · 安装不再选择仓库。可在首页新建空间、授权普通文件夹、导入 Git 仓库和管理最近项目。
+
 **v2.1.2 新增** · 手机查看新增 120 分钟和无限制选项，Windows 提供带 Watch 小兔的图形安装器。
 
 **v2.1.1 新增** · 修复协作空间在窄屏下的控件错位、抽屉溢出和手机只读面板的长文本换行问题。
-
-**v2.1.0 新增** · 一键安装与修复、扫码只读查看、Diff 与 PR / CI 操作、离线耐久测试。

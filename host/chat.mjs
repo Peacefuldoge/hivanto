@@ -15,7 +15,7 @@ export function connection(config){
   const entry=config.unified?[fileURLToPath(new URL('../bin/hivanto.mjs',import.meta.url)),'mcp']:
     [fileURLToPath(new URL('./native.mjs',import.meta.url))];
   // Some clients cache tool schemas by the exact command line across chats.
-  const args=[...entry,lead,...(config.unified?['--schema','2.1.2']:[]),...location,
+  const args=[...entry,lead,...(config.unified?['--schema','2.2.0']:[]),...(config.projects?['--projects']:[]),...location,
     '--max-members',String(max),...scope.flatMap(f=>['--scope',f]),...(quiet?['--no-open']:[])];
   return {command:realpathSync(process.execPath),args};
 }
@@ -73,8 +73,8 @@ async function registerDesktop(conn,install){
 export async function launch(args){
   const print=args.includes('--config'),register=args.includes('--register');
   const flags=args.filter(a=>!['--config','--register'].includes(a));
-  if((register||print)&&!flags.some(a=>/^--(?:root|allow-dir)(=|$)/.test(a)))
-    flags.push('--allow-dir',process.cwd());
+  if((register||print)&&!flags.some(a=>/^--(?:root|allow-dir|projects)(=|$)/.test(a)))
+    flags.push('--projects');
   const config=binding(flags);
   config.unified=true;
   const {root,lead}=config;

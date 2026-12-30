@@ -12,7 +12,7 @@ try{
   Object.assign(env,{CODEX_HOME:join(dir,'fake'),HIVANTO_HOME:dir,SWARM_CODEX:process.execPath});
   writeFileSync(join(dir,'config.json'),'{"clients":["codex"]}');
   writeFileSync(join(dir,'mcp'),"import fs from 'node:fs'; fs.writeFileSync('registered.json',JSON.stringify(process.argv.slice(2)));");
-  const setup=(...args)=>execFileSync(process.execPath,['bin/hivanto.mjs','setup','--root',process.cwd(),...args],
+  const setup=(...args)=>execFileSync(process.execPath,['bin/hivanto.mjs','setup',...args],
     {cwd:dir,env,windowsHide:true,stdio:'inherit'});
   setup('--dry-run');
   assert.ok(!existsSync(join(dir,'node_modules')));
@@ -20,6 +20,9 @@ try{
   const recorded=JSON.parse(readFileSync(join(dir,'registered.json')));
   assert.deepEqual(recorded.slice(0,2),['add','hivanto']);
   assert.ok(recorded.includes('--registered'));
+  assert.ok(recorded.includes('--projects'));
+  assert.ok(!recorded.includes('--root')&&!recorded.includes('--allow-dir'));
+  assert.deepEqual(JSON.parse(readFileSync(join(dir,'config.json'))).allowDirs,[]);
   assert.ok(existsSync(join(dir,'fake/skills/hivanto/SKILL.md')));
   const pkg=join(dir,'node_modules/qrcode-generator/package.json');
   writeFileSync(pkg,'{}');

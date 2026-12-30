@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.2"><img alt="Hivanto v2.1.2" src="https://img.shields.io/badge/Hivanto-v2.1.2-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.2.0"><img alt="Hivanto v2.2.0" src="https://img.shields.io/badge/Hivanto-v2.2.0-6944c8?style=flat-square"></a>
   <a href="#install"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -25,7 +25,7 @@
 
 Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
-[![Hivanto v2.1.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-21-en.png)](docs/features/workbench.en.md)
+[![Hivanto v2.2.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-22-en.png)](docs/features/workbench.en.md)
 
 *Project Workspace with sample data. Codex coordinates three agents implementing, testing and reviewing CSV export. Select a member to inspect the workflow or open Delivery to review commits and checks.*
 
@@ -56,7 +56,7 @@ Viewing an existing batch starts no new agents. The panel and card are read-only
 
 A **project** is a local repository root. Each **conversation** belongs to a client, such as Codex implementing reports or Antigravity refining their layout. Each new collaboration creates a **batch**. The workspace lists Hivanto activity only. Unbound batches appear separately. Pick a chat to follow the latest activity or choose a specific batch to pin its replay.
 
-![Project overview with five batches across three chats and one awaiting a decision](docs/overview-21-en.png)
+![Project overview with five batches across three chats and one awaiting a decision](docs/overview-22-en.png)
 
 Run this in the Hivanto installation directory with your project’s Git root.
 
@@ -71,54 +71,34 @@ Reopening the same project reuses its background service. When there are no conn
 <details>
 <summary>View agent messages in an Inline Card</summary>
 
-![Hivanto v2.1.0 Inline Card showing three messages about CSV export with sample data](docs/card-21-en.png)
+![Hivanto v2.2.0 Inline Card showing three messages about CSV export with sample data](docs/card-22-en.png)
 
 </details>
 
 ## Install
 
-On Windows, install Git and Node.js 22.16+ with npm, download [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.2/Hivanto-Setup.exe) (unsigned graphical installer) or [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.2/Install-Hivanto.cmd), double-click and select a trusted Git repository with a commit. For an existing checkout, run `node bin/hivanto.mjs setup --root "D:\Projects\MyProject"` from the installation. Setup preserves grants, adds the selected repository, repairs missing or mismatched dependencies, discovers clients, registers MCP and runs diagnostics. Preview with `--dry-run` or force a dependency rebuild with `--repair`. Sign in and restart clients when ready.
+1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
+2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Install-Hivanto.cmd).
+3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
-You need Git, Node.js 22.16 or later, npm, and at least one signed-in client. See [client prerequisites and registration](docs/features/install.en.md). For an [existing installation](docs/features/updates.en.md), run `node bin/hivanto.mjs check-update` from the Hivanto directory.
+### Project home
 
-<details>
-<summary>Ask your coding assistant to install Hivanto</summary>
+Click **Open home** after installation or launch Hivanto from the Windows Start menu.
 
-Open the project you want to work on and send this request to an assistant with local terminal access.
+![Hivanto project home](installer/home-en.png)
 
-> Install Hivanto for my signed-in clients. Check prerequisites, then clone https://github.com/Peacefuldoge/hivanto.git outside this project. Preserve existing installations and settings. Run npm ci --ignore-scripts and node bin/hivanto.mjs doctor in the installation directory. Preview registration with node bin/hivanto.mjs init --allow-dir "&lt;absolute path to this project's Git root&gt;" --dry-run. Verify the path, then register without --dry-run. Report which clients need a restart. Leave my project files and credentials untouched.
+- **New workspace** creates a local empty folder for discussions.
+- **Open folder** authorizes a trusted local folder after confirmation.
+- **Import Git repo** opens a repository root with a commit for coding, worktrees and review.
+- **Recent projects** lets you reopen a project or remove its grant. Select a plain folder and confirm **Enable Git** to initialize it. Choose what to stage and make the first commit yourself.
 
-</details>
-
-<details>
-<summary>Install manually on Windows with PowerShell</summary>
-
-Start in the Git project you want to authorize. Save your work and exit the clients you plan to register. Choose an unused installation directory outside your project.
-
-```powershell
-$project = git rev-parse --show-toplevel
-if ($LASTEXITCODE) { throw "Start in your Git project" }
-git clone https://github.com/Peacefuldoge/hivanto.git "$HOME/hivanto"
-if ($LASTEXITCODE) { throw "Check the clone destination" }
-Set-Location "$HOME/hivanto"
-npm.cmd ci --ignore-scripts
-node bin/hivanto.mjs doctor
-node bin/hivanto.mjs init --allow-dir "$project" --dry-run
-```
-
-Check the preview. If the project and client list are correct, run the following command.
-
-```powershell
-node bin/hivanto.mjs init --allow-dir "$project"
-```
-
-To register only one client, add `--client codex`, `--client antigravity`, or `--client deepseek` to both registration commands. Desktop integration has been tested on Windows. Coverage on macOS and Linux is limited.
-
-</details>
+For a source install, run `node bin/hivanto.mjs setup` from the install directory. The CMD launcher does this automatically. In either case, run `node bin/hivanto.mjs project new` to create a space. Use `node bin/hivanto.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md) · [Updates](docs/features/updates.en.md)
 
 ## Your first task
 
-Reopen the client, start a new chat in your authorized project, and try this read-only request.
+**Start without a repository.** Choose **New workspace** on the home screen, create a collaboration in the browser, select clients and models, and enter a goal such as “Draft a release checklist from the development and testing perspectives.” Live tasks use model credits.
+
+For a coding project, import the repository, reopen your client and try this read-only request in a new project chat.
 
 > Use Hivanto to open the workbench and start a native swarm. Ask one agent to find the test entry point. Follow up by asking how to run a single test. Wait for its reply and report the command and supporting evidence. Do not run tests or change files.
 
@@ -135,7 +115,7 @@ Project Workspace, Conversation Panel and Inline Card share a Delivery tab next 
 <details>
 <summary>View the v2.0.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
 
-![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-21-en.png)
+![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-22-en.png)
 
 </details>
 
@@ -155,7 +135,7 @@ Ask “Start Watch for this batch” or select a running batch in Project Worksp
 <details>
 <summary>See Watch in dark mode and learn how the garden grows</summary>
 
-![Watch details in Project Workspace](docs/monitor-21-en.png)
+![Watch details in Project Workspace](docs/monitor-22-en.png)
 
 Expand Watch to see sprouts when the batch starts, stems during execution, buds after a member delivers or checks begin, and open flowers on completion. Review tests and approval separately in Delivery.
 
@@ -203,8 +183,8 @@ Commercial use of the code is allowed. When distributing modified covered files,
 
 ## Recent releases
 
+**New in v2.2.0** · Install without a repository, then create a workspace, open a folder or import a Git project from the new home screen.
+
 **New in v2.1.2** · Phone sharing adds 120 minutes and no time limit. Windows users can install with a graphical wizard featuring the Watch bunny.
 
 **New in v2.1.1** · Improved narrow layouts for workspace controls, drawers and the read-only phone view.
-
-**New in v2.1.0** · Guided setup and repair, read-only phone view, diff and PR / CI controls, offline endurance testing.
