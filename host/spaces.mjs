@@ -6,7 +6,7 @@ import {basename,dirname,join,resolve,isAbsolute,relative} from 'node:path';
 import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,writeFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
 import {execFileSync} from 'node:child_process';
-import {projectList,manageProject,openWorkspace,privateSpacePath} from './projects.mjs';
+import {projectList,manageProject,openWorkspace,privateSpacePath,projectEntries,editProjectEntry,repositoryKind} from './projects.mjs';
 import {projectId} from './sessions.mjs';
 
 const home=()=>resolve(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'));
@@ -22,7 +22,15 @@ function catalog(fn,write=false){
     db.exec('PRAGMA busy_timeout=3000');
     if(write)db.exec("CREATE TABLE IF NOT EXISTS spaces(id TEXT PRIMARY KEY,owner TEXT,name TEXT,policy TEXT,target TEXT,archived INTEGER,updated INTEGER);"+
       "CREATE UNIQUE INDEX IF NOT EXISTS live_space ON spaces(owner) WHERE archived=0 AND owner IS NOT NULL;"+
-      "CREATE TABLE IF NOT EXISTS activity(space TEXT,run TEXT PRIMARY KEY,root TEXT,started INTEGER,mode TEXT); BEGIN IMMEDIATE");
+      "CREATE TABLE IF NOT EXISTS run_owner(run TEXT PRIMARY KEY,session TEXT NOT NULL);"+
+      "CREATE TABLE IF NOT EXISTS activity(space TEXT,run TEXT,root TEXT,started INTEGER,mode TEXT,PRIMARY KEY(space,run)); BEGIN IMMEDIATE");
+    // One batch can appear both in its execution workspace and in the source chat's history.
+    if(write&&db.prepare("SELECT pk FROM pragma_table_info('activity') WHERE name='space'").get()?.pk===0){
+      db.exec(`ALTER TABLE activity RENAME TO legacy_activity;
+        CREATE TABLE activity(space TEXT,run TEXT,root TEXT,started INTEGER,mode TEXT,PRIMARY KEY(space,run));
+        INSERT INTO activity SELECT space,run,root,started,mode FROM legacy_activity;
+        DROP TABLE legacy_activity`);
+    }
     const value=fn(db);
     if(write)db.exec('COMMIT');
     return value;
@@ -63,11 +71,12 @@ export function activeSpace(id){
   checked(s.root);
   return s;
 }
-export function ensureSpace(owner=null,name='自由空间'){
+export function ensureSpace(owner=null,name){
   return catalog(db=>{
     const prior=owner&&db.prepare('SELECT * FROM spaces WHERE owner=? AND archived=0').get(owner);
     if(prior){const s=rowSpace(prior);checked(s.root);return s;}
-    const label=cleanName(name),id=randomUUID(),dir=join(folder(checked(home()),'spaces',true),id);
+    const label=cleanName(name===undefined?'空间 '+db.prepare('SELECT count(*)+1 AS n FROM spaces').get().n:name);
+    const id=randomUUID(),dir=join(folder(checked(home()),'spaces',true),id);
     mkdirSync(dir,{mode:0o700});
     for(const f of folders)folder(dir,f,true);
     db.prepare("INSERT INTO spaces VALUES(?,?,?,'auto',NULL,0,?)").run(id,owner,label,Date.now());
@@ -93,16 +102,88 @@ export function changeSpace(id,action,value){
     .run(policy,target,archived,name,Date.now(),s.id),true);
   return findSpace(s.id);
 }
+// A workspace has a stable identity, an execution directory and a delivery directory.
+// Project deliveries stay outside user checkouts, including for legacy project grants.
+const projectKey=id=>typeof id==='string'&&/^[a-f0-9]{24}$/.test(id);
+export function workspaceFor(root,entry,kind){
+  const local=spaceAt(root);
+  if(local)return {...local,kind:'free',executionRoot:root,registered:true};
+  entry??=projectEntries().find(p=>p.root===root);
+  const id=projectId(root);
+  return {id,root:join(home(),'artifacts',id),executionRoot:root,kind:kind||repositoryKind(root),
+    registered:!!entry,archived:entry?.archived||0,updated:entry?.updated||0,name:entry?.alias||basename(root)};
+}
+export function workspaceInfo(s){
+  const managed=s.kind==='free',git=s.kind==='git';
+  return {id:s.id,name:s.name,kind:s.kind,archived:!!s.archived,
+    capabilities:{files:true,rename:s.registered,bind:managed,worktrees:git,code:git,
+      initialize:s.registered&&s.kind==='folder',promote:managed}};
+}
+export function listWorkspaces(){
+  return [...spaces().map(s=>({...s,kind:'free',executionRoot:s.root,registered:true})),
+    ...projectEntries().map(p=>workspaceFor(p.root,p))]
+    .sort((a,b)=>a.archived-b.archived||b.updated-a.updated);
+}
+export function workspaceById(id){
+  if(!projectKey(id)){
+    if(!validId(id))throw Error('无效的空间 ID');
+    return workspaceFor(activeSpace(id).root);
+  }
+  const entry=projectEntries().find(p=>projectId(p.root)===id);
+  if(!entry)throw Error('项目授权已移除');
+  return workspaceFor(entry.root,entry);
+}
+export function changeWorkspace(id,action,value){
+  if(!projectKey(id))return changeSpace(id,action,value);
+  const s=workspaceById(id);
+  editProjectEntry(s.executionRoot,action,action==='rename'?cleanName(value):undefined);
+  return workspaceInfo(workspaceById(id));
+}
+export function deliverySpace(s,create=false){
+  if(!projectKey(s.id))return s;
+  if(s.registered&&!projectList().includes(s.executionRoot))throw Error('项目授权已移除');
+  checked(s.executionRoot);
+  if(create){
+    mkdirSync(home(),{recursive:true,mode:0o700});
+    const base=folder(checked(home()),'artifacts',true);
+    const dir=folder(base,s.id,true);
+    for(const name of folders)folder(dir,name,true);
+  }
+  return s;
+}
+export function touchWorkspace(s){
+  if(projectKey(s.id)){
+    if(s.registered)editProjectEntry(s.executionRoot,'touch');
+  }else catalog(db=>db.prepare('UPDATE spaces SET updated=? WHERE id=?').run(Date.now(),s.id),true);
+}
+
 export function recordRun(s,run,root){
   if(!validId(run.id))throw Error('无效批次');
   catalog(db=>{
     db.prepare('INSERT OR IGNORE INTO activity VALUES(?,?,?,?,?)').run(s.id,run.id,root,run.start,run.mode||'discussion');
+    if(run.sessionId)db.prepare('INSERT OR IGNORE INTO run_owner VALUES(?,?)').run(run.id,run.sessionId);
     db.prepare('UPDATE spaces SET updated=? WHERE id=?').run(Date.now(),s.id);
   },true);
+  if(s.registered&&projectKey(s.id))touchWorkspace(s);
 }
-export function timeline(s){
-  return catalog(db=>db.prepare('SELECT run,root,started,mode FROM activity WHERE space=? ORDER BY started DESC LIMIT 80').all(s.id)
-    .map(({root,...row})=>({...row,origin:root===s.root?'free':'project',projectId:projectId(root)})));
+// The workbench is user-controlled. A conversation receipt never delegates access
+// to other conversations, even when the user sees them together on the workbench.
+export function conversationRuns(s,session){
+  return catalog(db=>{
+    const owned=!!db.prepare("SELECT 1 FROM sqlite_master WHERE name='run_owner'").get();
+    if(!owned&&projectKey(s.id))return [];
+    const filter=!owned?'':projectKey(s.id)?' AND o.session=?':' AND (o.session=? OR o.session IS NULL)';
+    return db.prepare('SELECT a.run FROM activity a '+(owned?'LEFT JOIN run_owner o ON o.run=a.run ':'')+
+      'WHERE a.space=?'+filter).all(s.id,...(owned?[session||null]:[])).map(r=>r.run);
+  })||[];
+}
+export function timeline(s,session){
+  return catalog(db=>{
+    if(session&&!db.prepare("SELECT 1 FROM sqlite_master WHERE name='run_owner'").get())return [];
+    const filter=session?' AND run IN (SELECT run FROM run_owner WHERE session=?)':'';
+    return db.prepare('SELECT run,root,started,mode FROM activity WHERE space=?'+filter+' ORDER BY started DESC LIMIT 80')
+      .all(s.id,...(session?[session]:[])).map(({root,...row})=>({...row,origin:root===s.root?'free':'project',projectId:projectId(root)}));
+  })||[];
 }
 
 // Portable relative paths. Reject junctions, links, ADS, device names and hidden metadata.
@@ -140,8 +221,8 @@ export function layouts(s,run,count){
 export function captureDelivery(s,state,count){
   const {run,reports}=state;
   if(!run.layout){
-    run.layout=layouts(s,run.id,count);
-    recordRun(s,run,s.root);
+    run.layout=layouts(deliverySpace(s,true),run.id,count);
+    recordRun(s,run,s.executionRoot||s.root);
   }
   if(run.status!=='done'||run.delivered)return;
   // Only public member reports and the final answer. Never copy prompts or private traces.
@@ -159,6 +240,7 @@ export function captureDelivery(s,state,count){
 export function saveArtifact(s,{run,member='lead',file,text,publish=false}){
   if(!validId(run)||!/^M[1-8]$|^lead$/.test(member))throw Error('无效批次或成员');
   parts(file);
+  deliverySpace(s,true);
   const base=member==='lead'?'outputs/'+run:'members/'+member+'/'+run;
   const src=base+'/'+file;
   if(publish){
@@ -170,6 +252,7 @@ export function saveArtifact(s,{run,member='lead',file,text,publish=false}){
 }
 export function filesOf(s,allOutputs=false){
   const result=[];
+  if(projectKey(s.id)&&!existsSync(s.root))return result;
   let seen=0;
   function walk(dir,prefix){
     for(const ent of readdirSync(dir,{withFileTypes:true})){
@@ -250,15 +333,20 @@ export async function promote(s,target,files,{git=false,commit=false,exportOnly=
 }
 
 export function spaceView(s){
-  return {id:s.id,name:s.name,policy:s.policy,target:s.target&&projectId(s.target),files:filesOf(s),history:timeline(s),
-    projects:projectList().filter(p=>!spaceAt(p)).map(p=>({id:projectId(p),name:basename(p)}))};
+  const meta=s.kind?s:workspaceFor(s.root);
+  return {...workspaceInfo(meta),policy:s.policy,target:s.target&&projectId(s.target),
+    files:filesOf(deliverySpace(meta)),history:timeline(s),
+    projects:meta.registered?projectEntries().filter(p=>!p.archived&&!privateSpacePath(p.root))
+      .map(p=>({id:projectId(p.root),name:p.alias||basename(p.root)})):[]};
 }
 export function addInput(s,name,bytes){
   if(parts(name).length!==1||!Buffer.isBuffer(bytes)||bytes.length>8*1024*1024)throw Error('请提供不超过 8 MiB 的单个文件');
-  return put(s.root,'inputs/'+name,bytes);
+  return put(deliverySpace(s,true).root,'inputs/'+name,bytes);
 }
 export function spaceCommand(s,data){
+  deliverySpace(s);
   const target=projectList().find(p=>projectId(p)===data.target);
+  if(projectKey(s.id)&&(!s.registered&&['import','rename'].includes(data.action)||['bind','free','auto'].includes(data.action)))throw Error('此空间不支持该操作');
   if(data.action==='publish'){
     const [area,member,run,...rest]=parts(data.file);
     if(area!=='members'||!/^M[1-8]$/.test(member)||!rest.length)throw Error('请指定成员候选文件');
@@ -267,26 +355,33 @@ export function spaceCommand(s,data){
   if(data.action==='preview')return {text:previewFile(s,data.file)};
   if(data.action==='import')return {count:importFiles(s,target,data.files).count};
   if(!['bind','free','auto','rename'].includes(data.action))throw Error('未知的空间操作');
-  changeSpace(s.id,data.action,data.action==='rename'?data.name:target);
+  changeWorkspace(s.id,data.action,data.action==='rename'?data.name:target);
   return {ok:true};
 }
 export async function manageSpace(args,open=openWorkspace){
   const {positionals:[action,id,target,...files],values:v}=parseArgs({args,allowPositionals:true,
     options:{confirm:{type:'boolean'},git:{type:'boolean'},commit:{type:'boolean'},all:{type:'boolean'}}});
+  if(action==='catalog')return listWorkspaces().map(s=>[s.id,s.name,s.executionRoot,s.kind,s.archived?'archived':'active']);
   if(action==='home')return [...projectList().map(root=>['',basename(root),root,'project']),
     ...spaces().map(s=>[s.id,s.name,s.root,s.archived?'archived':'free'])];
   if(action==='create'){
     const s=ensureSpace(null,id);
     return {id:s.id,...await open(s.root,{action:'open'})};
   }
-  if(action==='list')return spaces().map(({owner,...s})=>s);
+  if(action==='list')return listWorkspaces().map(({owner,executionRoot,...s})=>({...s,root:executionRoot}));
   if(action==='new')return ensureSpace(null,id);
-  if(action==='restore')return changeSpace(id,action);
-  const s=activeSpace(id);
-  if(action==='open')return open(s.root,{action:'open'});
+  if(action==='restore')return changeWorkspace(id,action);
+  const s=workspaceById(id);
+  if(action==='open'){
+    if(s.archived)throw Error('请先恢复已归档的空间');
+    if(projectKey(id))return manageProject(['reopen',s.executionRoot],open);
+    touchWorkspace(s);
+    return open(s.root,{action:'open'});
+  }
   if(action==='show')return spaceView(s);
   if(action==='outputs')return filesOf(s,true).map(item=>item.file);
-  if(['free','auto','bind','rename','archive'].includes(action))return changeSpace(id,action,target);
+  if(['free','auto','bind','rename','archive'].includes(action))return changeWorkspace(id,action,target);
+  if(action==='promote'&&projectKey(id))throw Error('此空间已经关联了文件夹');
   if(!v.confirm||!target)throw Error('请选择目标并使用 --confirm');
   if(v.all&&files.length)throw Error('请选择全部成果或指定文件');
   const picks=v.all?filesOf(s,true).map(f=>f.file):files;

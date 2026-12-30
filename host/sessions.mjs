@@ -30,10 +30,11 @@ export const sessionColumns=`
   json_extract(data,'$.run.sessionUsage.partial') AS partial`;
 
 // Data for all rows comes from persisted counters, never from a provider query.
+export const isWorkspaceSession=id=>typeof id==='string'&&/^workspace:[a-f0-9]{24}$/.test(id);
 export function aggregate(rows){
   const groups=new Map(),now=Date.now();
   for(const row of rows){
-    if(!validSession.test(row.sessionId))continue;
+    if(!validSession.test(row.sessionId)&&!isWorkspaceSession(row.sessionId))continue;
     const key=row.sessionId;
     if(!groups.has(key))groups.set(key,{batches:0,tokens:0,measured:0,partial:false,durationMs:0});
     const s=groups.get(key);

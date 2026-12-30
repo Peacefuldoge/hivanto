@@ -57,7 +57,7 @@
 <details>
 <summary>项目、对话、批次有什么关系？展开查看项目总览与启动命令</summary>
 
-一个 **项目** 对应一个本地仓库根目录。项目里可以有多个 **对话**，例如 Codex 开发报表、Antigravity 调整页面。每次启动协作会产生一个 **批次**。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
+一个 **空间** 可由 Hivanto 管理，也可以关联本地文件夹或 Git 仓库。每个空间可包含多个 **对话**。每次协作产生一个 **批次**。各类空间共用总览、文件和监控，已有提交的 Git 根目录还支持工作树和代码交付。[试用统一工作空间](docs/free-spaces.md)。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
 
 ![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-23-zh.png)
 
@@ -90,14 +90,14 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivanto。
 
-![Hivanto 项目管理首页](installer/home-zh.png)
+![Hivanto 工作空间首页，演示数据](installer/home-zh.png)
 
-- **新建协作空间** 在本机创建独立空目录，可直接发起文字讨论。
+- **新建空间** 使用独立目录，支持多个对话、资料和交付成果。
 - **打开文件夹** 选择可信的普通目录，确认授权后即可协作。
 - **导入 Git 仓库** 选择已有提交的仓库根目录，使用代码协作、工作树和交付审阅。
-- **最近项目** 可重新打开项目或移除单项授权。选中普通文件夹后可确认 **启用 Git**。Hivanto 只初始化仓库，请自行选择文件并创建首次提交。
+- **最近使用** 集中管理打开、重命名、归档和恢复。归档保留项目授权，撤销访问请选择「移除授权」。选中普通文件夹后可确认 **启用 Git**。Hivanto 只初始化仓库，请自行选择文件并创建首次提交。
 
-源码安装时，在安装目录运行 `node bin/hivanto.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。两种方式都可运行 `node bin/hivanto.mjs project new` 新建空间。如需指定客户端，请参考 `node bin/hivanto.mjs init --client codex`。[安装与项目管理](docs/features/install.md) · [升级已有安装](docs/features/updates.md)
+源码安装时，在安装目录运行 `node bin/hivanto.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。本地预览版运行 `node bin/hivanto.mjs space create` 新建空间。旧版 `project new` 仍可创建普通文件夹项目。如需指定客户端，请参考 `node bin/hivanto.mjs init --client codex`。[安装与项目管理](docs/features/install.md) · [升级已有安装](docs/features/updates.md)
 
 ## 第一次协作
 
@@ -191,7 +191,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
-**v2.3.0 新增** · 本地预览版。可从项目外对话启动[自由空间](docs/free-spaces.md)，管理成员文件、跟随 Codex 项目变化、导入成果或转为正式项目。
+**v2.3.0 新增** · 本地预览版。三类[工作空间](docs/free-spaces.md)共用首页、文件管理和多对话工作台，支持跟随 Codex 项目变化、导入成果或转为正式项目。
 
 **v2.2.0 新增** · 安装不再选择仓库。可在首页新建空间、授权普通文件夹、导入 Git 仓库和管理最近项目。
 

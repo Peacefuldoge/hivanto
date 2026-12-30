@@ -1,7 +1,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {readdirSync,lstatSync} from 'node:fs';
 import {join} from 'node:path';
-import {aggregate,sessionFields,sessionColumns,projectId} from './sessions.mjs';
+import {aggregate,isWorkspaceSession,sessionFields,sessionColumns,projectId} from './sessions.mjs';
 import {labels} from './modes.mjs';
 
 const token=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -58,6 +58,7 @@ export function workspaceHistory(file,root,scrub=String){
       const {id,start,end,status,activity,mode,lead,executionId,tokens,partial}=row;
       const title=scrub(String(row.title??''),48).replace(/[\p{C}\s]+/gu,' ').trim().slice(0,48);
       return {id,start,end,status,activity,mode,lead,executionId,tokens,partial,
+        ...(isWorkspaceSession(row.sessionId)?{sessionId:row.sessionId}:{}),
         title:!title||/[\\/@=<>]|bearer|token|password|secret|api[-_ ]?key|密钥|密码|口令|[A-Za-z0-9_-]{22,}/i.test(title)?'任务 '+id.slice(0,8):title};
     });
     const archives=query(file,db=>db.prepare(`SELECT 'bridge-'||id AS id,json_extract(data,'$.start') AS start,

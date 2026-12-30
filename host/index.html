@@ -5,7 +5,7 @@
        Embedded favicon and SVG artwork marked data-brand-mark or data-watch-bunny:
        LicenseRef-Hivanto-Brand. See https://github.com/Peacefuldoge/hivanto/blob/main/BRAND_LICENSE.md -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hivanto · 项目协作空间</title>
+<title>Hivanto · 工作空间</title>
 <link rel="stylesheet" href="host.css">
 <link rel="stylesheet" href="workspace.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%238859dd%22%20d%3D%22M16%2013C14%20-7%201%201%209%2013C-3%2010%20-2%2025%208%2023C4%2032%2014%2034%2016%2027C19%2034%2029%2032%2024%2023C34%2025%2035%2010%2023%2013C31%201%2018%20-7%2016%2013Z%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2219%22%20r%3D%224%22%20fill%3D%22%23ffce65%22%2F%3E%3C%2Fsvg%3E">
@@ -22,7 +22,7 @@
     <g fill="#321943"><circle cx="12" cy="19" r="1.5"/><circle cx="20" cy="19" r="1.5"/></g><ellipse cx="16" cy="21" rx="1.65" ry="1.35" fill="#ffce65"/>
   </svg>Hivanto<span class="brandZh">万朵集</span></h1>
   <button id="navigation" class="icon" aria-controls="sidebar" aria-label="切换导航"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-  <span class="brandLabel">项目协作空间</span><b id="projectName" translate="no"></b>
+  <span class="brandLabel">工作空间</span><b id="projectName" translate="no"></b>
   <span id="connection" role="status">连接中</span>
   <button id="stopSharing" hidden>断开手机</button>
   <button id="sync" class="icon" aria-label="刷新" title="刷新"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-2.6 8.4M21 4v6h-6"/></svg></button>
@@ -30,8 +30,8 @@
 </header>
 <aside id="sidebar">
   <button data-open="create" id="newTeam"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>新建协作</button>
-  <nav aria-label="项目导航">
-    <button id="home"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>项目总览</button>
+  <nav aria-label="空间导航">
+    <button id="home"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>空间总览</button>
     <button id="spaceManage" hidden data-open="spaceDrawer"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3zM3 12h18"/></svg>文件与空间</button>
     <button id="trees" hidden data-open="branches"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M6 4v13m0-3q12 0 12-7M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>项目工作树</button>
     <button id="monitor"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>监控中心<span id="watchCount"></span></button>
@@ -44,7 +44,7 @@
 <main>
   <nav id="tabs" aria-label="已打开的对话" hidden></nav>
   <div id="dashboard">
-    <div class="intro"><div><h2 id="sectionTitle">项目总览</h2><p id="hint"></p></div>
+    <div class="intro"><div><h2 id="sectionTitle">空间总览</h2><p id="hint"></p></div>
       <button id="pulse"></button>
     </div>
     <div id="totals"></div>
@@ -59,7 +59,7 @@
         <path fill="#87b392" d="M14 22C15 13 11 7 1 7Q2 17 13 17V22ZM15 18Q15 3 28 2Q28 13 17 14L16 22H14Z"/>
         <path fill="#f5bd48" d="M8 0Q8 4 12 4Q8 5 8 9Q7 5 3 4Q7 4 8 0"/>
       </svg>还没有协作记录</h3>
-      <p>在已授权的项目对话里启动 Hivanto，或在这里新建协作。</p>
+      <p>新建协作，或打开文件与空间查看成果。</p>
       <button data-open="create">新建协作</button></div>
   </div>
   <div id="batch" hidden>
@@ -83,18 +83,23 @@
 <dialog id="spaceDrawer" aria-labelledby="spaceTitle">
   <div class="drawerHead"><h2 id="spaceTitle">文件与空间</h2><button data-close aria-label="关闭">×</button></div>
   <section class="spaceBody">
-    <label for="spaceName">自由空间</label>
+    <label for="spaceName">空间名称</label>
     <div><input id="spaceName" maxlength="80" autocomplete="off"><button id="spaceRename">重命名</button></div>
-    <label for="spacePolicy">后续批次</label>
-    <div><select id="spacePolicy"></select><button id="spaceBind">应用绑定</button></div>
-    <p>切换只影响后续批次。原任务继续使用原目录。</p>
+    <details id="bindingOptions">
+      <summary>对话与项目关联</summary>
+      <label for="spacePolicy">后续批次</label>
+      <div><select id="spacePolicy"></select><button id="spaceBind">应用绑定</button></div>
+      <p>切换只影响后续批次。原任务继续使用原目录。</p>
+    </details>
     <div><strong>空间文件</strong><button id="spaceInput">添加资料</button><button id="spaceReload">刷新</button></div>
     <input type="file" id="spaceUpload" hidden>
     <ul id="spaceFiles" translate="no"></ul>
     <pre hidden id="spacePreview" translate="no"></pre>
-    <label for="spaceTarget">将勾选的成果复制到</label>
-    <div><select id="spaceTarget" translate="no"></select><button id="spaceImport">导入成果</button></div>
-    <p>导入会创建新目录，保留原文件。可在 Hivanto 首页将空间转为新项目。</p>
+    <section id="copyOutputs">
+      <label for="spaceTarget">将勾选的成果复制到</label>
+      <div><select id="spaceTarget" translate="no"></select><button id="spaceImport">导入成果</button></div>
+      <p>仅复制所选成果到新目录，保留原文件。</p>
+    </section>
     <output id="spaceMessage" role="status"></output>
     <details><summary>空间批次记录</summary><ol id="spaceRuns"></ol></details>
   </section>
@@ -172,6 +177,11 @@
     <button id="develop">在独立分支开发并验收</button>
   </details>
   <fieldset>
+    <div class="row" id="conversationRow" hidden>
+      <label for="conversation">工作台对话</label>
+      <select id="conversation" translate="no"></select>
+    </div>
+    <p id="conversationNote" hidden>仅将新批次归入该对话，不自动发送历史消息。</p>
     <div class="row"><label for="runMode">运行模式</label>
       <select id="runMode">
         <option value="federated">跨厂商 · Federated</option>

@@ -1,10 +1,14 @@
 /* Project Workspace · global navigation stays independent of panel state. */
 body{display:grid;grid-template-columns:clamp(268px,20vw,308px) minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);height:100dvh;overflow:hidden}
+#conversation{min-width:0;max-width:62%}
+#conversationNote{font-size:12px;color:var(--muted)}
 #spaceDrawer{width:min(500px,100%)}
 #spaceFiles button small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:3px}
 #spaceFiles button:not(.publish){border:0}
 #spaceDrawer .spaceBody{display:grid;gap:12px;padding:18px;min-width:0}
-.spaceBody>div{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.spaceBody :is(details,section):not([hidden]){display:grid;gap:9px;min-width:0}
+.spaceBody summary{cursor:pointer;font-size:14px;color:var(--muted)}
+.spaceBody div{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .spaceBody :is(select,input:not([type=checkbox])){min-width:0;flex:1}
 .spaceBody button{flex:none}
 .spaceBody :is(p,output){font-size:13px;color:var(--muted);margin:0;line-height:1.6}

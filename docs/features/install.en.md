@@ -58,7 +58,8 @@ node bin/hivanto.mjs setup
 Create a workspace, open a folder or import a Git repository from Home. Confirm the selected path before granting access. Each CLI example below is a separate action. Passing an absolute path to open or import authorizes it directly.
 
 ```powershell
-node bin/hivanto.mjs project new
+node bin/hivanto.mjs space create
+node bin/hivanto.mjs space list
 node bin/hivanto.mjs project open "D:\Work\Notes"
 node bin/hivanto.mjs project import "D:\Work\MyRepo"
 node bin/hivanto.mjs project list
@@ -66,6 +67,7 @@ node bin/hivanto.mjs project remove "D:\Work\Notes"
 ```
 
 - **New workspace** creates a blank folder under `~/.hivanto/spaces` and opens it in your browser. Plain folders support discussion, monitoring and read-only phone view.
+- **Recent** supports renaming, archiving and restoring. Archives retain existing grants. The legacy `project new` command still creates a plain folder project.
 - **Enable Git** requires confirmation for a previously opened folder. The equivalent command is `node bin/hivanto.mjs project init-git "D:\Work\Notes" --confirm`. No files are staged or committed. Make your first commit before using worktrees and code review.
 - **Remove access** removes the selected project from the list and blocks future MCP calls relying on that grant. Files, active sessions and separate `--allow-dir` grants are preserved. Recent projects are stored in `projects.sqlite` under `HIVANTO_HOME` (default `~/.hivanto`).
 - The legacy `setup --root DIR` command explicitly grants a committed repository. An optional advanced registration example follows.

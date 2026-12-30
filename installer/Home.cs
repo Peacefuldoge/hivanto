@@ -23,82 +23,140 @@ internal sealed partial class Setup {
     }
 
     ListView recent;
+    string[][] entries = new string[0][];
     string[] Selected {
         get { return recent.SelectedItems.Count == 0 ? null : (string[])recent.SelectedItems[0].Tag; }
     }
     string SelectedPath { get { return Selected == null ? null : Selected[2]; } }
-    bool IsFree { get { return Selected != null && Selected[3] != "project"; } }
-    bool Archived { get { return Selected != null && Selected[3] == "archived"; } }
-    Button open, remove, git;
+    bool IsFree { get { return Selected != null && Selected[3] == "free"; } }
+    bool Archived { get { return Selected != null && Selected[4] == "archived"; } }
+    Button open, remove, git, rename, archive;
+    CheckBox showArchived;
     Label empty;
     void ProjectHome(bool preview) {
-        Text = T("Hivanto · 空间与项目","Hivanto · Spaces and projects");
-        Line(T("开始协作","Start collaborating"),30,186,500,36,15,ink,true);
-        Line(ReleaseTag,544,186,78,36,11,purple,true);
-        Line(T("自由空间可以保存讨论和文件。选择已有空间，可将成果转为新项目。",
-               "Start in a free workspace or turn its outputs into a project."),
-             31,224,580,28,10,ink);
-        var create = ActionButton(T("新建自由空间","New free space"),32,266,184,true);
-        var folder = ActionButton(T("打开文件夹","Open folder"),228,266,184,false);
-        var repo = ActionButton(T("导入 Git 仓库","Import Git repo"),424,266,184,false);
+        Text = T("Hivanto · 工作空间","Hivanto · Workspaces");
+        Line(T("工作空间","Workspaces"),30,184,500,36,15,ink,true);
+        Line(ReleaseTag,544,184,78,36,11,purple,true);
+        Line(T("在空间中管理对话、文件和交付成果。也可以直接打开已有项目。",
+               "Organize conversations, files and deliveries, or open an existing project."),
+             31,220,580,28,10,ink);
+        var create = ActionButton(T("新建空间","New workspace"),32,260,184,true);
+        var folder = ActionButton(T("打开文件夹","Open folder"),228,260,184,false);
+        var repo = ActionButton(T("导入 Git 仓库","Import Git repo"),424,260,184,false);
         create.Click += delegate { Execute("create",null); };
         folder.Click += delegate { Pick(false); };
         repo.Click += delegate { Pick(true); };
-        Line(T("自由空间与项目","Spaces and projects"),31,324,430,32,11,ink,true);
-        open = ActionButton(T("打开","Open"),490,508,118,true);
-        git = ActionButton(T("启用 Git","Enable Git"),32,508,132,false);
-        remove = ActionButton(T("移除授权","Remove access"),176,508,154,false);
-        recent = new ListView { Bounds = new Rectangle(32,365,576,100), BorderStyle = BorderStyle.None,
+        Line(T("最近使用","Recent"),31,314,285,32,11,ink,true);
+        var refresh = new LinkLabel { Text=T("刷新","Refresh"), AutoSize=true, LinkColor=purple,
+            LinkBehavior=LinkBehavior.HoverUnderline, Location=new Point(chinese?418:376,322) };
+        refresh.LinkClicked += delegate { Execute("list",null); };
+        Controls.Add(refresh);
+        showArchived = new CheckBox {Text=T("显示已归档","Show archived"), AutoSize=true, ForeColor=purple,
+            Location=new Point(chinese?491:462,321) };
+        Controls.Add(showArchived);
+        showArchived.CheckedChanged += delegate { ShowList(entries); };
+        open = ActionButton(T("打开","Open"),502,544,106,true);
+        rename = ActionButton(T("重命名","Rename"),32,544,92,false);
+        archive = ActionButton(T("归档","Archive"),132,544,92,false);
+        git = ActionButton(T("启用 Git","Enable Git"),232,544,122,false);
+        remove = ActionButton(T("移除授权","Remove access"),362,544,132,false);
+        recent = new ListView { Bounds = new Rectangle(32,354,576,141), BorderStyle = BorderStyle.None,
             BackColor = Color.FromArgb(249,247,254), ForeColor = ink, View = View.Details,
             MultiSelect = false, FullRowSelect = true, HideSelection = false,
             ShowItemToolTips = true, HeaderStyle = ColumnHeaderStyle.None };
-        recent.Columns.Add("",165);
-        recent.Columns.Add("",382);
-        empty = Line(T("还没有空间或项目","No workspaces or projects yet"),32,365,576,100,10,ink);
+        recent.Columns.Add("",210);
+        recent.Columns.Add("",122);
+        recent.Columns.Add("",220);
+        // Increase row height without rescaling the labels.
+        recent.SmallImageList = new ImageList { ImageSize = new Size(1,32) };
+        empty = Line(T("新建空间或打开文件夹，开始第一次协作。","Create a workspace or open a folder to get started."),32,354,576,141,10,ink);
         empty.TextAlign = ContentAlignment.MiddleCenter;
         empty.BackColor = recent.BackColor;
         Controls.Add(recent);
-        status = Line("",31,468,580,36,9,ink);
-        open.Click += delegate { Execute(IsFree ? "open-space" : "reopen", SelectedPath); };
+        status = Line("",31,498,580,40,9,ink);
+        open.Click += delegate { Execute("open-space",SelectedPath); };
         recent.DoubleClick += delegate { if (SelectedPath != null) open.PerformClick(); };
-        remove.Click += delegate { Execute(IsFree ? (Archived ? "restore" : "archive") : "remove", SelectedPath); };
+        rename.Click += delegate { RenameSpace(); };
+        archive.Click += delegate { Execute(Archived ? "restore" : "archive",SelectedPath); };
+        remove.Click += delegate { Execute("remove",SelectedPath); };
         git.Click += delegate { if (IsFree) Promote(); else Execute("init-git",SelectedPath); };
         recent.SelectedIndexChanged += delegate { Selection(); };
-        ShowList(new string[0][]);
+        ShowList(entries);
         if (!preview) Shown += delegate { Execute("list",null); };
         else Load += delegate {
             ShowList(new string[][] {
-                new string[] { "demo",T("研究方案","Research plan"),T("演示数据 · 两轮讨论","Demo · Two rounds of discussion"),"free" },
-                new string[] { "","ResearchHub",@"D:\Projects\ResearchHub","project" },
-                new string[] { "demo",T("界面草图","UI sketches"),T("演示数据 · 已归档","Demo · Archived"),"archived" }
+                new string[] { "demo",T("研究方案","Research plan"),"","free","active" },
+                new string[] { "demo",T("实验数据分析","Experiment analysis"),@"D:\Data\Experiment","folder","active" },
+                new string[] { "demo","ResearchHub",@"D:\Projects\ResearchHub","git","active" },
+                new string[] { "demo",T("界面草图","UI sketches"),"","free","active" }
             });
         };
         FormClosing += (s,e) => { if (busy && e.CloseReason == CloseReason.UserClosing) e.Cancel = true; };
     }
 
     void Selection() {
-        remove.Enabled = SelectedPath != null;
-        open.Enabled = git.Enabled = SelectedPath != null && !Archived;
-        remove.Text = !IsFree ? T("移除授权","Remove access") : Archived ? T("恢复空间","Restore") : T("归档空间","Archive");
+        bool selected = Selected != null;
+        rename.Enabled = open.Enabled = selected && !Archived;
+        archive.Enabled = selected;
+        archive.Text = Archived ? T("恢复","Restore") : T("归档","Archive");
+        remove.Visible = selected && !IsFree;
+        git.Visible = selected && !Archived && (IsFree || Selected[3] == "folder");
+        git.Enabled = git.Visible;
         git.Text = IsFree ? T("转为项目","To project") : T("启用 Git","Enable Git");
     }
 
     void ShowList(string[][] items) {
+        string key = Selected == null ? null : Selected[0];
+        entries = items;
         recent.BeginUpdate();
+        int next = 0;
         try {
             recent.Items.Clear();
-            foreach (var row in items) {
-                string kind = row[3] == "project" ? T("项目","Project") : row[3] == "archived" ? T("归档","Archived") : T("自由","Free");
-                var item = new ListViewItem(new string[] { kind+" · "+row[1],row[2] });
+            foreach (var row in entries) {
+                bool archived = row[4] == "archived";
+                if (!showArchived.Checked && archived) continue;
+                string kind = row[3] == "free" ? T("自由空间","Free workspace") :
+                    row[3] == "folder" ? T("文件夹","Folder") : T("Git 项目","Git project");
+                string location = row[3] == "free" ? T("由 Hivanto 管理","Managed by Hivanto") : row[2];
+                if (row[3] == "unborn") location = T("等待首次提交","No commits yet");
+                var item = new ListViewItem(new string[] { row[1],kind,archived ? T("已归档","Archived") : location });
                 item.Tag = row;
                 item.ToolTipText = row[2];
+                item.UseItemStyleForSubItems = false;
+                item.SubItems[1].ForeColor = purple;
+                item.SubItems[2].ForeColor = Color.FromArgb(96,90,118);
+                if (row[0] == key) next = recent.Items.Count;
                 recent.Items.Add(item);
             }
         } finally { recent.EndUpdate(); }
-        recent.Visible = items.Length > 0;
-        empty.Visible = items.Length == 0;
-        if (items.Length > 0) recent.Items[0].Selected = true;
+        recent.Visible = recent.Items.Count > 0;
+        empty.Visible = recent.Items.Count == 0;
+        if (recent.Items.Count > 0) {
+            recent.Items[next].Selected = true;
+            recent.Items[next].EnsureVisible();
+        }
         Selection();
+    }
+
+    void RenameSpace() {
+        if (busy || Selected == null || Archived) return;
+        using (var dialog = new Form {Text=T("重命名空间","Rename workspace"), Font=Font,
+                StartPosition=FormStartPosition.CenterParent, ClientSize=new Size(404,124),
+                BackColor=Color.White, FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, MinimizeBox=false}) {
+            var input = new TextBox { Text=Selected[1], MaxLength=80, Bounds=new Rectangle(20,18,364,28) };
+            var ok = new Button { Text=T("保存","Save"), Bounds=new Rectangle(274,66,110,38), DialogResult=DialogResult.OK };
+            var cancel = new Button { Text=T("取消","Cancel"), Bounds=new Rectangle(154,66,110,38), DialogResult=DialogResult.Cancel };
+            dialog.Controls.AddRange(new Control[]{input,ok,cancel});
+            dialog.AcceptButton=ok;
+            dialog.CancelButton=cancel;
+            if (dialog.ShowDialog(this)!=DialogResult.OK) return;
+            string name=input.Text.Trim();
+            if(name.Length==0 || name.Contains("\"") || name.EndsWith("\\")){
+                status.Text=T("请填写名称，避免双引号和末尾反斜杠。","Enter a name without double quotes or trailing backslashes.");
+                return;
+            }
+            Execute("rename",SelectedPath," -- "+Quote(name));
+        }
     }
 
     bool Confirm(string text,string path) {
@@ -172,6 +230,8 @@ internal sealed partial class Setup {
 
     async void Execute(string action,string path,string options = "") {
         if (busy || (path == null && action != "create" && action != "list")) return;
+        if (action == "archive" && !Confirm(T("归档后将在最近使用中隐藏。文件、历史和已有授权都会保留。",
+            "Hide from Recent? Files, history and access will be kept."),Selected[1])) return;
         if (action == "init-git" && !Confirm(T("在此目录初始化 Git？不会暂存或提交文件。",
             "Initialize Git here? No files will be staged or committed."),path)) return;
         if (action == "remove" && !Confirm(T("移除此首页授权？文件、运行中的任务和单独配置的目录授权会保留。",
@@ -185,20 +245,23 @@ internal sealed partial class Setup {
             if (action != "list") {
                 string args;
                 if (action == "create") args = "space create";
-                else if (action == "archive" || action == "restore" || action == "open-space")
-                    args = "space " + (action == "open-space" ? "open" : action) + " " + Guid.Parse(Selected[0]);
+                else if (action == "archive" || action == "restore" || action == "rename" || action == "open-space") {
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(Selected[0],@"^(?:[a-f0-9]{24}|[a-f0-9-]{36})$"))
+                        throw new InvalidOperationException();
+                    args = "space " + (action == "open-space" ? "open" : action) + " " + Selected[0] + options;
+                }
                 else if (action == "promote") args = "space promote " + Guid.Parse(Selected[0]) + " " + Quote(path) + options;
                 else args = "project " + action + " " + Quote(path) + (action == "init-git" ? " --confirm" : "");
                 await Task.Run(() => Run(node,prefix + args,App));
             }
-            string json = await Task.Run(() => Run(node,prefix + "space home",App));
+            string json = await Task.Run(() => Run(node,prefix + "space catalog",App));
             ShowList(new JavaScriptSerializer().Deserialize<string[][]>(json));
             status.Text = action == "list" ? "" : action == "promote" ? T("已创建并绑定新项目。","Project created and linked.") :
-                action == "archive" || action == "restore" ? T("已更新空间，文件保留。","Workspace updated. Files kept.") :
+                action == "archive" || action == "restore" || action == "rename" ? T("已更新空间，文件保留。","Workspace updated. Files kept.") :
                 action == "init-git" ?
                 T("Git 已启用。请自行选择文件并创建首次提交。","Git initialized. Select files and make your first commit.") :
                 action == "remove" ? T("已移除此首页授权。","Removed this home grant.") :
-                T("已请求浏览器打开项目协作空间。","Requested the workspace in your browser.");
+                T("已请求浏览器打开工作空间。","Requested the workspace in your browser.");
         } catch (Exception) {
             status.Text = action == "promote" ? T("转换未完成。请检查目标路径、同名成果和 Git 配置。原文件保留。","Check destination, duplicate outputs and Git settings. Originals kept.") :
                 action == "import" ? T("请选择已有提交的 Git 仓库根目录。","Choose a Git root with at least one commit.") :

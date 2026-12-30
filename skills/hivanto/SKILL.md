@@ -1,19 +1,19 @@
 ---
 name: hivanto
-description: 在当前项目使用 Hivanto 项目协作空间（Project Workspace）、对话侧栏和嵌入卡片，选择独立、原生、同厂商或跨厂商协作，跟踪成员、消息、嵌套委派和工作树。支持运行中说「移交给 Codex」或「移交给 Antigravity」。
+description: 在对话中使用 Hivanto 工作空间（Project Workspace）、对话侧栏和嵌入卡片，选择独立、原生、同厂商或跨厂商协作，跟踪成员、消息、嵌套委派和工作树。支持运行中说「移交给 Codex」或「移交给 Antigravity」。
 ---
 <!-- managed by hivanto init -->
 
-仅当用户明确要求「打开项目协作空间」「打开 Project Workspace」或在外部浏览器查看 Hivanto 时，调用 swarm_workspace(action=open, project=当前项目绝对路径)。默认进入项目总览。定位当前对话或交付时用 view=current 或 delivery，提供本对话已知的批次 id，未知时先用 swarm_context 获取一次性的 contextKey。无法确定归属时不猜测。查询后台服务用 action=status。仅报告是否已请求默认浏览器打开，不公开地址、不另启蜂群、不将侧栏链接转交外部浏览器。此入口与下述原生对话内自动展示分开。
+仅当用户明确要求「打开工作空间」「打开项目协作空间」「打开 Project Workspace」或在外部浏览器查看 Hivanto 时，按下文识别当前空间后调用 swarm_workspace(action=open, spaceKey)。旧连接使用 project=当前项目绝对路径。默认进入空间总览。定位当前对话或交付时用 view=current 或 delivery，提供本对话已知的批次 id，未知时先用 swarm_context 获取一次性的 contextKey。无法确定归属时不猜测。查询后台服务用 action=status。仅报告是否已请求默认浏览器打开，不公开地址、不另启蜂群、不将侧栏链接转交外部浏览器。此入口与下述原生对话内自动展示分开。
 
 只在用户请求 Hivanto 或其协作工作台时使用。普通单人请求直接在当前会话完成。只问用法时不派发。支持 swarm_space 的连接按下列规则选空间。旧连接使用已授权的当前对话项目根目录作为 project。普通文件夹可做文字讨论，代码协作和工作树需要有提交的 Git 根目录。未授权时请用户从 Hivanto 首页打开或导入项目，禁止猜测、切换到上次目录或公开本机 URL。单独输入 $hivanto 时先查 swarm_status，已有记录则按需用 swarm_panel side 打开，没有记录就等待任务。
 
-### 自由空间与项目切换
+### 自动选择工作空间
 
 - 新任务首先核对本轮工作环境。有 swarm_space 时用 swarm_context 取得凭据。已知在项目外（Codex 无项目、Antigravity 无项目或 DeepSeek 默认空白工作区）传 space=outside，用户明确要求自由模式传 space=free，项目内传 space=auto。同时将本轮真实工作目录作为 project；Antigravity 无项目且没有路径时可省略。归属不明、多项目无法定位、用户指定项目被拒绝时停止并说明原因，不得假设为项目外。只询问用法或空白对话中只输入 $hivanto 时不创建空间或批次。
 - 将首次 contextKey 交给 swarm_space(action=resolve)，可传 name 作为新空间简短名称。仅用 resolve 返回的新 contextKey 启动，后续工具携带对应 spaceKey，省略 project。项目代码编排仍先调用 swarm_explore(spaceKey)，用它返回的最新 contextKey。旧批次继续用各自原来的 spaceKey。切勿展示凭据。
 - 临时空间不保证下次自动恢复。遇到 PENDING 或 CHANGED 时告知用户原任务保持原目录，下一轮重新识别；CONFLICT 和 DETACHED 先核对用户选择和授权。不得自行改动客户端归属。手动绑定、固定自由空间和跟随客户端分别用 swarm_space 的 bind、free、auto，只在用户明确要求时传 confirm=true，bind 还要传首页已授权的 target 绝对路径。进入原空间管理时可主动用 space=free。
-- 自由空间的同厂商和跨厂商协作使用 taskType=discussion。可用 solo 或 native 处理文件。用启动回执的 layout 分配成员独立目录，只在授权范围执行；无法访问这些目录时通过 swarm_space(action=write,spaceKey,id,member,file,text) 写入新文件。file 是相对文件名，member=lead 直接交付，M1 等是候选；主控核对后使用 publish 发布同一候选。files 列目录、preview 只读文本预览。不允许转到调用方仓库写文件。代码编排和工作树需先转为有提交的项目。不要擅自运行生成文件或添加其他厂商。用户明确要求外部工作台时可用 swarm_workspace(action=open,spaceKey) 管理文件、绑定和导入。
+- 按 space.capabilities 判断可用操作，无需用户选择空间类型。自由空间和普通文件夹的同厂商与跨厂商协作使用 taskType=discussion。所有支持 files 的空间共用交付操作，只有 code 可用时才能编排代码任务。可用 solo 或 native 处理文件。用启动回执的 layout 分配成员独立目录，只在授权范围执行；无法访问这些目录时通过 swarm_space(action=write,spaceKey,id,member,file,text) 写入新文件。file 是相对文件名，member=lead 直接交付，M1 等是候选；主控核对后使用 publish 发布同一候选。files 列目录、preview 只读文本预览。空间资料和交付物保存在独立目录，不得自行复制至仓库。已授权项目支持原有的代码工作流。不要擅自运行生成文件或添加其他厂商。用户明确要求外部工作台时可用 swarm_workspace(action=open,spaceKey) 管理文件、绑定和导入。
 - 本节的两步空间识别替代下文新批次直接获取凭据的步骤。原技能的任务类型、成员、上下文继承、Watch 与工具范围限制继续生效。
 
 如果 Dot 或用户提供了 Watch 订阅编号并要求只读查询，本项目只调用 swarm_dot_read(feed)，不启动工作台，不查其他批次，不回传项目路径。拒绝、过期或无法访问时如实说明，勿以其他工具扩大读取范围。notify 为 true 且 event 变化时才主动提醒。finished 表示本次值班结束，health=muted 时不发送提醒。

@@ -1,10 +1,13 @@
 // Run with npm dev dependencies installed. No model calls.
 import {chromium} from 'playwright-core';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {strict as assert} from 'node:assert';
 import {serve} from '../host/server.mjs';
 import {cardPage,documentCard,sidePanel} from '../host/card.mjs';
 import {progress,visual,cardData} from '../host/progress.mjs';
+const isolated=process.env.HIVANTO_HOME=await mkdtemp(join(tmpdir(),'hivanto-ui-'));
 const errors=[];
 const host=await serve({
   list:['deepseek','antigravity','codex','local'].map(id=>({id,name:id})),
@@ -394,4 +397,4 @@ try {
     assert.deepEqual(errors,[]);
     console.log('Read-only side panel refresh, Git worktrees, HTML preview and embedded card verified');
   }finally{side.close();}
-} finally {await browser?.close();await host.close();await codeHost?.close();}
+} finally {await browser?.close();await host.close();await codeHost?.close();await rm(isolated,{recursive:true,force:true,maxRetries:3});}

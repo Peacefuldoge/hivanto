@@ -8,6 +8,9 @@ async function loadSpace(){
   async function render(){
     const data=await call();
     name.value=data.name;
+    name.disabled=$('spaceRename').disabled=!data.capabilities.rename;
+    $('bindingOptions').hidden=!data.capabilities.bind;
+    $('copyOutputs').hidden=!data.projects.length;
     $('projectName').textContent=data.name;
     policy.replaceChildren(new Option(text('跟随客户端'),'auto'),new Option(text('固定自由空间'),'free'));
     target.replaceChildren(new Option(text('选择已授权项目'),''));
@@ -17,14 +20,14 @@ async function loadSpace(){
       target.add(new Option(title,p.id));
     }
     policy.value=data.policy==='pinned'?data.target:data.policy;
-    target.value=data.target||'';
+    target.value=data.target||(data.kind==='free'?'':data.id);
     list.replaceChildren();
     if(!data.files.length)list.textContent=text('暂无文件');
     preview.hidden=true;
     preview.textContent='';
     for(const {file,bytes} of data.files){
       const li=document.createElement('li'),btn=document.createElement('button');
-      if(file.startsWith('outputs/')){
+      if(data.projects.length&&file.startsWith('outputs/')){
         const box=document.createElement('input');
         box.type='checkbox';box.value=file;box.setAttribute('aria-label',file);li.append(box);
       }

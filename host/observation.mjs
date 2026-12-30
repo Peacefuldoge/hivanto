@@ -91,7 +91,14 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
   let state,job,closed=false,timer;
   const save=s=>{
     if(config.session)Object.assign(s.run,config.session.fields);
-    if(config.free)captureDelivery(config.free,s,mode==='solo'?0:mode==='native'?maxMembers:Object.keys(s.run.agents).length-1);
+    const workspace=config.deliverySpace||config.free;
+    if(workspace){
+      try{captureDelivery(workspace,s,mode==='solo'?0:mode==='native'?maxMembers:Object.keys(s.run.agents).length-1);}
+      catch(error){
+        if(config.free)throw error;
+        s.run.deliveryWarning='空间文件暂不可用，批次仍保留在历史中';
+      }
+    }
     state=s;db.save(s);notify(s);
   };
   const closeDb=()=>{if(!closed){closed=true;clearTimeout(timer);if(!externalStore)db.close();}};

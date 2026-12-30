@@ -264,7 +264,7 @@ export async function controls(config,rt){
         if(input.acceptance!==undefined||input.repairAttempts!==undefined)throw Error('交付修复与验收契约仅用于代码任务');
         await release();
         session=await conversations.prepare(input);
-        host=await startObservation({...config,session},rt,input,selected,preview);
+        host=await startObservation({...config,session,deliverySpace:input.deliverySpace},rt,input,selected,preview);
         index=null;
         ownId=host.snapshot().run.id;
       }else{
@@ -317,7 +317,8 @@ export async function controls(config,rt){
       if(input?.spaceView)spaceViews.set(result.id,input.spaceView);
       if(state.run.layout){
         result.layout=state.run.layout;
-        if(result.action)result.action+=' Use only the returned free space layout. Write via swarm_space write with the batch id, member and relative file. Publish accepted candidates only. Never use the caller project as fallback.';
+        if(result.action&&!config.free)result.action+=' Use swarm_space write with the batch id for workspace deliverables. Do not place reports in the checkout.';
+        if(result.action&&config.free)result.action+=' Use only the returned free space layout. Write via swarm_space write with the batch id, member and relative file. Publish accepted candidates only. Never use the caller project as fallback.';
       }
       if(session?.context)result.inheritedContext=session.context;
       // Release the scheduler lock on completion, even when this desktop
@@ -489,18 +490,18 @@ export async function router(config,rt){
       if(name==='context'&&input.space)return spaces.issue(input,roots);
       const resolving=name==='space'&&input.action==='resolve';
       const resolved=resolving?await spaces.resolve(input,roots):null;
-      const h=resolved?.h||(input.spaceKey?spaces.get(input.spaceKey,roots):null);
+      const h=resolved?.h||(input.spaceKey?spaces.get(input.spaceKey,roots,name):null);
       if(name==='space'&&!resolving){
         if(!h)throw Error('请提供本对话的空间凭据');
         return spaces.action(h,input,roots);
       }
       if(h){
-        if(h.free&&name==='start'&&!input.taskType&&!input.jobs&&!input.tests&&
+        if(h.workspace.kind!=='git'&&name==='start'&&!input.taskType&&!input.jobs&&!input.tests&&
            ['federated','homogeneous'].includes(chooseMode(input,config.lead)))input={...input,taskType:'discussion'};
         if(input.project&&relative(h.root,input.project))throw Error('空间与指定项目不一致');
         if(resolving)name='context';
         spaces.before(h,name,input);
-        input={...input,verifiedOwner:h.owner,spaceView:()=>spaces.info(h),clientRoot:h.client};
+        input={...input,verifiedOwner:h.owner,deliverySpace:h.files?h.workspace:undefined,spaceView:()=>spaces.info(h),clientRoot:h.client};
       }
       const root=h?.root||resolveProject(config,input,roots);
       // Dot only sees a grant-scoped projection. Do not attach the project path,

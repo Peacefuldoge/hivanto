@@ -52,7 +52,7 @@ internal sealed partial class Setup : Form {
         Icon = new Icon(Self.GetManifestResourceStream("app.ico"), 32, 32);
         Font = new Font(chinese ? "Microsoft YaHei UI" : "Segoe UI", 10f);
         BackColor = Color.White;
-        ClientSize = new Size(640, home ? 572 : 406);
+        ClientSize = new Size(640, home ? 608 : 406);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;

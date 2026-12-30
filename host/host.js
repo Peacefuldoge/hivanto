@@ -245,6 +245,8 @@ async function refresh(){
   const [state,history,project]=await Promise.all([api('status'+(selected?'?id='+selected:'')),api('history'),api('workspace')]);
   if(ticket!==version)return;
   workspace.online(project.index);
+  workspace.describe(project);
+  if(project.capabilities)mountInventory(project.capabilities.worktrees);
   $('stopSharing').hidden=!project.sharing;
   if(followSession){
     const latest=history.find(t=>t.sessionId===followSession&&t.id===t.sessionStats?.currentId);
@@ -353,7 +355,9 @@ async function init(){
     try{
       const mode=$('runMode').value;
       const team=rows.filter(r=>!r.box.hidden).map(r=>r.read());
-      await api('start',{mode,team,goal:$('goal').value,...(mode==='native'?{
+      const grouped=!$('conversationRow').hidden;
+      await api('start',{mode,team,goal:$('goal').value,
+        ...(grouped?{conversation:$('conversation').value||'new'}:{}),...(mode==='native'?{
         maxMembers:Number($('nativeLimit').value),nested:$('nativeNested').checked
       }:{})});
       await view('');
@@ -405,9 +409,17 @@ init().catch(fail);
 
 // Repository inventory is local to the control dashboard. Native viewers get
 // only the current run's safe checkpoint graph, never unrelated branch names.
-async function mountInventory(){
-  if(!await api('inventory-enabled'))return;
+let inventoryMounted=false;
+function mountInventory(enabled){
   const box=$('inventory'), list=$('treeList'), search=$('treeQuery');
+  $('trees').hidden=box.hidden=!enabled;
+  if(!enabled){
+    box.open=false;
+    if($('branches').open)$('branches').close();
+    return;
+  }
+  if(inventoryMounted)return;
+  inventoryMounted=true;
   let rows=[],loading=false;
   const flags={detached:'分离',locked:'锁定',prunable:'可清理',bare:'裸仓库'};
   function render(){
@@ -454,13 +466,12 @@ async function mountInventory(){
       $('treeRefresh').disabled=false;
     }
   }
-  $('trees').hidden=box.hidden=false;
   search.oninput=render;
   box.ontoggle=refresh;
   $('treeRefresh').onclick=refresh;
   setInterval(()=>{if(!document.hidden&&box.open)refresh();},5000);
 }
-mountInventory().catch(()=>{});
+api('inventory-enabled').then(mountInventory).catch(()=>{});
 
 async function updateView(route='update',body){
   const button=$('checkUpdate'),automatic=$('autoUpdate'),note=$('updateNote');

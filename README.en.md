@@ -54,7 +54,7 @@ Viewing an existing batch starts no new agents. The panel and card are read-only
 <details>
 <summary>How projects, conversations and batches fit together, with an overview and CLI example</summary>
 
-A **project** is a local repository root. Each **conversation** belongs to a client, such as Codex implementing reports or Antigravity refining their layout. Each new collaboration creates a **batch**. The workspace lists Hivanto activity only. Unbound batches appear separately. Pick a chat to follow the latest activity or choose a specific batch to pin its replay.
+A **workspace** can use a Hivanto-managed directory, a local folder or a Git repository. Each workspace groups multiple **conversations** and provides the same file, history and monitoring controls. Each new collaboration creates a **batch**. The workspace lists Hivanto activity only. Unbound batches appear separately. Pick a chat to follow the latest activity or choose a specific batch to pin its replay.
 
 ![Project overview with five batches across three chats and one awaiting a decision](docs/overview-23-en.png)
 
@@ -92,9 +92,9 @@ Click **Open home** after installation or launch Hivanto from the Windows Start 
 - **New workspace** creates a local empty folder for discussions.
 - **Open folder** authorizes a trusted local folder after confirmation.
 - **Import Git repo** opens a repository root with a commit for coding, worktrees and review.
-- **Recent projects** lets you reopen a project or remove its grant. Select a plain folder and confirm **Enable Git** to initialize it. Choose what to stage and make the first commit yourself.
+- **Recent** lets you open, rename, archive and restore workspaces. Archiving preserves access. Choose **Remove access** to revoke a grant. Select a plain folder and confirm **Enable Git** to initialize it. Choose what to stage and make the first commit yourself.
 
-For a source install, run `node bin/hivanto.mjs setup` from the install directory. The CMD launcher does this automatically. In either case, run `node bin/hivanto.mjs project new` to create a space. Use `node bin/hivanto.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md) · [Updates](docs/features/updates.en.md)
+For a source install, run `node bin/hivanto.mjs setup` from the install directory. The CMD launcher does this automatically. In this preview, use `node bin/hivanto.mjs space create` to create a workspace. The legacy `project new` command continues to create a folder project. Use `node bin/hivanto.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md) · [Updates](docs/features/updates.en.md)
 
 ## Your first task
 
@@ -185,7 +185,7 @@ Commercial use of the code is allowed. When distributing modified covered files,
 
 ## Recent releases
 
-**New in v2.3.0** · Local preview. Start a [free workspace](docs/free-spaces.md) from a projectless conversation, publish outputs and move to an authorized project.
+**New in v2.3.0** · Local preview. Manage all [workspaces](docs/free-spaces.md) from one home, group runs by conversation, publish files and follow project changes.
 
 **New in v2.2.0** · Install without a repository, then create a workspace, open a folder or import a Git project from the new home screen.
 

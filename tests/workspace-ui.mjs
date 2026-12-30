@@ -37,7 +37,7 @@ try{
     const events=[[0],[1],[2],[3],[1,2],[2,0],[3,1]].map(([i,j],k)=>({
       kind:j===undefined?'start':'message',who:Object.keys(agents)[i],to:Object.keys(agents)[j],
       t:start+[0,13,29,58,105,165,202][k]*1000,seq:k+1,text:messages[k],source:'visible'}));
-    for(const [path,json] of Object.entries({history,workspace:{name:'Orchard',projectId:'demo'},
+    for(const [path,json] of Object.entries({history,workspace:{name:'Orchard',projectId:'demo',kind:'git',capabilities:{files:true,worktrees:true}},
       update:{current:version,label:'已是最新'},'inventory-enabled':true})){
       await page.route(host.url+path,r=>r.fulfill({json}));
     }

@@ -18,8 +18,12 @@ function catalog(write,callback){
   const db=new DatabaseSync(file,{readOnly:!write});
   try{
     db.exec('PRAGMA busy_timeout=3000');
-    if(write)db.exec('CREATE TABLE IF NOT EXISTS projects(root TEXT PRIMARY KEY)');
-    return callback(db);
+    if(write)db.exec(`CREATE TABLE IF NOT EXISTS projects(root TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS workspace_info(root TEXT PRIMARY KEY,alias TEXT,archived INTEGER DEFAULT 0,updated INTEGER DEFAULT 0);
+      BEGIN IMMEDIATE`);
+    const result=callback(db);
+    if(write)db.exec('COMMIT');
+    return result;
   }finally{db.close();}
 }
 
@@ -27,8 +31,30 @@ export function projectList(){
   return catalog(false,db=>db.prepare('SELECT root FROM projects ORDER BY rowid DESC').all().map(row=>row.root));
 }
 
+// Existing exact-path grants remain authoritative. Display metadata never creates access.
+export function projectEntries(){
+  return catalog(false,db=>{
+    const hasInfo=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='workspace_info'").get();
+    return db.prepare(hasInfo?`SELECT p.root,i.alias,coalesce(i.archived,0) archived,coalesce(i.updated,0) updated
+      FROM projects p LEFT JOIN workspace_info i ON p.root=i.root ORDER BY p.rowid DESC`:
+      'SELECT root,0 archived,0 updated FROM projects ORDER BY rowid DESC').all();
+  });
+}
+export function editProjectEntry(root,action,name){
+  const field={rename:'alias',archive:'archived',restore:'archived',touch:'updated'}[action];
+  if(!['rename','archive','restore','touch'].includes(action))throw Error('未知的空间操作');
+  const value=action==='rename'?name:action==='touch'?Date.now():Number(action==='archive');
+  catalog(true,db=>{
+    if(!db.prepare('SELECT 1 FROM projects WHERE root=?').get(root))throw Error('项目授权已移除');
+    db.prepare(`INSERT INTO workspace_info(root,${field}) VALUES(?,?)
+      ON CONFLICT(root) DO UPDATE SET ${field}=excluded.${field}`).run(root,value);
+  });
+}
+
 // Legacy project folders are named Space-*. UUID folders belong to the free-space catalog.
 export function privateSpacePath(path){
+  const store=relative(join(home(),'artifacts'),path);
+  if(!isAbsolute(store)&&store!=='..'&&!store.startsWith('..'+sep))return true;
   const rel=relative(join(home(),'spaces'),path);
   return !rel||/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(rel.split(sep)[0]);
 }
@@ -46,13 +72,17 @@ function git(root,...args){
   return execFileSync('git',['-c','core.hooksPath=','-c','core.fsmonitor=false',...args],
     {cwd:root,windowsHide:true,timeout:10000,env,stdio:'pipe',encoding:'utf8'}).trim();
 }
-export function requireRepo(root){
+// Cheap for ordinary folders. Worktrees with .git files are supported too.
+export function repositoryKind(root){
+  if(!existsSync(join(root,'.git')))return 'folder';
   try{
-    if(existsSync(join(root,'.git'))&&realpathSync.native(git(root,'rev-parse','--show-toplevel'))===root){
-      git(root,'rev-parse','--verify','HEAD^{commit}');
-      return root;
-    }
-  }catch{}
+    if(realpathSync.native(git(root,'rev-parse','--show-toplevel'))!==root)return 'folder';
+  }catch{return 'folder';}
+  try{git(root,'rev-parse','--verify','HEAD^{commit}');return 'git';}
+  catch{return 'unborn';}
+}
+export function requireRepo(root){
+  if(repositoryKind(root)==='git')return root;
   throw Error('代码协作需要已有提交的 Git 根目录。可先在项目管理中启用 Git 并自行提交文件，或继续文字讨论。');
 }
 
@@ -65,7 +95,10 @@ export async function manageProject(args,open=openWorkspace){
   if(action==='list')return projectList();
   if(action==='remove'){
     if(!isAbsolute(path))throw Error('请选择项目绝对路径');
-    return {removed:!!catalog(true,db=>db.prepare('DELETE FROM projects WHERE root=?').run(path).changes)};
+    return {removed:!!catalog(true,db=>{
+      db.prepare('DELETE FROM workspace_info WHERE root=?').run(path);
+      return db.prepare('DELETE FROM projects WHERE root=?').run(path).changes;
+    })};
   }
   let root;
   if(action==='new'){
@@ -89,6 +122,7 @@ export async function manageProject(args,open=openWorkspace){
       if(root!==path||!db.prepare('UPDATE projects SET rowid=(SELECT max(rowid)+1 FROM projects) WHERE root=?').run(root).changes)
         throw Error('授权已移除或目录已变化，请重新选择项目');
     }else db.prepare('INSERT OR REPLACE INTO projects(root) VALUES (?)').run(root);
+    db.prepare('INSERT INTO workspace_info(root,updated) VALUES(?,?) ON CONFLICT(root) DO UPDATE SET updated=excluded.updated,archived=0').run(root,Date.now());
   });
   return {root,...await open(root,{action:'open'})};
 }

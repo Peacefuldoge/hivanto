@@ -1,5 +1,16 @@
 // Simplified Chinese source label → [Traditional Chinese, English].
 window.hivantoLabels = {
+  "工作空间":["工作空間","Workspace"],
+  "空间导航":["空間導覽","Workspace navigation"],
+  "空间名称":["空間名稱","Workspace name"],
+  "工作台对话":["工作台對話","Workspace conversation"],
+  "新建对话":["新增對話","New conversation"],
+  "文件夹":["資料夾","Folder"],
+  "Git 项目":["Git 專案","Git project"],
+  "对话与项目关联":["對話與專案關聯","Link conversation to a project"],
+  "仅将新批次归入该对话，不自动发送历史消息。":["僅將新批次歸入該對話，不自動傳送歷史訊息。","Group this run with the conversation. Previous messages stay private."],
+  "仅复制所选成果到新目录，保留原文件。":["僅複製所選成果到新目錄，保留原檔案。","Copy selected outputs to a new folder. Keep the originals."],
+  "查看空间中的对话和批次，回放协作或查看交付。":["查看空間中的對話與批次，回放協作或查看交付。","Browse conversations and runs, replay activity, or review deliveries."],
   "添加资料":["新增資料","Add input"],
   "文件超过 8 MiB":["檔案超過 8 MiB","File exceeds 8 MiB"],
   "上传失败":["上傳失敗","Upload failed"],

@@ -82,7 +82,8 @@
       (update.auto?' · 自动更新已开启':' · 自动更新已关闭'):'v'+line.dataset.release;
     const space=current.space;
     const phase={PENDING:'项目待生效',CHANGED:'新目录已生效，请在下一轮核对',CONFLICT:'空间绑定冲突',DETACHED:'空间已解除关联'};
-    const tag=space?[space.execution==='free'?'自由空间':'项目空间',space.name,phase[space.phase],space.next,space.temporary?'临时空间':''].filter(Boolean).join(' · '):'';
+    const kind={free:'自由空间',folder:'文件夹',unborn:'Git 项目',git:'Git 项目'}[space?.kind];
+    const tag=space?[kind||(space.execution==='free'?'自由空间':'项目空间'),space.name,phase[space.phase],space.next,space.temporary?'临时空间':''].filter(Boolean).join(' · '):'';
     const caption=tag?tag+' ｜ '+label:label;
     if(line.textContent!==caption)line.textContent=caption;
     if(update?.checkedAt)line.title='上次检查 '+new Date(update.checkedAt).toLocaleString();

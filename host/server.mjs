@@ -3,7 +3,6 @@ import {review,reviewable} from './review.mjs';
 import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
-import {basename} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {control,watchSnapshot,list as watchList} from './watch/service.mjs';
 import {bunnySvg,bunnyCss} from './watch/bunny.mjs';
@@ -15,8 +14,8 @@ import {repositorySnapshot} from './inventory.mjs';
 import {taskMaps} from './graph-stats.mjs';
 import {historyIndex} from './history-index.mjs';
 import {desktopHistory,workspaceHistory} from './desktop-history.mjs';
-import {projectId} from './sessions.mjs';
-import {spaceAt,activeSpace,spaceView,spaceCommand,captureDelivery,addInput} from './spaces.mjs';
+import {projectId,aggregate,isWorkspaceSession} from './sessions.mjs';
+import {workspaceFor,workspaceInfo,activeSpace,spaceView,spaceCommand,captureDelivery,addInput} from './spaces.mjs';
 import {resources,quotasFor} from './resources.mjs';
 import {progress,safeSuites} from './progress.mjs';
 import {develop} from './code.mjs';
@@ -75,6 +74,20 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
   const repository=repositorySnapshot(inventoryRoot||code?.root);
   function history(){
     const local=db.list();
+    if(inventoryRoot){
+      const titles=new Map();
+      for(const row of local){
+        if(!scoped){
+          const sessionId=db.read(row.id)?.run?.sessionId;
+          if(isWorkspaceSession(sessionId))row.sessionId=sessionId;
+        }
+        if(isWorkspaceSession(row.sessionId))titles.set(row.sessionId,row.title);
+      }
+      if(titles.size){
+        for(const row of local)if(titles.has(row.sessionId))row.workspaceTitle=titles.get(row.sessionId);
+        aggregate(local);
+      }
+    }
     const ids=new Set(local.map(t=>t.id));
     const rows=desktop?local.concat((index?index.projectRows(desktop.list()):desktop.list()).filter(t=>!ids.has(t.id))):local;
     if(scoped||desktop)rows.sort((a,b)=>(b.activity||b.end||b.start)-(a.activity||a.end||a.start));
@@ -92,9 +105,21 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
   const compatible=state=>!!code&&state?.schema===4&&state.root===realpathSync.native(code.root)
     &&JSON.stringify(state.plan)===JSON.stringify(code.plan);
   const clients=new Set();
-  const freeSpace=inventoryRoot&&spaceAt(inventoryRoot);
+  const initial=inventoryRoot&&workspaceFor(inventoryRoot);
+  let workspaceKind=initial?.kind,recheck=Date.now()+5000;
+  function currentSpace(){
+    if(initial.kind==='free')activeSpace(initial.id);
+    if(Date.now()>=recheck){workspaceKind=undefined;recheck=Date.now()+5000;}
+    const s=workspaceFor(inventoryRoot,undefined,workspaceKind);
+    if(initial.registered&&!s.registered)throw Error('项目授权已移除');
+    workspaceKind=s.kind;
+    return s;
+  }
   function persist(state){
-    if(freeSpace)captureDelivery(freeSpace,state,state.maxMembers??Math.max(0,Object.keys(state.run.agents).length-1));
+    if(initial&&state.kind!=='code'&&(initial.registered||scoped&&state.run.sessionId)){
+      try{captureDelivery(initial,state,state.maxMembers??Math.max(0,Object.keys(state.run.agents).length-1));}
+      catch{state.run.deliveryWarning='空间文件暂不可用，批次仍保留在历史中';}
+    }
     if(inventoryRoot&&!state.root)state.root=inventoryRoot;
     if(scoped){
       if(state.root!==inventoryRoot||!writer)throw Error('批次与当前项目不匹配');
@@ -151,16 +176,17 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});
           return res.end(pages.get(route));
         }
-        if(route==='worktrees'&&inventoryRoot){
+        if(route==='worktrees'&&inventoryRoot&&currentSpace().kind==='git'){
           // Never accept a path from the browser. Only the startup project is visible.
           const {inventory}=await import('./inventory.mjs');
           try{return json(await inventory(inventoryRoot,{compact:true}));}
           catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
         }
         if(route==='mobile'&&inventoryRoot)return json(mobile.info());
-        if(route==='inventory-enabled')return json(!!inventoryRoot&&!freeSpace);
-        if(route==='space'&&freeSpace)return json(spaceView(activeSpace(freeSpace.id)));
-        if(route==='workspace')return json(inventoryRoot?{free:freeSpace?.id,name:freeSpace?.name||basename(inventoryRoot),projectId:projectId(inventoryRoot),sharing:mobile.enabled,index:index?.status()}:{});
+        if(route==='inventory-enabled')return json(!!inventoryRoot&&currentSpace().kind==='git');
+        if(route==='space'&&initial)return json(spaceView(currentSpace()));
+        if(route==='workspace')return json(initial?{...workspaceInfo(currentSpace()),
+          free:initial.kind==='free'?initial.id:undefined,projectId:projectId(inventoryRoot),sharing:mobile.enabled,index:index?.status()}:{});
         if(route==='update'&&inventoryRoot)return json(desktopStatus());
         if (route==='providers') return json(runtime.list);
         if(route==='lead')return json(lead||code?.plan.team[0].id||null);
@@ -225,7 +251,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
             ...diagnostics,watch,watchAvailable,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
       }
-      if(freeSpace&&route==='space-input'&&req.method==='POST'&&req.headers.origin===origin&&
+      if(initial&&route==='space-input'&&req.method==='POST'&&req.headers.origin===origin&&
          req.headers['content-type']==='application/octet-stream'){
         const chunks=[];
         let size=0;
@@ -235,7 +261,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           chunks.push(chunk);
         }
         const name=new URLSearchParams(query).get('name');
-        return json({file:addInput(activeSpace(freeSpace.id),name,Buffer.concat(chunks))});
+        return json({file:addInput(currentSpace(),name,Buffer.concat(chunks))});
       }
       if (req.method!=='POST' || req.headers.origin!==origin ||
           req.headers['content-type']!=='application/json') return json({},403);
@@ -247,7 +273,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       }
       const data=JSON.parse(body);
       if(closing)return json({},409);
-      if(route==='space'&&freeSpace)return json(spaceCommand(activeSpace(freeSpace.id),data));
+      if(route==='space'&&initial)return json(spaceCommand(currentSpace(),data));
       if(inventoryRoot&&route==='mobile'){
         if(data.action==='stop'){mobile.stop();return json(mobile.info());}
         if(data.action==='start')return json(await mobile.start(data));
@@ -312,7 +338,21 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         }catch(error){release();throw error;}finally{busy=false;}
       }
       if (route==='start'||route==='resume') {
-        if(freeSpace)activeSpace(freeSpace.id);
+        if(initial)currentSpace();
+        let sessionId;
+        if(route==='start'&&data.conversation!==undefined){
+          if(!initial)throw Error('请先打开空间');
+          if(data.conversation==='new')sessionId='workspace:'+randomBytes(12).toString('hex');
+          else{
+            if(!isWorkspaceSession(data.conversation)||!history().some(r=>!r.desktop&&r.sessionId===data.conversation))
+              throw Error('请选择当前空间的工作台对话');
+            sessionId=data.conversation;
+          }
+        }
+        const record=state=>{
+          if(sessionId)state.run.sessionId=sessionId;
+          persist(state);
+        };
         if (active()||closing) return json({error:'请先结束当前批次'},409);
         acquire();
         busy=true;
@@ -333,9 +373,9 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
             if(!Number.isInteger(maxMembers)||maxMembers<1||maxMembers>8||data.nested&&maxMembers<2)
               throw Error('成员上限应为 1–8，嵌套至少需要两名成员');
             const observer=await startObservation({lead:spec.id,root:inventoryRoot},runtime,data,
-              {mode:'native',driver:'session',spec,maxMembers,nested:data.nested===true},()=>{},{save:persist});
+              {mode:'native',driver:'session',spec,maxMembers,nested:data.nested===true},()=>{},{save:record});
             track({run:observer.snapshot().run,finished:observer.finished,cancel:()=>observer.close()});
-          }else track(startTeam(checkpoint||data,runtime,persist,checkpoint));
+          }else track(startTeam(checkpoint||data,runtime,record,checkpoint));
           current.finished.catch(()=>console.error('未能保存任务，请检查数据库与磁盘空间'));
           return json({id:current.run.id});
         }catch(error){release();throw error;}finally{busy=false;}

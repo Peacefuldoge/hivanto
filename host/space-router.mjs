@@ -6,7 +6,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {discoverSession} from './session-discovery.mjs';
 import {sessionKey} from './sessions.mjs';
 import {projectList} from './projects.mjs';
-import {activeSpace,ensureSpace,findSpace,filesOf,saveArtifact,previewFile,recordRun,timeline,changeSpace} from './spaces.mjs';
+import {conversationRuns,workspaceFor,workspaceInfo,changeWorkspace,activeSpace,ensureSpace,findSpace,filesOf,saveArtifact,previewFile,recordRun,timeline} from './spaces.mjs';
 
 // Optional desktop hint only. A sidebar change never grants access to the pending location.
 export function codexMovement(id,home=process.env.CODEX_HOME||join(homedir(),'.codex')){
@@ -61,7 +61,9 @@ export function spaceRouter(config,rt,authorize){
         phase='CHANGED';next=state.cwd;
       }
     }
-    return {phase,execution:h.free?'free':'project',name:h.free?s?.name:basename(h.root),
+    const meta=workspaceInfo(h.workspace);
+    return {phase,execution:h.free?'free':'project',name:h.free?s?.name:meta.name,
+      kind:meta.kind,workspaceId:meta.id,capabilities:{...meta.capabilities,files:h.files,rename:h.files&&meta.capabilities.rename},
       next:next&&basename(next),policy:s?.policy||'auto',temporary:!h.native,
       ...(s?{spaceId:s.id}:{})};
   }
@@ -86,6 +88,8 @@ export function spaceRouter(config,rt,authorize){
     const h={id:s?.id,owner,native,root,client:t.root,free,pinned,forced,outside,at:Date.now()};
     if(h.pinned&&t.source===h.root)h.clientProject=t.source;
     access(h,roots);
+    h.workspace=workspaceFor(root);
+    h.files=free||config.scope.length===1&&config.scope[0]==='.'&&h.workspace.registered;
     if(pinned&&t.source&&relative(t.source,root))throw Error('CONFLICT · 固定项目与客户端不一致，请在自由空间管理中选择跟随客户端或原项目');
     const key=randomUUID();
     for(const [k,v] of handles)if(Date.now()-v.at>86400000)handles.delete(k);
@@ -93,10 +97,14 @@ export function spaceRouter(config,rt,authorize){
     handles.set(key,h);
     return {key,h};
   }
-  function get(key,roots){
+  function get(key,roots,name){
     const h=handles.get(key);
     if(!h||Date.now()-h.at>86400000)throw Error('空间连接已失效，请重新识别当前对话');
     access(h,roots);
+    if(!h.free&&['start','explore','resume','space'].includes(name)){
+      h.workspace=workspaceFor(h.root);
+      h.files=config.scope.length===1&&config.scope[0]==='.'&&h.workspace.registered;
+    }
     h.at=Date.now();
     return h;
   }
@@ -118,24 +126,43 @@ export function spaceRouter(config,rt,authorize){
   }
   function action(h,input,roots){
     const s=h.id?activeSpace(h.id):null;
-    if(input.action==='status')return {space:info(h),history:s?timeline(s):[]};
-    if(!s||!h.free)throw Error('请先进入原自由空间');
-    if(input.action==='files')return {files:filesOf(s)};
-    if(input.action==='preview')return {text:previewFile(s,input.file)};
+    const store=h.free?s:h.workspace;
+    if(input.action==='status'){
+      const source=s||store;
+      const allowed=new Set([h.run,...conversationRuns(source,h.owner)]);
+      return {space:info(h),history:timeline(source).filter(r=>allowed.has(r.run))};
+    }
+    if(!h.files)throw Error('当前授权范围不支持空间文件');
+    if(['files','preview'].includes(input.action)){
+      // Only the local control page can browse all project conversations.
+      const allowed=new Set([h.run,...conversationRuns(store,h.owner)].filter(Boolean));
+      const visible=file=>{
+        const [area,memberOrRun,run]=String(file).split('/');
+        if(h.free&&['shared','inputs'].includes(area))return true;
+        if(area==='members')return allowed.has(run);
+        return (area==='outputs'||h.free&&area==='runs')&&allowed.has(memberOrRun);
+      };
+      if(input.action==='files')return {files:filesOf(store).filter(f=>visible(f.file))};
+      if(!visible(input.file))throw Error('文件不属于当前对话');
+      return {text:previewFile(store,input.file)};
+    }
     if(['write','publish'].includes(input.action)){
       if(!h.run||h.run!==input.id||!input.file||input.member&&input.member!=='lead'&&!h.members.includes(input.member))
         throw Error('请使用本连接、本批次的成员和文件名');
-      return {file:saveArtifact(s,{run:h.run,member:input.member,file:input.file,text:input.text,publish:input.action==='publish'})};
+      return {file:saveArtifact(store,{run:h.run,member:input.member,file:input.file,text:input.text,publish:input.action==='publish'})};
     }
     if(!['bind','auto','free','rename'].includes(input.action)||input.confirm!==true)throw Error('请先确认更改空间设置');
+    if(!h.free&&input.action!=='rename')throw Error('请先进入原自由空间');
     if(input.action==='bind')authorize(input.target,roots);
-    changeSpace(s.id,input.action,input.action==='rename'?input.name:input.target);
+    changeWorkspace(store.id,input.action,input.action==='rename'?input.name:input.target);
+    h.workspace=workspaceFor(h.root);
     return {space:info(h),next:'Recheck with swarm_context before the next batch. Current runs keep their original execution root.'};
   }
   function started(h,result){
     h.run=result.id;
     h.members=result.layout?.members.map(m=>m.id)||[];
-    if(h.id&&!h.free)recordRun({id:h.id},{id:result.id,mode:result.mode,start:Date.now()},h.root);
+    if(h.id&&!h.free)recordRun({id:h.id},{id:result.id,sessionId:h.owner,mode:result.mode,start:Date.now()},h.root);
+    if(!h.free&&h.files&&!result.layout)recordRun(h.workspace,{id:result.id,sessionId:h.owner,mode:result.mode,start:Date.now()},h.root);
   }
   return {issue,resolve,get,info,before,action,started};
 }

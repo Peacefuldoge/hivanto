@@ -4,6 +4,7 @@ import {mkdtempSync,realpathSync,rmSync,mkdirSync,readdirSync,readFileSync} from
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 const root=process.env.HIVANTO_HOME=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-space-ui-')));
 const {serve}=await import('../host/server.mjs');
@@ -16,9 +17,10 @@ const space=ensureSpace(null,'数据分析方案'),run=randomUUID();
 layouts(space,run,2);
 saveArtifact(space,{run,member:'M1',file:'outline.md',text:'proposal'});
 saveArtifact(space,{run,file:'plan.md',text:'<b>Preview as text</b>'});
-const server=await serve({list:['codex','deepseek','antigravity'].map(id=>({id,name:id})),scrub:String,
-  probe:async()=>({models:['demo'],model:'demo',efforts:[]})},':memory:',undefined,undefined,undefined,space.root);
-let browser;
+const runtime={list:['codex','deepseek','antigravity'].map(id=>({id,name:id})),scrub:String,validate(){},turn:async()=>'done',
+  probe:async()=>({models:['demo'],model:'demo',efforts:[]})};
+const server=await serve(runtime,join(root,'records.sqlite'),undefined,undefined,undefined,space.root);
+let browser,folder;
 try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
   const page=await browser.newPage({viewport:{width:1240,height:850}});
@@ -40,6 +42,7 @@ try{
   await page.locator('#spaceName').fill('研究方案');
   await page.locator('#spaceRename').click();
   await page.waitForFunction(()=>document.querySelector('#projectName').textContent==='研究方案');
+  await page.locator('#bindingOptions summary').click();
   await page.locator('#spacePolicy').selectOption({index:2});
   await page.locator('#spaceBind').click();
   await page.waitForFunction(()=>document.querySelector('#spaceTarget').selectedIndex===1);
@@ -51,10 +54,52 @@ try{
   assert.equal(readFileSync(join(target,readdirSync(target)[0],'plan.md'),'utf8'),'<b>Preview as text</b>');
   await page.setViewportSize({width:390,height:760});
   assert.equal(await page.locator('#spaceDrawer').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:1240,height:850});
+  async function create(title,first=false){
+    await page.click('#newTeam');
+    await page.selectOption('#runMode','solo');
+    if(first){
+      await page.selectOption('#conversation',{index:1});
+      assert.ok(await page.locator('#conversationNote').isVisible());
+    }
+    await page.fill('#goal',title);
+    await page.locator('#team button').first().click();
+    await page.waitForFunction(()=>!document.querySelector('#team select[aria-label="模型"]').disabled);
+    await page.click('#start');
+    await page.locator('#status[data-status=done]').waitFor();
+    await page.click('#home');
+  }
+  await create('文献评审');
+  await create('补充研究计划',true);
+  await create('结果复核');
+  await page.waitForFunction(()=>document.querySelector('#totals strong')?.textContent==='2');
+  assert.equal(await page.locator('#sessions .conversation').count(),2);
+  assert.match(await page.locator('#sessions').innerText(),/2 个批次/);
+  assert.match(await page.locator('#activityList').innerText(),/补充研究计划/);
+  await page.screenshot({path:'dist/space-overview-23.png'});
+  folder=await serve(runtime,join(root,'records.sqlite'),undefined,undefined,undefined,target);
+  await page.goto(folder.url);
+  await page.locator('#spaceManage').waitFor();
+  assert.ok(await page.locator('#trees').isHidden());
+  await create('项目评审');
+  await page.click('#spaceManage');
+  await page.locator('#spaceFiles [title$="summary.md"]').waitFor();
+  assert.ok(await page.locator('#bindingOptions').isHidden());
+  await page.keyboard.press('Escape');
+  assert.equal(readdirSync(target).length,1);
+  await manageProject(['init-git',target,'--confirm']);
+  execFileSync('git',['-c','core.hooksPath=','-c','user.name=Test','-c','user.email=t@example.invalid',
+    '-c','commit.gpgSign=false','commit','--allow-empty','-qm','demo'],{cwd:target,stdio:'pipe'});
+  await page.locator('#trees').waitFor({timeout:18000});
+  await page.click('#trees');
+  await page.locator('#treeList li').first().waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#sessions .conversation').count(),1);
   assert.deepEqual(errors,[]);
-  console.log('Verified preview, rename, pin and import at desktop and narrow width');
+  console.log('Verified unified workspace conversations, files, binding, import and live Git capability changes');
 }finally{
   await browser?.close();
-  await server.close();
+  await server.close();await folder?.close();
   rmSync(root,{recursive:true,force:true,maxRetries:3});
 }

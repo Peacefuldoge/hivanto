@@ -7,7 +7,8 @@ const [command='help',...args]=process.argv.slice(2);
 const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version;
 const help=`Hivanto ${version}
   setup [--root DIR] [--repair] [--dry-run]   Discover clients, install dependencies and register
-  space new [NAME] | list | show ID | open ID
+  space new [NAME] | create [NAME] | list | show ID | open ID
+  space outputs ID                      List workspace deliveries
   space bind ID DIR | auto ID | free ID | rename ID NAME | archive ID | restore ID
   space import ID DIR FILE... --confirm
   space promote ID NEW_DIR [FILE...] [--all] [--git [--commit]] --confirm

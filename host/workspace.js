@@ -13,8 +13,8 @@ const workspace=(()=>{
   let indexed=false,source='',indexState;
   const modes={native:'原生',solo:'独立',homogeneous:'同厂商',federated:'跨厂商'};
   const originOf=r=>r.desktop?src(r):text('空间任务');
-  const identity=r=>r.ambiguous?'归属待确认':r.recovered?'历史已恢复':r.sessionId?'已绑定':r.desktop?'未绑定对话':'空间任务';
-  const caption=r=>r.sessionId?r.alias||aliases.get(r.sessionId)||r.nativeTitle||src(r)+' · '+r.sessionId.split(':')[1].slice(0,8):
+  const identity=r=>r.sessionId?.startsWith('workspace:')?'工作台对话':r.ambiguous?'归属待确认':r.recovered?'历史已恢复':r.sessionId?'已绑定':r.desktop?'未绑定对话':'空间任务';
+  const caption=r=>r.sessionId?r.alias||aliases.get(r.sessionId)||(r.sessionId.startsWith('workspace:')&&r.workspaceTitle)||r.nativeTitle||src(r)+' · '+r.sessionId.split(':')[1].slice(0,8):
     r.desktop?src(r)+' · '+short(r):r.title||short(r);
   const watched=r=>!!r.watch?.enabled;
   const mood=rows=>priority
@@ -65,6 +65,16 @@ const workspace=(()=>{
   function openDrawer(id){
     closeDrawers();
     if(id==='branches')$('inventory').open=true;
+    if(id==='create'&&!$('conversationRow').hidden){
+      const picker=$('conversation');
+      picker.replaceChildren(new Option(text('新建对话'),'new'));
+      for(const group of groupBy(records).values()){
+        const r=latest(group);
+        if(!r.desktop&&r.sessionId?.startsWith('workspace:'))picker.add(new Option(caption(r),r.sessionId));
+      }
+      $('conversationNote').hidden=true;
+      picker.onchange=()=>$('conversationNote').hidden=picker.value==='new';
+    }
     if(id==='details'){
       const row=records.find(chosen);
       $('alias').hidden=!row?.sessionId;
@@ -219,9 +229,8 @@ const workspace=(()=>{
   }
   function dashboard(){
     const monitor=page==='monitor',rows=monitor?records.filter(watched):records;
-    const free=!$('spaceManage').hidden;
-    $('sectionTitle').textContent=monitor?'监控中心':free?'空间总览':'项目总览';
-    $('hint').textContent=monitor?'按批次查看巡检结果。选择一行可查看监控和 Dot 设置。':free?'在这里查看自由空间的讨论和交付成果。':'查看本项目的协作记录。选择一个批次可回放协作或查看交付。';
+    $('sectionTitle').textContent=monitor?'监控中心':'空间总览';
+    $('hint').textContent=monitor?'按批次查看巡检结果。选择一行可查看监控和 Dot 设置。':'查看空间中的对话和批次，回放协作或查看交付。';
     $('listTitle').textContent=monitor?'监控记录':'最近活动';
     const h=mood(rows);
     $('pulse').replaceChildren(...(h?[bunny(h)]:[]),el('b','',h?health[h]:'未开启监控'));
@@ -237,9 +246,11 @@ const workspace=(()=>{
     for(const r of shown){
       const item=el('button','activity'),title=el('div'),badge=el('span','badge');
       badge.append(status(r),text(names[r.status]));
-      const heading=literal('b',caption(r));
-      heading.title=caption(r);
-      title.append(heading,literal('small',[originOf(r),modes[r.mode]?text(modes[r.mode]):'',short(r)].filter(Boolean).join('  ·  ')));
+      const local=r.sessionId?.startsWith('workspace:');
+      const heading=literal('b',local&&r.title||caption(r));
+      heading.title=heading.textContent;
+      const origin=local?caption(r):originOf(r);
+      title.append(heading,literal('small',[origin,modes[r.mode]?text(modes[r.mode]):'',short(r)].filter(Boolean).join('  ·  ')));
       const time=el('div','when');
       time.append(literal('span',clock(r.activity||r.end||r.start)),literal('small',duration(r)));
       const usage=el('div','usage');
@@ -303,14 +314,16 @@ const workspace=(()=>{
     renderTabs();
     if(page!=='batch')dashboard();
   }
+  function describe(project){
+    if($('projectName').textContent!==(project.name||''))$('projectName').textContent=project.name||'';
+    const label={free:'自由空间',folder:'文件夹',unborn:'Git 项目',git:'Git 项目'}[project.kind]||'工作空间';
+    const brand=document.querySelector('.brandLabel');
+    if(brand.dataset.kind!==label){brand.dataset.kind=label;brand.textContent=label;}
+    $('spaceManage').hidden=!project.capabilities?.files;
+    $('conversationRow').hidden=!project.id;
+  }
   function boot(project){
-    $('projectName').textContent=project.name||'';
-    if(project.free){
-      document.querySelector('.brandLabel').textContent='自由空间';
-      $('spaceManage').hidden=false;
-      $('home').lastChild.textContent='空间总览';
-      $('empty').querySelector('p').textContent='新建协作，或打开文件与空间查看成果。';
-    }
+    describe(project);
     storageKey='hivanto.workspace.'+(project.projectId||'local');
     $('navigation').onclick=()=>nav(document.body.classList.contains('navClosed'));
     $('shade').onclick=()=>nav(false);
@@ -324,7 +337,7 @@ const workspace=(()=>{
       const row=records.find(chosen);
       if(!row?.sessionId)return;
       const value=$('chatName').value.trim();
-      if(indexed){
+      if(indexed&&row.desktop){
         try{
           await configure({action:'alias',id:row.id,value});
           $('details').close();
@@ -363,8 +376,8 @@ const workspace=(()=>{
   }
   async function locate(rows){
     try{
-      if(!indexed)for(const [id,name] of JSON.parse(sessionStorage.getItem(storageKey+'.aliases')||'[]')){
-        if(typeof name==='string'&&rows.some(r=>r.sessionId===id))aliases.set(id,name.slice(0,36));
+      for(const [id,name] of JSON.parse(sessionStorage.getItem(storageKey+'.aliases')||'[]')){
+        if(typeof name==='string'&&rows.some(r=>r.sessionId===id&&(!indexed||!r.desktop)))aliases.set(id,name.slice(0,36));
       }
       const saved=JSON.parse(sessionStorage.getItem(storageKey)||'[]');
       for(const entry of saved){
@@ -460,5 +473,5 @@ const workspace=(()=>{
     $('connection').textContent='已连接';
   }
   function translate(){last='';render(records,lastState);}
-  return {caption,boot,enter,render,translate,watch,locate,locationFor,error,offline,online};
+  return {caption,boot,describe,enter,render,translate,watch,locate,locationFor,error,offline,online};
 })();

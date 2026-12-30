@@ -62,17 +62,19 @@ node bin/hivanto.mjs setup
 
 ## 4. 添加项目
 
-在首页新建协作空间、打开普通文件夹或导入已有提交的 Git 仓库。打开文件夹或导入仓库时需要确认授权。也可以在安装目录直接运行下列命令，每行都是一个独立操作。命令行传入的路径视为明确授权，请使用可信的绝对路径。
+在首页新建空间、打开普通文件夹或导入已有提交的 Git 仓库。打开文件夹或导入仓库时需要确认授权。也可以在安装目录直接运行下列命令，每行都是一个独立操作。命令行传入的路径视为明确授权，请使用可信的绝对路径。
 
 ```powershell
-node bin/hivanto.mjs project new
+node bin/hivanto.mjs space create
+node bin/hivanto.mjs space list
 node bin/hivanto.mjs project open "D:\Work\Notes"
 node bin/hivanto.mjs project import "D:\Work\MyRepo"
 node bin/hivanto.mjs project list
 node bin/hivanto.mjs project remove "D:\Work\Notes"
 ```
 
-- **新建协作空间** 在 `~/.hivanto/spaces` 中创建空白目录并打开浏览器。新空间和普通文件夹可用于讨论、监控和手机只读查看。
+- **新建空间** 在 `~/.hivanto/spaces` 中创建空白目录并打开浏览器。新空间和普通文件夹可用于讨论、监控和手机只读查看。
+- **最近使用** 提供重命名、归档和恢复。归档保留授权。旧版 `project new` 命令仍可创建普通文件夹项目。[统一空间说明](../free-spaces.md)
 - **启用 Git** 需要先打开普通文件夹，再选择最近项目并确认。等效命令为 `node bin/hivanto.mjs project init-git "D:\Work\Notes" --confirm`。不会自动暂存或提交。请自行选择文件并提交后再使用工作树和代码审阅。
 - **移除授权** 会从最近项目中移除该项，并阻止后续通过该授权发起的 MCP 调用。不会删除文件、停止已运行的服务或取消独立的 `--allow-dir` 授权。项目列表保存在 `~/.hivanto/projects.sqlite`，自定义 `HIVANTO_HOME` 时使用该目录。
 - 旧命令 `setup --root DIR` 仍可用于显式添加有提交的仓库。以下为可选的高级配置示例。
