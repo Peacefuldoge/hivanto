@@ -5,7 +5,7 @@ import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {activity} from '../host/desktop-lease.mjs';
-import {cycle,desktopStatus} from '../host/desktop-update.mjs';
+import {cycle,desktopStatus,due} from '../host/desktop-update.mjs';
 import {lease} from '../host/update-install.mjs';
 import {updater} from '../host/update.mjs';
 
@@ -102,6 +102,12 @@ test('registration failure is visible and retried independently of installation'
   await f.run();
   assert.deepEqual(f.stats(),[1,1,1]);
   assert.equal(f.status().phase,'updated');
+});
+
+test('abrupt exit after startup probing cannot hide subsequent checks for five minutes',()=>{
+  const interrupted={phase:'checking',at:0,delay:300000};
+  assert.equal(due(interrupted,15000,true),false);
+  assert.equal(due(interrupted,30000,false),true);
 });
 
 test('failed checks back off and do not leak diagnostics into UI',async t=>{

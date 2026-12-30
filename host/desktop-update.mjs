@@ -37,7 +37,11 @@ export function desktopStatus(root=installation,status=updateStatus,now=Date.now
 export function due(state,now,start){
   const age=now-state.at;
   // Coalesce simultaneous starts, but check again on a later desktop launch.
-  return !(age>=0&&age<(start&&['current','updated'].includes(state.phase)?minute:state.delay));
+  // A desktop may briefly probe MCP and tear down the process tree mid-fetch.
+  // The SQLite mutex still prevents overlapping live checks.
+  const ttl=state.phase==='checking'?30000:
+    start&&['current','updated'].includes(state.phase)?minute:state.delay;
+  return !(age>=0&&age<ttl);
 }
 
 // Only call the installed CLI, never an executable or path from the release response.
@@ -67,7 +71,7 @@ export async function cycle({root=installation,status=updateStatus,upgrade=deskt
       if(!['registration','registering'].includes(prior.phase)||prior.version!==status().current){
         // Don't make a GitHub request on every retry while a long task is busy.
         if(prior.phase==='waiting')lease(root,true)();
-        set('checking');
+        set('checking',30000);
         const result=await upgrade(()=>set('installing'));
         if(!result?.updated){set('current',24*60*minute);return;}
       }
