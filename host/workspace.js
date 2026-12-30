@@ -137,9 +137,16 @@ const workspace=(()=>{
     bar.hidden=!bar.childElementCount;
     bar.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
+  const collapsed=new Set();
+  let lastSearch='',activeChat='';
+  const attention=r=>['failed','paused'].includes(r.status)||['decision','attention','offline'].includes(mood([r]));
   function sidebar(groups){
     const list=$('sessions'),q=$('search').value.trim().toLowerCase();
     const parts=new Map();
+    const current=page==='batch'?records.find(chosen):null;
+    const active=current?key(current):'';
+    const reveal=active&&active!==activeChat;
+    activeChat=active;
     for(const group of groups.values()){
       const r=latest(group);
       const match=group.find(x=>[x.id,x.sessionId,src(x),caption(x),x.nativeTitle,x.title].join(' ').toLowerCase().includes(q));
@@ -148,24 +155,45 @@ const workspace=(()=>{
       if(!parts.has(label))parts.set(label,[]);
       const button=el('button','conversation');
       const title=literal('b',caption(r));
-      button.title=caption(r);
+      const date=new Date(r.activity||r.end||r.start);
+      button.title=[caption(r),clock(+date),short(r)].join(' · ');
       const h=mood(group);
       button.append(status(r),title);
       if(h)button.append(bunny(h));
       const subtitle=literal('small',[originOf(r),r.sessionId?text(group.length+' 个批次'):short(r),
         text(r.ambiguous?'归属待确认':names[r.status])].join(' · '));
+      const stamp=literal('time',date.toLocaleDateString(document.documentElement.lang,{month:'numeric',day:'numeric'}));
+      stamp.title=clock(+date);
+      subtitle.append(stamp);
       button.append(subtitle);
       button.setAttribute('aria-current',String(page==='batch'&&group.some(chosen)));
       button.onclick=()=>q&&match.id!==r.id?view(match.id).catch(fail):choose(r);
       parts.get(label).push(button);
     }
-    const offset=list.scrollTop;
+    const offset=q===lastSearch?list.scrollTop:0;
+    lastSearch=q;
     list.replaceChildren();
     for(const label of ['进行中','最近对话','未绑定对话','空间任务']){
       const items=parts.get(label);
-      if(items)list.append(el('h4','',label+' · '+items.length),...items);
+      if(!items)continue;
+      const section=el('div','chatGroup'),head=el('button','groupToggle'),body=el('div');
+      head.append(el('span','',label),el('span','',String(items.length)));
+      body.append(...items);
+      if(reveal&&body.querySelector('[aria-current=true]'))collapsed.delete(label);
+      const expand=open=>{
+        head.setAttribute('aria-expanded',String(open));
+        body.hidden=!open;
+      };
+      expand(q||!collapsed.has(label));
+      head.onclick=()=>{
+        if(body.hidden)collapsed.delete(label);else collapsed.add(label);
+        expand(body.hidden);
+      };
+      section.append(head,body);
+      list.append(section);
     }
     list.scrollTop=offset;
+    if(reveal)list.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
     if(!list.childElementCount)list.append(el('p','',q?'没有匹配记录':'暂无对话'));
   }
   function stats(rows){
@@ -177,11 +205,19 @@ const workspace=(()=>{
     const figures=[
       ['对话',new Set(rows.map(r=>r.sessionId).filter(Boolean)).size],
       ['批次',rows.length],['协作中',rows.filter(r=>r.status==='running').length],
-      ['需关注',rows.filter(r=>['failed','paused'].includes(r.status)||['decision','attention','offline'].includes(mood([r]))).length],
-      [partial?'已知 Token':'Token',measured.length?sum.toLocaleString():'—']
+      ['需关注',rows.filter(attention).length],
+      measured.length?[partial?'已知 Token':'Token',sum.toLocaleString()]:['已完成',rows.filter(r=>r.status==='done').length]
     ];
     for(const [label,value] of figures){
-      const item=el('div');
+      const item=el(label==='需关注'?'button':'div');
+      if(label==='需关注'){
+        item.setAttribute('aria-pressed',String($('filter').value==='attention'));
+        item.onclick=()=>{
+          source='';
+          $('filter').value=$('filter').value==='attention'?'':'attention';
+          dashboard();
+        };
+      }
       item.append(el('span','',label),el('strong','',String(value)));
       total.append(item);
     }
@@ -223,8 +259,10 @@ const workspace=(()=>{
     sources(rows);
     const box=$('activityList');
     box.replaceChildren();
+    const hasUsage=rows.some(r=>Number.isSafeInteger(r.tokens));
+    box.classList.toggle('noUsage',!hasUsage);
     const shown=rows.filter(r=>(!source||(r.desktop?r.lead:'local')===source)&&
-      (!$('filter').value||r.status===$('filter').value));
+      (!$('filter').value||($('filter').value==='attention'?attention(r):r.status===$('filter').value)));
     $('empty').hidden=monitor||rows.length>0;
     if(!shown.length&&$('empty').hidden)box.append(el('p','',rows.length?'没有匹配记录':'暂无监控记录'));
     for(const r of shown){
@@ -240,7 +278,7 @@ const workspace=(()=>{
       const note=el('span','note'),h=mood([r]);
       if(h)note.append(bunny(h),text(health[h]));
       else note.textContent=text(identity(r));
-      item.append(title,time,usage,badge,note,el('span','arrow','›'));
+      item.append(title,time,...(hasUsage?[usage]:[]),badge,note,el('span','arrow','›'));
       item.onclick=async()=>{
         try{
           await view(r.id);

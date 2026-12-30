@@ -63,6 +63,20 @@ try{
     assert.equal(await page.locator('#sessions .conversation').count(),3);
     assert.equal(await page.locator('#pulse .watch-bunny').getAttribute('data-health'),'decision');
     await page.selectOption('#language',locale);
+    await page.locator('.groupToggle').first().click();
+    assert.equal(await page.locator('.conversation:visible').count(),1);
+    await page.locator('.groupToggle').first().click();
+    await page.click('#totals button');
+    assert.equal(await page.locator('.activity').count(),1);
+    await page.click('#totals button');
+    assert.equal(await page.locator('.activity').count(),5);
+    await page.click('[data-open=settings]');
+    await page.evaluate(()=>document.getElementById('historySettings').hidden=false);
+    assert.ok(await page.locator('#nativeTitles').evaluate(box=>{
+      const label=box.parentElement.getBoundingClientRect(),rect=box.getBoundingClientRect();
+      return rect.width===16&&Math.abs(rect.left-label.left)<1&&label.left>box.closest('section').getBoundingClientRect().left+10;
+    }));
+    await page.keyboard.press('Escape');
     for(const i of [2,1,0]){
       await page.locator('.conversation').nth(i).click();
       await page.click('#info');

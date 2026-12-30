@@ -54,7 +54,7 @@
     <div id="totals"></div>
     <div id="sources" aria-label="按来源筛选"></div>
     <div class="heading"><h3 id="listTitle">最近活动</h3><select id="filter" aria-label="筛选状态">
-      <option value="">全部状态</option><option value="running">协作中</option>
+      <option value="">全部状态</option><option value="attention">需关注</option><option value="running">协作中</option>
       <option value="paused">已暂停</option><option value="done">已完成</option>
       <option value="failed">执行失败</option><option value="stop">已取消</option><option value="archive">只读快照</option>
     </select></div>
@@ -81,17 +81,17 @@
 <p id="error" role="alert"></p>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="drawerHead"><h2 id="settingsTitle">设置</h2><button data-close aria-label="关闭">×</button></div>
-  <label for="theme">外观主题</label> <select id="theme" aria-label="外观主题">
+  <div class="themeRow"><label for="theme">外观主题</label> <select id="theme" aria-label="外观主题">
           <option value="system">跟随系统</option>
           <option value="light">浅色</option>
           <option value="dark">深色</option>
-        </select>
+        </select></div>
   <section id="historySettings" hidden>
     <h3>本机对话</h3>
     <label><input id="nativeTitles" type="checkbox"> 显示原生对话标题</label>
     <small>仅在本机读取此项目关联的名称，不发送给模型或 Dot。</small>
-    <p id="scanStatus" role="status"></p>
-    <button id="rebuild" type="button">重建历史索引</button>
+    <div class="row"><span id="scanStatus" role="status"></span>
+      <button id="rebuild" type="button">重建历史索引</button></div>
   </section>
   <details id="updates" hidden>
     <summary>版本与更新 <span id="versionInfo"></span></summary>
