@@ -270,6 +270,16 @@ details.event-text[open] summary .reduce{display:inline}
 #wtScope{display:flex;gap:3px;padding:3px;margin-bottom:10px;background:var(--soft);border-radius:10px}
 #wtScope button{flex:1;padding:6px 4px;font-size:12px;font-weight:560;color:var(--muted)}
 #wtScope button[aria-pressed=true]{color:var(--blue);background:var(--surface);box-shadow:var(--shadow)}
+#wtPlan{margin:0 0 12px;min-width:0}
+#wtPlan .plan-head{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}
+#wtPlan b{margin-right:auto;font-size:13px}
+#wtPlan button{font-size:12px;color:var(--muted);padding:4px 8px}
+#wtPlan button[aria-pressed=true]{color:var(--blue);background:var(--blue-soft)}
+#wtPlan .plan-map{overflow-x:auto;scrollbar-width:thin}
+#wtPlan svg{display:block;margin:auto;color:var(--blue);font-size:12px;font-weight:650}
+#wtPlan text{font-family:var(--font)}
+#wtPlan small{display:block;font-size:12px;color:var(--muted);line-height:1.7}
+#wtPlan .diff{color:var(--blue);font-weight:550}
 #wtGraph{background:radial-gradient(var(--grid) .65px,transparent .95px) center/12px 12px var(--graph);border:1px solid var(--line);border-radius:11px;padding:4px;overflow:auto;max-height:clamp(244px,51dvh,640px);scrollbar-color:var(--connector) var(--graph)}
 .wt-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:6px;width:100%;justify-items:start;text-align:left;padding:0 10px 0 4px;height:60px}
 .wt-row[aria-pressed=true]{background:var(--blue-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 24%,transparent)}

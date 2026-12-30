@@ -280,6 +280,7 @@ export async function controls(config,rt){
       await Promise.allSettled([...panels.values()].map(async p=>(await p).close()));
       panels.clear();
       await release();
+      await repository.drain();
     }
   };
 }

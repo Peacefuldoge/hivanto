@@ -194,7 +194,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       if(job.nativeChildren)await delegates.helpers(id);
       const inputs=Object.fromEntries([...job.files,...job.dependsOn.flatMap(k=>jobs[k].files)].map(f=>[f,contents[f]]));
       const current=reason==='首次交付'?inputs:contents;
-      const sources=Object.fromEntries(Object.entries(state.sources).filter(([file])=>!Object.hasOwn(current,file)));
+      const sources=Object.fromEntries(Object.entries(state.sources||{}).filter(([file])=>!Object.hasOwn(current,file)));
       const out=await ask(id,'作为 '+id+' 仅交付分配给你的文件。返回 {"files":{"相对路径":"完整文件内容"}}。禁止弱化测试。首次覆盖自己全部文件，返工只交有变化的文件。依赖交接已在 contents 中。',
         {goal:scope(),job,reason,supervisorBrief:state.briefs?.[id],advice:state.advice?.[id],sources,contents:current});
       if(!state.commits.some(c=>c.id===id)&&job.files.some(f=>!Object.hasOwn(out.files,f)))throw Error('初次提交漏交文件 '+id);

@@ -6,6 +6,7 @@ import {store} from './store.mjs';
 import {summarize} from './metrics.mjs';
 import {worktrees} from './worktrees.mjs';
 import {repositorySnapshot} from './inventory.mjs';
+import {taskMaps} from './graph-stats.mjs';
 import {desktopHistory} from './desktop-history.mjs';
 import {progress} from './progress.mjs';
 import {develop} from './code.mjs';
@@ -102,7 +103,10 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           if (!view) return json({runs:[]});
           const {result,...run}=remote?progress(remote):view;
           run.repository=await repository.refresh();
-          if(!remote&&run.kind==='code')run.worktrees=worktrees(entry||db.read(run.id));
+          if(!remote&&run.kind==='code'){
+            run.worktrees=worktrees(entry||db.read(run.id));
+            run.plans=taskMaps(run);
+          }
           if(run.status==='paused')run.status='stop';
           return json({runs:[run]});
         }

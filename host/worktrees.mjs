@@ -52,8 +52,9 @@ export function worktrees(state){
     const status=check===candidate?(interruption||'testing'):
       check.review?.approved?'approved':
       check.review||!check.test?.passed?'rejected':interruption||'review';
+    const group=check.members?.filter(member)??members;
     rows.push({kind:'candidate',id:'C'+(i+1),branch:branch(check.branch),head:oid(check.sha),
-      after:members,status,files,commits:check===candidate&&!check.integrated?0:members.length});
+      after:group,status,files:check.fileCount??files,commits:check===candidate&&!check.integrated?0:group.length});
   }
   const merged=run.status==='done'&&checks.at(-1)?.review?.approved===true;
   rows.push({kind:'target',id:'target',branch:ref(git?.target)||branch(state.target),

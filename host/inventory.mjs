@@ -43,7 +43,7 @@ export function repositorySnapshot(root,read=inventory){
     })().finally(()=>{inflight=null;});
     return inflight;
   }
-  return {refresh,get(){void refresh();return data;}};
+  return {refresh,get(){void refresh();return data;},drain:()=>inflight};
 }
 
 export async function listWorktrees(args){

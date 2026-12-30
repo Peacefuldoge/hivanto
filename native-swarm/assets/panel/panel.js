@@ -433,9 +433,48 @@
       <div><dt>已锁定</dt><dd>${esc(stats.locked)}</dd></div><div><dt>可清理</dt><dd>${esc(stats.prunable)}</dd></div></dl>
       <p>这是当前 Git 登记状态，包含其他批次。选择「本次任务」可查看成员的交付快照。</p>`);
   }
+  function dependencyMap(show){
+    const host=$('wtPlan'),plans=state.run.plans||[];
+    host.hidden=!show||!plans.length;
+    if(host.hidden)return;
+    const page=plans[state.planIndex]?state.planIndex:plans.length-1;
+    const {layers,depth,roots,leaves,edges,forks,joins}=plans[page];
+    const positions=new Map(),width=depth*88-28;
+    const height=Math.max(...layers.map(col=>col.length))*40+46;
+    let nodes='',links='';
+    for(const [i,col] of layers.entries()){
+      for(const [j,n] of col.entries()){
+        const x=i*88+30,y=height/2+(j-(col.length-1)/2)*40;
+        positions.set(n.id,{x,y});
+        nodes+=`<g><title>${esc(n.id)} ← ${esc(n.dependsOn.join(' + ')||'主控')}</title>
+          <rect x="${x-23}" y="${y-13}" width="46" height="26" rx="8" fill="var(--blue-soft)" stroke="var(--blue)"/>
+          <text x="${x}" y="${y+4}" fill="currentColor" text-anchor="middle">${esc(n.id)}</text></g>`;
+        for(const parent of n.dependsOn){
+          const from=positions.get(parent);
+          if(!from)continue;
+          const a=from.x+24,b=x-26,via=i%2?height-7:7;
+          const d=b-a<88?`M${a} ${from.y} C${a+20} ${from.y} ${b-20} ${y} ${b} ${y}`:
+            `M${a} ${from.y} C${a+22} ${from.y} ${a+9} ${via} ${a+26} ${via} H${b-26} C${b-9} ${via} ${b-22} ${y} ${b} ${y}`;
+          links+=`<path d="${d}" marker-end="url(#planArrow)"><title>${esc(parent)} → ${esc(n.id)}</title></path>`;
+        }
+      }
+    }
+    const change=page?state.run.revisions?.[page-1]:null;
+    const diff=change?[['新增',change.added],['移除',change.removed],['调整',change.changed]]
+      .filter(([,ids])=>ids.length).map(([verb,ids])=>verb+' '+esc(ids.join('、'))).join(' · '):'';
+    const tabs=plans.length>1?plans.map((_,i)=>`<button type="button" data-plan="${i}" aria-pressed="${i===page}">${i===0?'初始':i===plans.length-1?'最新':'第 '+i+' 次'}</button>`).join(''):'';
+    const html=`<div class="plan-head"><b>任务依赖</b>${tabs}</div>
+      <div class="plan-map"><svg role="img" aria-label="任务依赖图，${depth} 层，${edges} 条依赖" width="${width}" height="${height}">
+      <defs><marker id="planArrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path fill="var(--connector)" d="M0 0L6 3 0 6Z"/></marker></defs>
+      <g fill="none" stroke="var(--connector)" stroke-width="1.5">${links}</g>${nodes}</svg></div>
+      ${diff?'<small class="diff">'+diff+'</small>':''}
+      <small>${depth} 层 · ${edges} 条依赖 · ${roots} 起点 · ${leaves} 终点 · ${forks} 分叉 · ${joins} 汇合</small>`;
+    if(host.rendered!==html){host.innerHTML=html;host.rendered=html;}
+  }
   function worktrees(){
     const rows=state.run.worktrees||[];
     const scope=state.treeScope||(rows.length?'run':'repo');
+    dependencyMap(scope==='run');
     for(const b of $('wtScope').children)b.setAttribute('aria-pressed',String(scope===b.dataset.scope));
     if(scope==='repo')return repositoryTrees();
     if(!rows.length){
@@ -445,7 +484,7 @@
     }
     const workers=rows.filter(t=>t.kind==='worker');
     const submitted=workers.filter(t=>t.status==='submitted').length;
-    const active=rows.find(t=>['working','rework','testing','review','failed'].includes(t.status));
+    const active=rows.find(t=>['working','dirty','rework','testing','review','failed'].includes(t.status));
     const tree=rows.find(t=>t.id===state.tree)||active||rows.find(t=>t.kind==='target')||rows[0];
     $('wtCount').textContent=workers.length?'成员提交 '+submitted+'/'+workers.length:'正在规划';
     $('wtNote').textContent=!snap.atEnd?'回放期间，工作树仍显示本批次最新快照。':
@@ -469,7 +508,7 @@
       ${tree.kind!=='base'?field('分支',tree.branch||'尚未分配'):''}
       ${worker?(tree.native?field('变更文件',tree.files+' 个')+field('未提交',tree.dirty+' 个'):field('任务依赖',deps)+field('分配文件',tree.files+' 个'))+field('提交次数',tree.commits):''}
       ${tree.kind==='candidate'?field('集成成员',tree.commits+' 人'):''}
-    </dl>${worker?`<button type="button" class="action-link" data-trace="${esc(tree.id)}">查看成员工作流 ${icon('right',13)}</button>`:
+    </dl>${worker&&!elements[ROOT+'/'+tree.id]?'<p>等待成员使用此工作树。</p>':worker?`<button type="button" class="action-link" data-trace="${esc(tree.id)}">查看成员工作流 ${icon('right',13)}</button>`:
       `<p>${tree.kind==='base'?'仅作为起点，开发和合并都在独立工作树中完成。':tree.kind==='target'?'只有测试和独立审查通过，才会合入此专用分支。':'汇集成员提交，在此运行测试和独立审查。'}</p>`}`;
     renderTrees(html,detail);
   }
@@ -551,6 +590,7 @@
     if(clear){
       state.tree='';
       state.treeScope='';
+      state.planIndex=null;
       stopPlaying();resetMessages();state.cursor=null;state.selected='';state.logLimit=14;
     }
     state.run=run;
@@ -675,6 +715,10 @@
     if(d.tab){
       if(d.tab==='flow'&&state.tab!=='flow')state.selected='';
       switchTab(d.tab);
+    }else if(d.plan!==undefined){
+      state.planIndex=Number(d.plan)===state.run.plans.length-1?null:Number(d.plan);
+      worktrees();
+      $('wtPlan').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
     }else if(d.scope){
       state.treeScope=d.scope;
       state.tree='';

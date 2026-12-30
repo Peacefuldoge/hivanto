@@ -18,6 +18,7 @@ test('registered stdio loads changed UI assets without dropping the MCP connecti
   const dir=await mkdtemp(join(tmpdir(),'swarm-generation-'));
   t.after(()=>rm(dir,{recursive:true,force:true,maxRetries:3}));
   await cp('host',join(dir,'host'),{recursive:true});
+  await cp('tools',join(dir,'tools'),{recursive:true});
   await cp('native-swarm/assets/panel',join(dir,'native-swarm/assets/panel'),{recursive:true});
   const child=spawn(process.execPath,[join(dir,'host/native.mjs'),'codex','--registered',
     '--allow-dir',process.cwd(),'--scope','host/metrics.mjs'],{
@@ -227,8 +228,10 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
     assert.equal(git('rev-parse','HEAD'),base);
     await api.close();
     const again=await controls(config,rt);
-    assert.notEqual((await again.status({})).id,done.id);
-    await assert.rejects(again.resume({id:done.id}),/可续作/);
+    try{
+      assert.notEqual((await again.status({})).id,done.id);
+      await assert.rejects(again.resume({id:done.id}),/可续作/);
+    }finally{await again.close();}
   }finally{await api.close();}
 });
 

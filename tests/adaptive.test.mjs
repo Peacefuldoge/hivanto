@@ -110,3 +110,50 @@ test('replan between waves, restore twice, retire a pending worker and revise a 
   assert.equal(git('rev-parse','HEAD'),base);
   assert.equal(git('status','--porcelain'),'');
 });
+
+test('auto-planning switches a pending provider and adds a scoped test on review without stale sources',{timeout:90000},async t=>{
+  const parent=await realpath(await mkdtemp(join(tmpdir(),'adaptive-extra-')));
+  t.after(()=>rm(parent,{recursive:true,force:true,maxRetries:3}));
+  const root=join(parent,'repo');
+  const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8'}).trim();
+  execFileSync('git',['init','-q',root]);
+  git('config','user.name','Test');
+  git('config','user.email','offline@example.invalid');
+  const extra='extra.test.mjs';
+  await writeFile(join(root,extra),'// original');
+  git('add',extra);
+  git('-c','commit.gpgSign=false','commit','-qm','Initial');
+  const initial=[
+    {id:'M1',task:'implement',provider:'writer',files:['value.mjs'],dependsOn:[]},
+    {id:'M2',task:'test',provider:'writer',files:tests,dependsOn:['M1']}
+  ];
+  const input={goal:plan.goal,team:plan.team,mode:'federated',scope:['.'],maxMembers:3};
+  const suite="import assert from 'node:assert/strict'; import {value} from './value.mjs'; assert.equal(value,2);";
+  let count=0;
+  const respond=(req,provider)=>{
+    if(req.index)return {read:[extra]};
+    if(req.checkpoint==='review')return {action:'revise',jobs:[...req.jobs,
+      {id:'M3',provider:'qa',task:'additional regression',files:[extra],dependsOn:['M1']}],tests:[...tests,extra]};
+    if(req.checkpoint==='wave')return req.commits.length===1?
+      {action:'revise',jobs:[initial[0],{...initial[1],provider:'qa'}],tests}:{action:'keep'};
+    if(req.sha)return {sha:req.sha,approved:req.test.passed,issues:req.test.passed?[]:[{file:'value.mjs',reason:'return two'}]};
+    if(!req.job)return {jobs:initial,tests};
+    if(req.job.task==='implement')return {files:{'value.mjs':'export const value='+(++count)+';'}};
+    assert.equal(provider,'qa');
+    if(req.job.task==='test')return {files:{[tests[0]]:suite}};
+    assert.equal(req.contents[extra],'// original');
+    assert.equal(req.contents['value.mjs'],'export const value=2;\n');
+    assert.equal(req.sources[extra],undefined);
+    return {files:{[extra]:suite+' assert.ok(value>0);'}};
+  };
+  const rt={validate(){},scrub:String,probe:()=>({model:'offline'}),open:spec=>({
+    close(){},ask:prompt=>JSON.stringify(respond(JSON.parse(prompt.split('\n').at(-1)),spec.id))
+  })};
+  const state=await develop(input,rt,()=>{},new AbortController().signal,root);
+  assert.equal(state.run.status,'done');
+  assert.deepEqual(state.tests,[...tests,extra]);
+  assert.equal(state.models.M2.id,'qa');
+  assert.deepEqual(state.checks.map(c=>c.members),[['M1','M2'],['M1','M2','M3']]);
+  assert.deepEqual(state.checks.map(c=>c.test.passed),[false,true]);
+  assert.ok(git('show',state.target+':'+extra).includes('assert.ok'));
+});

@@ -153,6 +153,10 @@ try {
   console.log('Code lead, dependency graph and resume control verified');
   const saved=codeHost.snapshot();
   const {run}=saved;
+  run.adaptive=true;
+  run.assessments=1;
+  run.revisions=[{t:Date.now(),afterCommits:1,added:['M2'],removed:[],changed:[],
+    previousEdges:[{id:'M1',dependsOn:[]}],edges:run.graph.map(({id,dependsOn})=>({id,dependsOn}))}];
   Object.assign(run,{status:'running',end:null});
   run.events.push({t:Date.now(),who:'/root/M1',to:'/root/M2',kind:'message',text:'依赖交付 abcdef12'});
   const card=cardData({lead:'antigravity',status:'running',phase:'work',commits:[],
@@ -198,6 +202,12 @@ try {
     card.run.worktrees.splice(-1,0,candidate);
     side.notify();
     await view.locator('[data-tab="worktrees"]').click();
+    await view.locator('#wtPlan').getByText('新增 M2').waitFor();
+    assert.equal(await view.locator('#wtPlan svg text').count(),2);
+    await view.locator('#wtPlan [data-plan="0"]').click();
+    assert.equal(await view.locator('#wtPlan svg text').count(),1);
+    await view.locator('#wtPlan [data-plan="1"]').click();
+    assert.equal(await view.locator('#wtPlan svg text').count(),2);
     await view.locator('#wtGraph [data-tree="C1"]').click();
     await view.locator('#wtInfo').getByText(candidate.branch).waitFor();
     await view.locator('#wtGraph').getByText('测试中').waitFor();
