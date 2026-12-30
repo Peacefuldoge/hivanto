@@ -29,6 +29,9 @@ try{
   desk.on('pageerror',e=>errors.push(e.message));
   await desk.goto(host.url+'?id='+id);
   await desk.locator('#phoneOpen').click();
+  await desk.locator('#ttl').waitFor();
+  assert.deepEqual(await desk.locator('#ttl option').evaluateAll(options=>options.map(o=>o.value)),['15','30','60','120','unlimited']);
+  assert.equal(await desk.inputValue('#ttl'),'15');
   await desk.check('#messageBody');
   async function scan(){
     await desk.click('#shareStart');
@@ -42,7 +45,13 @@ try{
     });
     return new URL(jsQR(new Uint8ClampedArray(data),width,height).data);
   }
+  const second=await browser.newPage();
+  second.setDefaultTimeout(6500);
+  await second.goto(host.url+'?id='+id);
+  await second.click('#phoneOpen');
+  await second.locator('#shareStart').waitFor();
   const address=await scan();
+  await second.locator('#shareStop').waitFor();
   assert.equal(address.hostname,'127.0.0.1');
   const get=(route,token,method='GET')=>fetch(address.origin+route,{method,headers:{Authorization:'Bearer '+token}});
   const ticket=address.hash.slice(1);
@@ -85,11 +94,35 @@ try{
   await desk.click('#shareStop');
   await page.locator('main:empty').waitFor({state:'attached'});
   await assert.rejects(get('/snapshot',key));
+  await second.locator('#shareStart').waitFor();
+  await second.close();
   const again=await scan();
   const pair=await fetch(again.origin+'/pair',{headers:{Authorization:'Bearer '+again.hash.slice(1)}});
   const {session}=await pair.json();
   now+=16*60*1000;
   assert.equal((await fetch(again.origin+'/snapshot',{headers:{Authorization:'Bearer '+session}})).status,403);
+  for(const minutes of [30,60,120]){
+    await desk.selectOption('#ttl',String(minutes));
+    const link=await scan();
+    const {session}=await (await fetch(link.origin+'/pair',{headers:{Authorization:'Bearer '+link.hash.slice(1)}})).json();
+    const snapshot=()=>fetch(link.origin+'/snapshot',{headers:{Authorization:'Bearer '+session}});
+    assert.equal((await (await snapshot()).json()).expires,now+minutes*60000);
+    now+=minutes*60000-1;
+    assert.equal((await snapshot()).status,200);
+    now++;
+    assert.equal((await snapshot()).status,403);
+  }
+  await desk.selectOption('#ttl','unlimited');
+  await desk.locator('#ttlHint').waitFor();
+  const unlimited=await scan();
+  await page.goto(unlimited.href);
+  await page.getByText('只读 · 无限制').waitFor();
+  now+=7*86400000;
+  await page.reload();
+  await page.getByText('只读 · 无限制').waitFor();
+  await desk.click('#shareStop');
+  await page.locator('main:empty').waitFor({state:'attached'});
+  await assert.rejects(fetch(unlimited.origin));
   assert.deepEqual(errors,[]);
   console.log('Phone: QR, pairing, refresh, read-only boundary, disconnect and expiry passed.');
 }finally{

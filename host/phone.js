@@ -33,7 +33,8 @@ function render(s){
   row.append(el('h1',labels[s.status]),el('strong',count+' / '+s.agents.length+' '+labels.done));
   top.append(row,bar);
   if(phases[s.phase])top.append(el('div',phases[s.phase]));
-  top.append(el('small',t('只读 · 到期 ','Read only · Expires ','唯讀 · 到期 ')+clock(s.expires)));
+  top.append(el('small',s.expires===null?t('只读 · 无限制','Read only · No time limit','唯讀 · 無限制'):
+    t('只读 · 到期 ','Read only · Expires ','唯讀 · 到期 ')+clock(s.expires)));
   if(s.tested!==null)top.append(el('p',t('测试','Tests','測試')+(s.tested?' ✓':' ×')+'   '+t('审查','Review','審查')+(s.approved===null?' …':s.approved?' ✓':' ×')));
   main.replaceChildren(top,el('h2',t('协作成员','Agents','協作成員')));
   for(const a of s.agents){

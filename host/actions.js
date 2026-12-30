@@ -2,7 +2,7 @@
 (()=>{
   const tr=s=>window.hivantoLanguage.text(s);
   const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
-  let shareId,checking=false;
+  let shareId,checking=false,networkList;
   async function phone(data){
     if(checking&&data?.action!=='stop')return;
     checking=true;
@@ -16,28 +16,35 @@
       if(active?.qr)$('shareQR').src=active.qr;
       else $('shareQR').removeAttribute('src');
       if(active){
-        $('phoneNote').textContent=tr(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+new Date(active.expires).toLocaleTimeString();
+        $('phoneNote').textContent=tr(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+(active.expires===null?tr('无限制'):new Date(active.expires).toLocaleTimeString());
       }else{
-        const selected=$('nic').value;
-        $('nic').replaceChildren(...interfaces.map(x=>new Option(x.address+' · '+x.name,x.address)));
-        if(interfaces.some(x=>x.address===selected))$('nic').value=selected;
+        const list=JSON.stringify(interfaces);
+        if(networkList!==list){
+          networkList=list;
+          const selected=$('nic').value;
+          $('nic').replaceChildren(...interfaces.map(x=>new Option(x.address+' · '+x.name,x.address)));
+          if(interfaces.some(x=>x.address===selected))$('nic').value=selected;
+        }
         $('phoneNote').textContent=interfaces.length?tr('当前批次')+' · '+shareId.slice(0,8):tr('未发现可用的私有 IPv4 地址');
       }
     }catch(e){$('phoneNote').textContent=e.message;}
     finally{checking=false;$('shareStart').disabled=false;}
   }
+  $('ttl').onchange=()=>{$('ttlHint').hidden=$('ttl').value!=='unlimited';};
   $('phoneOpen').addEventListener('click',()=>{
     shareId=currentId;
     $('messageBody').checked=false;
+    $('ttl').value='15';
+    $('ttl').onchange();
     $('phoneForm').hidden=$('shareQR').hidden=true;
     void phone();
   });
-  $('shareStart').onclick=()=>phone({action:'start',id:shareId,address:$('nic').value,minutes:parseInt($('ttl').value),includeText:$('messageBody').checked});
+  $('shareStart').onclick=()=>phone({action:'start',id:shareId,address:$('nic').value,minutes:$('ttl').value==='unlimited'?'unlimited':Number($('ttl').value),includeText:$('messageBody').checked});
   $('shareStop').onclick=()=>phone({action:'stop'});
   $('stopSharing').onclick=async()=>{
     try{await api('mobile',{action:'stop'});$('stopSharing').hidden=true;}catch(e){fail(e);}
   };
-  setInterval(()=>{if($('phoneDrawer').open&&!$('shareStop').hidden)void phone();},2000);
+  setInterval(()=>{if($('phoneDrawer').open)void phone();},2000);
 
   const notes=new Map();
   function displayDiff({head,diff}){

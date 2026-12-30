@@ -85,7 +85,12 @@
   <p id="phoneNote" role="status"></p>
   <div id="phoneForm" hidden>
     <label>局域网地址 <select id="nic" translate="no"></select></label>
-    <label>有效期 <select id="ttl"><option>15 min</option><option>30 min</option><option>60 min</option></select></label>
+    <label>有效期 <select id="ttl">
+      <option value="15">15 分钟</option><option value="30">30 分钟</option>
+      <option value="60">60 分钟</option><option value="120">120 分钟</option>
+      <option value="unlimited">无限制</option>
+    </select></label>
+    <small id="ttlHint" hidden>无限制共享会持续到手动断开或服务退出。关闭页面不会断开共享。</small>
     <label><input type="checkbox" id="messageBody"> 包含空间讨论消息正文（可能含敏感信息）</label>
     <button id="shareStart">开启只读共享</button>
   </div>

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.1"><img alt="Hivanto v2.1.1" src="https://img.shields.io/badge/Hivanto-v2.1.1-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.2"><img alt="Hivanto v2.1.2" src="https://img.shields.io/badge/Hivanto-v2.1.2-6944c8?style=flat-square"></a>
   <a href="#install"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -31,7 +31,9 @@ Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native a
 
 ## Phone view
 
-Open a batch in Project Workspace, choose **Phone view**, select a private IPv4 interface on the phone’s subnet and enable sharing for 15, 30 or 60 minutes. Scan the one-use QR in the phone camera. The browser shows agents, progress, tests and the latest 60 messages every two seconds. Disconnect from the desktop at any time without cancelling the job.
+Open a batch in Project Workspace, choose **Phone view**, select a private IPv4 interface on the phone’s subnet and enable sharing for 15 (default), 30, 60 or 120 minutes, or choose **No time limit** to share until you disconnect or stop the workspace service. Scan the one-use QR in the phone camera. The browser shows agents, progress, tests and the latest 60 messages every two seconds. Disconnect from the desktop at any time without cancelling the job.
+
+**[v2.1.2 phone check](docs/v2.1.md#live-en)** The tester confirmed the revised layout on a physical phone after selecting 120 minutes, then stopped sharing.
 
 **[v2.1.0 live test](docs/v2.1.md#live-en)** A tester scanned the QR code and confirmed the dashboard displayed on a physical phone. After the tester stopped sharing on the desktop, Codex, DeepSeek and Antigravity finished the discussion. Four of the eight messages went directly between the two workers.
 
@@ -75,7 +77,7 @@ Reopening the same project reuses its background service. When there are no conn
 
 ## Install
 
-On Windows, install Git and Node.js 22.16+ with npm, download [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.1/Install-Hivanto.cmd), double-click and select a trusted Git repository with a commit. For an existing checkout, run `node bin/hivanto.mjs setup --root "D:\Projects\MyProject"` from the installation. Setup preserves grants, adds the selected repository, repairs missing or mismatched dependencies, discovers clients, registers MCP and runs diagnostics. Preview with `--dry-run` or force a dependency rebuild with `--repair`. Sign in and restart clients when ready.
+On Windows, install Git and Node.js 22.16+ with npm, download [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.2/Hivanto-Setup.exe) (unsigned graphical installer) or [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.2/Install-Hivanto.cmd), double-click and select a trusted Git repository with a commit. For an existing checkout, run `node bin/hivanto.mjs setup --root "D:\Projects\MyProject"` from the installation. Setup preserves grants, adds the selected repository, repairs missing or mismatched dependencies, discovers clients, registers MCP and runs diagnostics. Preview with `--dry-run` or force a dependency rebuild with `--repair`. Sign in and restart clients when ready.
 
 You need Git, Node.js 22.16 or later, npm, and at least one signed-in client. See [client prerequisites and registration](docs/features/install.en.md). For an [existing installation](docs/features/updates.en.md), run `node bin/hivanto.mjs check-update` from the Hivanto directory.
 
@@ -201,8 +203,8 @@ Commercial use of the code is allowed. When distributing modified covered files,
 
 ## Recent releases
 
+**New in v2.1.2** · Phone sharing adds 120 minutes and no time limit. Windows users can install with a graphical wizard featuring the Watch bunny.
+
 **New in v2.1.1** · Improved narrow layouts for workspace controls, drawers and the read-only phone view.
 
 **New in v2.1.0** · Guided setup and repair, read-only phone view, diff and PR / CI controls, offline endurance testing.
-
-**New in v2.0.1** · Core code uses MPL-2.0, original documentation text uses CC BY 4.0, and brand artwork has [separate terms](LICENSING.md).
