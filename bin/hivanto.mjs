@@ -54,8 +54,8 @@ async function main(){
   if(['-v','--version'].includes(command))return console.log(version);
   if(command==='watch'&&args[0]==='dot-read'){
     if(args.length!==3||args[1]!=='--feed')throw Error('watch dot-read --feed ID');
-    const {readFeed}=await import('../host/watch/dot.mjs');
-    console.log(JSON.stringify(readFeed(args[2])));
+    const {readLocal}=await import('../host/watch/dot.mjs');
+    console.log(JSON.stringify(readLocal(args[2])));
     return;
   }
   if(command==='update'||command==='check-update')

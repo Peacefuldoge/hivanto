@@ -58,6 +58,7 @@ small{display:block;margin-top:6px;overflow-wrap:anywhere}
 #watchDot{width:100%;margin:2px 0 4px}
 #watchDot strong,#dotCopy{color:var(--accent)}
 #watchDot button{padding:4px 8px}
+#dotConfirmation{display:block;max-width:100%;font-size:13px}
 #dotPrompt{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
 #dotShare .row{justify-content:flex-start;flex-wrap:wrap}
 #dotNotice{margin:0}

@@ -1,5 +1,40 @@
 // Simplified Chinese source label → [Traditional Chinese, English].
 window.hivantoLabels = {
+  "切换批次只切换视图，不转移监控或授权。": [
+    "切換批次只切換檢視，不轉移監控或授權。",
+    "Switching batches changes the view only. Watch and access stay with this execution."
+  ],
+  "已发提醒": ["已發提醒", "Alert sent"],
+  "手机送达未知": ["手機送達未知", "phone delivery unknown"],
+  "已读取": ["已讀取", "read confirmed"],
+  "手动确认进度": [
+    "手動確認進度",
+    "Manually confirm progress"
+  ],
+  "已开放，尚未确认读取": [
+    "已開放，尚未確認讀取",
+    "Shared, read unconfirmed"
+  ],
+  "Dot 已读取": [
+    "Dot 已讀取",
+    "Dot read confirmed"
+  ],
+  "已发提醒，手机送达未知": [
+    "已發提醒，手機送達未知",
+    "Alert sent, phone delivery unknown"
+  ],
+  "手机已收到通知": [
+    "手機已收到通知",
+    "Phone notification received"
+  ],
+  "仅记录本人核实的状态，手机送达无自动回执。": [
+    "僅記錄本人核實的狀態，手機送達無自動回執。",
+    "Record only what you verified. Phone delivery has no automatic receipt."
+  ],
+  "本人确认": [
+    "本人確認",
+    "Manually confirmed"
+  ],
   "开启本批次监控": ["開啟本批次監控", "Start Watch for this batch"],
   "通知条件": ["通知條件", "Notify me about"],
   "所有监控事件": ["所有監控事件", "All Watch events"],

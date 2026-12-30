@@ -78,11 +78,21 @@
         <strong>Dot</strong>
         <button type="button" id="dotToggle">开放本地摘要</button>
       </div>
+      <small>切换批次只切换视图，不转移监控或授权。</small>
       <small id="dotHelp">仅开放本批次的本地只读摘要，最长 24 小时。需单独告诉 Dot 如何查看。</small>
       <small>首次使用本地技能时运行 <code>hivanto watch dot-install</code>，也可通过 Codex MCP 读取。</small>
       <div id="dotShare" hidden>
         <small>请只将下方指令发给已连接本机的 Dot，请它确认读取权限和巡检计划。</small>
         <small id="dotExpiry" hidden>授权到期 · <time></time></small>
+        <label>手动确认进度
+          <select id="dotConfirmation">
+            <option value="unknown">已开放，尚未确认读取</option>
+            <option value="read">Dot 已读取</option>
+            <option value="sent">已发提醒，手机送达未知</option>
+            <option value="mobile">手机已收到通知</option>
+          </select>
+        </label>
+        <small>仅记录本人核实的状态，手机送达无自动回执。</small>
         <textarea id="dotPrompt" readonly rows="4" aria-label="给 Dot 的指令" spellcheck="false"></textarea>
         <div class="row">
           <button type="button" id="dotCopy">复制指令</button>

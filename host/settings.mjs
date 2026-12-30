@@ -92,7 +92,11 @@ export async function configure(prev,args,refresh=false){
   console.log('Hivanto · '+settingsPath);
   for(const id of config.clients){
     await launch([id,'--register',...flags]);
-    if(id==='codex')installSkill();
+    if(id==='codex'){
+      installSkill();
+      const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','hivanto-watch-dot','SKILL.md');
+      if(existsSync(file)&&readFileSync(file,'utf8').includes('<!-- managed by hivanto init -->'))installDotSkill();
+    }
     console.log(id+' · 已注册 hivanto');
   }
 }

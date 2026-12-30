@@ -173,6 +173,7 @@
       !snap.atEnd?'本批次最新监控快照':!live?'监控记录':'',
       run.id.slice(0,8),watch.checkedAt?'上次巡检 '+hh(watch.checkedAt):'',
       watch.dot?.enabled?'Dot 摘要已开放':'',
+      watch.dot?.confirmation?'本人确认 · '+({read:'Dot 已读取',sent:'已发提醒，手机送达未知',mobile:'手机已收到通知'})[watch.dot.confirmation]:'',
       watch.muted?'通知已静默':'',
       ({queued:'通知排队中',accepted:'通知已提交',failed:'通知提交失败'})[watch.delivery]
     ].filter(Boolean).join(' · ');

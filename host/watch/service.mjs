@@ -6,7 +6,7 @@ import {fork} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {readTask} from '../desktop-history.mjs';
 import {marker,watchDirectory} from './pulse.mjs';
-import {dotInfo,share,setupDot} from './dot.mjs';
+import {dotInfo,share,setupDot,publish,discard,confirmDot} from './dot.mjs';
 import {digest} from './digest.mjs';
 import {allows,presets} from './preferences.mjs';
 import {evaluate} from './rules.mjs';
@@ -61,10 +61,37 @@ export function watchSnapshot(root,id,execution,details=false){
   finally{db?.close();}
 }
 
-function transaction(db,fn){
+function transaction(db,id,fn){
+  const grant=()=>db.prepare('SELECT feed,granted FROM dot_grants WHERE id=?').get(id);
   db.exec('BEGIN IMMEDIATE');
-  try{const value=fn();db.exec('COMMIT');return value;}
-  catch(error){db.exec('ROLLBACK');throw error;}
+  let value,after;
+  try{
+    const before=grant();
+    const wasMuted=before&&fetchRow(db,id)?.muted;
+    value=fn();
+    after=grant();
+    // Invalidate before commit. A failed removal must never report a successful revoke.
+    if(before&&before.feed!==after?.feed)discard(before.feed);
+    else if(before&&!wasMuted&&fetchRow(db,id)?.muted){
+      // Replace sensitive fields with a muted projection without a missing-file gap.
+      publish(before,fetchRow(db,id));
+      after=null;
+    }
+    db.exec('COMMIT');
+  }catch(error){db.exec('ROLLBACK');throw error;}
+  if(after){
+    // Never publish uncommitted data. Re-read under the writer lock in case a
+    // competing stop, mute or resume won the gap between transactions.
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      const current=grant();
+      if(current)publish(current,fetchRow(db,id));
+    }catch(e){
+      if(value?.dot?.feed)throw Error('DOT_ACCESS · 无法更新本地快照，请检查写入权限或使用同项目 MCP');
+      // A failed export cannot block Watch. Older snapshots become offline.
+    }finally{db.exec('COMMIT');}
+  }
+  return value;
 }
 
 function clearPulse(root,execution){
@@ -111,7 +138,7 @@ export function poll(db,root,now=Date.now()){
 
 function sample(db,root,id,source,now){
     const state=readTask(source,root,id);
-    transaction(db,()=>{
+    transaction(db,id,()=>{
       const row=fetchRow(db,id);
       if(!row?.active||row.source!==source||row.next>now)return;
       if(state&&row.execution!==(state.run.executionId||null)){
@@ -156,16 +183,16 @@ function wake(root){
   });
 }
 
-export async function control(root,source,id,action,{notify=false,launch=wake,alerts}={}){
+export async function control(root,source,id,action,{notify=false,launch=wake,alerts,confirmation,feed}={}){
   if(!root||!id)throw Error('请选择授权项目中的批次');
   if(action==='status'||action==='incidents')return watchSnapshot(root,id)??{enabled:false};
-  if(!['start','stop','mute','unmute','dot-enable','dot-disable','alerts'].includes(action))throw Error('未知的 Watch 操作');
+  if(!['start','stop','mute','unmute','dot-enable','dot-disable','alerts','dot-confirm'].includes(action))throw Error('未知的 Watch 操作');
   const channel=notify?channelId(webhook()):null;
   const state=['start','dot-enable'].includes(action)&&readTask(source,root,id);
   if(action==='start'&&state?.run?.status!=='running')throw Error('只能监控本项目正在运行的批次');
   const db=connect(root);
   try{
-    const result=transaction(db,()=>{
+    const result=transaction(db,id,()=>{
       const row=fetchRow(db,id);
       if(action==='start'){
         const file=realpathSync.native(source);
@@ -179,6 +206,8 @@ export async function control(root,source,id,action,{notify=false,launch=wake,al
           db.prepare('UPDATE subscriptions SET active=1,channel=coalesce(?,channel) WHERE id=?').run(channel,id);
         }
         record(db,root,fetchRow(db,id),state,Date.now());
+      }else if(action==='dot-confirm'){
+        confirmDot(db,row,feed,confirmation);
       }else if(action==='alerts'){
         if(!row||!presets.includes(alerts))throw Error('请选择有效的 Watch 通知条件');
         const snapshot=JSON.parse(row.snapshot);
@@ -207,7 +236,7 @@ export async function control(root,source,id,action,{notify=false,launch=wake,al
     if(action==='start'){
       try{await launch(root);}
       catch(error){
-        transaction(db,()=>{
+        transaction(db,id,()=>{
           const row=fetchRow(db,id);
           if(row?.checked!==result.checkedAt)return;
           cancel(db,id);

@@ -3,13 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {mkdtempSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {createInterface} from 'node:readline';
 import {execFileSync,spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {store} from '../host/store.mjs';
 import {connect,control,poll,watchSnapshot} from '../host/watch/service.mjs';
-import {readFeed} from '../host/watch/dot.mjs';
+import {watchDirectory} from '../host/watch/pulse.mjs';
+import {readLocal,readFeed} from '../host/watch/dot.mjs';
 import {serve} from '../host/server.mjs';
 import {router} from '../host/native.mjs';
 
@@ -103,6 +104,7 @@ test('Dot events are stable across checks, silent on mute, stale on disconnect a
   poll(watcher,root,now+12000);
   const second=readFeed(feed,now+12001);
   assert.equal(second.notify,true);
+  assert.deepEqual(readLocal(feed,now+12001),second);
   assert.equal(second.health,'decision');
   assert.ok(second.incidents.some(i=>i.code==='W03'));
   assert.notEqual(second.event,first.event);
@@ -132,6 +134,7 @@ test('alert conditions filter reminders without hiding status or revoking the gr
   poll(watcher,root,now+12000);
   assert.equal(readFeed(feed).health,'decision');
   assert.equal(readFeed(feed).notify,false);
+  assert.equal(readLocal(feed).notify,false);
   set('important');
   assert.equal(readFeed(feed).notify,true);
   set('completion');
@@ -145,13 +148,15 @@ test('workbench issue and revoke only affect the selected batch, never leak the 
   const {root,id,feed,source}=await start(t);
   const host=await serve({list:[],scrub:String},join(root,'standalone.sqlite'),null,null,null,root,root);
   t.after(()=>host.close());
-  const post=async action=>(await fetch(host.url+'watch',{method:'POST',headers:{
-    origin:new URL(host.url).origin,'content-type':'application/json'},body:JSON.stringify({action,id})})).json();
+  const post=async (action,options={})=>(await fetch(host.url+'watch',{method:'POST',headers:{
+    origin:new URL(host.url).origin,'content-type':'application/json'},body:JSON.stringify({action,id,...options})})).json();
   const status=async()=>(await fetch(host.url+'status?id='+id)).json();
   const panel=await (await fetch(host.url+'panel/state?id='+id,{headers:{'x-swarm-view':'1'}})).json();
   assert.deepEqual(panel.runs[0].watch.dot,{enabled:true});
   assert.ok(!JSON.stringify(panel).includes(feed));
   assert.equal((await status()).watch.dot.feed,feed);
+  await post('dot-confirm',{feed,confirmation:'sent'});
+  assert.equal((await status()).watch.dot.confirmation,'sent');
   await post('dot-disable');
   assert.equal((await status()).watch.dot,undefined);
   assert.throws(()=>readFeed(feed));
@@ -176,5 +181,72 @@ test('version 1.9.0 subscriptions upgrade in place and input data is never trust
   state.run.status='running';db.save(state);
   await action('start');
   assert.throws(()=>readFeed(newer.dot.feed));
+  assert.throws(()=>readLocal(newer.dot.feed));
   assert.equal(watchSnapshot(root,id).dot,undefined);
+});
+
+test('local snapshot is scoped, redacted, independent of SQLite and revocable',async t=>{
+  const {root,watcher,feed,action,expiresAt,id,source}=await start(t);
+  const path=join(watchDirectory(root),'dot-'+createHash('sha256').update(feed).digest('hex')+'.json');
+  const raw=readFileSync(path,'utf8');
+  assert.doesNotMatch(raw,/secret|PRIVATE|antigravity:|sqlite|[a-f0-9]{24}/i);
+  assert.ok(!raw.includes(id));
+  const actual=readFeed(feed);
+  writeFileSync(path,JSON.stringify({...JSON.parse(raw),key:'another grant'}));
+  assert.throws(()=>readLocal(feed),{code:'DOT_DENIED'});
+  writeFileSync(path,raw);
+  watcher.exec('BEGIN IMMEDIATE');
+  try{assert.deepEqual(readLocal(feed),actual);}finally{watcher.exec('ROLLBACK');}
+  assert.equal(readLocal(feed,Date.now()+50000).health,'offline');
+  assert.throws(()=>readLocal(feed,expiresAt),{code:'DOT_DENIED'});
+  assert.throws(()=>readLocal('../'+feed),{code:'DOT_DENIED'});
+  writeFileSync(path,'{');
+  assert.throws(()=>readLocal(feed),{code:'DOT_DATA'});
+  assert.deepEqual(readFeed(feed),actual);
+  await action('mute');
+  assert.equal(readLocal(feed).health,'muted');
+  assert.deepEqual(readLocal(feed),readFeed(feed));
+  assert.doesNotMatch(readFileSync(path,'utf8'),/digest|incidents|snapshot|lead/);
+  await action('unmute');
+  const confirm=confirmation=>control(root,source,id,'dot-confirm',{feed,confirmation});
+  for(const stage of ['read','sent','mobile']){
+    await confirm(stage);
+    assert.deepEqual(watchSnapshot(root,id).dot,{enabled:true,confirmation:stage});
+    assert.deepEqual(readLocal(feed),actual);
+  }
+  await assert.rejects(confirm('fake'));
+  await action('dot-disable');
+  assert.equal(existsSync(path),false);
+  assert.throws(()=>readLocal(feed),{code:'DOT_DENIED'});
+  const next=await action('dot-enable');
+  await assert.rejects(confirm('sent'));
+  assert.equal(next.dot.confirmation,undefined);
+  await action('stop');
+  assert.throws(()=>readLocal(next.dot.feed),{code:'DOT_DENIED'});
+});
+
+test('switching between batches never moves the grant or copies monitoring',async t=>{
+  const {db,root,source,state,watcher,feed,action,id}=await start(t);
+  const other=structuredClone(state);
+  other.run.id=randomUUID();
+  delete other.run.executionId;
+  db.save(other);
+  assert.equal(watchSnapshot(root,other.run.id),undefined);
+  assert.equal(watchSnapshot(root,id).active,true);
+  const change=a=>control(root,source,other.run.id,a,local);
+  await change('start');
+  const second=(await change('dot-enable')).dot.feed;
+  assert.notEqual(second,feed);
+  await action('mute');
+  assert.equal(readLocal(second).health,'normal');
+  assert.equal(readLocal(feed).health,'muted');
+  await action('unmute');
+  state.run.status='done';db.save(state);
+  poll(watcher,root,Date.now()+12000);
+  assert.deepEqual(readLocal(feed),readFeed(feed));
+  assert.equal(readLocal(feed).finished,true);
+  assert.equal(readLocal(second).finished,false);
+  await change('stop');
+  assert.equal(readLocal(feed).health,'done');
+  assert.throws(()=>readLocal(second),{code:'DOT_DENIED'});
 });

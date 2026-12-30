@@ -159,7 +159,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const source=record?file:desktop?.source(data.id);
         if(!source||source===':memory:'||(record&&record.root!==inventoryRoot))
           return json({error:'请选择本项目的有效批次'},400);
-        const watch=await control(inventoryRoot,source,data.id,data.action,{alerts:data.alerts});
+        const watch=await control(inventoryRoot,source,data.id,data.action,{alerts:data.alerts,confirmation:data.confirmation,feed:data.feed});
         return json({watch});
       }
       if(inventoryRoot&&route==='check-update'){await checkUpdate();return json(desktopStatus());}

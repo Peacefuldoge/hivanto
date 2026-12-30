@@ -181,6 +181,7 @@ function showDot(dot,available){
   $('dotToggle').textContent=shared?'关闭本地摘要':'开放本地摘要';
   $('dotExpiry').hidden=!shared||!Number.isFinite(dot.expiresAt);
   $('dotExpiry').querySelector('time').textContent=$('dotExpiry').hidden?'':new Date(dot.expiresAt).toLocaleString();
+  $('dotConfirmation').value=dot?.confirmation||'unknown';
   const value=shared?dot.prompt:'';
   if(prompt.value!==value){
     prompt.value=value;
@@ -217,20 +218,24 @@ function watchControls(state){
   $('watchImportant').hidden=filter!=='important';
   async function change(action){
     if(currentId!==current||group.hidden)return;
-    toggle.disabled=mute.disabled=alerts.disabled=$('dotToggle').disabled=true;
+    toggle.disabled=mute.disabled=alerts.disabled=$('dotConfirmation').disabled=$('dotToggle').disabled=true;
     try{
       $('error').textContent='';
-      await api('watch',{id:current,action,...(action==='alerts'?{alerts:alerts.value}:{})});
+      await api('watch',{id:current,action,
+        ...(action==='dot-confirm'?{confirmation:$('dotConfirmation').value,feed:dot.feed}:{}),
+        ...(action==='alerts'?{alerts:alerts.value}:{})});
       await refresh();
     }catch(e){
+      if(currentId===current&&action==='dot-confirm')showDot(dot,true);
       if(currentId===current&&action==='alerts')alerts.value=filter;
       fail(e);
     }
-    finally{toggle.disabled=mute.disabled=alerts.disabled=$('dotToggle').disabled=false;}
+    finally{toggle.disabled=mute.disabled=alerts.disabled=$('dotConfirmation').disabled=$('dotToggle').disabled=false;}
   }
   toggle.onclick=()=>change(enabled?'stop':'start');
   mute.onclick=()=>change(muted?'unmute':'mute');
   alerts.onchange=()=>change('alerts');
+  $('dotConfirmation').onchange=()=>change('dot-confirm');
   $('dotToggle').onclick=()=>change(dot?'dot-disable':'dot-enable');
 }
 async function refresh(){

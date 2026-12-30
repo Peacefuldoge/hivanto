@@ -46,13 +46,14 @@ try{
   const calls=[];
   delete run.watch;
   const prompt='请只读摘要 · demo-A';
-  await page.route(host.url+'status',r=>r.fulfill({json:{...card,id:run.id,watchAvailable:true,running:true,
-    watch:run.watch?.dot?{...run.watch,dot:{enabled:true,feed:'demo-A',prompt,expiresAt:start+86400000}}:run.watch}}));
+  await page.route(host.url+'status',r=>r.fulfill({json:{...card,sessions:{},id:run.id,watchAvailable:true,running:true,
+    watch:run.watch?.dot?{...run.watch,dot:{enabled:true,feed:'demo-A',confirmation:run.watch.dot.confirmation,prompt,expiresAt:start+86400000}}:run.watch}}));
   await page.route(host.url+'panel/state',r=>r.fulfill({json:{runs:[run]}}));
   await page.route(host.url+'watch',r=>{
     const {id,action,alerts}=r.request().postDataJSON();
     calls.push([id,action]);
     if(action==='dot-enable')run.watch.dot={enabled:true};
+    else if(action==='dot-confirm')run.watch.dot.confirmation=r.request().postDataJSON().confirmation;
     else if(action==='alerts')run.watch.alerts=alerts;
     else if(action==='dot-disable')delete run.watch.dot;
     else if(action==='start')run.watch={...snapshot,health:'normal'};
@@ -82,6 +83,11 @@ try{
   assert.doesNotMatch(await page.innerText('#watchDot'),/[一-鿿]/);
   await panel.locator('#watchMeta:text("Dot summary available")').waitFor();
   assert.doesNotMatch(await panel.locator('#watch').innerText(),/demo-A/);
+  await page.selectOption('#dotConfirmation','sent');
+  await panel.locator('#watchMeta:text("phone delivery unknown")').waitFor();
+  assert.equal(run.watch.dot.confirmation,'sent');
+  await page.waitForFunction(()=>document.getElementById('dotConfirmation').value==='sent');
+  assert.equal(await page.inputValue('#dotConfirmation'),'sent');
   // Simulate both rejected and allowed clipboard access without touching the system clipboard.
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{},configurable:true}));
   await page.click('#dotCopy');
@@ -108,7 +114,7 @@ try{
   assert.equal(await page.inputValue('#dotPrompt'),'');
   await page.click('#watchToggle');
   await panel.locator('#watch').waitFor({state:'hidden'});
-  assert.deepEqual(calls,['start','alerts','dot-enable','alerts','alerts','mute','unmute','dot-disable','stop'].map(action=>[run.id,action]));
+  assert.deepEqual(calls,['start','alerts','dot-enable','dot-confirm','alerts','alerts','mute','unmute','dot-disable','stop'].map(action=>[run.id,action]));
   assert.deepEqual(errors,[]);
   console.log('Watch UI passed');
 }finally{

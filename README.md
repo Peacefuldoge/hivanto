@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.9.1"><img alt="Hivanto v1.9.1" src="https://img.shields.io/badge/Hivanto-v1.9.1-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.9.2"><img alt="Hivanto v1.9.2" src="https://img.shields.io/badge/Hivanto-v1.9.2-6554ed?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -28,11 +28,11 @@
   <br><em>开启 Watch 后，小兔会随本批次的状态变化。图中并排展示六种表情。</em>
 </p>
 
+**v1.9.2 新增** · [Dot 巡检](docs/features/watch.md#dot) 可在只读环境中查看脱敏快照。工作台可分别记录已核实的读取、提醒和手机送达情况。
+
 **v1.9.1 新增** · [让 Dot 只读巡检](docs/features/watch.md#dot) 支持为单次执行开放脱敏摘要，设置通知条件，随时撤销。在已连接电脑的 Dot 中确认实际巡检计划。
 
 **v1.9.0 新增** · [Watch 独立值班](docs/features/watch.md) 可按批次开启。小兔显示巡检、异常、等待决策、完成、暂停和失联状态，不占成员名额。
-
-**v1.8.1 新增** · 点击工作台右上角的地球按钮，即可在 **简体中文、繁體中文、English** 之间切换。当前批次和回放位置都会保留。[查看按钮位置和偏好设置](docs/features/workbench.md#切换界面语言)
 
 ## 第一次协作
 
@@ -47,7 +47,7 @@
 
 ## 对话与批次继承
 
-**v1.8.0** 开始，工作台按项目和原生对话整理批次。同一对话里的新任务默认独立。想沿用上次的成果，可以直接说「用 Hivanto 接着上一批的实现，补上边界测试」。
+工作台按项目和原生对话整理批次。同一对话里的新任务默认独立。想沿用上次的成果，可以直接说「用 Hivanto 接着上一批的实现，补上边界测试」。
 
 展开「继承记录」即可看出哪些批次收到了上一批的摘要。下图中，第二批继承了第一批的摘要，第三批独立开始。
 

@@ -35,7 +35,9 @@ node bin/hivanto.mjs watch stop --root PROJECT --run UUID
 
 ## Dot
 
-v1.9.1 支持在[已连接电脑的 Dot](https://learn.chatgpt.com/docs/dots/computers-and-apps) 中定时读取一份脱敏摘要。默认不分享。电脑需保持在线、ChatGPT 桌面应用打开并允许该 Dot 访问本机。主控可以是 Antigravity、DeepSeek 或 Codex。Hivanto 不会创建云端计划，也不要求将本机服务开放至公网。
+Watch 绑定项目中的一个批次及其当前执行。切到另一个批次时，工作台只显示所选批次的小兔，原批次继续在后台监控。即使视图跟随对话的最新批次，监控、静默设置和 Dot 授权也不会转移。新批次和恢复执行需要单独开启。
+
+v1.9.2 支持在[已连接电脑的 Dot](https://learn.chatgpt.com/docs/dots/computers-and-apps) 中定时读取一份脱敏摘要。默认不分享。电脑需保持在线、ChatGPT 桌面应用打开并允许该 Dot 访问本机。主控可以是 Antigravity、DeepSeek 或 Codex。Hivanto 不会创建云端计划，也不要求将本机服务开放至公网。
 
 1. 推荐在安装目录执行一次 `node bin/hivanto.mjs watch dot-install`，将专用只读技能装到当前用户的 Codex 技能目录。切换安装位置后重新执行。也可让 Dot 委派已连接电脑上的 Codex，在同一项目使用 `swarm_dot_read`。若找不到工具，刷新客户端的 MCP 注册。
 2. 独立工作台选中正在运行的批次，点击「开启本批次监控」→「开放本地摘要」→「复制指令」。也可在原会话明确要求「开启 Watch，向 Dot 开放本次执行的只读摘要，给我巡检指令」。该操作先调用 swarm_watch start，再调用 dot-enable。
@@ -50,7 +52,11 @@ node bin/hivanto.mjs watch alerts --root PROJECT --run UUID --alerts important
 node bin/hivanto.mjs watch dot-disable --root PROJECT --run UUID
 ```
 
-FEED 是 dot-enable 返回的本机订阅编号，只在本机有效，不要贴进公开工单。dot-read 只读独立监控数据库。字段包括监控健康、告警代码、阶段、成员数、依赖数和有证据的测试结论。不会返回文件、路径、提示、私有消息、模型名、Git 标识或账户数据。partial 表示观测不全。event 是去重标识，notify 代表符合提醒条件，finished 表示本次执行的巡检结束。该接口提供最新快照，短于巡检间隔的瞬时事件可能已解除。若电脑休眠或断网，不能保证及时送达。没有任何来自手机的控制或执行权限。
+FEED 是 dot-enable 返回的本机订阅编号，只在本机有效，不要贴进公开工单。dot-read 只读按授权单独生成的 JSON 快照。Watch 采用原子替换，避免 Windows 只读环境打开 SQLite 的共享文件。原有 1.9.1 授权缺少快照时，在原工作台重新开放并复制指令。工作台的「手动确认进度」只记录你在当前授权下核实的最高阶段。看到 Dot 对话中的提醒可以选择「已发提醒，手机送达未知」，看到手机系统通知后再确认送达。复制指令和查询本身都不会自动确认送达。
+
+若遇到 DOT_ACCESS（读取权限）、DOT_BUSY（暂时繁忙）或 DOT_DATA（数据或版本不兼容），在已明确项目并允许委派时，技能会指示 Dot 用新 Codex 会话通过同一项目的 swarm_dot_read 复查一次。工具缺失请刷新注册并新开会话。DOT_DENIED 表示订阅或授权无法验证，立即停止，回原工作台核对。不要把项目路径或订阅号发到公开渠道。
+
+字段包括监控健康、告警代码、阶段、成员数、依赖数和有证据的测试结论。不会返回文件、路径、提示、私有消息、模型名、Git 标识或账户数据。partial 表示观测不全。event 是去重标识，notify 代表符合提醒条件，finished 表示本次执行的巡检结束。该接口提供最新快照，短于巡检间隔的瞬时事件可能已解除。若电脑休眠或断网，不能保证及时送达。没有任何来自手机的控制或执行权限。
 
 ## 可选的 HTTPS 通知
 

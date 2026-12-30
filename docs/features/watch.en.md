@@ -27,7 +27,9 @@ Watch stores summaries and the queue under `~/.hivanto/watch` or `HIVANTO_HOME/w
 
 ## Dot
 
-With v1.9.1 you can let [Dot use a connected computer](https://learn.chatgpt.com/docs/dots/computers-and-apps) to check a redacted local summary. Keep the computer online and the ChatGPT desktop app open. Grant computer access to your Dot separately.
+Watch follows a single execution of a batch in a project. Selecting another batch changes the displayed bunny while the original watch continues. Following the latest batch in a conversation never transfers monitoring, muting or Dot access. Enable each new or resumed execution separately.
+
+With v1.9.2 you can let [Dot use a connected computer](https://learn.chatgpt.com/docs/dots/computers-and-apps) to check a redacted local summary. Keep the computer online and the ChatGPT desktop app open. Grant computer access to your Dot separately.
 
 1. From the installation directory run `node bin/hivanto.mjs watch dot-install` once to install the local read-only skill in your Codex skills directory. Run it again after relocating the installation. Alternatively delegate to a local Codex task using `swarm_dot_read` in the same project. Restart the client if its tool list is stale.
 2. In the standalone workbench start Watch on a running batch, enable the local Dot summary and copy the instruction. Or use `node bin/hivanto.mjs watch dot-enable --root PROJECT --run UUID`. Only share the instruction with your own Dot. Test the returned feed locally with `node bin/hivanto.mjs watch dot-read --feed FEED`.
@@ -35,7 +37,11 @@ With v1.9.1 you can let [Dot use a connected computer](https://learn.chatgpt.com
 4. Choose all alerts, important (success, failure, input required, heartbeat loss or unavailable capture) or completion only (success or failure). CLI example: `node bin/hivanto.mjs watch alerts --root PROJECT --run UUID --alerts important`. Muting withholds incident details. The reader returns a stable event ID for deduplication. Notify only when notify is true and that ID changes. Stop on finished.
 5. Revoke from the workbench or run `node bin/hivanto.mjs watch dot-disable --root PROJECT --run UUID`. Confirm the schedule has stopped in Dot. A grant expires after 24 hours at most and cannot follow a resumed execution. It can return the final summary until expiry. Revocation cannot recall information already read.
 
-Dot reads the Watch store only. The projection excludes prompts, file paths, task text, Git identifiers, credentials, panel addresses and private messages. It may include phase, team counts, dependency counts, observed test results and incident codes. The partial flag indicates incomplete evidence.
+The local skill reads a per-grant JSON snapshot replaced atomically by Watch. It needs no SQLite shared-memory access. If an old grant has no snapshot, enable sharing again in the original workbench and copy the updated instructions. Record confirmed progress manually for each grant. A message in Dot confirms an alert, while phone delivery stays unknown until you see a system notification.
+
+For DOT_ACCESS (permissions), DOT_BUSY (temporary contention) or DOT_DATA (data or version mismatch), the skill instructs Dot to delegate one scoped swarm_dot_read call to a fresh Codex conversation only with a known project and permission to delegate. Reopen the client if the tool is missing. Stop on DOT_DENIED and verify the grant in the original workbench.
+
+ The projection excludes prompts, file paths, task text, Git identifiers, credentials, panel addresses and private messages. It may include phase, team counts, dependency counts, observed test results and incident codes. The partial flag indicates incomplete evidence.
 
 ## Optional HTTPS delivery
 
