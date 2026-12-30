@@ -53,6 +53,14 @@ small{display:block;margin-top:6px;overflow-wrap:anywhere}
 #connections,#error{overflow-wrap:anywhere}
 #watchControls{justify-content:flex-start;flex-wrap:wrap;margin:9px 0}
 #watchToggle{background:var(--tint);color:var(--accent)}
+#watchFilter{width:100%}
+#watchAlerts{font-size:13px;flex:0 1 auto}
+#watchDot{width:100%;margin:2px 0 4px}
+#watchDot strong,#dotCopy{color:var(--accent)}
+#watchDot button{padding:4px 8px}
+#dotPrompt{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+#dotShare .row{justify-content:flex-start;flex-wrap:wrap}
+#dotNotice{margin:0}
 #connections:empty,#error:empty{display:none}
 #codePlan,#checks{background:var(--bg);border:1px solid var(--line);padding:12px;border-radius:10px;margin-bottom:10px}
 #checks,#scope{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}

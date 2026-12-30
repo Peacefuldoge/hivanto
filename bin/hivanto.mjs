@@ -10,6 +10,10 @@ const help=`Hivanto ${version}
        [--max-members 1..8] [--no-open | --open] [--dry-run]
   config                      Show shared desktop settings
   watch start|status|incidents|mute|unmute|stop|test [--root DIR] [--run UUID] [--webhook]
+  watch alerts --run UUID --alerts all|important|completion
+  watch dot-install           Install the local read-only Dot skill
+  watch dot-enable|dot-disable --run UUID [--root DIR]
+  watch dot-read --feed ID    Read only an explicitly shared summary
   doctor                      Check dependencies and provider discovery
   check-update [--json]       Check the latest stable GitHub release
   update [--json]             Fast-forward a clean official main installation
@@ -48,6 +52,12 @@ async function worktrees(){
 async function main(){
   if(['help','--help','-h'].includes(command))return console.log(help);
   if(['-v','--version'].includes(command))return console.log(version);
+  if(command==='watch'&&args[0]==='dot-read'){
+    if(args.length!==3||args[1]!=='--feed')throw Error('watch dot-read --feed ID');
+    const {readFeed}=await import('../host/watch/dot.mjs');
+    console.log(JSON.stringify(readFeed(args[2])));
+    return;
+  }
   if(command==='update'||command==='check-update')
     return (await import('../host/update.mjs')).updateCommand(command,args);
   if(['start','chat','init','mcp','bridge','code','preview'].includes(command)&&

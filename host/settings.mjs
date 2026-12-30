@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {execFileSync} from 'node:child_process';
 import {homedir} from 'node:os';
@@ -42,9 +43,15 @@ function save(file,text){
   renameSync(temp,file);
 }
 
-function installSkill(){
-  const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','hivanto','SKILL.md');
-  const body=readFileSync(new URL('../skills/hivanto/SKILL.md',import.meta.url),'utf8');
+export function installDotSkill(){
+  installSkill('hivanto-watch-dot');
+}
+
+function installSkill(name='hivanto'){
+  const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills',name,'SKILL.md');
+  const template=readFileSync(new URL('../skills/'+name+'/SKILL.md',import.meta.url),'utf8');
+  const body=template.replace('{{LOCAL_READER}}',()=>JSON.stringify([realpathSync.native(process.execPath),
+    fileURLToPath(new URL('../bin/hivanto.mjs',import.meta.url)),'watch','dot-read','--feed']));
   if(existsSync(file)){
     const previous=readFileSync(file,'utf8');
     if(previous===body)return;

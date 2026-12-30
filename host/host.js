@@ -172,26 +172,66 @@ function dependencyMap(nodes,pending){
   return svg;
 }
 const names={idle:'待命',running:'协作中',done:'已汇总',failed:'执行失败',stop:'已取消',paused:'已暂停',archive:'只读快照'};
+// An explicitly shared local summary still needs to be assigned to Dot by the user.
+function showDot(dot,available){
+  const prompt=$('dotPrompt'),shared=typeof dot?.prompt==='string'&&!!dot.prompt;
+  $('watchDot').hidden=!available&&!shared;
+  $('dotHelp').hidden=shared;
+  $('dotShare').hidden=!shared;
+  $('dotToggle').textContent=shared?'关闭本地摘要':'开放本地摘要';
+  $('dotExpiry').hidden=!shared||!Number.isFinite(dot.expiresAt);
+  $('dotExpiry').querySelector('time').textContent=$('dotExpiry').hidden?'':new Date(dot.expiresAt).toLocaleString();
+  const value=shared?dot.prompt:'';
+  if(prompt.value!==value){
+    prompt.value=value;
+    $('dotNotice').textContent='';
+  }
+}
+$('dotCopy').onclick=async()=>{
+  const prompt=$('dotPrompt'),value=prompt.value;
+  if(!value)return;
+  try{
+    await navigator.clipboard.writeText(value);
+    if(prompt.value===value)$('dotNotice').textContent='指令已复制，请发给 Dot';
+  }catch{
+    if(prompt.value!==value)return;
+    prompt.focus();
+    prompt.select();
+    $('dotNotice').textContent='请手动复制选中的指令';
+  }
+};
 function watchControls(state){
-  const current=state.id,enabled=state.watch?.enabled===true,muted=state.watch?.muted===true;
+  const current=state.id,active=state.watch?.active!==false;
+  const enabled=state.watch?.enabled===true&&(active||state.status!=='running'),muted=state.watch?.muted===true;
   const group=$('watchControls'),toggle=$('watchToggle'),mute=$('watchMute');
+  const alerts=$('watchAlerts'),filter=state.watch?.alerts??'all';
   group.hidden=!current||!state.watchAvailable;
+  const dot=!group.hidden&&enabled?state.watch.dot:null;
+  showDot(dot,!group.hidden&&enabled&&active&&state.status==='running');
   if(group.hidden)return;
   toggle.textContent=enabled?'关闭本批次监控':'开启本批次监控';
   mute.hidden=!enabled;
   mute.textContent=muted?'恢复通知':'静默通知';
+  $('watchFilter').hidden=!enabled;
+  alerts.value=filter;
+  $('watchImportant').hidden=filter!=='important';
   async function change(action){
     if(currentId!==current||group.hidden)return;
-    toggle.disabled=mute.disabled=true;
+    toggle.disabled=mute.disabled=alerts.disabled=$('dotToggle').disabled=true;
     try{
       $('error').textContent='';
-      await api('watch',{id:current,action});
+      await api('watch',{id:current,action,...(action==='alerts'?{alerts:alerts.value}:{})});
       await refresh();
-    }catch(e){fail(e);}
-    finally{toggle.disabled=mute.disabled=false;}
+    }catch(e){
+      if(currentId===current&&action==='alerts')alerts.value=filter;
+      fail(e);
+    }
+    finally{toggle.disabled=mute.disabled=alerts.disabled=$('dotToggle').disabled=false;}
   }
   toggle.onclick=()=>change(enabled?'stop':'start');
   mute.onclick=()=>change(muted?'unmute':'mute');
+  alerts.onchange=()=>change('alerts');
+  $('dotToggle').onclick=()=>change(dot?'dot-disable':'dot-enable');
 }
 async function refresh(){
   const ticket=++version;
@@ -254,6 +294,7 @@ async function refresh(){
 }
 function view(id,session=''){
   $('watchControls').hidden=true;
+  showDot(null,false);
   followSession=session;
   selected=id;
   $('history').value=id;

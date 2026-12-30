@@ -48,7 +48,7 @@ export function serveWorkstation(actions, sessions) {
         try {
           const result=await actions.invoke(name,input,await roots());
           const card=result.status?actions.cardData(result):null;
-          const progress=card?.nodes.map(n=>(n.after.join(' + ')||'主控')+' → '+n.id+' · '+n.provider+(n.waiting?' ○':' ✓')).join('  |  ');
+          const progress=card?card.nodes.map(n=>(n.after.join(' + ')||'主控')+' → '+n.id+' · '+n.provider+(n.waiting?' ○':' ✓')).join('  |  '):result.progress;
           return { content: [{type:'text',text:JSON.stringify({...result,progress})}],
             ...(card?{structuredContent:{project:result.project,card}}:{}) };
         } catch (e) {
@@ -92,8 +92,11 @@ export function serveWorkstation(actions, sessions) {
       })).max(64).optional(),
       status:z.enum(['running','done','failed','stop']).optional()
     });
-    tool('watch','Opt in to local monitoring only on explicit request. Use the current authorized run id. No workers or scheduling changes. Never supply destinations or credentials.',{
-      id:z.string().uuid(),action:z.enum(['start','stop','status','incidents','mute','unmute'])
+    tool('dot_read','Read one explicitly shared Hivanto Watch summary from this project for Dot. Never start a swarm or look up another session. Returns sanitized counts and incident codes only.',{
+      feed:z.string().regex(/^[a-f0-9]{64}-[a-f0-9]{32}$/)
+    },true);
+    tool('watch','Opt in to local monitoring only on explicit request. Use the current authorized run id. dot-enable grants 24h local read access to a sanitized summary only on explicit request; give the returned prompt only to the requesting user. dot-disable revokes it. No workers or scheduling changes. Never supply destinations or credentials.',{
+      id:z.string().uuid(),action:z.enum(['start','stop','status','incidents','mute','unmute','dot-enable','dot-disable','alerts']),alerts:z.enum(['all','important','completion']).optional()
     });
     tool('status', 'Check the current swarm, dependencies, test, review and merge results. panel indicates the last visible live frame received by this process. Use waitSeconds 20 while running.', {
       anchorId:z.string().uuid().optional().describe('Original panel batch, only with includeHistory.'),

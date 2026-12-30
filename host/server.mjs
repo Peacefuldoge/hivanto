@@ -105,7 +105,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const remote=selected&&!local?desktop?.read(selected):null;
         const entry=local||remote;
         const view=selected?entry?.run:current?.run;
-        const watch=watchSnapshot(inventoryRoot,view?.id,view?.executionId);
+        const watch=watchSnapshot(inventoryRoot,view?.id,view?.executionId,route==='status');
         if(route==='metrics')return view?json(summarize(view)):json({error:'没有可导出的批次'},404);
         if(route==='panel/quota'&&req.headers['x-swarm-view']==='1'){
           if(!entry||entry.archive)return json({});
@@ -159,7 +159,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const source=record?file:desktop?.source(data.id);
         if(!source||source===':memory:'||(record&&record.root!==inventoryRoot))
           return json({error:'请选择本项目的有效批次'},400);
-        const watch=await control(inventoryRoot,source,data.id,data.action);
+        const watch=await control(inventoryRoot,source,data.id,data.action,{alerts:data.alerts});
         return json({watch});
       }
       if(inventoryRoot&&route==='check-update'){await checkUpdate();return json(desktopStatus());}

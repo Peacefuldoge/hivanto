@@ -6,6 +6,9 @@ import {fork} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {readTask} from '../desktop-history.mjs';
 import {marker,watchDirectory} from './pulse.mjs';
+import {dotInfo,share,setupDot} from './dot.mjs';
+import {digest} from './digest.mjs';
+import {allows,presets} from './preferences.mjs';
 import {evaluate} from './rules.mjs';
 import {setup,enqueue,delivery,cancel,reconcile,channelId,hasPending,drain} from './notify.mjs';
 
@@ -31,27 +34,29 @@ export function connect(root){
         active INTEGER NOT NULL, muted INTEGER NOT NULL, checked INTEGER NOT NULL,
         next INTEGER NOT NULL, snapshot TEXT NOT NULL);`);
     setup(db);
+    setupDot(db);
     return db;
   }catch(error){db.close();throw error;}
 }
 
-function project(db,row,now=Date.now()){
+function project(db,row,now=Date.now(),details=false){
   if(!row)return;
-  const {health,incidents}=JSON.parse(row.snapshot);
-  return {enabled:true,health:row.active&&now-row.checked>45000?'offline':health,
+  const {health,incidents,policy}=JSON.parse(row.snapshot);
+  const dot=dotInfo(db,row,details);
+  return {enabled:true,alerts:policy||'all',...(dot?{dot}:{}),health:row.active&&now-row.checked>45000?'offline':health,
     checkedAt:row.checked,muted:!!row.muted,active:!!row.active,incidents,
     ...(row.channel?{delivery:delivery(db,row.id)}:{})};
 }
 
 // No creation or recovery on the read path. Watch faults cannot fail a panel refresh.
-export function watchSnapshot(root,id,execution){
+export function watchSnapshot(root,id,execution,details=false){
   if(!root||!id||!existsSync(path(root)))return;
   let db;
   try{
     db=new DatabaseSync(path(root),{readOnly:true});
     const row=fetchRow(db,id);
     if(execution&&row?.execution!==execution)return;
-    return project(db,row);
+    return project(db,row,Date.now(),details);
   }catch{return {enabled:true,health:'offline',incidents:[],checkedAt:0};}
   finally{db?.close();}
 }
@@ -79,10 +84,12 @@ function record(db,root,row,state,now){
     heartbeatAt=Math.trunc(lstatSync(pulse).mtimeMs);
   }
   const {alerts,...snapshot}=evaluate(state,reset?null:previous,now,{heartbeatAt});
+  snapshot.digest=digest(state);
+  snapshot.policy=reset?'all':previous?.policy||'all';
   if(reset||!active)cancel(db,row.id);
   else reconcile(db,row.id,snapshot.incidents);
   if(row.channel&&!row.muted){
-    for(const alert of alerts)enqueue(db,{...alert,runId:row.id,id:randomUUID(),
+    for(const alert of alerts.filter(a=>allows(snapshot.policy,a.code)))enqueue(db,{...alert,runId:row.id,id:randomUUID(),
       channel:row.channel,mode:run.mode,phase:state.phase,lead:state.lead||state.plan?.team?.[0]?.id},now);
   }
   db.prepare('UPDATE subscriptions SET checked=?,next=?,active=?,execution=?,snapshot=? WHERE id=?')
@@ -149,12 +156,12 @@ function wake(root){
   });
 }
 
-export async function control(root,source,id,action,{notify=false,launch=wake}={}){
+export async function control(root,source,id,action,{notify=false,launch=wake,alerts}={}){
   if(!root||!id)throw Error('请选择授权项目中的批次');
   if(action==='status'||action==='incidents')return watchSnapshot(root,id)??{enabled:false};
-  if(!['start','stop','mute','unmute'].includes(action))throw Error('未知的 Watch 操作');
+  if(!['start','stop','mute','unmute','dot-enable','dot-disable','alerts'].includes(action))throw Error('未知的 Watch 操作');
   const channel=notify?channelId(webhook()):null;
-  const state=action==='start'&&readTask(source,root,id);
+  const state=['start','dot-enable'].includes(action)&&readTask(source,root,id);
   if(action==='start'&&state?.run?.status!=='running')throw Error('只能监控本项目正在运行的批次');
   const db=connect(root);
   try{
@@ -172,6 +179,19 @@ export async function control(root,source,id,action,{notify=false,launch=wake}={
           db.prepare('UPDATE subscriptions SET active=1,channel=coalesce(?,channel) WHERE id=?').run(channel,id);
         }
         record(db,root,fetchRow(db,id),state,Date.now());
+      }else if(action==='alerts'){
+        if(!row||!presets.includes(alerts))throw Error('请选择有效的 Watch 通知条件');
+        const snapshot=JSON.parse(row.snapshot);
+        snapshot.policy=alerts;
+        db.prepare('UPDATE subscriptions SET snapshot=? WHERE id=?').run(JSON.stringify(snapshot),id);
+        for(const item of db.prepare("SELECT id,payload FROM outbox WHERE run_id=? AND state='queued'").all(id)){
+          if(!allows(alerts,JSON.parse(item.payload).code))
+            db.prepare("UPDATE outbox SET state='cancelled',lease=NULL WHERE id=?").run(item.id);
+        }
+      }else if(action==='dot-enable'||action==='dot-disable'){
+        if(action==='dot-enable'&&(!row||state?.run?.status!=='running'||row.execution!==state.run.executionId||
+            row.source!==realpathSync.native(source)))throw Error('请先为当前运行中的批次开启 Watch');
+        share(db,root,row,action==='dot-enable');
       }else if(action==='stop'){
         cancel(db,id);
         db.prepare('DELETE FROM subscriptions WHERE id=?').run(id);
@@ -182,7 +202,7 @@ export async function control(root,source,id,action,{notify=false,launch=wake}={
         if(action==='mute')cancel(db,id);
         db.prepare('UPDATE subscriptions SET muted=? WHERE id=?').run(Number(action==='mute'),id);
       }
-      return project(db,fetchRow(db,id));
+      return project(db,fetchRow(db,id),Date.now(),action==='dot-enable');
     });
     if(action==='start'){
       try{await launch(root);}

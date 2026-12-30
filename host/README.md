@@ -2,6 +2,10 @@
 
 工作台管理角色、收件箱和协作图。Bridge 的常驻会话模块管理 ACP 进程和 Codex app-server 线程，本机 HTTP 模型由工作台维护独立对话历史。主控负责分工与汇总，也可以全部选择 DeepSeek Harness。
 
+## Watch 监控与 Dot
+
+[监控操作指南](../docs/features/watch.md) 介绍了独立工作台、CLI 和 Dot 共享。MCP 中的 swarm_watch 只控制当前获授权的批次。swarm_dot_read 仅返回项目匹配且明确开放的单次执行摘要。不要向任何会话提供本机地址或通知密钥。
+
 ## 资源
 
 打开与「工作流」「工作树」并列的「资源」，查看任务总消耗、各厂商的当前账户额度和每个成员的剩余上下文。内联卡片仅显示任务用量，余额在本机侧栏或独立页面查看。详见[页面示例](../docs/features/resources.md#资源与额度)与[统计口径及复测步骤](../docs/validation-v1.7.md)。

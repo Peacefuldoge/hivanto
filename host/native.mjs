@@ -13,6 +13,7 @@ import {serve} from './server.mjs';
 import {delivery,providers,load,bridge as bridgeHome} from './providers.mjs';
 import {refreshable} from './refresh.mjs';
 import {graph,bounds} from './planner.mjs';
+import {readFeed} from './watch/dot.mjs';
 import {control,watchSnapshot} from './watch/service.mjs';
 import {store} from './store.mjs';
 import {previewReassignment} from './reassign.mjs';
@@ -47,7 +48,7 @@ export function binding(args){
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);
@@ -347,11 +348,11 @@ export async function controls(config,rt){
       if(result.status!=='running')delete result.action;
       return result;
     },
-    async watch({id,action}){
+    async watch({id,action,alerts}){
       const state=panelState(id);
       if(!state||state.run.id!==id||!authorized(state)||(ownId&&ownId!==id))
         throw Error('请选择当前会话获准观察的批次');
-      const watch=await control(root,file,id,action);
+      const watch=await control(root,file,id,action,{alerts});
       preview();
       return {id,watch};
     },
@@ -449,6 +450,9 @@ export async function router(config,rt){
     error:e=>rt.scrub(e.message||String(e),400),
     async invoke(name,input,roots){
       const root=config.allowed?projectRoot(config.allowed,input.project,roots):config.root;
+      // Dot only sees a grant-scoped projection. Do not attach the project path,
+      // session context, update metadata or a panel when servicing a read.
+      if(name==='dot_read')return readFeed(input.feed,Date.now(),root);
       const scoped=config.allowed?binding([config.lead,'--registered','--root',root,'--max-members',String(config.max),
         ...config.scope.flatMap(s=>['--scope',s])]):config;
       scoped.quiet=config.quiet;

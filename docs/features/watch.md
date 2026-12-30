@@ -29,6 +29,29 @@ node bin/hivanto.mjs watch stop --root PROJECT --run UUID
 
 监控记录在用户目录的 `.hivanto/watch` 下，可用 HIVANTO_HOME 更换基目录。每个项目单独保存快照、最多 32 条批次事件和通知队列。只读打开任务库，每次核对项目和批次，不获取调度锁。源库消失时可通过 CLI stop 解除订阅。
 
+<img src="../watch-zh-CN.png" width="440" alt="展开 Watch 查看成员长时间无活动的提示，Dot 摘要已开放">
+
+*示例使用模拟的 Antigravity 批次，未向真实手机发消息。*
+
+## Dot
+
+v1.9.1 支持在[已连接电脑的 Dot](https://learn.chatgpt.com/docs/dots/computers-and-apps) 中定时读取一份脱敏摘要。默认不分享。电脑需保持在线、ChatGPT 桌面应用打开并允许该 Dot 访问本机。主控可以是 Antigravity、DeepSeek 或 Codex。Hivanto 不会创建云端计划，也不要求将本机服务开放至公网。
+
+1. 推荐在安装目录执行一次 `node bin/hivanto.mjs watch dot-install`，将专用只读技能装到当前用户的 Codex 技能目录。切换安装位置后重新执行。也可让 Dot 委派已连接电脑上的 Codex，在同一项目使用 `swarm_dot_read`。若找不到工具，刷新客户端的 MCP 注册。
+2. 独立工作台选中正在运行的批次，点击「开启本批次监控」→「开放本地摘要」→「复制指令」。也可在原会话明确要求「开启 Watch，向 Dot 开放本次执行的只读摘要，给我巡检指令」。该操作先调用 swarm_watch start，再调用 dot-enable。
+3. 将指令只交给自己的 Dot。先让它试读，再确认它[实际保存的巡检计划](https://learn.chatgpt.com/docs/dots/tasks-and-memory)和 ChatGPT 通知权限。指令建议每 5 分钟一次，能否执行及实际间隔由客户端、账号和组织策略决定。Dot 检查可能消耗对应账户额度。工作台的「Dot 摘要已开放」只代表可以本地读取。
+4. 按需选择通知条件。全部（默认）包括暂停和异常，重要只提醒完成、失败、需要决策、心跳或采集失联，完成类仅提醒成功和失败。过滤只影响主动提醒。静默时读取仅返回静默状态、检查时间和结束标志。
+5. 关闭本地摘要可立即撤销读取。停止 Watch 也会撤销。暂停、完成、失败或取消后保留该次最后摘要至授权到期，供 Dot 下一次检查。每次授权最多 24 小时，恢复执行需重新开启。撤销无法撤回已读内容。请在 Dot 的 Activity 中确认计划已停止。
+
+```text
+node bin/hivanto.mjs watch dot-enable --root PROJECT --run UUID
+node bin/hivanto.mjs watch dot-read --feed FEED
+node bin/hivanto.mjs watch alerts --root PROJECT --run UUID --alerts important
+node bin/hivanto.mjs watch dot-disable --root PROJECT --run UUID
+```
+
+FEED 是 dot-enable 返回的本机订阅编号，只在本机有效，不要贴进公开工单。dot-read 只读独立监控数据库。字段包括监控健康、告警代码、阶段、成员数、依赖数和有证据的测试结论。不会返回文件、路径、提示、私有消息、模型名、Git 标识或账户数据。partial 表示观测不全。event 是去重标识，notify 代表符合提醒条件，finished 表示本次执行的巡检结束。该接口提供最新快照，短于巡检间隔的瞬时事件可能已解除。若电脑休眠或断网，不能保证及时送达。没有任何来自手机的控制或执行权限。
+
 ## 可选的 HTTPS 通知
 
 本地监控默认不外发。仅在可信的本机用户目录创建 `~/.hivanto/watch/webhook.json`（或 `HIVANTO_HOME/watch/webhook.json`），只给本人读取权限。填入自己控制的 HTTPS 接收地址，按需添加 Bearer 凭据。不要提交配置、公开本机面板或向对话粘贴密钥。

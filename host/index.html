@@ -62,6 +62,34 @@
   <div id="watchControls" class="row" hidden>
     <button type="button" id="watchToggle">开启本批次监控</button>
     <button type="button" id="watchMute" hidden>静默通知</button>
+    <div id="watchFilter" hidden>
+      <div class="row">
+        <label for="watchAlerts">通知条件</label>
+        <select id="watchAlerts" aria-describedby="watchImportant">
+          <option value="all">所有监控事件</option>
+          <option value="important">仅重要事件</option>
+          <option value="completion">仅完成或失败</option>
+        </select>
+      </div>
+      <small id="watchImportant" hidden>重要事件包括完成、失败、等待决策、心跳或采集中断。</small>
+    </div>
+    <section id="watchDot" hidden aria-label="Dot 只读摘要">
+      <div class="row">
+        <strong>Dot</strong>
+        <button type="button" id="dotToggle">开放本地摘要</button>
+      </div>
+      <small id="dotHelp">仅开放本批次的本地只读摘要，最长 24 小时。需单独告诉 Dot 如何查看。</small>
+      <small>首次使用本地技能时运行 <code>hivanto watch dot-install</code>，也可通过 Codex MCP 读取。</small>
+      <div id="dotShare" hidden>
+        <small>请只将下方指令发给已连接本机的 Dot，请它确认读取权限和巡检计划。</small>
+        <small id="dotExpiry" hidden>授权到期 · <time></time></small>
+        <textarea id="dotPrompt" readonly rows="4" aria-label="给 Dot 的指令" spellcheck="false"></textarea>
+        <div class="row">
+          <button type="button" id="dotCopy">复制指令</button>
+          <small id="dotNotice" role="status"></small>
+        </div>
+      </div>
+    </section>
   </div>
   <div id="checks" hidden></div>
   <button id="showTrees" type="button" hidden>查看 Git 工作树</button>
