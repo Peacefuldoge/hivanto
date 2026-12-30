@@ -22,6 +22,11 @@
 
 Describe your goal in **Codex, Antigravity, or DeepSeek Harness**. Your current client coordinates the team. Use its built-in agents or split implementation, testing, and review across providers. The Hivanto workbench shows each agent’s progress, messages, and Git worktree.
 
+<p align="center">
+  <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="Animated Watch bunny showing monitoring, an alert, a request for input, completion, a pause and a lost connection"></a>
+  <br><em>When Watch is on, the bunny changes expression with your batch. All six states are shown here.</em>
+</p>
+
 **New in v1.9.1** · [Share a summary with Dot](docs/features/watch.en.md#dot) for one execution, choose which alerts matter and revoke access at any time. Confirm the actual schedule in Dot.
 
 **New in v1.9.0** · [Watch](docs/features/watch.en.md) monitors a selected run without taking a team slot. An animated bunny shows progress, alerts and connection health.

@@ -23,6 +23,11 @@
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。你可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。工作台实时显示成员进度、消息和 Git 工作树。
 
+<p align="center">
+  <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch 小兔用动画展示正常巡检、发现异常、等待决策、任务完成、暂停监控和连接中断"></a>
+  <br><em>开启 Watch 后，小兔会随本批次的状态变化。图中并排展示六种表情。</em>
+</p>
+
 **v1.9.1 新增** · [让 Dot 只读巡检](docs/features/watch.md#dot) 支持为单次执行开放脱敏摘要，设置通知条件，随时撤销。在已连接电脑的 Dot 中确认实际巡检计划。
 
 **v1.9.0 新增** · [Watch 独立值班](docs/features/watch.md) 可按批次开启。小兔显示巡检、异常、等待决策、完成、暂停和失联状态，不占成员名额。
