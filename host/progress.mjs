@@ -22,7 +22,7 @@ function languages(files){
 function describe(e,code){
   // Only fixed lifecycle labels from the observer may reach the native panel.
   if(['reported','native'].includes(e.source)){
-    const safe=['原生委派','原生成员已启动','原生定向消息','原生成员完成','原生成员失败','原生成员停止',
+    const safe=['原生委派','原生成员已启动','原生定向消息','原生公告板发言','原生成员完成','原生成员失败','原生成员停止',
       '主控已结束','主控未完成','已连接原生会话','核对原生成员交付','分析中','处理中','验证中','汇总中'];
     return safe.includes(e.text)?e.text:e.kind==='start'?'开始观察':'状态更新';
   }
@@ -66,7 +66,7 @@ export function progress(state){
     agents[key]={name:a.name,role:id==='lead'?'主控':id+' · '+role,
       parent:id==='lead'?'':a.parent||'/root',native:!!a.native,duty:duty||(a.native?'原生子智能体':code?'等待分工':'当前会话')};
   }
-  const events=run.events.map(e=>({who:e.who,to:e.to,kind:e.kind,t:e.t,
+  const events=run.events.map(e=>({who:e.who,to:e.to,kind:e.kind,t:e.t,...(e.board?{board:true}:{}),
     text:describe(e,code),source:['native','reported'].includes(e.source)?e.source:'summary'}));
   const stages=events.filter(e=>e.kind!=='message').map(e=>({t:e.t,label:e.text,detail:agents[e.who]?.role}));
   return {id:run.id,title:run.title+' · '+agents['/root']?.name,start:run.start,end:run.end,

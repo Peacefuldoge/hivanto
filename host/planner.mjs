@@ -55,6 +55,8 @@ export function graph(raw,plan,bridge){
   bridge.paths(files);
   if(plan.files&&plan.files.some(f=>!files.includes(f)))throw Error('分工遗漏指定文件');
   const tests=plan.tests||raw.tests;
+  if(Array.isArray(tests)&&tests.some(f=>typeof f==='string'&&/\s/.test(f)))
+    throw Error('tests 只能填写已分配的测试文件相对路径，例如 ["tests/example.test.mjs"]，不能填写命令。尚未派发。');
   bridge.paths(tests);
   if(tests.some(f=>!files.includes(f)))throw Error('测试不在交付清单中');
   for(const file of tests)bridge.language(file);

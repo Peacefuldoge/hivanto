@@ -34,7 +34,10 @@ export function applyEvent(state,event,source){
     append(id,'start','原生成员已启动');
   }else{
     if(!run.agents[key])throw Error('未知成员');
-    if(kind==='message'){
+    if(kind==='broadcast'&&mode!=='solo'&&!to){
+      append(id,'message','原生公告板发言');
+      run.events.at(-1).board=true;
+    }else if(kind==='message'){
       if(id===to||!to||!run.agents[path(to)])throw Error('消息目标无效');
       append(id,'message','原生定向消息',to);
     }else if(kind==='progress'&&Object.hasOwn(steps,step))append(id,'progress',steps[step]);
@@ -58,13 +61,13 @@ async function discussion(rt,lead,input,policy,save){
   return startTeam({goal:input.goal,team,mode},rt,save);
 }
 
-export async function startObservation(config,rt,input,policy,notify){
+export async function startObservation(config,rt,input,policy,notify,externalStore){
   const {file,root,lead}=config;
   const {mode,driver,nested,maxMembers}=policy;
-  const db=store(file);
+  const db=externalStore||store(file);
   let state,job,closed=false,timer;
   const save=s=>{state=s;db.save(s);notify(s);};
-  const closeDb=()=>{if(!closed){closed=true;clearTimeout(timer);db.close();}};
+  const closeDb=()=>{if(!closed){closed=true;clearTimeout(timer);if(!externalStore)db.close();}};
   try{
     if(input.taskType==='discussion'){
       job=await discussion(rt,lead,input,policy,s=>save(Object.assign(s,{kind:'discussion',mode,root,lead})));
@@ -103,6 +106,8 @@ export async function startObservation(config,rt,input,policy,notify){
         for(const event of events)applyEvent(next,event,source);
         if(status==='done'&&mode==='native'&&Object.keys(next.run.agents).length===1)
           throw Error('尚未观察到原生成员，不得标记成功');
+        if(status==='done'&&nested&&!Object.values(next.run.agents).some(a=>a.parent&&a.parent!=='/root'))
+          throw Error('尚未观察到下级委派，不得标记嵌套成功');
         if(status==='running')save(next);
         else{
           state=next;
@@ -116,7 +121,8 @@ export async function startObservation(config,rt,input,policy,notify){
     }else{
       finished=(async()=>{
         try{
-          const outcome=await (rt.native||runNative)(rt,{lead,goal:input.goal,limit:maxMembers,nested},ctrl.signal,e=>{
+          const outcome=await (rt.native||runNative)(rt,{lead,goal:input.goal,limit:maxMembers,nested,
+            model:policy.spec?.model,effort:policy.spec?.effort},ctrl.signal,e=>{
             applyEvent(state,e,source);save(state);
           });
           run.unattributed=outcome.missing;

@@ -32,11 +32,24 @@
   <p id="privacy" hidden>只导出数量，不含成员身份、任务目标或消息正文。</p>
   <button id="resume" hidden>从检查点继续</button>
   <fieldset>
+    <div class="row"><label for="runMode">运行模式</label>
+      <select id="runMode">
+        <option value="federated">跨厂商 · Federated</option>
+        <option value="homogeneous">同厂商 · Homogeneous</option>
+        <option value="native">原生 · Native</option>
+        <option value="solo">独立 · Solo</option>
+      </select>
+    </div>
+    <p id="modeHelp"></p>
+    <div id="nativeOptions" hidden>
+      <label>子成员上限 <input id="nativeLimit" type="number" min="1" max="8" value="2"></label>
+      <label><input id="nativeNested" type="checkbox"> 嵌套委派</label>
+    </div>
     <label for="goal">共同目标</label>
     <textarea id="goal" rows="3" maxlength="1200" placeholder="例如，分别估算和复核两种方案的成本，直接交换假设，再汇总差异。"></textarea>
     <div id="team"></div>
-    <div class="row"><button id="add">＋ 添加成员</button><button id="remove">移除末位</button></div>
-    <p>仅文字任务，每名成员最多处理 3 次。成员可直接交换消息，报告发给主控。任务与消息保存在本机，调用可能产生费用。配置在下批生效。</p>
+    <div id="memberControls"><div class="row"><button id="add">＋ 添加成员</button><button id="remove">移除末位</button></div></div>
+    <p>仅文字任务。任务与消息保存在本机，调用可能产生费用。配置在下批生效。</p>
     <button id="start">开始协作</button>
   </fieldset>
   <button id="pause" hidden>暂停并保存</button>

@@ -21,8 +21,8 @@ export function serveWorkstation(actions, sessions) {
     task: words,...selection,
     parent:memberId.optional().describe('Explicit supervisor. It delegates to this child and consumes its results. Do not add a reverse dependency.'),
     nativeChildren:z.int().min(1).max(7).optional().describe('Only on explicit request. Reserve this many additional native helpers for this member, included in maxMembers.'),
-    files,
-    dependsOn: z.array(z.string()).max(7),
+    files:files.describe('Only this member’s own output files. Never include a dependency’s files.'),
+    dependsOn: z.array(z.string()).max(7).describe('Required. Use [] for independent jobs, ["M1"] for a job waiting for M1.'),
   });
   return serveStdio(() => {
     const server = new McpServer({ name: sessions?'hivanto':'workstation', version }, { capabilities: { tools: {}, resources: {} } });
@@ -66,12 +66,13 @@ export function serveWorkstation(actions, sessions) {
       members:z.array(z.strictObject({provider:z.string().min(1).max(32),role:z.string().trim().min(1).max(32),...selection})).min(1).max(8).optional(),
       nested:z.boolean().optional(),
       goal: words, maxMembers: z.int().min(1).max(8).optional(),
-      jobs: z.array(member).min(1).max(8).optional(), tests: files.optional(),
+      jobs: z.array(member).min(1).max(8).optional(),
+      tests: files.optional().describe('Relative file paths already assigned to jobs, e.g. ["tests/example.test.mjs"]. Never commands or globs.'),
     });
     tool('observe','Only for an active conversation driver. Report actual observed native tool metadata, never guessed events. Solo allows only your own progress. No private text. Use the UUID from swarm_start. End with status done or failed. Do not call for session, federated or homogeneous.',{
       id:z.string().uuid(),sequence:z.int().min(1).optional(),
       events:z.array(z.strictObject({
-        id:address,kind:z.enum(['spawn','message','progress','done','failed','stop']),
+        id:address,kind:z.enum(['spawn','message','broadcast','progress','done','failed','stop']),
         parent:address.optional(),to:address.optional(),step:z.enum(['analyze','implement','verify','report','wait']).optional()
       })).max(64).optional(),
       status:z.enum(['running','done','failed','stop']).optional()

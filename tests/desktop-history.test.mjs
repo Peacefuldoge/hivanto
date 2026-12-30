@@ -1,0 +1,50 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {randomUUID} from 'node:crypto';
+import {serve} from '../host/server.mjs';
+import {store} from '../host/store.mjs';
+
+test('desktop history is read-only, scoped to this project and live without acquiring scheduler locks',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'hivanto-history-'));
+  const root=join(dir,'private-project');
+  const file=i=>join(dir,'chat-'+String(i).padStart(24,'0')+'.sqlite');
+  const db=store(file(1));
+  t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true,maxRetries:5});});
+  writeFileSync(file(2),'bad store');
+  const rt={list:[],scrub:String};
+  const host=await serve(rt,':memory:',null,null,null,root,dir);
+  t.after(()=>host.close());
+  const fetchData=async url=>(await fetch(host.url+url,{headers:{'X-Swarm-View':'1'}})).json();
+  const run={id:randomUUID(),title:'原生 · 原生会话',start:1,mode:'native',status:'running',
+    events:[],stages:[],sessions:{lead:1},result:'private answer',agents:{'/root':{name:'codex'}}};
+  const state={run,kind:'observation',root,lead:'codex',goal:'private prompt'};
+  db.save(state);
+  const other=randomUUID();
+  db.save({...state,root:dir,run:{...run,id:other}});
+  const history=await fetchData('history');
+  assert.equal(history.length,1);
+  assert.equal(history[0].id,run.id);
+  assert.match(history[0].title,/codex · 原生/);
+  const status=await fetchData('status?id='+run.id);
+  assert.equal(status.readOnly,true);
+  assert.equal(status.desktop,true);
+  assert.equal(status.status,'running');
+  assert.equal((await fetchData('panel/state?id='+other)).runs.length,0);
+  assert.equal((await fetchData('panel/state?id=../tasks.sqlite')).runs.length,0);
+  const response=await fetch(host.url+'cancel',{method:'POST',headers:{'Content-Type':'application/json',
+    origin:new URL(host.url).origin},body:JSON.stringify({id:run.id})});
+  assert.equal(response.status,400);
+  assert.equal(db.read(run.id).run.status,'running');
+  run.status='done';
+  run.events.push({kind:'done',t:42,who:'/root',source:'native',text:'private raw text'});
+  db.save(state);
+  const panel=await fetchData('panel/state?id='+run.id);
+  assert.equal(panel.runs[0].status,'done');
+  assert.equal(panel.runs[0].events.length,1);
+  assert.doesNotMatch(JSON.stringify({history,status,panel}),/private/);
+  db.save({...state,root:dir});
+  assert.equal((await fetchData('panel/state?id='+run.id)).runs.length,0);
+});

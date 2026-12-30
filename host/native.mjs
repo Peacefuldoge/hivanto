@@ -154,33 +154,33 @@ export async function controls(config,rt){
         index=null;
         ownId=host.snapshot().run.id;
       }else{
-      if(id){
-        await release();
-        const prior=archived(id);
-        if(!prior||prior.kind!=='code'||!prior.plan.native||prior.root!==root||
-           prior.plan.team[0].id!==lead||JSON.stringify(prior.plan.scope)!==JSON.stringify(scope)||
-           prior.plan.maxMembers>max||!['paused','failed'].includes(prior.run.status))
-          throw Error('没有匹配的可续作任务');
-        plan=prior.plan;
-      }else{
-        if(!index)throw Error('请先调用 swarm_explore');
-        const team=[lead,...selected.workers].map(id=>providerSpec(id));
-        const {goal,jobs,tests,maxMembers=max}=input;
-        if(maxMembers>max)throw Error('超过本机人数上限');
-        if(!!jobs!==!!tests)throw Error('请同时提供 jobs 和 tests，或都省略');
-        plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,native:{base:index.base,read,jobs,tests}};
-        if(jobs)graph(plan.native,plan,bridge);
-        if((await bridge.explore(root,scope)).base!==index.base)throw Error('仓库已改变，请重新探索');
-        await release();
-      }
-      host=await serve(rt,file,{plan,root},undefined,preview);
-      const response=await fetch(host.url+(id?'resume':'code'),{method:'POST',
-        headers:{origin:new URL(host.url).origin,'content-type':'application/json'},
-        body:JSON.stringify(id?{id}:{})});
-      const body=await response.json();
-      if(!response.ok)throw Error(body.error);
-      index=null;
-      ownId=body.id;
+        if(id){
+          await release();
+          const prior=archived(id);
+          if(!prior||prior.kind!=='code'||!prior.plan.native||prior.root!==root||
+             prior.plan.team[0].id!==lead||JSON.stringify(prior.plan.scope)!==JSON.stringify(scope)||
+             prior.plan.maxMembers>max||!['paused','failed'].includes(prior.run.status))
+            throw Error('没有匹配的可续作任务');
+          plan=prior.plan;
+        }else{
+          if(!index)throw Error('请先调用 swarm_explore');
+          const team=[lead,...selected.workers].map(id=>providerSpec(id));
+          const {goal,jobs,tests,maxMembers=max}=input;
+          if(maxMembers>max)throw Error('超过本机人数上限');
+          if(!!jobs!==!!tests)throw Error('请同时提供 jobs 和 tests，或都省略');
+          plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,native:{base:index.base,read,jobs,tests}};
+          if(jobs)graph(plan.native,plan,bridge);
+          if((await bridge.explore(root,scope)).base!==index.base)throw Error('仓库已改变，请重新探索');
+          await release();
+        }
+        host=await serve(rt,file,{plan,root},undefined,preview);
+        const response=await fetch(host.url+(id?'resume':'code'),{method:'POST',
+          headers:{origin:new URL(host.url).origin,'content-type':'application/json'},
+          body:JSON.stringify(id?{id}:{})});
+        const body=await response.json();
+        if(!response.ok)throw Error(body.error);
+        index=null;
+        ownId=body.id;
       }
       const result=summary(host.snapshot());
       // Release the scheduler lock on completion, even when this desktop
@@ -209,6 +209,7 @@ export async function controls(config,rt){
       read=chosen;
       return {project:root,base:index.base,lead,workers,scope,maxMembers:max,modes,
         homogeneous:[lead],nativeDrivers:['session','conversation'],
+        planHint:'For code pass jobs and tests together. Each job requires id (M1 onward), provider, task, files (own paths only), dependsOn ([] or earlier IDs). Optional parent denotes supervisor, nativeChildren reserves additional helpers. Set nested=true when using either. tests is an array of relative paths from jobs, never commands. Omit members for code.',
         ...(selection?{sources}:{index:index.index,truncated:index.truncated})};
     },
     start:input=>launch(input),

@@ -311,6 +311,8 @@ details.event-text[open] summary .reduce{display:inline}
 .agent-tree ul>li{padding:10px 0 0 var(--bend)}
 .agent-tree ul>li:before,.agent-tree ul>li:after{content:"";position:absolute;left:0;top:0;border-left:2px solid var(--connector);bottom:0}
 .agent-tree ul>li:after{height:47px;width:var(--bend);border-bottom:2px solid var(--connector);border-radius:0 0 0 10px}
+.agent-tree ul>li.has-peer-route:before,.agent-tree ul>li.has-peer-route:after{border-left:2px dashed var(--green)}
+.agent-tree ul>li.has-peer-route:after{border-bottom:2px dashed var(--green)}
 .agent-tree ul>li:last-child:before{display:none}
 .agent-tree .tree-row{display:flex;align-items:center;gap:6px}
 .agent-tree .tree-row>div{min-width:0;flex:1}

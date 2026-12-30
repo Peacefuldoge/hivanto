@@ -6,20 +6,25 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {chooseMode,policy,hierarchy} from '../host/modes.mjs';
 import {nativeEvents} from '../host/native-events.mjs';
+import {nativeAnswer} from '../host/native-run.mjs';
 import {controls,binding} from '../host/native.mjs';
 import {visual} from '../host/progress.mjs';
-import {store} from '../host/store.mjs';
 
 const config={lead:'codex',max:4};
 const only={list:[{id:'codex'}],scrub:String};
 test('intent defaults are per-call and fail closed on vendor conflicts',()=>{
   const choose=goal=>chooseMode({goal},'codex');
   assert.equal(choose('这次只用 Codex，不用其他协作'),'solo');
+  assert.equal(choose('我这次只想用codex'),'solo');
+  assert.equal(choose('不要跨厂商，用两个成员并行开发'),'homogeneous');
   assert.equal(choose('请用 Codex 原生蜂群'),'native');
   assert.equal(choose('只用多个 Codex 同厂商并行开发'),'homogeneous');
   assert.equal(choose('只用两个 Codex 并行开发'),'homogeneous');
   assert.equal(chooseMode({mode:'homogeneous',goal:"同厂商开发，输入为 'solo' 时返回 true"},'codex'),'homogeneous');
   assert.equal(choose('纯 Codex 团队'),'homogeneous');
+  assert.equal(choose('跨厂商开发，M2 用原生子智能体复核'),'federated');
+  assert.equal(choose('同厂商蜂群，给测试员加原生子智能体'),'homogeneous');
+  assert.equal(choose('独立模式，打开工作台'),'solo');
   assert.equal(choose('独立审查并跨厂商开发'),'federated');
   assert.equal(choose('新增空输入测试'),'federated');
   assert.throws(()=>choose('只用 DeepSeek'),/主控/);
@@ -72,6 +77,32 @@ test('ACP partial notifications require success and addressable recipients',()=>
   assert.equal(e.missing,1);
   assert.doesNotMatch(JSON.stringify(seen),/secret/);
 });
+test('a coordinator progress note or a failed native worker cannot certify successful delivery',()=>{
+  assert.equal(nativeAnswer('成员仍在处理'), '');
+  assert.equal(nativeAnswer('稍后我将用 HIVANTO_FINAL 报告'), '');
+  assert.equal(nativeAnswer('HIVANTO_FINAL：  '), '');
+  assert.equal(nativeAnswer('正在核对\n**HIVANTO_FINAL**： 一致'), '一致');
+  const e=nativeEvents({provider:'codex',limit:1,emit(){}});
+  e.item({type:'subAgentActivity',agentThreadId:'x',kind:'started'},'main','main');
+  e.item({type:'subAgentActivity',agentThreadId:'x',kind:'failed'},'main','main');
+  assert.match(e.failed,/执行失败/);
+});
+test('ACP board posts are separate from direct routes and ambiguous agent names do not fabricate a recipient',()=>{
+  const seen=[];
+  const e=nativeEvents({provider:'antigravity',limit:2,emit:x=>seen.push(x)});
+  const send=(toolCallId,name,rawInput)=>e.tool({toolCallId,name,rawInput,status:'completed'});
+  send('1','swarm',{action:'add',name:'Reviewer'});
+  send('2','send_message',{Recipient:'@reviewer',Message:'private direct message'});
+  send('3','post_message',{text:'private board message'});
+  send('3','post_message',{text:'duplicate'});
+  send('4','swarm',{action:'add',name:'reviewer'});
+  send('5','send_message',{Recipient:'reviewer'});
+  assert.deepEqual(seen.map(x=>x.kind),['spawn','message','broadcast','spawn']);
+  assert.equal(seen[1].to,'M1');
+  assert.equal(e.missing,1);
+  assert.equal(e.count,2);
+  assert.doesNotMatch(JSON.stringify(seen),/private|reviewer|duplicate/i);
+});
 async function fixture(t,rt=only){
   const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-modes-')));
   const cfg={...binding(['codex','--root',dir]),file:join(dir,'db.sqlite')};
@@ -87,6 +118,7 @@ test('solo tracks the current conversation only, observing cannot dispatch or le
   assert.equal(start.metrics.members,0);
   assert.match(start.panelAction,/swarm_observe/);
   await assert.rejects(api.observe({id:start.id,events:[{kind:'spawn',id:'M1'}]}),/独立/);
+  await assert.rejects(api.observe({id:start.id,events:[{kind:'broadcast',id:'lead'}]}),/无效/);
   await assert.rejects(api.observe({id:'no',status:'done'}),/匹配/);
   await assert.rejects(api.observe({id:start.id,status:'done',sequence:3}),/序号/);
   const end=await api.observe({id:start.id,events:[{id:'lead',kind:'progress',step:'verify'}],status:'done'});
@@ -101,11 +133,14 @@ test('conversation driver: reject imaginary completion, enforce IDs and persist 
   const {api}=await fixture(t);
   const {id}=await api.start({goal:'原生多智能体',driver:'conversation',nested:true,maxMembers:2});
   await assert.rejects(api.observe({id,status:'done'}),/尚未观察/);
+  await assert.rejects(api.observe({id,events:[{kind:'spawn',id:'M1'}],status:'done'}),/下级委派/);
   await assert.rejects(api.observe({id,events:[{kind:'spawn',id:'M1'},{kind:'message',id:'M1',to:'M3'}]}),/无效/);
   const res=await api.observe({id,events:[{kind:'spawn',id:'M1'},{kind:'spawn',id:'M2',parent:'M1'},
-    {kind:'message',id:'M2',to:'M1'},{kind:'done',id:'M2'},{kind:'done',id:'M1'}],status:'done'});
+    {kind:'message',id:'M2',to:'M1'},{kind:'broadcast',id:'M1'},{kind:'done',id:'M2'},{kind:'done',id:'M1'}],status:'done'});
   assert.equal(res.metrics.members,2);
-  assert.equal(res.metrics.messages,3);
+  assert.equal(res.metrics.messages,4);
+  assert.equal(res.metrics.peerMessages,2);
+  assert.equal(res[visual].events.filter(e=>e.board).length,1);
   assert.equal(res[visual].agents['/root/M2'].parent,'/root/M1');
   assert.equal(res[visual].events.at(-1).source,'reported');
 });

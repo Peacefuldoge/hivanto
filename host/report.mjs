@@ -42,7 +42,7 @@ export function report(card,documentMode=false){
   }
   if(documentMode){
     const messages=events.filter(e=>e.kind==='message');
-    html+=group('消息 · '+messages.length,messages.map(e=>row(label(e.who)+' → '+label(e.to),
+    html+=group('消息 · '+messages.length,messages.map(e=>row(label(e.who)+' → '+(e.board?'公告板':label(e.to)),
       esc(e.text),'<small>'+clock(e.t)+'</small>')).join('')||'<p>暂无消息</p>');
     html+=group('工作流 · '+events.length+' 个事件','<div class="trail">'+events.map(e=>
       row(label(e.who),esc(e.text),'<small>'+clock(e.t)+'</small>')).join('')+'</div>');

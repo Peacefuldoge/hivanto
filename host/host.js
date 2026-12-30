@@ -42,14 +42,37 @@ function add(list,preferred,role){
     }catch(e){ if(ticket===generation) note.textContent=e.message; }
   }
   clear();
-  client.onchange=clear;
+  client.onchange=()=>{clear();if(box===rows[0]?.box)configureMode();};
   model.onchange=()=>probe(model.value);
   box.querySelector('button').onclick=()=>probe();
   $('team').append(box);
-  rows.push({box,read(){
+  rows.push({box,client,clear,read(){
     if(!ready)throw Error('请先检测每一行的模型');
     return {id:client.value,model:model.value,effort:effort.value,role:input.value};
   }});
+}
+function configureMode(){
+  const mode=$('runMode').value;
+  const single=mode==='solo'||mode==='native';
+  const lead=rows[0].client.value;
+  $('memberControls').hidden=single;
+  $('nativeOptions').hidden=mode!=='native';
+  $('modeHelp').textContent={
+    solo:'仅调用所选主控一次，不创建子成员。',
+    native:'在所选客户端的隔离会话中使用原生工具。仅展示客户端公开的事件。',
+    homogeneous:'全部成员使用主控所在客户端，模型与思考强度可分别选择。',
+    federated:'选择至少两种客户端。成员可以直接交换消息并向主控汇报。'
+  }[mode];
+  for(const row of rows.slice(1)){
+    row.box.hidden=single;
+    row.client.disabled=mode==='homogeneous';
+    if(row.client.disabled&&row.client.value!==lead){
+      row.client.value=lead;
+      row.clear();
+    }
+  }
+  $('remove').disabled=rows.length<=2;
+  $('add').disabled=rows.length>=9;
 }
 let selected='',currentId,version=0;
 function dependencyMap(nodes,pending){
@@ -100,7 +123,7 @@ async function refresh(){
   $('showTrees').hidden=!trees.length;
   $('showTrees').textContent='查看 Git 工作树 · '+trees.filter(t=>t.kind==='worker').length+' 名成员 →';
   document.querySelector('fieldset').disabled=running;
-  $('cancel').hidden=status!=='running';
+  $('cancel').hidden=state.desktop||status!=='running';
   $('pause').hidden=readOnly||status!=='running';
   $('develop').disabled=running;
   $('checks').hidden=!state.checks.length;
@@ -153,12 +176,18 @@ async function init(){
   add(list,lead,'分工与汇总');
   add(list,rest[0],'分析');
   add(list,rest[1],'独立复核');
-  $('add').onclick=()=>{if(rows.length<5)add(list,'local','补充验证');};
-  $('remove').onclick=()=>{if(rows.length>3)rows.pop().box.remove();};
+  $('runMode').onchange=configureMode;
+  configureMode();
+  $('add').onclick=()=>{if(rows.length<9)add(list,'local','补充验证');configureMode();};
+  $('remove').onclick=()=>{if(rows.length>2)rows.pop().box.remove();configureMode();};
   $('start').onclick=async()=>{
     $('error').textContent='';
     try{
-      await api('start',{team:rows.map(r=>r.read()),goal:$('goal').value});
+      const mode=$('runMode').value;
+      const team=rows.filter(r=>!r.box.hidden).map(r=>r.read());
+      await api('start',{mode,team,goal:$('goal').value,...(mode==='native'?{
+        maxMembers:Number($('nativeLimit').value),nested:$('nativeNested').checked
+      }:{})});
       await view('');
     }catch(e){fail(e);}
   };

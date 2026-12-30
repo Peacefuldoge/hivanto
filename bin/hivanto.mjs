@@ -10,10 +10,11 @@ const help=`Hivanto ${version}
        [--max-members 1..8] [--no-open | --open] [--dry-run]
   config                      Show shared desktop settings
   doctor                      Check dependencies and provider discovery
-  start [--lead CLIENT]       Start the dashboard on loopback
+  start [--root DIR] [--lead CLIENT]   View this project's desktop runs, worktrees and team dashboard
   worktrees [--root DIR] [--format json|tsv]   Inspect Git worktrees
   chat CLIENT [--root DIR]    Launch a client session
   mcp CLIENT [--root DIR]     Combined swarm_* and bridge_* MCP server
+  Desktop modes               solo, native, homogeneous, federated (per conversation)
   code --apply PLAN DIR       Run a code project, or --resume ID
   bridge COMMAND ...          Original Bridge CLI (doctor, serve, demo, run, mcp)
   preview CLIENT --root DIR   Inspect an existing native run`;

@@ -2,9 +2,9 @@
 // The public graph contains only per-run ordinals and observed event categories.
 export function nativeEvents({provider,limit,nested,emit}){
   const ids=new Map(),paths=new Map(),seen=new Set(),calls=new Map(),ended=new Set();
-  const root='lead';
+  const root='lead',aliases=new Map();
   const get=key=>key==null?undefined:ids.get(key);
-  let missing=0;
+  let missing=0,failed=false;
   function spawn(key,parent=root,path){
     if(!key||!parent){missing++;return;}
     if(ids.has(key))return get(key);
@@ -20,9 +20,19 @@ export function nativeEvents({provider,limit,nested,emit}){
     if(!from||!to||from===to){missing++;return;}
     emit({kind:'message',id:from,to});
   }
+  // ACP call ids distinguish separate workers even if their roles have the
+  // same display name. Resolve mentions only when there is a unique match.
+  const normalize=name=>typeof name==='string'?name.trim().replace(/^@/,'').toLowerCase():'';
+  function recipient(name){
+    const matches=aliases.get(normalize(name));
+    if(matches?.length===1)return matches[0];
+    const active=matches?.filter(id=>!ended.has(id));
+    if(active?.length===1)return active[0];
+  }
   function finish(id,status){
     if(!id||ended.has(id))return;
     ended.add(id);
+    if(status==='failed')failed=true;
     emit({kind:status,id});
   }
   function item(e,thread,main){
@@ -59,8 +69,8 @@ export function nativeEvents({provider,limit,nested,emit}){
     const args=u.rawInput||u.args||{};
     const type=(u.name||u.title||prev?.type||'').replace(/^Run /i,'').toLowerCase();
     const action=args.action??prev?.action;
-    const name=args.name||args.Role||args.agent||args.Recipient||args.recipient||args.to||prev?.name;
-    if(!['swarm','subagent','invoke_subagent','send_message','wait_agent','read_board'].includes(type))return;
+    const name=args.Recipient||args.recipient||args.agent||args.to||args.name||args.Role||prev?.name;
+    if(!['swarm','subagent','invoke_subagent','send_message','post_message','wait_agent','read_board','swarm_wait'].includes(type))return;
     if(!prev&&calls.size>=512)throw Error('原生事件超过观察上限');
     calls.set(key,{type,name,action});
     if(u.status==='failed'){seen.add(key);return;}
@@ -71,13 +81,17 @@ export function nativeEvents({provider,limit,nested,emit}){
         const data=u.content?.find(x=>x.content?.type==='text')?.content?.text;
         if(data&&!/^started subagent /i.test(data)){missing++;return;}
       }
-      spawn(name||key);
+      const id=spawn(key);
+      const alias=normalize(name);
+      if(alias)aliases.set(alias,[...(aliases.get(alias)||[]),id]);
     }else if(type==='send_message'||type==='swarm'&&['send','message'].includes(action)){
-      message(root,get(name));
-    }else if(type==='swarm'&&action==='kill')finish(get(name),'stop');
-    else if(type==='wait_agent'||type==='read_board')emit({kind:'progress',id:root,step:'wait'});
+      message(root,recipient(name));
+    }else if(type==='post_message')emit({kind:'broadcast',id:root});
+    else if(type==='swarm'&&action==='kill')finish(recipient(name),'stop');
+    else if(['wait_agent','read_board','swarm_wait'].includes(type))emit({kind:'progress',id:root,step:'wait'});
   }
   return {item,tool,get count(){return ids.size;},get missing(){return missing;},
     get allDone(){return ids.size>0&&ids.size===ended.size;},
-    get failed(){return ids.size===0?'没有收到 '+provider+' 原生子智能体的创建回执':'';}};
+    get failed(){return ids.size===0?'没有收到 '+provider+' 原生子智能体的创建回执':
+      failed?'原生子智能体执行失败，未确认完整交付':'';}};
 }

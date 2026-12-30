@@ -34,7 +34,7 @@
   const names={ready:'未开始',running:'运行中',done:'已完成',failed:'失败',paused:'已暂停',stop:'已中止',unknown:'未确认',blocked:'阻塞中'};
   const kindName={start:'开始任务',resume:'唤回',done:'交付',message:'消息',progress:'进度',stop:'中止',failed:'失败',end:'本轮结束'};
   const stateBadge=key=>`<span class="state ${esc(key)}">${names[key]||'未确认'}</span>`;
-  const direct=e=>e.kind==='message'&&e.who!==ROOT&&e.to!==ROOT;
+  const direct=e=>e.kind==='message'&&!e.board&&e.who!==ROOT&&e.to!==ROOT;
   const state={data:null,run:null,tab:'map',follow:true,cursor:null,selected:'',route:'all',who:'',pair:null,q:'',msgLimit:24,logLimit:14};
   let snap=null,timer=null,etag='',loading=false,stopped=false,heartbeat=null,net='pending',lastReceived=0;
   let elements={};
@@ -80,7 +80,7 @@
     const steps=run.events.slice();
     // The workstation already persists the coordinator's terminal event.
     // Only the standalone transcript reader needs a synthetic end marker.
-    if(run.end&&!embedded)steps.push({t:Math.max(run.end,steps.at(-1).t),kind:'end',who:ROOT,to:'',text:''});
+    if(run.end&&!embedded&&!federated)steps.push({t:Math.max(run.end,steps.at(-1).t),kind:'end',who:ROOT,to:'',text:''});
     return steps;
   }
   function snapshot(){
@@ -131,7 +131,7 @@
     $('footnote').textContent=stopped?'本地快照 · 视窗服务已停止':net==='error'?'上次连接的记录 · 暂未同步':
       !atEnd?'回放期间固定在所选事件，点“最新”返回当前批次末尾。':
       state.data.waiting&&run.end?'本轮尚无新子任务，当前显示历史协作。':
-      run.end&&embedded?'本批次已结束 · 可回放事件和查看交付结果':
+      run.end&&(embedded||federated)?'本批次已结束 · 可回放事件和查看交付结果':
       run.end?'本批次已结束 · '+(state.follow?'新协作开始后自动切换':'手动选择批次'):'每 2 秒检查本机记录 · 可见性受事件落盘时间影响';
   }
 
@@ -139,6 +139,7 @@
     const groups=new Map();
     for(const k of Object.keys(elements))if(k!==ROOT)groups.set(`${ROOT}~${k}`,{a:ROOT,b:k,lead:true,n:0,out:0,back:0});
     for(const e of snap.messages){
+      if(e.board)continue;
       const [a,b]=[e.who,e.to].sort();
       const k=`${a}~${b}`;
       const pair=groups.get(k)||{a,b,lead:a===ROOT,n:0,out:0,back:0};
@@ -174,7 +175,8 @@
       const kids=keys.filter(x=>elements[x].parent===k&&x!==k);
       const child=kids.map(node).join('');
       const meta=parent&&elements[parent]?'<small class="from-agent">'+label(parent)+' → '+label(k)+'</small>':'';
-      return '<li><div class="tree-row"><div>'+meta+nodeMarkup(k)+'</div>'+
+      const route=pair?.n&&!pair.lead?' class="has-peer-route"':'';
+      return '<li'+route+'><div class="tree-row"><div>'+meta+nodeMarkup(k)+'</div>'+
         (pair?.n?linkButton(pair,''):'')+'</div>'+(child?'<ul>'+child+'</ul>':'')+'</li>';
     }
     const tree=node(ROOT)+keys.filter(k=>!used.has(k)).map(node).join('');
@@ -243,7 +245,7 @@
   }
   function eventCard(e,showJump=true){
     const msg=e.kind==='message';
-    const to=msg?`${icon('arrow',14)}<strong>${label(e.to)}</strong>`:'';
+    const to=msg?`${icon('arrow',14)}<strong>${e.board?'公告板':label(e.to)}</strong>`:'';
     const time=showJump?`<button class="jump" data-jump="${snap.steps.indexOf(e)}" aria-label="定位到 ${hh(e.t)} 的事件">${icon('clock',12)}${hh(e.t)}</button>`:`<time>${hh(e.t)}</time>`;
     return `<article class="event-block">
       <div class="event-head">${avatar(e.who,'mini')}<strong>${label(e.who)}</strong>${to}
@@ -279,14 +281,16 @@
     const list=snap.messages.filter(e=>{
       if(selected&&!isMember(e,selected))return false;
       if(pair&&!pair.every(k=>isMember(e,k)))return false;
-      if(state.route==='peer'&&!direct(e)||state.route==='lead'&&direct(e))return false;
+      if(pair&&state.oneWay&&e.who!==pair[0])return false;
+      if(state.route==='peer'&&!direct(e)||state.route==='lead'&&(direct(e)||e.board)||state.route==='board'&&!e.board)return false;
       return !q||[name(e.who),name(e.to),nickname(e.who),nickname(e.to),e.published>snap.moment?'':e.text,hh(e.t)].join(' ').toLowerCase().includes(q);
     }).reverse();
     for(const b of $('routes').children)b.setAttribute('aria-pressed',state.route===b.dataset.route);
+    $('routes').querySelector('[data-route="board"]').hidden=!snap.messages.some(e=>e.board)&&state.route!=='board';
     const filters='<option value="">全部成员</option>'+Object.keys(elements).map(k=>`<option value="${esc(k)}">${label(k)} · ${esc(nickname(k))}</option>`).join('');
     if($('whoFilter').innerHTML!==filters)$('whoFilter').innerHTML=filters;
     $('whoFilter').value=selected;$('search').value=state.q;
-    $('pair').innerHTML=pair?`<button data-action="clearPair" aria-label="取消双向通信筛选">${label(pair[0])} ${icon('both',14)} ${label(pair[1])}${icon('cross',14)}</button>`:'';
+    $('pair').innerHTML=pair?`<button data-action="clearPair" aria-label="取消${state.oneWay?'单':'双'}向通信筛选">${label(pair[0])} ${icon(state.oneWay?'arrow':'both',14)} ${label(pair[1])}${icon('cross',14)}</button>`:'';
     $('matches').textContent=`${list.length} 条`;
     $('messages').innerHTML=list.length?`<div class="msg-list">${list.slice(0,state.msgLimit).map(e=>eventCard(e)).join('')}
       ${list.length>state.msgLimit?`<button class="load-more" data-action="moreMsg">展开更早的 ${list.length-state.msgLimit} 条消息</button>`:''}</div>`:
@@ -426,10 +430,11 @@
     const short=k=>k===ROOT?'主控':k.split('/').pop();
     const nodes=keys.map(k=>`<button type="button" data-agent="${esc(k)}" style="${tint(k)}" title="${esc(elements[k].duty||name(k))}">
       <b>${label(k)}</b><span>${esc(nickname(k))} · ${esc(names[snap.status[k]]||'等待')}</span></button>`).join('');
+    const board=snap.messages.filter(e=>e.board).length;
     const links=[...routes].map(([route,n])=>{
       const [a,b]=route.split('~');
-      return `<button type="button" data-link="${esc(route)}" class="${a!==ROOT&&b!==ROOT?'direct':''}" title="查看双方消息">${esc(short(a))} → ${esc(short(b))} <b>${n}</b></button>`;
-    }).join('');
+      return `<button type="button" data-link="${esc(route)}" data-direction="out" class="${a!==ROOT&&b!==ROOT?'direct':''}" title="查看此方向的消息">${esc(short(a))} → ${esc(short(b))} <b>${n}</b></button>`;
+    }).join('')+(board?`<button type="button" data-action="board" title="查看公告板发言">公告板 <b>${board}</b></button>`:'');
     const {mode,driver,unattributed}=state.run;
     const note=mode==='solo'?'本次没有启动其他智能体':keys.length>1?'等待首条消息':mode==='native'?'尚未观测到原生成员':'尚无成员消息';
     const notice=driver==='conversation'?'当前对话回报':driver==='session'?'原生工具回执':'';
@@ -463,7 +468,7 @@
     if(embedded)embedded.afterRender(state.run,snap.atEnd);
   }
   function resetMessages(){
-    state.q='';state.who='';state.pair=null;state.route='all';state.msgLimit=24;
+    state.q='';state.who='';state.pair=null;state.oneWay=false;state.route='all';state.msgLimit=24;
   }
   function switchTab(tab){
     state.tab=tab;
@@ -632,7 +637,7 @@
       $('graph').querySelectorAll('[data-member]').forEach(b=>{if(b.dataset.member===d.member)b.focus({preventScroll:true})});
       announce(state.selected?name(state.selected)+'，'+(elements[state.selected].duty||names[snap.status[state.selected]]):'所有成员');
     }else if(d.link){
-      resetMessages();state.pair=d.link.split('~');switchTab('messages');
+      resetMessages();state.pair=d.link.split('~');state.oneWay=d.direction==='out';switchTab('messages');
     }else if(d.route){
       state.pair=null;state.route=d.route;state.msgLimit=24;messages();
     }else if(d.jump!==undefined){
@@ -646,6 +651,7 @@
     }else if(d.action){
       switch(d.action){
         case 'all':resetMessages();switchTab('messages');break;
+        case 'board':resetMessages();state.route='board';switchTab('messages');break;
         case 'clear':state.selected='';draw();inspector();break;
         case 'memberChat':resetMessages();state.who=state.selected;switchTab('messages');break;
         case 'memberFlow':switchTab('flow');break;

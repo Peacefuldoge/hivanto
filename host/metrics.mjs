@@ -42,6 +42,10 @@ export function summarize(run) {
         continue;
       }
       const { who, to } = event;
+      if (event.board === true && to === '' && typeof who === 'string' && hasOwn.call(agents, who)) {
+        messages += 1;
+        continue;
+      }
       if (typeof who !== 'string' || typeof to !== 'string' || who === to) {
         continue;
       }

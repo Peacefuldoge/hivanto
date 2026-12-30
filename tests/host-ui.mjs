@@ -10,6 +10,17 @@ const host=await serve({
   list:['deepseek','antigravity','codex','local'].map(id=>({id,name:id})),
   probe:async(id,model)=>({models:['one','two'],model:model||'one',efforts:model==='two'?['high']:['low'],source:id}),
   scrub:String,validate(){},
+  async native(rt,{limit,nested},signal,emit){
+    assert.equal(nested,true);
+    assert.equal(limit,2);
+    emit({kind:'spawn',id:'M1',parent:'lead'});
+    emit({kind:'spawn',id:'M2',parent:'M1'});
+    emit({kind:'message',id:'M2',to:'M1'});
+    emit({kind:'broadcast',id:'M2'});
+    emit({kind:'done',id:'M2'});
+    emit({kind:'done',id:'M1'});
+    return {result:'原生验收完成',count:2,missing:0};
+  },
   async turn(spec,prompt){
     const body=JSON.parse(prompt.split('\n').at(-1));
     if(body.members)return '{"M1":"分析","M2":"验证"}';
@@ -62,6 +73,49 @@ try {
     {members:2,sessions:0,messages:5,peerMessages:1,pending:0});
   assert.deepEqual(errors,[]);
   console.log('Model change, peer message and timeline verified');
+  await page.selectOption('#runMode','homogeneous');
+  const clients=page.locator('[aria-label="客户端"]');
+  assert.equal(await clients.nth(1).isDisabled(),true);
+  assert.equal(await clients.nth(1).inputValue(),await clients.first().inputValue());
+  await clients.first().selectOption('codex');
+  assert.equal(await clients.nth(2).inputValue(),'codex');
+  await page.selectOption('#runMode','solo');
+  assert.equal(await page.locator('#team section:visible').count(),1);
+  await page.locator('#team button').first().click();
+  await page.click('#start');
+  await panel.getByText('本次没有启动其他智能体').waitFor();
+  assert.equal(await panel.locator('#roster [data-agent]').count(),1);
+  await page.selectOption('#runMode','native');
+  await page.check('#nativeNested');
+  await page.click('#start');
+  await page.getByText('原生验收完成',{exact:true}).waitFor();
+  const tree=panel.locator('.agent-tree');
+  await tree.locator('ul ul [data-member="/root/M2"]').waitFor();
+  assert.equal(await tree.locator('[data-member]').count(),3);
+  for(const width of [320,480,980]){
+    await page.setViewportSize({width,height:900});
+    await tree.locator('[data-member="/root/M2"]').waitFor();
+    assert.ok(await tree.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }
+  await tree.locator('.edge.peer').first().click();
+  await panel.locator('#messagesView').getByText('原生定向消息',{exact:false}).first().waitFor();
+  assert.equal(await panel.locator('#matches').textContent(),'2 条');
+  await panel.locator('#roster [data-link="/root/M2~/root/M1"]').click();
+  assert.equal(await panel.locator('#matches').textContent(),'1 条');
+  await panel.locator('#messagesView').getByText('原生定向消息',{exact:false}).first().waitFor();
+  await panel.locator('#roster [data-link="/root/M1~/root/M2"]').click();
+  assert.equal(await panel.locator('#matches').textContent(),'1 条');
+  await panel.locator('#messagesView').getByText('原生委派',{exact:false}).first().waitFor();
+  await panel.locator('#roster [data-action="board"]').click();
+  assert.equal(await panel.locator('#matches').textContent(),'1 条');
+  await panel.locator('#messagesView').getByText('原生公告板发言',{exact:false}).first().waitFor();
+  await panel.locator('#routes [data-route="peer"]').click();
+  assert.equal(await panel.locator('#matches').textContent(),'2 条');
+  await page.setViewportSize({width:320,height:900});
+  assert.ok(await panel.locator('body').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await page.setViewportSize({width:1360,height:930});
+  assert.deepEqual(errors,[]);
+  console.log('Mode switch, solo, nested native graph and member routes verified');
   const file='tests/probe.test.mjs';
   const team=['antigravity','codex','deepseek'].map(id=>({id,name:id}));
   codeHost=await serve({

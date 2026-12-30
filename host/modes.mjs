@@ -4,22 +4,25 @@ export const labels={solo:'独立',native:'原生',homogeneous:'同厂商',feder
 export function chooseMode({goal='',mode},lead){
   // Quoted example literals (e.g. "solo" in a unit test) are data, not a mode switch.
   const text=goal.toLowerCase().replace(/[`'“"‘](?:solo|native|homogeneous|federated)[`'”"’]/g,' ');
-  const single=/单智能体|(?:不(?:用|要|需|启动|派|调用|使用|创建)|禁止(?:创建|使用|调用)?)(?:任何)?(?:子智能体|子代理|其他(?:的)?协作|多智能体|蜂群)|独自完成|只用当前对话|no subagents|without (?:any )?(?:agents|delegation)|^\s*solo\b|\bsolo\s*(?:模式|mode)/.test(text);
+  const single=/单智能体|(?:不(?:用|要|需|启动|派|调用|使用|创建)|禁止(?:创建|使用|调用)?)(?:任何)?(?:子智能体|子代理|其他(?:的)?协作|多智能体|蜂群)|独自完成|独立模式|^(?:请)?独立完成|只用当前对话|no subagents|without (?:any )?(?:agents|delegation)|^\s*solo\b|\bsolo\s*(?:模式|mode)/.test(text);
+  const federated=/跨厂商|\bfederated\b/.test(text);
   const native=/原生(?:的)?(?:蜂群|子智能体|多智能体|代理|群组)|\bnative (?:swarm|agents?|subagents?)\b|\/swarm\b/i.test(text);
   const same=/同厂商|单厂商|同构蜂群|同一客户端|\bhomogeneous\b/.test(text);
   const many=/子智能体|多个|多智能体|蜂群|团队|并行|[两二三四五六七八2-8]\s*(?:个|名)|\bagents\b/.test(text);
-  const only=text.match(/(?:只(?:用|使用|允许|要)|仅(?:用|使用|限)?|纯|only use)\s*(?:(?:多|[两二三四五六七八2-8])[个名]\s*)?(codex|deepseek|antigravity)\b/i)
+  const only=text.match(/(?:只(?:想)?(?:用|使用|允许|要)|仅(?:用|使用|限)?|纯|only use)\s*(?:(?:多|[两二三四五六七八2-8])[个名]\s*)?(codex|deepseek|antigravity)\b/i)
     ??text.match(/\b(codex|deepseek|antigravity)[ -]only\b/i);
   const locked=only?.[1].toLowerCase();
   if(locked&&locked!==lead)throw Error('指定的唯一客户端与当前主控不同，请在 '+locked+' 对话中启动');
-  const restricted=locked||/不(?:使用|用|要|允许)其他厂商|禁止跨厂商|不跨厂商/.test(text);
+  const restricted=locked||/不(?:使用|用|要|允许)其他厂商|禁止跨厂商|不(?:要|想|允许)?跨厂商/.test(text);
   if(mode&&!modes.includes(mode))throw Error('未知运行模式');
   if(single&&mode&&mode!=='solo')throw Error('用户明确要求单智能体，拒绝派发');
-  if(restricted&&mode==='federated')throw Error('用户限制了厂商，拒绝跨厂商派发');
+  if((restricted||same)&&mode==='federated')throw Error('用户限制了厂商，拒绝跨厂商派发');
   if(mode)return mode;
   if(single)return 'solo';
+  if(same)return 'homogeneous';
+  if(federated&&!restricted)return 'federated';
   if(native)return 'native';
-  if(same||restricted&&many)return 'homogeneous';
+  if(restricted&&many)return 'homogeneous';
   if(restricted)return 'solo';
   return 'federated';
 }

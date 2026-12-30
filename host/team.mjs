@@ -15,7 +15,12 @@ const rules = '仅进行文字协作，不调用工具、读写文件或访问�
 
 export function startTeam({goal,team,mode},runtime,save=()=>{},checkpoint) {
   goal=check(goal,1200);
-  if (!Array.isArray(team)||team.length<(mode?2:3)||team.length>(mode?9:5)) throw Error(mode?'请选择一名主控和 1–8 名成员':'请选择一名主控和 2–4 名成员');
+  if(mode&&!['solo','homogeneous','federated'].includes(mode))throw Error('无效的讨论模式');
+  if(mode==='solo'){
+    if(!Array.isArray(team)||team.length!==1)throw Error('独立模式只允许一名主控');
+  }else if (!Array.isArray(team)||team.length<(mode?2:3)||team.length>(mode?9:5)) throw Error(mode?'请选择一名主控和 1–8 名成员':'请选择一名主控和 2–4 名成员');
+  if(mode==='homogeneous'&&team.some(m=>m.id!==team[0].id))throw Error('同厂商模式不能混用客户端');
+  if(mode==='federated'&&team.every(m=>m.id===team[0].id))throw Error('跨厂商协作需要至少两种客户端');
   const roster={}, agents={}, specs={};
   team.forEach((spec,i)=>{
     runtime.validate(spec);
@@ -26,7 +31,7 @@ export function startTeam({goal,team,mode},runtime,save=()=>{},checkpoint) {
     agents[path(id)]={role,name:spec.id,parent:i?'/root':'',duty:spec.model+' · '+(spec.effort||'默认强度')};
   });
   const ids=Object.keys(roster).slice(1);
-  const state=checkpoint??{goal,team,run:{id:randomUUID(),mode,title:'联合协作',start:Date.now(),agents,
+  const state=checkpoint??{goal,team,mode,run:{id:randomUUID(),mode,title:'联合协作',start:Date.now(),agents,
     events:[],stages:[],sessions:{},sequence:0},pending:[],reports:{},counts:{},phase:'plan'};
   const {run,pending,reports,counts}=state;
   run.status='running';
@@ -101,6 +106,18 @@ export function startTeam({goal,team,mode},runtime,save=()=>{},checkpoint) {
     flush();
   }
   async function execute(){
+    if(mode==='solo'){
+      run.title='独立 · 文字任务';
+      state.phase='work';
+      log('lead','start','独立执行');
+      flush();
+      run.result=await call('lead','只由你回答 goal 中的问题，不派发成员。直接给出结论。',{});
+      signal.throwIfAborted();
+      state.phase='done';
+      run.status='done';
+      log('lead','done','已完成');
+      return;
+    }
     log('lead',checkpoint?'resume':'start',checkpoint?'从检查点继续':'制定分工');
     flush();
     if(state.phase==='plan'){

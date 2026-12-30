@@ -5,10 +5,13 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import {store} from './store.mjs';
 import {summarize} from './metrics.mjs';
 import {worktrees} from './worktrees.mjs';
+import {desktopHistory} from './desktop-history.mjs';
+import {progress} from './progress.mjs';
 import {develop} from './code.mjs';
 import {options,bounds} from './planner.mjs';
 import {providers} from './providers.mjs';
 import {startTeam} from './team.mjs';
+import {startObservation} from './observation.mjs';
 
 const asset = path => readFileSync(new URL(path,import.meta.url),'utf8');
 const panel = '../native-swarm/assets/panel/';
@@ -22,9 +25,16 @@ const pages = new Map([
   ['panel/panel.css',asset(panel+'panel.css')]
 ]);
 
-export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRoot) {
+export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRoot,desktopDir) {
   if(lead&&!runtime.list.some(p=>p.id===lead))throw Error('指定的主控不可用 · '+lead);
   const db=store(file);
+  const desktop=desktopHistory(desktopDir,inventoryRoot);
+  function history(){
+    const local=db.list();
+    if(!desktop)return local;
+    const ids=new Set(local.map(t=>t.id));
+    return local.concat(desktop.list().filter(t=>!ids.has(t.id))).sort((a,b)=>b.start-a.start);
+  }
   let current,origin,busy=false,closing=false;
   const compatible=state=>!!code&&state?.schema===4&&state.root===realpathSync.native(code.root)
     &&JSON.stringify(state.plan)===JSON.stringify(code.plan);
@@ -78,14 +88,16 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           res.on('close',()=>clients.delete(res));
           return;
         }
-        if(route==='history')return json(db.list());
-        const entry=selected?db.read(selected):null;
+        if(route==='history')return json(history());
+        const local=selected?db.read(selected):null;
+        const remote=selected&&!local?desktop?.read(selected):null;
+        const entry=local||remote;
         const view=selected?entry?.run:current?.run;
         if(route==='metrics')return view?json(summarize(view)):json({error:'没有可导出的批次'},404);
         if (route==='panel/state' && req.headers['x-swarm-view']==='1') {
           if (!view) return json({runs:[]});
-          const {result,...run}=view;
-          if(run.kind==='code')run.worktrees=worktrees(entry||db.read(run.id));
+          const {result,...run}=remote?progress(remote):view;
+          if(!remote&&run.kind==='code')run.worktrees=worktrees(entry||db.read(run.id));
           if(run.status==='paused')run.status='stop';
           return json({runs:[run]});
         }
@@ -94,9 +106,11 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const record=entry||(id&&db.read(id));
           const isCode=record?.kind==='code';
           const checks=isCode?record.checks.map(({sha,test,review})=>({
-            sha,passed:test.passed,approved:review?.approved,suites:test.suites
+            sha,passed:test.passed,approved:review?.approved,suites:test.suites?.map(({kind,passed})=>({kind,passed}))
           })):[];
-          return json({id,status:entry?.archive?'archive':status,result,sessions,readOnly:isCode&&!compatible(record),
+          if(remote)return json({id,status,desktop:true,readOnly:true,checks,sessions,worktrees:worktrees(remote),
+            result:'桌面对话记录 · 只读 · 请在原对话查看正文或继续任务',running:current?.run.status==='running'});
+          return json({id,status:entry?.archive?'archive':status,result,sessions,readOnly:record?.kind==='observation'||isCode&&!compatible(record),
             graph:view?.graph,pending:isCode?Object.keys(record.pending||{}):[],phase:record?.phase,
             checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
@@ -141,11 +155,22 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           let checkpoint;
           if(route==='resume'){
             checkpoint=db.read(data.id);
-            if(checkpoint?.kind==='code'||checkpoint?.archive||!['paused','failed'].includes(checkpoint?.run.status))throw Error('任务不可恢复');
+            if(['code','observation'].includes(checkpoint?.kind)||checkpoint?.archive||!['paused','failed'].includes(checkpoint?.run.status))throw Error('任务不可恢复');
             for(const spec of checkpoint.team)await runtime.probe(spec.id,spec.model);
           }
           if(closing)throw Error('服务正在关闭');
-          current=startTeam(checkpoint||data,runtime,persist,checkpoint);
+          if(!checkpoint&&data.mode==='native'){
+            if(!Array.isArray(data.team)||data.team.length!==1||typeof data.goal!=='string'||!data.goal.trim()||data.goal.length>1200)
+              throw Error('原生模式请选择一名主控并说明目标');
+            const spec=data.team[0],maxMembers=data.maxMembers??2;
+            runtime.validate(spec);
+            if(!['deepseek','codex','antigravity'].includes(spec.id))throw Error('原生模式不支持此客户端');
+            if(!Number.isInteger(maxMembers)||maxMembers<1||maxMembers>8||data.nested&&maxMembers<2)
+              throw Error('成员上限应为 1–8，嵌套至少需要两名成员');
+            const observer=await startObservation({lead:spec.id,root:inventoryRoot},runtime,data,
+              {mode:'native',driver:'session',spec,maxMembers,nested:data.nested===true},()=>{},{save:persist});
+            current={run:observer.snapshot().run,finished:observer.finished,cancel:()=>observer.close()};
+          }else current=startTeam(checkpoint||data,runtime,persist,checkpoint);
           current.finished.catch(()=>console.error('未能保存任务，请检查数据库与磁盘空间'));
           return json({id:current.run.id});
         } finally {busy=false;}
@@ -177,7 +202,8 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const opts=options(process.argv.slice(2));
   const code=opts.plan?opts:undefined;
   const host=await serve(await providers(),process.env.SWARM_DB ||
-    fileURLToPath(new URL('../.swarm-local/tasks.sqlite',import.meta.url)),code,opts.lead,undefined,realpathSync.native(opts.root||process.cwd()));
+    fileURLToPath(new URL('../.swarm-local/tasks.sqlite',import.meta.url)),code,opts.lead,undefined,realpathSync.native(opts.root||process.cwd()),
+    process.env.SWARM_DB?undefined:fileURLToPath(new URL('../.swarm-local/',import.meta.url)));
   console.log('本机蜂群工作台（私有地址，请勿分享）\n'+host.url+'\nCtrl+C 停止');
   process.once('SIGINT',host.close);
   process.once('SIGTERM',host.close);

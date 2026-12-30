@@ -17,6 +17,10 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
   if(typeof goal!=='string'||!goal.trim()||goal.length>4000||!Array.isArray(team)||team.length<2)
     throw Error('需要目标、主控和成员候选名单');
   const dynamic=!!plan.scope;
+  if(plan.mode&&!['homogeneous','federated'].includes(plan.mode))throw Error('代码交付只支持同厂商或跨厂商模式');
+  if(plan.mode==='homogeneous'&&team.some(p=>p.id!==team[0].id))throw Error('同厂商代码计划不能包含其他客户端');
+  if(plan.mode==='federated'&&team.slice(1).some(p=>p.id===team[0].id))throw Error('跨厂商任务应由非主控厂商执行');
+  if(!dynamic&&plan.nested)throw Error('嵌套委派需要指定 scope 和动态分工');
   if(!dynamic&&(team.length!==3||bounds(plan).max<2))throw Error('旧计划要求两名成员，动态规划请设置 scope');
   const state=resume??{kind:'code',schema:4,root:realpathSync.native(root),plan,goal,checks:[],commits:[],models:{},phase:'plan',
     run:{id:randomUUID(),kind:'code',mode:plan.mode||'federated',title:'代码交付',start:Date.now(),sequence:0,
@@ -75,7 +79,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
           const job=jobs[id];
           if(!job?.task||!Array.isArray(job.files)||job.files.some(f=>tests.includes(f)!==(id==='M2')))
             throw Error('必须由 M1 实现，M2 独立编写测试');
-          mapped[id]={...job,provider:team[i+1].id,dependsOn:[]};
+          mapped[id]={task:job.task,files:job.files,provider:team[i+1].id,dependsOn:[]};
         }
         if(mapped.M1.files.length+mapped.M2.files.length!==files.length)throw Error('计划漏项');
         Object.assign(state,{jobs:mapped,files,tests,sources:{}});
