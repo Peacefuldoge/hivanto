@@ -10,7 +10,7 @@ const cap=2**21;
 
 // Process complete lines only. Truncated tails are re-read on the next poll.
 // The cursor never retains tool arguments, prompts or private message bodies.
-function read(file,feed,accept){
+function read(file,feed,accept,needle){
   const stat=lstatSync(file);
   if(!stat.isFile()||stat.size===feed.offset)return;
   if(stat.size<feed.offset)throw Error('Codex 会话记录发生轮换');
@@ -19,6 +19,8 @@ function read(file,feed,accept){
     let offset=feed.offset??Math.max(0,stat.size-4*cap);
     const block=Buffer.alloc(Math.min(4*cap,stat.size-offset));
     const size=readSync(fd,block,0,block.length,offset);
+    // Search for the unique batch marker before parsing any unrelated turns.
+    if(needle&&!block.subarray(0,size).includes(needle))return;
     let from=0;
     while(from<size){
       const end=block.indexOf(10,from);
@@ -97,7 +99,7 @@ export function createWatcher({root,id,start,emit,home=process.env.CODEX_HOME||j
         if(!key)try{key=JSON.parse(x.result.content[0].text).id;}catch{}
         if(key!==id)return;
         main=feed;turn=p.turn_id;feeds.set(h.id,feed);
-      });
+      },id);
       if(main)return;
     }
   }

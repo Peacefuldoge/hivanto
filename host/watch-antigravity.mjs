@@ -132,11 +132,13 @@ export function createWatcher({root,id,start=Date.now(),emit,brain=defaults('ant
     for(const entry of dirs){
       if(!entry.isDirectory()||!uuid.test(entry.name))continue;
       const file=await locate(brain,entry.name);
-      if(!file||file.stat.mtimeMs<start-3000)continue;
+      if(!file)continue;
       const {size,mtimeMs}=file.stat;
       const token=size+':'+mtimeMs;
       if(touched.get(entry.name)===token)continue;
+      const first=!touched.has(entry.name);
       touched.set(entry.name,token);
+      if(first&&mtimeMs<start-3000)continue; // still follow size changes while open
       const rows=records(await transcript(file,id));
       const found=rows.find(e=>binding(e,id,root));
       if(found){

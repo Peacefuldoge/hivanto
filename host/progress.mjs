@@ -1,4 +1,5 @@
 import {summarize} from './metrics.mjs';
+import {traffic} from './traffic.mjs';
 import {worktrees} from './worktrees.mjs';
 
 // Only project orchestration metadata. Task text, source files, review evidence,
@@ -71,6 +72,7 @@ export function progress(state){
     ...(e.evidence==='declared'?{evidence:'declared'}:{})}));
   const stages=events.filter(e=>e.kind!=='message').map(e=>({t:e.t,label:e.text,detail:agents[e.who]?.role}));
   return {id:run.id,title:run.title+' · '+agents['/root']?.name,start:run.start,end:run.end,
+    ...(run.mode==='native'?{traffic:traffic(events)}:{}),
     kind:run.kind,mode:run.mode,driver:run.driver,capture:run.capture,unattributed:run.unattributed,status:run.status,agents,events,stages,metrics:summarize(run),worktrees:worktrees(state)};
 }
 

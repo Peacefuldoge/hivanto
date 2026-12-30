@@ -46,6 +46,14 @@ function setup(t,options={}){
   return {save,watcher,seen};
 }
 
+test('DeepSeek notices journal growth even when the file time predates this turn',async t=>{
+  const {save,watcher}=setup(t,{start:Date.now()+60000});
+  save('current',[begin(1)]);
+  assert.equal((await watcher.poll()).bound,false);
+  save('current',start);
+  assert.equal((await watcher.poll()).bound,true);
+});
+
 test('DeepSeek binds the actual MCP result only, then tracks nested delivery and repeated child turns',async t=>{
   const {save,watcher,seen}=setup(t);
   save('a',[...start,create(4,'unrelated')],undefined,{cwd:resolve('/other')});

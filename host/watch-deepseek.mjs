@@ -93,9 +93,15 @@ export function createWatcher({root,id,start=Date.now(),sessionId,emit,
     for(const suffix of ['.zstd','']){
       const path=join(folder,'session.v4.jsonl'+suffix);
       const info=await lstat(path).catch(()=>null);
-      if(!info?.isFile()||info.size>limit||(!current&&info.mtimeMs<start-5000))continue;
+      if(!info?.isFile()||info.nlink!==1||info.size>limit)continue;
       const stamp=path+':'+info.size+':'+info.mtimeMs;
       if(cache.get(key)?.stamp===stamp)return cache.get(key).data;
+      // On Windows a session held open for the turn may keep its old mtime.
+      // Record a baseline without reading the history, then notice new bytes.
+      if(!current&&!cache.has(key)&&info.mtimeMs<start-5000){
+        cache.set(key,{stamp});
+        continue;
+      }
       try{
         const bytes=await readFile(path);
         const data=journal(suffix?await decompress(bytes,{maxOutputLength:limit}):bytes,key,root,id);

@@ -37,6 +37,15 @@ function fixture(t){
   return {opts,events,id,root,main,first,second,write};
 }
 
+test('App notices a growing transcript while the last-write time is stale',async t=>{
+  const {main,opts,write}=fixture(t);
+  const watcher=createWatcher({...opts,start:Date.now()+60000});
+  write(main,[planning()]);
+  assert.equal((await watcher.poll()).bound,false);
+  write(main,start(opts.id,opts.root));
+  assert.equal((await watcher.poll()).bound,true);
+});
+
 test('App binds the Hivanto start receipt only, ignores the browser helper and replays nested worker traffic once',async t=>{
   const {opts,main,first,second,events,root,id,write}=fixture(t);
   const watcher=createWatcher(opts);

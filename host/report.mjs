@@ -17,6 +17,13 @@ export function report(card,documentMode=false){
   let html='<div class="report"><div class="spread"><b>'+esc(card.lead)+' · '+state+'</b><small>'+
     esc(phase)+' · '+(events.length?clock(events.at(-1).t):'')+'</small></div>'+
     '<div class="totals">'+stats.map(([k,v])=>'<div><b>'+esc(v??0)+'</b>'+k+'</div>').join('')+'</div>';
+  if(run?.traffic){
+    const {participants,directions,pairs,reciprocal,hubs,returns}=run.traffic;
+    html+=group('通信概览',
+      row('定向消息','含主控，排除公告和自发自收',badge(participants+' 人'))+
+      row('通信双方',esc(pairs)+' 对 · 其中 '+esc(reciprocal)+' 对双向互发',badge(directions+' 条有向连接'))+
+      row('消息往来',esc(hubs)+' 人发给过多名接收者 · 相邻消息反向 '+esc(returns)+' 次'));
+  }
   if(documentMode){
     const lead='<div class="vertex"><strong>主控 · '+esc(card.lead)+'</strong><p>'+esc(agents['/root']?.duty)+'</p></div>';
     const members=Object.entries(agents).filter(([k])=>k!=='/root').map(([k,a])=>'<div class="vertex"><strong>'+label(a.parent)+' → '+label(k)+' · '+esc(a.name)+

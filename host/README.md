@@ -35,12 +35,12 @@ node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 
 ### 模式与嵌套参数
 
-使用桌面自然语言时由主控生成这些工具参数。自定义 MCP 客户端可参考以下约定。v1.1 统一服务提供六个 `swarm_*` 工具和七个 `bridge_*` 工具。
+使用桌面自然语言时由主控生成这些工具参数。自定义 MCP 客户端可参考以下约定。v1.2 统一服务提供六个 `swarm_*` 工具和七个 `bridge_*` 工具。
 
 | `swarm_start.mode` | 用途 | 限制 |
 | --- | --- | --- |
 | `solo` | 当前对话独立完成并用 `swarm_observe` 回报进度 | 禁止创建下级或另开执行会话。 |
-| `native` | `driver=session` 默认在临时目录启动同客户端原生文字协作。`driver=conversation` 由当前宿主直接调用自身工具并回报真实事件。 | 不接受代码计划。会话适配器不批准工具权限请求。当前对话直接操作时，权限由宿主控制。 |
+| `native` | 默认 `driver=conversation`。当前宿主直接使用原生工具，自动采集。`driver=session` 由独立会话执行文字协作，`driver=reported` 使用兼容的手动事件接口。 | 省略 `taskType`、`jobs`、`tests`、`members`。当前对话可在宿主授权内开发。隔离会话适配器不批准工具权限请求。 |
 | `homogeneous` | 主控与每个成员使用同一客户端，模型和思考强度可以不同 | 各 `provider` 必须等于当前主控。 |
 | `federated` | 其他客户端承担任务，当前客户端负责规划、汇总或审查 | 桌面代码成员从 `swarm_explore.workers` 选。 |
 
@@ -64,7 +64,19 @@ node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 
 `parent` 表示谁派发工作并核对下级提交，`dependsOn` 表示写代码前要等哪些成员交付。两张图分别检查环路。`nativeChildren` 仅在明确请求时指定，预留同客户端的原生咨询名额，按实际创建回执显示 M3 等标识。上例的预算为两名工作树成员加一名原生助手。未指定 `jobs` 和 `tests` 时主控可自主规划，包括 `nested=true` 的层级。原生咨询与模型覆盖需要显式分工。
 
-当前对话驱动的任务使用 `swarm_start` 返回的 `id` 调用 `swarm_observe`。例如，真实创建 M1、由它创建 M2、收到一条回复后，可依次回报以下事件。仅在确实看到这些事件时使用。
+### 当前对话自动采集
+
+当用户要求使用当前客户端的原生蜂群时，主控只需调用一次 `swarm_start`，例如 `{"mode":"native","goal":"派一名原生成员检查空输入并复核","maxMembers":1}`，按需传 `project`。按返回的 `panelAction` 和 `action` 打开工作台、直接派发并等待成员。拿到结果后正常回答，主控本轮结束事件会自动收尾。等待 `swarm_status` 变为 `done` 才回答会造成相互等待。自动采集拒绝 `swarm_observe` 写入。
+
+- `swarm_status.capture` 从 `binding` 进入 `live`，结束后为 `closed`。约 90 秒没有匹配的启动回执时显示 `unavailable`，观察窗口最长一小时。请同时检查 `status` 和 `result`。不会自动重试或启动其他会话。
+- 原生批次的 `members` 返回成员、父节点、最新状态、收发数量。`traffic` 汇总通信，`unattributed` 提示无法归属的事件。回放中的 `source=native` 表示原生记录，`evidence=declared` 表示成员明确声明交付。消息图不转发原文。
+- Codex 在 `CODEX_HOME` 或 `~/.codex` 下查找本地会话记录，按当前轮和子线程关联。DeepSeek 在 `DSH_HOME` 或 `~/.dsh` 下读取本项目的 v4 日志，识别子会话创建、收件、完成、恢复和再次完成。Antigravity 读取本机 `~/.gemini/antigravity/brain` 下的 [transcript](https://antigravity.google/docs/hooks/)，从工具回执追踪子会话和终态。
+- 解析器依赖客户端的本地记录格式和写入时机。禁用记录、记录被截断、项目不一致和宿主版本变化都可能影响覆盖。匹配仅针对本批次，不能补录启动前的私有历史或保证获取未公开的事件。侧栏授权被阻止时仍可通过任务记录核对采集结果。
+- `driver=session` 用于明确要求隔离的文字任务。Codex 使用 app-server，DeepSeek 和 Antigravity 使用 ACP 并按会话核对补充记录。独立工作台没有前台桌面对话，原生模式使用这一方式。
+
+### 手动回报兼容接口
+
+仅在 `solo` 或明确选择 `native` 的 `driver=reported` 时，才使用 `swarm_start` 返回的 `id` 调用 `swarm_observe`。下面的示例适用于已经确认 M1 创建了 M2 并收到回复的手动原生批次。
 
 ```json
 [
@@ -78,7 +90,7 @@ node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 
 事件数组放入 `events`。`spawn` 自动生成一次委派和一次启动记录，不要再报相同派发。可提供最近的 `sequence` 阻止过期写入。独立模式只回报主控进度，例如 `{"kind":"progress","id":"lead","step":"verify"}`。最后提交该批次的 `status`，可选 `done`、`failed` 或 `stop`。对话观察一小时后超时，隔离原生会话超时为五分钟。该接口不接收消息正文、私有线程号或命令。
 
-当宿主未公开成员结束事件时，成员状态为「未确认」。批次完成表示主控给出了最终结论。智能体层级和消息仅涵盖已接入的会话、调度事件和已回报的原生事件，不能自动监听其他聊天窗口。
+当宿主未公开成员结束事件时，成员状态为「未确认」。批次完成表示主控给出了最终结论。智能体层级和消息仅涵盖已接入的会话、调度事件及已采集或手动回报的原生事件，不能自动监听其他聊天窗口。
 
 原生公告板发言使用 `{"kind":"broadcast","id":"lead"}`，省略收件人。Antigravity 隔离会话会自动识别成功的 `post_message`。每次发言计入 `messages`，不增加 `peerMessages`，不向树上的每位成员复制投递记录。`read_board` 和 `swarm_wait` 仅表示主控在核对进度。
 
@@ -101,7 +113,7 @@ Bridge 每次调用时查询客户端声明的 MCP roots。只提供一个已授
 
 `swarm_status` 返回当前批次及检查结果。断开对话后，本地服务可能停止。重新打开同一项目，请原主控查询状态并用 `swarm_resume` 继续已暂停或失败的代码批次。已确认的委派、原生建议和交接随检查点保留。若原生子会话在提供结果前中断，系统拒绝自动重发，需要重新规划。桌面独立、原生观察和文字讨论仅保留回放。
 
-原生会话使用工作台目录中的 `.swarm-local/chat-*.sqlite`，按仓库、主控、范围和人数上限隔离，独立于普通网页的 tasks.sqlite。同一绑定一次只运行一个调度器。`hivanto start --root DIR` 会在任务记录中按项目根目录只读汇总 v1.1 桌面批次，使用自定义 `SWARM_DB` 时不汇总。只读取本次安装内的匹配记录，不接管调度器或复制原文。数据库含明文数据，不应上传。请对可信项目使用最小授权路径，仅在隔离环境执行生成的代码。更多限制见[代码交付](#代码交付)。
+原生会话使用工作台目录中的 `.swarm-local/chat-*.sqlite`，按仓库、主控、范围和人数上限隔离，独立于普通网页的 tasks.sqlite。同一绑定一次只运行一个调度器。`hivanto start --root DIR` 会在任务记录中按项目根目录只读汇总 v1.1 及后续版本的桌面批次，使用自定义 `SWARM_DB` 时不汇总。只读取本次安装内的匹配记录，不接管调度器或复制原文。数据库含明文数据，不应上传。请对可信项目使用最小授权路径，仅在隔离环境执行生成的代码。更多限制见[代码交付](#代码交付)。
 
 ## 客户端
 

@@ -16,7 +16,8 @@ export function actionFor(run){
   const lead=run.agents['/root'].name;
   const tools={codex:'spawn_agent / send_message / wait_agent',deepseek:'subagent (omit provider and model to inherit defaults) / send_message / wait_agent',
     antigravity:'invoke_subagent for code work, send_message / manage_subagents'};
-  return nativeActions[run.mode]+(run.mode==='native'?' Tools: '+tools[lead]+'. Maximum '+run.limit+' descendants. '+(run.nested?'Nested delegation requested.':'Do not delegate further.'):'');
+  const panel=lead==='deepseek'?' Keep the Hivanto sidebar visible. Avoid task and timeline tools that cover the panel when possible.':'';
+  return nativeActions[run.mode]+(run.mode==='native'?' Tools: '+tools[lead]+'. Maximum '+run.limit+' descendants. '+(run.nested?'Nested delegation requested.':'Do not delegate further.')+panel:'');
 }
 
 // Foreground conversations report structured metadata only. No prompt, reasoning,

@@ -124,9 +124,20 @@ export async function controls(config,rt){
     if(!s)return {status:'idle'};
     // Symbol survives object spreads but stays out of tool text and JSON logs.
     const view=progress(s);
+    function member([key,a]){
+      const info={id:key==='/root'?'lead':key.slice(6),provider:a.name,parent:a.parent==='/root'?'lead':a.parent?.slice(6)||undefined};
+      if(view.mode!=='native')return info;
+      const last=view.events.findLast(e=>e.who===key&&['start','resume','done','failed','stop'].includes(e.kind));
+      const terminal=['done','failed','stop'].includes(last?.kind);
+      const status=key==='/root'?view.status:terminal?last.kind:view.end?'unknown':last?'running':'ready';
+      return {...info,status,...(last?.evidence?{evidence:last.evidence}:{}),
+        sent:view.events.filter(e=>e.kind==='message'&&e.who===key).length,
+        received:view.events.filter(e=>e.kind==='message'&&e.to===key).length};
+    }
     return {[visual]:view,id:s.run.id,status:s.run.status,phase:s.phase,lead,graph:s.run.graph,
       mode:s.run.mode||'federated',driver:s.run.driver,sequence:s.run.sequence,
-      members:Object.entries(view.agents).map(([key,a])=>({id:key==='/root'?'lead':key.slice(6),provider:a.name,parent:a.parent==='/root'?'lead':a.parent?.slice(6)||undefined})),
+      members:Object.entries(view.agents).map(member),
+      ...(view.traffic?{traffic:view.traffic}:{}),
       metrics:view.metrics,unattributed:s.run.unattributed,
       capture:s.run.capture,
       ...(['conversation','reported'].includes(s.run.driver)&&s.run.status==='running'?{action:actionFor(s.run)}:{}),

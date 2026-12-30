@@ -55,6 +55,9 @@ test('native defaults to automatic foreground monitoring, never needs manual rep
   do{await new Promise(res=>setTimeout(res,80));latest=await api.status();}while(latest.status==='running'&&Date.now()<deadline);
   assert.equal(latest.status,'done');
   assert.equal(latest.capture,'closed');
+  assert.deepEqual(latest.members.map(m=>[m.status,m.sent,m.received]),[['done',1,0],['done',0,1]]);
+  assert.equal(latest.traffic.directions,1);
+  assert.equal(latest.traffic.reciprocal,0);
   assert.equal(latest[visual].events.filter(e=>e.kind==='resume').length,1);
   assert.ok(latest[visual].events.every(e=>e.source==='native'));
 });
