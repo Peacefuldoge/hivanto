@@ -304,7 +304,7 @@ export async function controls(config,rt){
         host=await serve(rt,file,{plan,root,reassign,session},undefined,preview);
         const response=await fetch(host.url+(id?'resume':'code'),{method:'POST',
           headers:{origin:new URL(host.url).origin,'content-type':'application/json'},
-          body:JSON.stringify(id?{id}:{})});
+          body:JSON.stringify(id?{id}:{watch:input.watch})});
         const body=await response.json();
         if(!response.ok)throw Error(body.error);
         index=null;

@@ -11,7 +11,7 @@ import {binding,router,projectRoot} from '../host/native.mjs';
 import {serve} from '../host/server.mjs';
 import {codexMovement} from '../host/space-router.mjs';
 import {manageProject,projectList} from '../host/projects.mjs';
-import {control,watchSnapshot} from '../host/watch/service.mjs';
+import {watchSnapshot} from '../host/watch/service.mjs';
 import {captureDelivery,ensureSpace,manageSpace,changeSpace,layouts,saveArtifact,importFiles,promote,previewFile,filesOf,findSpace} from '../host/spaces.mjs';
 
 const base=process.env.HIVANTO_HOME;
@@ -45,7 +45,11 @@ test('verified sessions reuse only their own space across transports and provide
   await assert.rejects(b.call('status',{spaceKey:first.spaceKey}),/失效/);
   for(const lead of ['antigravity','deepseek']){
     const c=await create(t,lead,rt);
-    assert.notEqual((await c.open(cwd)).project,first.project);
+    const {spaceKey,contextKey,project}=await c.open(cwd);
+    assert.notEqual(project,first.project);
+    const run=await c.call('start',{spaceKey,contextKey,mode:'solo',goal:'local report'});
+    assert.equal(run.watch?.active,true);
+    await c.call('observe',{spaceKey,id:run.id,status:'done'});
   }
   identity=randomUUID();
   assert.notEqual((await a.open(cwd)).project,first.project);
@@ -64,8 +68,7 @@ test('Codex pending and applied moves keep a running batch, files and Watch on t
   const {spaceKey,contextKey,project}=await open(cwd);
   const run=await call('start',{contextKey,spaceKey,mode:'solo',goal:'outline'});
   assert.equal(run.layout.outputs,join(project,'outputs',run.id));
-  const source=binding(['codex','--registered','--root',project]).file;
-  await control(project,source,run.id,'start',{launch:async()=>{}});
+  assert.equal(run.watch?.active,true);
   state={cwd,pending:true,next:target};
   assert.equal((await call('watch',{spaceKey,id:run.id,action:'status'})).watch.enabled,true);
   assert.ok(!watchSnapshot(target,run.id)?.enabled);
@@ -76,6 +79,7 @@ test('Codex pending and applied moves keep a running batch, files and Watch on t
   await assert.rejects(call('space',{spaceKey,id:run.id,action:'write',file:'nested/plan.md',text:'collision'}),/EEXIST/);
   assert.equal(readFileSync(join(project,saved.file),'utf8'),'draft');
   await call('observe',{spaceKey,id:run.id,status:'done',summary:'approved'});
+  assert.equal(watchSnapshot(project,run.id),undefined);
   state={cwd:target,pending:false};
   assert.equal((await call('status',{spaceKey})).space.phase,'CHANGED');
   const next=await open(target,'auto');

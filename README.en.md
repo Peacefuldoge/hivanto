@@ -127,7 +127,7 @@ New batches start independently. To carry work forward, say “Use Hivanto to co
 
 ## Watch and Dot
 
-Ask “Start Watch for this batch” or select a running batch in Project Workspace and open Watch. Select the bunny to manage Dot sharing. The bunny tracks this execution without taking a team slot. Switching batches changes the view. The original watch continues, and sharing stays with its batch.
+Local Watch starts by default for new batches in both new and existing chats. Clear **Start Watch automatically** when creating a collaboration, or select the bunny to stop Watch for a running batch. Dot sharing and outbound notifications require separate approval. The bunny tracks this execution without taking a team slot. Switching batches changes the view. The original watch continues, and sharing stays with its batch.
 
 <p align="center">
   <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="Animated Watch bunny showing monitoring, an alert, a request for input, completion, a pause and a lost connection"></a>

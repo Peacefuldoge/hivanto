@@ -183,6 +183,41 @@ function wake(root){
   });
 }
 
+// One observer per newly launched batch. Never re-subscribe on later saves,
+// including after a user has stopped Watch. Recovery and resume bypass this hook.
+export function watchNewBatch(source,save,enabled=true){
+  if(!enabled||!source||source===':memory:')return save;
+  let started=false,finished=false;
+  return state=>{
+    save(state);
+    const {root,run}=state;
+    if(!root||!run.executionId||finished)return;
+    if(!started){
+      started=true;
+      if(run.status!=='running')return;
+      // Register immediately but skip forking for jobs that finish in this turn.
+      const launch=async()=>{
+        await new Promise(resolve=>setImmediate(resolve));
+        if(!finished)await wake(root);
+      };
+      control(root,source,run.id,'start',{launch}).catch(()=>console.error('本机监控未启动，可在工作台重新开启'));
+    }else if(run.status!=='running'){
+      finished=true;
+      // Don't leave short jobs looking active until the next 10s poll.
+      let db;
+      try{
+        db=connect(root);
+        transaction(db,run.id,()=>{
+          const row=fetchRow(db,run.id);
+          if(row?.active&&row.execution===run.executionId&&row.source===realpathSync.native(source))
+            record(db,root,row,state,Date.now());
+        });
+      }catch{/* The independent worker can still read the final checkpoint. */}
+      finally{db?.close();}
+    }
+  };
+}
+
 export async function control(root,source,id,action,{notify=false,launch=wake,alerts,confirmation,feed}={}){
   if(!root||!id)throw Error('请选择授权项目中的批次');
   if(action==='status'||action==='incidents')return watchSnapshot(root,id)??{enabled:false};

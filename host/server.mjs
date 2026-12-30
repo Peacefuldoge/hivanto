@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
 import {pathToFileURL,fileURLToPath} from 'node:url';
-import {control,watchSnapshot,list as watchList} from './watch/service.mjs';
+import {control,watchNewBatch,watchSnapshot,list as watchList} from './watch/service.mjs';
 import {bunnySvg,bunnyCss} from './watch/bunny.mjs';
 import {deliveryHtml,deliveryClient,deliveryStyle,workspaceDelivery} from './delivery.mjs';
 import {store,schedulerIdle} from './store.mjs';
@@ -185,7 +185,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         if(route==='mobile'&&inventoryRoot)return json(mobile.info());
         if(route==='inventory-enabled')return json(!!inventoryRoot&&currentSpace().kind==='git');
         if(route==='space'&&initial)return json(spaceView(currentSpace()));
-        if(route==='workspace')return json(initial?{...workspaceInfo(currentSpace()),
+        if(route==='workspace')return json(initial?{...workspaceInfo(currentSpace()),watchAvailable:scoped,
           free:initial.kind==='free'?initial.id:undefined,projectId:projectId(inventoryRoot),sharing:mobile.enabled,index:index?.status()}:{});
         if(route==='update'&&inventoryRoot)return json(desktopStatus());
         if (route==='providers') return json(runtime.list);
@@ -308,6 +308,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       if(inventoryRoot&&route==='check-update'){await checkUpdate();return json(desktopStatus());}
       if(inventoryRoot&&route==='auto-update'){setAutoUpdate(data.enabled);return json(desktopStatus());}
       if (route==='probe') return json(await runtime.probe(data.id,data.model));
+      const save=route==='start'||route==='code'?watchNewBatch(file,persist,data.watch):persist;
       let prior=route==='resume'?db.read(data.id):null;
       if(route==='resume'&&(!prior||prior.archive))throw Error('任务不可恢复');
       if(code&&(route==='code'||(route==='resume'&&prior?.kind==='code'))){
@@ -325,7 +326,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           job.finished=develop(code.plan,runtime,state=>{
             if(code.session)Object.assign(state.run,code.session.fields);
             job.run=state.run;
-            persist(state);
+            save(state);
             ready.resolve();
           },ctrl.signal,code.root,prior,prior?undefined:code.pauseAfter,job).catch(e=>{
             ready.reject(e);
@@ -351,7 +352,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         }
         const record=state=>{
           if(sessionId)state.run.sessionId=sessionId;
-          persist(state);
+          save(state);
         };
         if (active()||closing) return json({error:'请先结束当前批次'},409);
         acquire();

@@ -83,6 +83,7 @@ test('project identity scopes default and explicit reads, local control and reco
   await host.finished;
   assert.equal((await get('status')).status,'done');
   assert.equal((await get('status?id='+mine.run.id)).status,'running');
+  assert.equal((await get('status?id='+mine.run.id)).watch,undefined);
   assert.equal((await post('recover',{id:foreign.run.id})).status,409);
   assert.equal((await post('recover',{id:legacy.run.id})).status,409);
   assert.deepEqual(await (await post('recover',{id:mine.run.id})).json(),{id:mine.run.id,status:'paused'});
@@ -162,11 +163,15 @@ test('admin capability stays separate, cannot stop an active team, and releases 
   assert.throws(()=>store(file),/locked/);
   assert.equal((await observer.get('status')).id,id);
   assert.equal((await observer.get('status?id='+id)).foreignOwner,true);
+  assert.equal((await get('status')).watch?.active,true);
+  assert.equal((await post('watch',{id,action:'stop'})).status,200);
+  assert.equal((await observer.get('status?id='+id)).watch,undefined);
   assert.equal((await observer.post('cancel',{id})).status,400);
   ready.resolve('finished');
   await host.finished;
   assert.equal(host.active,false);
   assert.equal((await observer.get('status?id='+id)).status,'done');
+  assert.equal((await get('status')).watch,undefined);
   store(file).close();
   assert.equal((await (await admin('stop')).json()).stopped,true);
   await closed.promise;

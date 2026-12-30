@@ -2,7 +2,9 @@
 
 [简体中文](watch.md) · [Home](../../README.en.md)
 
-Ask the coordinator to enable Watch on the current running batch, or select the run in Project Workspace and open Watch. Conversation panels are read-only. Restart the client to refresh an old MCP tool list. The `swarm_watch` tool accepts the current run UUID and a local action. Watch never schedules a worker, edits the repository or invokes a model.
+Starting with v2.3.0, local Watch starts automatically for new batches in the workspace and in client chats. Clear **Start Watch automatically** before launch or ask the coordinator to pass `watch: false` to `swarm_start`. Dot sharing and outbound notifications remain off by default.
+
+Select the bunny to stop Watch for this batch. Refreshing the page leaves it off. You can restart it from Watch while the batch is running. Conversation panels are read-only. The coordinator can also call `swarm_watch` with the current run UUID and `start` or `stop`. Watch never schedules a worker, edits the repository or invokes a model.
 
 From the installation directory, substitute the project root and full run UUID. Keep SWARM_DB consistent for custom stores.
 
@@ -19,7 +21,7 @@ The bunny blinks during normal checks, perks up for alerts, tilts for decisions,
 
 In the workspace drawer or expanded panels wider than 380 pixels, plants track the selected batch. A sprout marks startup, stems indicate work, buds follow a member delivery or a test or review phase, and open flowers indicate batch completion. A resumed turn starts from its own events. Pausing or losing contact does not erase recorded milestones. If evidence is missing the garden may be absent. Check Delivery for test, approval and merge results. The Inline Card uses a static pose.
 
-Watch is off by default. One background process per project checks subscribed runs every 10 seconds, without taking scheduler locks. It can outlive the panel. A stale snapshot after 45 seconds or a missing scheduler heartbeat after 90 seconds indicates a connection problem. Heartbeats require a recent host. Quiet work (15 minutes) and lack of confirmed progress (30 minutes) are advisory. Tests are exempt from these timers. Only explicit source flags trigger input or quota alerts. Native capture may be partial. A sleeping or offline machine cannot send alerts.
+One background process per workspace checks subscribed runs every 10 seconds, without taking scheduler locks. It can outlive the panel. A stale snapshot after 45 seconds or a missing scheduler heartbeat after 90 seconds indicates a connection problem. Heartbeats require a recent host. Quiet work (15 minutes) and lack of confirmed progress (30 minutes) are advisory. Tests are exempt from these timers. Only explicit source flags trigger input or quota alerts. Native capture may be partial. A sleeping or offline machine cannot send alerts.
 
 Watch stores summaries and the queue under `~/.hivanto/watch` or `HIVANTO_HOME/watch`. Muting drops pending messages. Stop removes a subscription and its summary without stopping a task. Monitoring ends at pause or a terminal state. Subscribe again after resuming, or repeat start after worker failure. The worker exits once all runs finish and the queue settles.
 
@@ -29,12 +31,12 @@ Watch stores summaries and the queue under `~/.hivanto/watch` or `HIVANTO_HOME/w
 
 ## Dot
 
-Watch follows a single execution of a batch in a project. Selecting another batch changes the displayed bunny while the original watch continues. Following the latest batch in a conversation never transfers monitoring, muting or Dot access. Enable each new or resumed execution separately.
+Watch follows a single execution of a batch in a project. Selecting another batch changes the displayed bunny while the original watch continues. Following the latest batch in a conversation never transfers monitoring, muting or Dot access. New batches get independent subscriptions. Re-enable Watch manually after resuming a paused batch.
 
 With v1.9.2 you can let [Dot use a connected computer](https://learn.chatgpt.com/docs/dots/computers-and-apps) to check a redacted local summary. Keep the computer online and the ChatGPT desktop app open. Grant computer access to your Dot separately.
 
 1. From the installation directory run `node bin/hivanto.mjs watch dot-install` once to install the local read-only skill in your Codex skills directory. Run it again after relocating the installation. Alternatively delegate to a local Codex task using `swarm_dot_read` in the same project. Restart the client if its tool list is stale.
-2. In Project Workspace start Watch on a running batch, enable the local Dot summary and copy the instruction. Or use `node bin/hivanto.mjs watch dot-enable --root PROJECT --run UUID`. Only share the instruction with your own Dot. Test the returned feed locally with `node bin/hivanto.mjs watch dot-read --feed FEED`.
+2. In Project Workspace select the bunny on a monitored batch, enable the local Dot summary and copy the instruction. Or use `node bin/hivanto.mjs watch dot-enable --root PROJECT --run UUID`. Only share the instruction with your own Dot. Test the returned feed locally with `node bin/hivanto.mjs watch dot-read --feed FEED`.
 3. Ask Dot to try a read and confirm the [recurring task](https://learn.chatgpt.com/docs/dots/tasks-and-memory) in Activity. Five minutes is a suggested interval. Availability, timing and usage charges depend on the account, workspace and client. Hivanto cannot create a cloud schedule or verify phone delivery. The latest snapshot can miss incidents resolved between checks.
 4. Choose all alerts, important (success, failure, input required, heartbeat loss or unavailable capture) or completion only (success or failure). CLI example: `node bin/hivanto.mjs watch alerts --root PROJECT --run UUID --alerts important`. Muting withholds incident details. The reader returns a stable event ID for deduplication. Notify only when notify is true and that ID changes. Stop on finished.
 5. Revoke from the workbench or run `node bin/hivanto.mjs watch dot-disable --root PROJECT --run UUID`. Confirm the schedule has stopped in Dot. A grant expires after 24 hours at most and cannot follow a resumed execution. It can return the final summary until expiry. Revocation cannot recall information already read.

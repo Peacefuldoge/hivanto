@@ -116,6 +116,31 @@ test('desktop MCP and independent dashboard see one detached Watch, including af
   assert.equal(db.read(id).run.status,'done');
 });
 
+test('automatic Watch samples the running conversation, respects stop and never enables external delivery', {timeout:15000},async t=>{
+  const root=mkdtempSync(join(process.env.HIVANTO_HOME,'auto-')),file=join(root,'test.sqlite');
+  const api=await controls({root,file,lead:'codex',max:2,scope:['.'],quiet:true},{list:[],scrub:String});
+  t.after(()=>api.close());
+  const first=await api.start({mode:'solo',goal:'local only'});
+  const {id,watch}=first;
+  assert.equal(watch?.active,true);
+  assert.equal(watch.delivery,undefined);
+  assert.equal(watch.dot,undefined);
+  const db=connect(root);
+  try{db.prepare('UPDATE subscriptions SET next=0 WHERE id=?').run(id);}
+  finally{db.close();}
+  for(let i=0;i<50&&watchSnapshot(root,id)?.checkedAt===watch.checkedAt;i++)await sleep(100);
+  assert.ok(watchSnapshot(root,id).checkedAt>watch.checkedAt);
+  await api.watch({id,action:'stop'});
+  const update=await api.observe({id,events:[{id:'lead',kind:'progress',step:'verify'}]});
+  assert.equal(update.watch,undefined);
+  await api.observe({id,status:'done'});
+  assert.equal(watchSnapshot(root,id),undefined);
+  const second=await api.start({mode:'solo',goal:'no watch',watch:false});
+  assert.equal(second.watch,undefined);
+  await api.observe({id:second.id,status:'done'});
+  assert.equal(watchSnapshot(root,second.id),undefined);
+});
+
 test('launch failure rolls back, quick resumes and stale grants do not auto-subscribe', async t=>{
   const {root,source,id,state,db}=fixture(t);
   await assert.rejects(control(root,source,id,'start',{launch:async()=>{throw Error('start failed');}}));

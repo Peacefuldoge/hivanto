@@ -8,12 +8,14 @@ const issues=new Set();
 try{
   const page=await browser.newPage({reducedMotion:'reduce'});
   page.setDefaultTimeout(4000);
-  await page.route(host.url+'workspace',r=>r.fulfill({json:{name:'LongProject'.repeat(12),projectId:'demo',sharing:true,index:{titles:true}}}));
+  await page.route(host.url+'workspace',r=>r.fulfill({json:{name:'LongProject'.repeat(12),projectId:'demo',watchAvailable:true,sharing:true,index:{titles:true}}}));
   await page.route(host.url+'update',r=>r.fulfill({json:{current:'2.1.1',label:'已是最新'}}));
   await page.goto(host.url);
   await page.locator('#home[aria-current=true]').waitFor();
   for(const lang of ['en','zh-CN','zh-TW']){
     await page.selectOption('#language',lang);
+    const watchLabels={en:'Start Watch automatically','zh-CN':'自动开启监控','zh-TW':'自動開啟監控'};
+    await page.locator('#watchOption span').filter({hasText:watchLabels[lang]}).waitFor({state:'attached'});
     await page.emulateMedia({colorScheme:lang==='zh-TW'?'dark':'light'});
     for(const width of [320,390,540,768,820,1366]){
       await page.setViewportSize({width,height:700});

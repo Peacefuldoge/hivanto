@@ -115,6 +115,7 @@ test('solo tracks the current conversation only, observing cannot dispatch or le
   const {api,cfg}=await fixture(t);
   const start=await api.start({goal:'只用 Codex 分析 secret'});
   assert.equal(start.mode,'solo');
+  assert.equal(start.watch?.active,true);
   assert.equal(start.driver,'conversation');
   assert.equal(start.metrics.members,0);
   assert.match(start.panelAction,/swarm_observe/);
@@ -124,6 +125,7 @@ test('solo tracks the current conversation only, observing cannot dispatch or le
   await assert.rejects(api.observe({id:start.id,status:'done',sequence:3}),/序号/);
   const end=await api.observe({id:start.id,events:[{id:'lead',kind:'progress',step:'verify'}],status:'done'});
   assert.equal(end.sequence,3);
+  assert.equal(end.watch?.health,'done');
   const snap=await (await fetch(start.sideUrl+'snapshot')).json();
   assert.equal(snap.run.status,'done');
   assert.doesNotMatch(JSON.stringify(snap),/secret/);
@@ -153,6 +155,7 @@ test('isolated native driver does not invoke other vendors',async t=>{
   }});
   const first=await api.start({goal:'原生蜂群',driver:'session'});
   const last=await api.status({waitSeconds:1});
+  assert.equal(last.watch?.health,'done');
   assert.equal(last.result,'secret answer');
   assert.equal(last.metrics.members,1);
   assert.equal(last.status,'done');
@@ -167,6 +170,7 @@ test('same vendor discussion uses independent roles with no cross-vendor probing
     }});
   const first=await api.start({goal:'同厂商讨论',taskType:'discussion'});
   const result=await api.status({waitSeconds:2});
+  assert.equal(result.watch?.health,'done');
   assert.equal(result.id,first.id);
   assert.equal(result.metrics.messages,4);
   assert.deepEqual(calls,['codex','codex','codex']);
@@ -207,6 +211,7 @@ test('same vendor nested code task delegates, checks handoff, integrates, preser
       jobs:[{id:'M1',provider:'codex',task:'answer',files:['answer.mjs'],dependsOn:[],model:'writer',effort:'high'},
         {id:'M2',provider:'codex',task:'test',files:['x.test.mjs'],dependsOn:['M1'],parent:'M1',nativeChildren:1}],
       tests:['x.test.mjs']});
+    assert.equal(start.watch?.enabled,true);
     const result=await api.status({waitSeconds:35});
     assert.equal(result.status,'done',result.result);
     assert.equal(result.metrics.members,3);

@@ -65,6 +65,7 @@ const workspace=(()=>{
   function openDrawer(id){
     closeDrawers();
     if(id==='branches')$('inventory').open=true;
+    if(id==='create')$('autoWatch').checked=true;
     if(id==='create'&&!$('conversationRow').hidden){
       const picker=$('conversation');
       picker.replaceChildren(new Option(text('新建对话'),'new'));
@@ -321,6 +322,7 @@ const workspace=(()=>{
     if(brand.dataset.kind!==label){brand.dataset.kind=label;brand.textContent=label;}
     $('spaceManage').hidden=!project.capabilities?.files;
     $('conversationRow').hidden=!project.id;
+    $('watchOption').hidden=!project.watchAvailable;
   }
   function boot(project){
     describe(project);

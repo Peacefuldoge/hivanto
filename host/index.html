@@ -171,6 +171,10 @@
 </dialog>
 <dialog id="create" aria-labelledby="createTitle">
   <div class="drawerHead"><h2 id="createTitle">新建协作</h2><button data-close aria-label="关闭">×</button></div>
+  <label id="watchOption" hidden>
+    <input type="checkbox" id="autoWatch" checked>
+    <span>自动开启监控</span><small>仅在本机巡检</small>
+  </label>
   <details id="codePlan" hidden open>
     <summary>代码交付 · 目标与授权范围</summary>
     <p id="scope"></p>

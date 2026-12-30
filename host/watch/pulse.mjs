@@ -8,8 +8,8 @@ const base=()=>join(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'),'watch'
 export const watchDirectory=root=>join(base(),key(root));
 export const marker=(root,execution)=>join(watchDirectory(root),key(execution)+'.pulse');
 
-// The scheduler never opens Watch's database or waits for its process. Only
-// an explicit subscription creates a marker. Never touch a previous execution.
+// Only a Watch subscription creates a marker. The heartbeat never opens
+// Watch's database or touches a previous execution.
 export function pulses(){
   const timers=new Map();
   function update(state){

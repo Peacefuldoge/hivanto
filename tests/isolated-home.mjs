@@ -1,5 +1,6 @@
 import {after} from 'node:test';
-import {mkdtempSync,realpathSync,rmSync} from 'node:fs';
+import {rm} from 'node:fs/promises';
+import {mkdtempSync,realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
@@ -7,8 +8,9 @@ import {join} from 'node:path';
 const previous=process.env.HIVANTO_HOME;
 const home=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-home-')));
 process.env.HIVANTO_HOME=home;
-after(()=>{
+after(async()=>{
+  // Let pending Watch startup IPC settle and release Windows SQLite handles.
+  await rm(home,{recursive:true,force:true,maxRetries:7});
   if(previous===undefined)delete process.env.HIVANTO_HOME;
   else process.env.HIVANTO_HOME=previous;
-  rmSync(home,{recursive:true,force:true,maxRetries:4});
 });

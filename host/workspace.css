@@ -1,5 +1,7 @@
 /* Project Workspace · global navigation stays independent of panel state. */
 body{display:grid;grid-template-columns:clamp(268px,20vw,308px) minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);height:100dvh;overflow:hidden}
+#watchOption{display:flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer}
+#watchOption small{margin:0 0 0 auto;text-align:right}
 #conversation{min-width:0;max-width:62%}
 #conversationNote{font-size:12px;color:var(--muted)}
 #spaceDrawer{width:min(500px,100%)}

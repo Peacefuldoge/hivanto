@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {store} from './store.mjs';
 import {runNative} from './native-run.mjs';
 import {startTeam} from './team.mjs';
+import {watchNewBatch} from './watch/service.mjs';
 import {labels,providerSpec} from './modes.mjs';
 import {captureDelivery} from './spaces.mjs';
 import {allocateNative} from './native-trees.mjs';
@@ -88,6 +89,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
   const {file,root,lead}=config;
   const {mode,driver,nested,maxMembers}=policy;
   const db=externalStore||store(file);
+  const persist=externalStore?db.save:watchNewBatch(file,db.save,input.watch);
   let state,job,closed=false,timer;
   const save=s=>{
     if(config.session)Object.assign(s.run,config.session.fields);
@@ -99,7 +101,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
         s.run.deliveryWarning='空间文件暂不可用，批次仍保留在历史中';
       }
     }
-    state=s;db.save(s);notify(s);
+    state=s;persist(s);notify(s);
   };
   const closeDb=()=>{if(!closed){closed=true;clearTimeout(timer);if(!externalStore)db.close();}};
   try{

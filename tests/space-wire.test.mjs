@@ -53,6 +53,9 @@ test('registered MCP: projectless receipt, live side panel, pending move, new pr
   assert.equal(start.space.temporary,false);
   const {spaceKey,contextKey}=start;
   const run=await call('swarm_start',{spaceKey,contextKey,mode:'solo',goal:'local test'});
+  assert.equal(run.watch?.active,true);
+  assert.equal(run.watch.delivery,undefined);
+  assert.equal(run.watch.dot,undefined);
   const panel=async()=>await (await fetch(run.sideUrl+'snapshot')).json();
   assert.equal((await panel()).space.phase,'FREE');
   move(client,target);
@@ -66,4 +69,7 @@ test('registered MCP: projectless receipt, live side panel, pending move, new pr
   assert.equal(after.project,target);
   assert.equal(after.space.spaceId,start.space.spaceId);
   assert.equal(after.space.phase,'PROJECT');
+  const next=await call('swarm_start',{spaceKey:after.spaceKey,contextKey:after.contextKey,mode:'solo',watch:false,goal:'without watch'});
+  assert.equal(next.watch,undefined);
+  await call('swarm_observe',{spaceKey:after.spaceKey,id:next.id,status:'done'});
 });

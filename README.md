@@ -133,7 +133,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## Watch 与 Dot
 
-在对话里说「为当前批次开启 Watch」，或在项目协作空间选择运行中的批次，点「监控」→「开启本批次监控」。点击小兔管理 Dot 共享。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
+新对话和已有对话中的新批次默认开启本机监控。可在「新建协作」取消勾选「自动开启监控」，或在运行中点小兔关闭本批次监控。Dot 共享和外发通知需要单独开启。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
 
 <p align="center">
   <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch 小兔用动画展示正常巡检、发现异常、等待决策、任务完成、暂停监控和连接中断"></a>

@@ -3,6 +3,8 @@ window.hivantoLabels = {
   "工作空间":["工作空間","Workspace"],
   "空间导航":["空間導覽","Workspace navigation"],
   "空间名称":["空間名稱","Workspace name"],
+  "自动开启监控":["自動開啟監控","Start Watch automatically"],
+  "仅在本机巡检":["僅在本機巡檢","Local checks only"],
   "工作台对话":["工作台對話","Workspace conversation"],
   "新建对话":["新增對話","New conversation"],
   "文件夹":["資料夾","Folder"],

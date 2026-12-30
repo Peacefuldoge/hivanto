@@ -101,6 +101,12 @@ test('all three kinds support multiple conversations, scoped history and deliver
     assert.equal((await post('space',{action:'rename',name:'New name'})).status,200);
     assert.equal((await get('workspace')).name,'New name');
     const a=await run('alpha'),b=await run('beta'),c=await run('alpha again',a.sessionId);
+    for(const row of [a,b,c]){
+      assert.equal(row.watch?.health,'done');
+      assert.equal(row.watch.active,false);
+      assert.equal(row.watch.dot,undefined);
+      assert.equal(row.watch.delivery,undefined);
+    }
     assert.match(a.sessionId,/^workspace:/);
     assert.notEqual(a.sessionId,b.sessionId);
     assert.equal(c.workspaceTitle,'alpha');
