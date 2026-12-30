@@ -17,6 +17,8 @@ test('intent defaults are per-call and fail closed on vendor conflicts',()=>{
   assert.equal(choose('这次只用 Codex，不用其他协作'),'solo');
   assert.equal(choose('请用 Codex 原生蜂群'),'native');
   assert.equal(choose('只用多个 Codex 同厂商并行开发'),'homogeneous');
+  assert.equal(choose('只用两个 Codex 并行开发'),'homogeneous');
+  assert.equal(chooseMode({mode:'homogeneous',goal:"同厂商开发，输入为 'solo' 时返回 true"},'codex'),'homogeneous');
   assert.equal(choose('纯 Codex 团队'),'homogeneous');
   assert.equal(choose('独立审查并跨厂商开发'),'federated');
   assert.equal(choose('新增空输入测试'),'federated');
