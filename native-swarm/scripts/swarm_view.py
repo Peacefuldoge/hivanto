@@ -16,6 +16,8 @@ from swarm_data import Tree, UUID
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets" / "panel"
 FILES = {"": ("index.html", "text/html; charset=utf-8"),
+         "labels.js": ("labels.js", "text/javascript; charset=utf-8"),
+         "language.js": ("language.js", "text/javascript; charset=utf-8"),
          "panel.js": ("panel.js", "text/javascript; charset=utf-8"),
          "panel.css": ("panel.css", "text/css; charset=utf-8")}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "

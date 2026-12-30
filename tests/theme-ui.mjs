@@ -5,6 +5,7 @@ import {readFile,writeFile,mkdtemp,cp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {createPanel} from '../bridge/src/panel.js';
 import {serve} from '../host/server.mjs';
 import {checkHistory} from './panel-history-ui.mjs';
 import {sidePanel,documentCard,cardPage} from '../host/card.mjs';
@@ -14,7 +15,7 @@ const run={id:'test',title:'原生蜂群',kind:'observation',mode:'native',statu
   metrics:{members:1,messages:1,sessions:2,peerMessages:0},
   stages:[{t:1000,label:'委派开发'}],
   events:[{t:1000,kind:'start',who:'/root',text:'委派开发'},{t:2000,kind:'start',who:'/root/M1',text:'开始'},
-    {t:3000,kind:'message',who:'/root/M1',to:'/root',text:'提交完成'},{t:4000,kind:'done',who:'/root/M1',text:'已交付'},
+    {t:3000,kind:'message',who:'/root/M1',to:'/root',source:'visible',text:'提交完成'},{t:4000,kind:'done',who:'/root/M1',text:'已交付'},
     {t:5000,kind:'done',who:'/root',text:'已完成'}]};
 const card={run,lead:'codex',commits:1,nodes:[],checks:[],status:'done',phase:'done'};
 const shape=svg=>svg.match(/<path [^>]+>/g);
@@ -42,6 +43,16 @@ try{
   const frame=page.frameLocator('iframe');
   await frame.locator('#theme').waitFor({state:'attached'});
   assert.equal(await frame.locator('#theme').isVisible(),false);
+  // A single globe follows the top-right corner when the two panes stack.
+  await frame.locator('#language').waitFor();
+  assert.equal(await page.isVisible('#language'),false);
+  await page.fill('#goal','检查工作树');
+  await page.locator('#team input').nth(1).fill('主控');
+  await frame.locator('#language').selectOption('en');
+  assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  assert.equal(await page.innerText('#start'),'Start collaboration');
+  assert.equal(await page.inputValue('#goal'),'检查工作树');
+  assert.equal(await page.locator('#team input').nth(1).inputValue(),'主控');
   const light=await bg(page);
   assert.equal(await bg(frame),light);
   await page.selectOption('#theme','dark');
@@ -51,12 +62,19 @@ try{
   await page.reload();
   assert.equal(await bg(frame),dark);
   assert.equal(await page.inputValue('#theme'),'dark');
+  assert.equal(await frame.locator('#language').inputValue(),'en');
+  assert.equal(await page.innerText('#start'),'Start collaboration');
   await page.selectOption('#theme','system');
   assert.equal(await bg(frame),light);
   await page.emulateMedia({colorScheme:'dark'});
   assert.equal(await bg(frame),dark);
   await page.setViewportSize({width:320,height:860});
   assert.ok(await fit());
+  await page.locator('#language').waitFor();
+  assert.equal(await frame.locator('#language').isVisible(),false);
+  await page.selectOption('#language','zh-TW');
+  assert.equal(await frame.locator('html').getAttribute('lang'),'zh-TW');
+  assert.equal(await page.locator('#language').getAttribute('aria-label'),'切換語言');
   await page.goto(side.url);
   await page.waitForFunction(()=>document.getElementById('releaseLine').textContent.includes('自动更新'));
   const {version}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
@@ -69,9 +87,23 @@ try{
   await page.reload();
   assert.equal(await page.inputValue('#theme'),'light');
   await page.selectOption('#theme','dark');
+  await page.locator('#board').waitFor();
+  await page.click('[data-tab="messages"]');
+  await page.click('#prev');
+  const position=await page.inputValue('#scrubber');
+  const batch=await page.inputValue('#runPicker');
+  for(const [locale,caption] of [['zh-TW','訊息'],['en','Messages'],['zh-CN','消息'],['en','Messages']]){
+    await page.selectOption('#language',locale);
+    assert.equal(await page.inputValue('#scrubber'),position);
+    assert.equal(await page.inputValue('#runPicker'),batch);
+    assert.ok((await page.innerText('[data-tab="messages"][aria-pressed=true]')).includes(caption));
+    assert.ok((await page.innerText('#messages')).includes('提交完成'),'preserve message content');
+  }
+  await page.click('#latest');
   for(const tab of ['map','messages','flow','worktrees','resources','delivery']){
     await page.click('[data-tab="'+tab+'"]');
     assert.ok(await fit(),tab+' overflows');
+    assert.doesNotMatch(await page.innerText('#tabs'),/[一-鿿]/);
   }
   assert.equal(await bg(page),dark);
   await page.goto('about:blank');
@@ -89,6 +121,8 @@ try{
   },{src:cardPage,card});
   await frame.locator('#board').waitFor();
   assert.equal(await bg(frame),light);
+  await frame.locator('#language').selectOption('zh-TW');
+  assert.match(await frame.locator('#tabs').innerText(),/工作樹/);
   await frame.locator('#theme').selectOption('dark');
   assert.equal(await bg(frame),dark);
   // Exercise an already-visible webview across a version change, without
@@ -115,6 +149,22 @@ try{
     panel?.close();
     await rm(dir,{recursive:true,force:true,maxRetries:3});
   }
+  const restricted=await browser.newPage();
+  await restricted.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('Storage disabled');}}));
+  await restricted.goto(side.url);
+  await restricted.selectOption('#language','en');
+  await restricted.locator('#board').waitFor();
+  assert.match(await restricted.innerText('#tabs'),/Messages/);
+  await restricted.close();
+  console.log('Language controls, live updates, original messages, replay position and restricted storage verified');
+  const bridge=createPanel({snapshot:()=>({tasks:[]})});
+  try{
+    await page.goto(await bridge.open());
+    await page.selectOption('#language','en');
+    assert.match(await page.title(),/Workbench.*Bridge/);
+    await page.selectOption('#language','zh-TW');
+    assert.equal(await page.locator('#language').getAttribute('aria-label'),'切換語言');
+  }finally{await bridge.close();}
   assert.deepEqual(errors,[]);
   console.log('Theme controls, synchronized iframe, persisted choice, narrow views, offline report, MCP host preferences and brand verified');
 }finally{

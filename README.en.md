@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.8.0"><img alt="Hivanto v1.8.0" src="https://img.shields.io/badge/Hivanto-v1.8.0-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.8.1"><img alt="Hivanto v1.8.1" src="https://img.shields.io/badge/Hivanto-v1.8.1-6554ed?style=flat-square"></a>
   <a href="#install"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -16,11 +16,13 @@
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
   <a href="#your-first-task">Your first task</a> ·
-  <a href="#conversations-and-batches">What's new in v1.8.0</a> ·
+  <a href="docs/features/workbench.en.md#switch-the-interface-language">What's new in v1.8.1</a> ·
   <a href="#feature-guides">Feature guides</a>
 </p>
 
 Describe your goal in **Codex, Antigravity, or DeepSeek Harness**. Your current client coordinates the team. Use its built-in agents or split implementation, testing, and review across providers. The Hivanto workbench shows each agent’s progress, messages, and Git worktree.
+
+**New in v1.8.1** · Use the globe in the upper-right corner of the workbench to switch between **简体中文**, **繁體中文** and **English**. Your current batch and replay position stay in place. [See the language control and preference settings](docs/features/workbench.en.md#switch-the-interface-language)
 
 ## Install
 

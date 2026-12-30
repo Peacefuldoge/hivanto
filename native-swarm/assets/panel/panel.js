@@ -55,7 +55,7 @@
       theme.value=['dark','light'].includes(value)?value:'system';
       document.documentElement.dataset.theme=theme.value;
       theme.previousElementSibling.innerHTML=icon(theme.value);
-      theme.parentElement.title='外观主题 · '+theme.selectedOptions[0].textContent;
+      theme.parentElement.title='外观主题 · '+({system:'跟随系统',light:'浅色',dark:'深色'})[theme.value];
     };
     try{apply(localStorage.getItem('hivanto.theme'));}catch{apply('system');}
     theme.onchange=()=>{
@@ -293,10 +293,12 @@
       e.evidence==='declared'?tag('成员声明','summary'):e.source==='native'?tag('原生回执','summary'):e.source==='reported'?tag('对话回报','summary'):
       e.source==='handoff'?tag('成员摘要','summary'):e.source==='summary'?tag('协作摘要','summary'):e.source==='visible'?tag('公开节选'):'';
     const info=e.text||({message:'仅有收发记录，正文不可见。',start:'已接收分工，开始执行。',resume:'已唤回，继续执行任务。',done:'任务已结束，暂无公开交付文字。',stop:'此任务已中止。',failed:'任务执行失败。'}[e.kind]||'');
+    const raw=e.text&&['visible','handoff'].includes(e.source);
+    const content=value=>raw?'<span translate="no">'+esc(value)+'</span>':esc(value);
     if(info.length>98){
-      return `<details class="event-text"><summary>${origin}<span class="preview">${esc(info.slice(0,86))}…</span><span class="reduce">收起</span></summary>${esc(info)}</details>`;
+      return `<details class="event-text"><summary>${origin}<span class="preview">${content(info.slice(0,86))}…</span><span class="reduce">收起</span></summary>${content(info)}</details>`;
     }
-    return `<div class="event-text">${origin}${esc(info)}</div>`;
+    return `<div class="event-text">${origin}${content(info)}</div>`;
   }
   function eventCard(e,showJump=true){
     const msg=e.kind==='message';
@@ -338,12 +340,14 @@
       if(pair&&!pair.every(k=>isMember(e,k)))return false;
       if(pair&&state.oneWay&&e.who!==pair[0])return false;
       if(state.route==='peer'&&!direct(e)||state.route==='lead'&&(direct(e)||e.board)||state.route==='board'&&!e.board)return false;
-      return !q||[name(e.who),name(e.to),nickname(e.who),nickname(e.to),e.published>snap.moment?'':e.text,hh(e.t)].join(' ').toLowerCase().includes(q);
+      const terms=[name(e.who),name(e.to),nickname(e.who),nickname(e.to),e.published>snap.moment?'':e.text,hh(e.t)];
+      return !q||terms.some(t=>t&&(t.toLowerCase().includes(q)||window.hivantoLanguage.text(t).toLowerCase().includes(q)));
     }).reverse();
     for(const b of $('routes').children)b.setAttribute('aria-pressed',state.route===b.dataset.route);
     $('routes').querySelector('[data-route="board"]').hidden=!snap.messages.some(e=>e.board)&&state.route!=='board';
     const filters='<option value="">全部成员</option>'+Object.keys(elements).map(k=>`<option value="${esc(k)}">${label(k)} · ${esc(nickname(k))}</option>`).join('');
-    if($('whoFilter').innerHTML!==filters)$('whoFilter').innerHTML=filters;
+    const filter=$('whoFilter');
+    if(filter.sourceHTML!==filters){filter.innerHTML=filters;filter.sourceHTML=filters;}
     $('whoFilter').value=selected;$('search').value=state.q;
     $('pair').innerHTML=pair?`<button data-action="clearPair" aria-label="取消${state.oneWay?'单':'双'}向通信筛选">${label(pair[0])} ${icon(state.oneWay?'arrow':'both',14)} ${label(pair[1])}${icon('cross',14)}</button>`:'';
     $('matches').textContent=`${list.length} 条`;
@@ -527,16 +531,16 @@
     const html=rows.map(t=>`<button type="button" class="wt-row" data-tree="${esc(t.id)}"
       aria-pressed="${tree===t}" aria-controls="wtInfo">${wtRail(t)}
       <span class="wt-text"><strong>${esc(wtTitle(t))}</strong>
-        <code>${esc(t.branch||(t.kind==='base'?'HEAD':'尚未建树'))}</code></span>
+        <code${t.branch?' translate="no"':''}>${esc(t.branch||(t.kind==='base'?'HEAD':'尚未建树'))}</code></span>
       <span class="wt-ref"><strong style="color:var(--${wtTone(t.status)})">${esc(wtLabel(t))}</strong>
       <code>${esc(t.head||'—')}</code></span></button>`).join('');
-    const field=(label,value)=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
+    const field=(label,value,raw=false)=>`<div><dt>${label}</dt><dd${raw?' translate="no"':''}>${esc(value)}</dd></div>`;
     const worker=tree.kind==='worker';
     const deps=tree.after?.length?tree.after.join(' + '):'无';
     const title=wtTitle(tree);
     const detail=`<h2>${icon('branch')} ${esc(title)}</h2><dl>
       ${field(tree.kind==='base'?'基线提交':'HEAD',tree.head||'尚未记录')}
-      ${tree.kind!=='base'?field('分支',tree.branch||'尚未分配'):''}
+      ${tree.kind!=='base'?field('分支',tree.branch||'尚未分配',!!tree.branch):''}
       ${worker?(tree.native?field('变更文件',tree.files+' 个')+field('未提交',tree.dirty+' 个'):field('任务依赖',deps)+field('分配文件',tree.files+' 个'))+field('提交次数',tree.commits):''}
       ${tree.kind==='candidate'?field('集成成员',tree.commits+' 人'):''}
     </dl>${worker&&!elements[ROOT+'/'+tree.id]?'<p>等待成员使用此工作树。</p>':worker?`<button type="button" class="action-link" data-trace="${esc(tree.id)}">查看成员工作流 ${icon('right',13)}</button>`:
@@ -850,7 +854,8 @@
     $('loading').hidden=true;$('board').hidden=false;
     const picks=input.runs.slice().reverse();
     const opts=picks.map(r=>`<option value="${esc(r.id)}">${embedded?esc(r.id.slice(0,8))+' · ':''}${esc(r.title)} · ${date(r.start)} ${hh(r.events[0].t).slice(0,5)}</option>`).join('');
-    if($('runPicker').innerHTML!==opts)$('runPicker').innerHTML=opts;
+    const picker=$('runPicker');
+    if(picker.sourceHTML!==opts){picker.innerHTML=opts;picker.sourceHTML=opts;}
     const same=input.runs.find(r=>r.id===state.run?.id);
     const run=(state.follow&&state.cursor===null)?picks[0]:same||picks[0];
     const change=run.id!==state.run?.id;

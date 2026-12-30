@@ -226,6 +226,9 @@ function readAssets(directory) {
           .replaceAll('名成员', '个节点');
         return new Map([
           ['', ['text/html', html]],
+          ...(html.includes('src="language.js"')
+            ? ['labels.js', 'language.js'].map((file) => [file, ['text/javascript', read(file)]])
+            : []),
           ['panel.js', ['text/javascript', script]],
           ['panel.css', ['text/css', read('panel.css') + '\n' + extension('member-tree.css')]],
         ]);

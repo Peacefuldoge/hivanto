@@ -4,9 +4,25 @@
 
 [简体中文](workbench.md) · **English**
 
-- **Native agents.** Give each agent an independent Git worktree. All four modes include the **工作树** (Worktrees) tab.
+## Switch the interface language
+
+In v1.8.1 or later, select the **globe** in the upper-right corner of the workbench. Choose **简体中文** (Simplified Chinese), **繁體中文** (Traditional Chinese) or **English**. The first visit defaults to Simplified Chinese.
+
+| Language | Workbench toolbar |
+| --- | --- |
+| English | ![Globe to the right of Connected](../workbench-en.png) |
+| 简体中文 | ![Globe to the right of 已连接](../workbench-zh-CN.png) |
+| 繁體中文 | ![Globe to the right of 已連線](../workbench-zh-TW.png) |
+
+- **Switching languages** updates the sidebar or standalone workbench immediately. The standalone controls and graph stay in sync. Your batch, active tab, replay position and edits stay in place.
+- **Message content** stays in its original language. Changing the interface language leaves model responses and instructions unchanged.
+- **Your preference** is saved locally for the same web address and port. A new temporary port or a client that blocks local storage may reset the interface to Simplified Chinese.
+
+## Track collaboration
+
+- **Native agents.** Give each agent an independent Git worktree. All four modes include the **Worktrees** tab.
 - **Coding teams.** Single-provider and cross-provider runs can add or remove agents, reassign tasks, and revise dependencies. Set a team limit or request a fixed plan.
-- **Batch history.** Once bound, the sidebar follows this conversation by default. Choose **固定此批次** to pin a batch or **跟随最新批次** to follow new activity. Each batch keeps separate receipts and pending deliveries.
+- **Batch history.** Once bound, the sidebar follows this conversation by default. Choose **Pin batch** to pin a batch or **Follow latest** to follow new activity. Each batch keeps separate receipts and pending deliveries.
 - **[Manage and restore worktrees](worktrees.en.md#cleanup-and-recovery).** Successful delivery removes clean managed worktrees and keeps Git branches. The CLI previews cleanup, explains skips, and restores directories.
 - **Themes.** Choose system, light, or dark at the upper right of the sidebar or upper left of the standalone workbench. The embedded graph follows the standalone theme. Preferences are stored per web origin. A different temporary port or restricted storage may reset the preference to system.
 

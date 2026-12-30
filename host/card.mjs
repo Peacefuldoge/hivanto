@@ -13,7 +13,7 @@ const release=JSON.parse(asset('../package.json')).version;
 const template=asset(panel+'index.html');
 const mark=template.match(/<svg\b[\s\S]*?<\/svg>/)?.[0]||'';
 const styles='<style>'+asset(panel+'panel.css')+'\n'+asset('report.css')+'\n'+asset('history-view.css')+'</style>';
-const client=report.toString()+'\n'+asset('history-view.js')+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel.js')
+const client=asset(panel+'labels.js')+'\n'+asset(panel+'language.js')+'\n'+report.toString()+'\n'+asset('history-view.js')+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel.js')
   .replace('若服务已退出，请让 Codex 重新打开蜂群视窗。','请在当前对话中重新打开工作台。');
 
 // Package the original graph, inspector, message filters, workflow and replay
@@ -23,6 +23,8 @@ function embedded(inline){
     .replace('</header>','</header><div id="releaseLine" role="status" data-release="'+release+'"></div>')
     .replace('<html ','<html data-embedded '+(inline?'data-mcp ':''))
     .replace('<link rel="stylesheet" href="panel.css">',()=>styles)
+    .replace('<script src="labels.js" defer></script>','')
+    .replace('<script src="language.js" defer></script>','')
     .replace('<script src="panel.js" defer></script>','')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
       '<section id="about" hidden class="info"><strong>本机只读工作台</strong> · <span id="checked"></span>'+

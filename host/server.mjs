@@ -22,6 +22,7 @@ import {desktopStatus} from './desktop-update.mjs';
 const asset = path => readFileSync(new URL(path,import.meta.url),'utf8');
 const panel = '../native-swarm/assets/panel/';
 const pages = new Map([
+  ...['labels.js','language.js'].flatMap(file=>[[file,asset(panel+file)],['panel/'+file,asset(panel+file)]]),
   ['',asset('index.html')],['host.css',asset('host.css')+'\n'+asset('history-view.css')],
   ['host.js',asset('host.js')+'\n'+asset('history-view.js')],
   ['panel/',asset(panel+'index.html').replace('<html ','<html data-federated ').replace(' · Codex',' · 联合协作')

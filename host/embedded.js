@@ -31,7 +31,7 @@
       first.resolve();
       poll?.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.8.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivanto',version:'1.8.1'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   const cards=new WeakMap();

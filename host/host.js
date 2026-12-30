@@ -14,6 +14,13 @@ theme.onchange=()=>{
 frame.addEventListener('load',()=>applyTheme(theme.value));
 window.addEventListener('storage',e=>{if(e.key==='hivanto.theme')applyTheme(e.newValue);});
 const rows=[];
+let historyRows=[];
+window.addEventListener('hivanto-language',()=>{
+  if(historyRows.length)historyMenu(historyRows);
+  for(const input of document.querySelectorAll('[data-default-role]')){
+    input.value=window.hivantoLanguage.text(input.dataset.defaultRole);
+  }
+});
 async function api(path,data){
   const r=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
   const body=await r.json();
@@ -25,7 +32,9 @@ function add(list,preferred,role){
   const [client,model,effort]=box.querySelectorAll('select');
   const note=box.querySelector('small'),input=box.querySelector('input');
   box.querySelector('strong').textContent=rows.length?'M'+rows.length:'主控';
-  input.value=role;
+  input.value=window.hivantoLanguage.text(role);
+  input.dataset.defaultRole=role;
+  input.addEventListener('input',()=>delete input.dataset.defaultRole);
   input.readOnly=!rows.length;
   for(const p of list)client.add(new Option(p.name,p.id));
   if(list.some(p=>p.id===preferred))client.value=preferred;
@@ -61,7 +70,7 @@ function add(list,preferred,role){
   $('team').append(box);
   rows.push({box,client,clear,read(){
     if(!ready)throw Error('请先检测每一行的模型');
-    return {id:client.value,model:model.value,effort:effort.value,role:input.value};
+    return {id:client.value,model:model.value,effort:effort.value,role:input.dataset.defaultRole??input.value};
   }});
 }
 function configureMode(){
@@ -89,13 +98,15 @@ function configureMode(){
 }
 let selected='',currentId,version=0,followSession='';
 function historyMenu(rows){
+  historyRows=rows;
+  const locale=document.documentElement.lang;
   const labels={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek'};
   const label=row=>{
     const [lead,hash]=row.sessionId.split(':');
     return (labels[lead]||lead)+' · 对话 '+hash.slice(0,8);
   };
   const picker=$('history');
-  const signature=JSON.stringify(rows.map(({id,start,status,title,sessionId})=>[id,start,status,title,sessionId]));
+  const signature=locale+JSON.stringify(rows.map(({id,start,status,title,sessionId})=>[id,start,status,title,sessionId]));
   if(picker.dataset.version!==signature){
     const groups=new Map();
     picker.replaceChildren(new Option('当前批次',''));
@@ -107,7 +118,11 @@ function historyMenu(rows){
         groups.set(key,group);
         picker.append(group);
       }
-      groups.get(key).append(new Option(new Date(row.start).toLocaleString()+' · '+names[row.status]+' · '+row.title,row.id));
+      const {text}=window.hivantoLanguage;
+      const title=row.desktop?text(row.title):row.title;
+      const item=new Option(new Date(row.start).toLocaleString(locale)+' · '+text(names[row.status])+' · '+title,row.id);
+      item.translate=false;
+      groups.get(key).append(item);
     }
     picker.dataset.version=signature;
   }
@@ -212,6 +227,7 @@ async function refresh(){
   }
   $('resume').hidden=readOnly||running||!['paused','failed'].includes(status);
   $('export').hidden=$('privacy').hidden=!id;
+  $('result').translate=!!state.desktop;
   $('result').textContent=result;
 }
 function view(id,session=''){
@@ -227,10 +243,17 @@ async function init(){
   const code=await api('code-plan');
   if(code){
     $('codePlan').hidden=false;
-    $('scope').textContent=[code.root,'主控 · '+code.providers[0]+'，成员 '+code.limits.min+'–'+code.limits.max,code.providers.join(' / '),...code.files,code.goal,code.change,
-      '使用启动时指定的计划。下方角色配置仅影响文字任务。'].filter(Boolean).join('\n');
+    const raw=value=>{
+      const span=document.createElement('span');
+      span.translate=false;
+      span.textContent=value;
+      return span;
+    };
+    $('scope').replaceChildren(raw(code.root),'\n主控 · '+code.providers[0]+'，成员 '+code.limits.min+'–'+code.limits.max+'\n',
+      raw([code.providers.join(' / '),...code.files,code.goal,code.change].filter(Boolean).join('\n')),
+      '\n使用启动时指定的计划。下方角色配置仅影响文字任务。');
     $('develop').onclick=async()=>{
-      if(!confirm('允许在列出的范围内探索、发送代码给所选模型、写入独立工作树、运行生成的测试并在审查通过后合并到专用分支吗？'))return;
+      if(!confirm(window.hivantoLanguage.text('允许在列出的范围内探索、发送代码给所选模型、写入独立工作树、运行生成的测试并在审查通过后合并到专用分支吗？')))return;
       try{await api('code',{});await view('');}catch(e){fail(e);}
     };
   }
@@ -277,7 +300,7 @@ async function init(){
     }catch(e){fail(e);}
   };
   for(const action of ['cancel','pause','resume'])$(action).onclick=async()=>{
-    if(action==='resume'&&!confirm('将用原模型重新建立会话，可能重新提交中断的请求并产生费用。继续吗？'))return;
+    if(action==='resume'&&!confirm(window.hivantoLanguage.text('将用原模型重新建立会话，可能重新提交中断的请求并产生费用。继续吗？')))return;
     try{
       $('error').textContent='';
       $(action).disabled=true;

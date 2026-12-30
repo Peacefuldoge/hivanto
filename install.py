@@ -17,6 +17,8 @@ FILES = (
     "agents/openai.yaml",
     "assets/panel/index.html",
     "assets/panel/panel.css",
+    "assets/panel/labels.js",
+    "assets/panel/language.js",
     "assets/panel/panel.js",
     "references/coordination.md",
     "references/panel.md",

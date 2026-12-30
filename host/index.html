@@ -5,6 +5,8 @@
 <title>Hivanto · 蜂群工作台</title>
 <link rel="stylesheet" href="host.css">
 <link rel="icon" href="data:,">
+<script src="labels.js" defer></script>
+<script src="language.js" defer></script>
 <script src="host.js" defer></script>
 <main>
   <header>
@@ -92,7 +94,7 @@
   <button id="pause" hidden>暂停并保存</button>
   <button id="cancel" hidden>取消当前协作</button>
   <p id="error" role="alert"></p>
-  <article id="result" aria-live="polite"></article>
+  <article translate="no" id="result" aria-live="polite"></article>
 </main>
 <iframe src="panel/" title="协作图、消息、工作流、Git 工作树与资源"></iframe>
 <template>
