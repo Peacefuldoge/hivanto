@@ -1,4 +1,5 @@
 <a name="hivanto"></a>
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 <p align="center">
   <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto · 七枚蜂房拼成字母 H，山谷上空的星光连成蜂巢"></a>
 </p>

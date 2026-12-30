@@ -1,0 +1,27 @@
+[Hivanto home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
+
+# Conversations and batch inheritance
+
+[简体中文](sessions.md) · **English**
+
+A Git project can have many conversations in Codex, Antigravity, and DeepSeek Harness. Each new task starts a batch. Hivanto records the order of batches in a conversation, but only passes a summary when you explicitly ask to continue.
+
+> Use Hivanto to continue the previous batch and add boundary tests for its implementation.
+
+| Situation | Workbench label | What Hivanto passes to the new batch |
+| --- | --- | --- |
+| First batch in a conversation | 首批 | No previous summary |
+| You ask to continue and the previous batch succeeded | 已继承 | The previous goal and handover summary. Code tasks may include the branch, commits, test results, and review outcome. |
+| New task, topic change, or independent review | 未继承 · 独立批次 | No previous summary |
+| You ask to continue after a failed or interrupted batch | 未继承 · 无可用摘要 | No summary. Hivanto never skips back to an earlier success. |
+| The native conversation cannot be verified | 未绑定 · 未继承 | No summary. A directory or timestamp alone cannot identify a conversation. |
+
+![Three real batches in Antigravity](../sessions-v1.8.png)
+
+Expand **继承记录** (inheritance history). Arrows show chronological order. The label on the right tells you whether a summary was passed. Select a row to replay a batch, or choose **跟随最新批次** to follow the latest activity. The conversation bar totals batch count, elapsed time, and known tokens. Missing usage is marked unknown.
+
+- **Project scope.** Dynamic registration uses the nearest Git root within the authorized directories. The standalone workbench can show all three clients for one repository. The sidebar lists recent conversations for the current coordinator and authorization scope.
+- **Privacy.** Only the immediately preceding batch in the same project, native conversation, and authorization configuration can supply a summary. The workbench shows the relationship and keeps the summary text out of the panel. The client may still retain its own chat history.
+- **Code state.** Check the current branch and files before continuing. Inheritance does not switch branches, merge changes, copy worktrees, or grant permissions. Live handoffs and checkpoint recovery stay in the original batch.
+
+[Three-client verification report in Chinese](../validation-v1.8.md)
