@@ -20,7 +20,7 @@ A Git project can have many conversations in Codex, Antigravity, and DeepSeek Ha
 
 Expand **继承记录** (inheritance history). Arrows show chronological order. The label on the right tells you whether a summary was passed. Select a row to replay a batch, or choose **跟随最新批次** to follow the latest activity. The conversation bar totals batch count, elapsed time, and known tokens. Missing usage is marked unknown.
 
-- **Project scope.** Dynamic registration uses the nearest Git root within the authorized directories. The standalone workbench can show all three clients for one repository. The sidebar lists recent conversations for the current coordinator and authorization scope.
+- **Project scope.** Dynamic registration uses the nearest Git root within the authorized directories. Project Workspace can show all three clients for one repository. The sidebar lists recent conversations for the current coordinator and authorization scope.
 - **Privacy.** Only the immediately preceding batch in the same project, native conversation, and authorization configuration can supply a summary. The workbench shows the relationship and keeps the summary text out of the panel. The client may still retain its own chat history.
 - **Code state.** Check the current branch and files before continuing. Inheritance does not switch branches, merge changes, copy worktrees, or grant permissions. Live handoffs and checkpoint recovery stay in the original batch.
 

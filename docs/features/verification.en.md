@@ -22,6 +22,8 @@ To enable the optional Bridge checks that require real Python and Rust toolchain
 
 ## Verification reports in Chinese
 
+- [v1.10.0 Project Workspace](../validation-v1.10.md)
+
 - [v1.8.0 Conversations and batch inheritance](../validation-v1.8.md)
 - [v1.7.0 Resource accounting](../validation-v1.7.md)
 - [v1.6.1 Automatic assessment and child agents](../validation-v1.6.1.md)

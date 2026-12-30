@@ -12,4 +12,17 @@ test('both release READMEs keep the current and two previous summaries',()=>{
   assert.equal(lists[0].length,3);
   assert.equal(lists[0][0],version);
   assert.deepEqual(lists[0],[...lists[0]].sort((a,b)=>b.localeCompare(a,'en',{numeric:true})));
+  for(const [file,language] of [['README.md','zh'],['README.en.md','en']]){
+    const body=read(file);
+    assert.ok(body.includes('/releases/tag/v'+version+'"'));
+    assert.ok(body.includes('start --open --root'));
+    assert.ok(body.includes('node bin/hivanto.mjs init'));
+    for(const name of ['Project Workspace','Conversation Panel','Inline Card'])assert.ok(body.includes(name));
+    for(const kind of ['workspace','overview','delivery','card']){
+      const path='docs/'+kind+'-'+version.split('.').slice(0,2).join('')+'-'+language+'.png';
+      assert.ok(body.includes(path));
+      assert.ok(readFileSync(new URL('../'+path,import.meta.url)).length>0);
+    }
+    assert.ok(body.includes('docs/watch-bunny.gif'));
+  }
 });

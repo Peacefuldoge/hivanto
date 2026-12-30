@@ -4,7 +4,7 @@
 
 **简体中文** · [English](updates.en.md)
 
-独立工作台展开「版本与更新」即可检查 GitHub 正式版和切换自动更新。在 Hivanto 安装目录也可以分别执行以下命令。
+在项目协作空间右上角点击「设置」，展开「版本与更新」即可检查 GitHub 正式版和切换自动更新。在 Hivanto 安装目录也可以分别执行以下命令。
 
 ```powershell
 node bin/hivanto.mjs check-update      # 查询版本，不安装
@@ -15,10 +15,10 @@ node bin/hivanto.mjs update --auto off # 关闭自动更新
 
 - 上述命令都支持 `--json`。已执行 `npm link` 时可以直接使用 `hivanto check-update` 等命令。自动更新默认关闭，设置保存在 `~/.hivanto/update.json`，仅对启用时的安装目录生效。
 - **检查时机**。开启后，DeepSeek Harness、Antigravity 和 Codex 启动已注册的 Hivanto MCP 时，后台检查 GitHub 最新正式版。部分客户端在首次使用工具时才启动 MCP。三端共享同一安装目录，60 秒内的重复启动共用检查结果。保持连接时每天复查，也可通过 `start`、`chat` 或正式 `init` 触发到期检查。`init --dry-run` 不触发升级。
-- **等待空闲**。空闲的新版 MCP 不会阻止安装。运行中的任务、Bridge 等待审查、独立工作台和旧版常驻进程可能占用安装目录。遇到占用时先等待约 30 秒再尝试，任务继续运行。后台检查中断后会重试。网络或安装失败约 10 分钟后重试。
+- **等待空闲**。空闲的新版 MCP 不会阻止安装。运行中的任务、Bridge 等待审查、项目协作空间和旧版常驻进程可能占用安装目录。遇到占用时先等待约 30 秒再尝试，任务继续运行。后台检查中断后会重试。网络或安装失败约 10 分钟后重试。
 - **安装与保护**。需要官方 Git 克隆、干净的 `main`、可快进的提交、GitHub 与 npm 网络连接。安装器核对标签和提交，按锁文件在临时目录准备依赖，禁用安装脚本。实际替换前再次检查占用、开关和仓库状态，不覆盖未提交修改、历史任务和工作树。
 - **注册与界面**。升级后按已保存的客户端和授权刷新 MCP 注册、Codex 技能及 DeepSeek 插件链接。刷新失败会单独重试，可手动运行 `node bin/hivanto.mjs init`。可见的本机侧栏会在原地址自动加载新版。内嵌 MCP 卡片会更新状态，已缓存的卡片可重新打开。客户端缓存的工具定义、插件代码和旧进程可能仍需完全退出并重启。
-- **在哪里查看**。工作台标题下显示本机 Hivanto 版本、检查结果和自动更新开关。独立工作台的「版本与更新」支持主动检查和切换开关。通过 `swarm_status` 也可读取 `update.current`、`update.latest`、`update.auto` 和 `update.label`。此功能只更新 Hivanto，不会升级三款客户端本身。
+- **在哪里查看**。工作台标题下显示本机 Hivanto 版本、检查结果和自动更新开关。项目协作空间的「版本与更新」支持主动检查和切换开关。通过 `swarm_status` 也可读取 `update.current`、`update.latest`、`update.auto` 和 `update.label`。此功能只更新 Hivanto，不会升级三款客户端本身。
 
 <details>
 <summary>查看 v1.3.2 桌面状态栏和三端验收结果</summary>

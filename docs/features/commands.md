@@ -7,7 +7,10 @@
 | 命令（以下省略 `node bin/hivanto.mjs`） | 用途 |
 | --- | --- |
 | `config`、`doctor`、`init` | 查看配置、检查环境、应用注册 |
-| `start --lead deepseek` | 启动联合工作台，选择模型与思考强度，支持本地 Qwen 等兼容服务 |
+| `start --open --root DIR` | 在默认浏览器打开项目协作空间，复用同一安装、同一项目和任务库的后台服务 |
+| `start --open --root DIR --run UUID --view delivery` | 在浏览器打开本项目指定批次的交付页 |
+| `workspace status --root DIR`、`workspace stop --root DIR` | 查看后台服务或在没有活动任务时停止它。前台服务另用 Ctrl+C 停止 |
+| `start --root DIR --lead deepseek` | 在前台启动项目协作空间，选择模型与思考强度，支持本地 Qwen 等兼容服务 |
 | `chat codex --root DIR` | 临时启动客户端，可换为 deepseek 或 antigravity。临时 Web 或 CLI 对话的显示能力取决于宿主。 |
 | `start --code PLAN DIR`、`code --apply PLAN DIR` | 使用已有计划，在界面确认或直接执行 |
 | `code --resume ID` | 继续独立模式中的代码任务 |

@@ -4,7 +4,7 @@
 
 [简体中文](updates.md) · **English**
 
-Open **版本与更新** (Version and updates) in the standalone workbench to check GitHub releases and toggle automatic updates. Alternatively, run these commands individually in the installation directory.
+Open **版本与更新** (Version and updates) under Settings in Project Workspace to check GitHub releases and toggle automatic updates. Alternatively, run these commands individually in the installation directory.
 
 ```powershell
 node bin/hivanto.mjs check-update      # Check only
@@ -18,7 +18,7 @@ All four accept `--json`. After `npm link`, use shorter commands such as `hivant
 ## What happens during an update
 
 1. **Check.** When enabled, the registered MCP server checks the latest stable GitHub release in the background at startup. Some clients start MCP on first tool use. Clients sharing an installation reuse results for 60 seconds. Connected sessions check daily. `start`, `chat`, and a real `init` can trigger a due check. A dry run skips upgrades.
-2. **Wait for idle.** Idle current MCP servers allow installation. Active tasks, pending Bridge reviews, the standalone workbench, and older processes can keep it busy. Work continues during the roughly 30-second wait before retry. Interrupted checks retry automatically. Network and installation failures retry after about ten minutes.
+2. **Wait for idle.** Idle current MCP servers allow installation. Active tasks, pending Bridge reviews, Project Workspace, and older processes can keep it busy. Work continues during the roughly 30-second wait before retry. Interrupted checks retry automatically. Network and installation failures retry after about ten minutes.
 3. **Install.** Hivanto needs an official Git clone, a clean `main` that can fast-forward, and access to GitHub and npm. It verifies the tag and commit, stages locked dependencies in a temporary folder with installation scripts disabled, then rechecks activity, settings, and repository state. Local edits, history, and worktrees are preserved.
 4. **Refresh.** Saved clients and permissions determine MCP registration, the Codex skill, and DeepSeek plugin links. Failed registrations retry separately. You can run `node bin/hivanto.mjs init` manually. Visible sidebars reload at the same URL. Reopen cached MCP cards or fully restart clients to clear stale tool definitions, plugin code, and processes.
 

@@ -18,6 +18,8 @@ node bridge/scripts/check-ui.js
 
 ## 历次验收
 
+- [v1.10.0 项目协作空间](../validation-v1.10.md)
+
 - [v1.8.0 对话与批次继承](../validation-v1.8.md)
 - [v1.7.0 资源统计](../validation-v1.7.md)
 - [v1.6.1 自动评估与子智能体](../validation-v1.6.1.md)

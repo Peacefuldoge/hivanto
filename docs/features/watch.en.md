@@ -2,7 +2,7 @@
 
 [简体中文](watch.md) · [Home](../../README.en.md)
 
-Ask the coordinator to enable Watch on the current running batch, or select the run in the standalone dashboard. Conversation panels are read-only. Restart the client to refresh an old MCP tool list. The `swarm_watch` tool accepts the current run UUID and a local action. Watch never schedules a worker, edits the repository or invokes a model.
+Ask the coordinator to enable Watch on the current running batch, or select the run in Project Workspace and open Watch. Conversation panels are read-only. Restart the client to refresh an old MCP tool list. The `swarm_watch` tool accepts the current run UUID and a local action. Watch never schedules a worker, edits the repository or invokes a model.
 
 From the installation directory, substitute the project root and full run UUID. Keep SWARM_DB consistent for custom stores.
 
@@ -32,7 +32,7 @@ Watch follows a single execution of a batch in a project. Selecting another batc
 With v1.9.2 you can let [Dot use a connected computer](https://learn.chatgpt.com/docs/dots/computers-and-apps) to check a redacted local summary. Keep the computer online and the ChatGPT desktop app open. Grant computer access to your Dot separately.
 
 1. From the installation directory run `node bin/hivanto.mjs watch dot-install` once to install the local read-only skill in your Codex skills directory. Run it again after relocating the installation. Alternatively delegate to a local Codex task using `swarm_dot_read` in the same project. Restart the client if its tool list is stale.
-2. In the standalone workbench start Watch on a running batch, enable the local Dot summary and copy the instruction. Or use `node bin/hivanto.mjs watch dot-enable --root PROJECT --run UUID`. Only share the instruction with your own Dot. Test the returned feed locally with `node bin/hivanto.mjs watch dot-read --feed FEED`.
+2. In Project Workspace start Watch on a running batch, enable the local Dot summary and copy the instruction. Or use `node bin/hivanto.mjs watch dot-enable --root PROJECT --run UUID`. Only share the instruction with your own Dot. Test the returned feed locally with `node bin/hivanto.mjs watch dot-read --feed FEED`.
 3. Ask Dot to try a read and confirm the [recurring task](https://learn.chatgpt.com/docs/dots/tasks-and-memory) in Activity. Five minutes is a suggested interval. Availability, timing and usage charges depend on the account, workspace and client. Hivanto cannot create a cloud schedule or verify phone delivery. The latest snapshot can miss incidents resolved between checks.
 4. Choose all alerts, important (success, failure, input required, heartbeat loss or unavailable capture) or completion only (success or failure). CLI example: `node bin/hivanto.mjs watch alerts --root PROJECT --run UUID --alerts important`. Muting withholds incident details. The reader returns a stable event ID for deduplication. Notify only when notify is true and that ID changes. Stop on finished.
 5. Revoke from the workbench or run `node bin/hivanto.mjs watch dot-disable --root PROJECT --run UUID`. Confirm the schedule has stopped in Dot. A grant expires after 24 hours at most and cannot follow a resumed execution. It can return the final summary until expiry. Revocation cannot recall information already read.

@@ -9,7 +9,10 @@ Run commands from the Hivanto installation directory. Prefix each entry with `no
 | Command | Purpose |
 | --- | --- |
 | `config`, `doctor`, `init` | Inspect settings, check the environment, or apply registration |
-| `start --lead deepseek` | Open the standalone workbench and choose models and reasoning effort. Compatible local services such as Qwen are supported. |
+| `start --open --root DIR` | Launch Project Workspace in the system browser. Reuses the background service for this installation, project and store. |
+| `start --open --root DIR --run UUID --view delivery` | Open Delivery for a specific batch in this project. |
+| `workspace status --root DIR`, `workspace stop --root DIR` | Inspect the background service or stop it when there are no active jobs. Use Ctrl+C for a foreground server. |
+| `start --root DIR --lead deepseek` | Open Project Workspace and choose models and reasoning effort. Compatible local services such as Qwen are supported. |
 | `chat codex --root DIR` | Launch a temporary client. Substitute `deepseek` or `antigravity`. Web and CLI display capabilities depend on the host. |
 | `start --code PLAN DIR`, `code --apply PLAN DIR` | Confirm an existing plan in the UI or execute it directly |
 | `code --resume ID` | Resume a standalone coding task |

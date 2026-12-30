@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.9.2"><img alt="Hivanto v1.9.2" src="https://img.shields.io/badge/Hivanto-v1.9.2-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.10.0"><img alt="Hivanto v1.10.0" src="https://img.shields.io/badge/Hivanto-v1.10.0-6554ed?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -16,6 +16,7 @@
 <p align="center">
   <a href="docs/features/install.md#用-ai-对话安装"><strong>让 AI 帮我安装</strong></a> ·
   <a href="docs/features/install.md#1-准备环境">手动安装</a> ·
+  <a href="#从哪里打开-hivanto">选择入口</a> ·
   <a href="#第一次协作">第一次协作</a> ·
   <a href="#watch-与-dot">Watch 与 Dot</a> ·
   <a href="#功能指南">功能指南</a> ·
@@ -24,9 +25,43 @@
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
-[![Hivanto v1.9.2 工作台，左侧为本批次的 Watch 和 Dot 设置，右侧为协作图与消息](docs/workbench-192-zh.png)](docs/features/workbench.md)
+[![Hivanto v1.10.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-110-zh.png)](docs/features/workbench.md)
 
-*Hivanto v1.9.2 工作台，使用演示数据。图中三个成员分工实现、测试和审查 CSV 导出功能。点击成员可查看工作流，切到「消息」可追踪讨论。* [在对话侧栏查看交付结果](#查看交付)
+*项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
+
+## 从哪里打开 Hivanto
+
+| 入口 | 适合做什么 | 如何打开 |
+| --- | --- | --- |
+| **项目协作空间** · Project Workspace | 在系统浏览器查看本项目的多个对话、批次、交付和监控，或新建协作 | 在项目对话里说「在外部浏览器打开 Hivanto 项目协作空间」 |
+| **对话侧栏** · Conversation Panel | 边和主控交流，边跟踪当前授权范围内的协作 | 在原对话里说「打开 Hivanto 对话侧栏」 |
+| **嵌入卡片** · Inline Card | 在消息中查看协作图、消息和交付摘要 | 在支持 MCP Apps 的客户端说「用嵌入卡片显示这次协作」 |
+
+查看已有批次不会启动新蜂群。侧栏和卡片只读，浏览器里的原生对话批次也由原主控负责调度。想直接查看结果，可以说「在浏览器打开当前批次的交付页」。[查看交付示例](#查看交付)
+
+<details>
+<summary>项目、对话、批次有什么关系？展开查看项目总览与启动命令</summary>
+
+一个 **项目** 对应一个本地仓库根目录。项目里可以有多个 **对话**，例如 Codex 开发报表、Antigravity 调整页面。每次启动协作会产生一个 **批次**。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
+
+![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-110-zh.png)
+
+在 Hivanto 安装目录运行下列命令，将路径换成当前项目的 Git 根目录。
+
+```powershell
+node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
+```
+
+重复打开同一项目会复用后台服务。没有活动任务和页面连接，且约五分钟无人访问时，服务自动退出。关闭网页不会停止独立的 Watch 巡检。[启动方式与服务管理](host/README.md#打开项目协作空间)
+
+</details>
+
+<details>
+<summary>展开查看嵌入卡片中的成员消息</summary>
+
+![Hivanto v1.10.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-110-zh.png)
+
+</details>
 
 ## 安装与升级
 
@@ -91,12 +126,12 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## 查看交付
 
-上图是**独立工作台**。查看代码任务的交付明细时，在原项目对话里打开 Hivanto 的**只读侧栏或嵌入卡片**，选中批次，点击「资源」右侧的「交付」。先看每位成员提交了什么，再看集成分支上的测试和审查结果。
+项目协作空间、对话侧栏和嵌入卡片共用「交付」页。选择代码批次，点「资源」右侧的「交付」，查看各成员的依赖与提交、集成测试和审查结果。回放时，交付页仍展示该批次最新的验收状态。
 
 <details>
-<summary>展开 v1.9.2「交付」截图 · CSV 导出示例</summary>
+<summary>展开 v1.10.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
-![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-192-zh.png)
+![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-110-zh.png)
 
 </details>
 
@@ -106,7 +141,7 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## Watch 与 Dot
 
-在对话里说「为当前批次开启 Watch」，或在工作台点击「开启本批次监控」。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
+在对话里说「为当前批次开启 Watch」，或在项目协作空间选择运行中的批次，点「监控」→「开启本批次监控」。点击小兔管理 Dot 共享。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
 
 <p align="center">
   <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch 小兔用动画展示正常巡检、发现异常、等待决策、任务完成、暂停监控和连接中断"></a>
@@ -143,8 +178,8 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## 最近更新
 
+**v1.10.0 新增** · 项目协作空间支持从对话打开浏览器，跨客户端切换对话，统一查看交付、资源与监控。
+
 **v1.9.2 新增** · [Dot](docs/features/watch.md#dot) 在只读环境中也能读取脱敏快照，工作台支持手动确认通知进度。
 
 **v1.9.1 新增** · 可向 Dot 开放单次执行的摘要，并选择提醒条件。
-
-**v1.9.0 新增** · Watch 按批次在本机巡检，用小兔动画显示状态。

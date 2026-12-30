@@ -12,7 +12,7 @@ Choose **本次任务** (This task) for the delivery snapshot or an explanation 
 
 ## Inspect a repository
 
-Run these examples from the Hivanto installation. Set `$repo` to another local repository to inspect it instead. The first two commands read Git. The last starts the standalone workbench.
+Run these examples from the Hivanto installation. Set `$repo` to another local repository to inspect it instead. The first two commands read Git. The last starts Project Workspace.
 
 ```powershell
 $repo = (Get-Location).Path
@@ -21,9 +21,9 @@ node bin/hivanto.mjs worktrees --root "$repo" --format tsv
 node bin/hivanto.mjs start --root "$repo"
 ```
 
-Open the private local URL printed in the terminal. Expand **仓库工作树** to filter by branch, directory name, or short commit and check detached HEAD, locked, prunable, and bare flags. The expanded view reads Git every five seconds and supports manual refresh. Cleanup is CLI-only. JSON and TSV contain full paths, so inspect them before sharing. Press Ctrl+C to stop the server.
+Open the private local URL printed in the terminal. Click **Project worktrees** to filter by branch, directory name, or short commit and check detached HEAD, locked, prunable, and bare flags. The expanded view reads Git every five seconds and supports manual refresh. Cleanup is CLI-only. JSON and TSV contain full paths, so inspect them before sharing. Press Ctrl+C to stop the server.
 
-In **任务记录** (Task history), choose a batch prefixed **桌面** to replay project activity across the three clients from v1.1 onward. This read-only view includes agents, message direction, worktrees, and delivery status. Resume coding in the original coordinator's project chat. Standalone text tasks support all four modes. Solo invokes the selected coordinator once. A custom `SWARM_DB` limits history to that database.
+In **Project overview**, choose a native chat batch to replay project activity across the three clients from v1.1 onward. This read-only view includes agents, message direction, worktrees, and delivery status. Resume coding in the original coordinator's project chat. Standalone text tasks support all four modes. Solo invokes the selected coordinator once. A custom `SWARM_DB` limits history to that database.
 
 ## Cleanup and recovery
 

@@ -4,21 +4,49 @@
 
 ## Watch 监控与 Dot
 
-[监控操作指南](../docs/features/watch.md) 介绍了独立工作台、CLI 和 Dot 共享。MCP 中的 swarm_watch 只控制当前获授权的批次。swarm_dot_read 仅返回项目匹配且明确开放的单次执行摘要。不要向任何会话提供本机地址或通知密钥。
+[监控操作指南](../docs/features/watch.md) 介绍了项目协作空间、CLI 和 Dot 共享。项目总览汇总各批次的小兔状态。切换对话或批次不会转移 Watch 监控或 Dot 授权。MCP 中的 `swarm_watch` 只控制当前获授权的批次。`swarm_dot_read` 仅返回项目匹配且明确开放的单次执行摘要。不要向任何会话提供本机地址或通知密钥。
 
 ## 资源
 
-打开与「工作流」「工作树」并列的「资源」，查看任务总消耗、各厂商的当前账户额度和每个成员的剩余上下文。内联卡片仅显示任务用量，余额在本机侧栏或独立页面查看。详见[页面示例](../docs/features/resources.md#资源与额度)与[统计口径及复测步骤](../docs/validation-v1.7.md)。
+打开与「工作流」「工作树」并列的「资源」，查看任务总消耗、各厂商的当前账户额度和每个成员的剩余上下文。嵌入卡片仅显示任务用量，余额在对话侧栏或项目协作空间查看。详见[页面示例](../docs/features/resources.md#资源与额度)与[统计口径及复测步骤](../docs/validation-v1.7.md)。
 
-## 启动
+## 打开项目协作空间
+
+**项目协作空间（Project Workspace）** 在系统默认浏览器中展示同一项目下的 Hivanto 协作记录。左侧切换对话，在对话中跟随最新活动或固定历史批次。打开「交付」可查看该批次的提交、测试与审查结果。原生客户端仍负责调度自己创建的任务。没有 Hivanto 记录的聊天不会出现在列表中。
+
+### 从对话打开
+
+注册后，在已授权的项目里说「用 Hivanto 打开项目协作空间」，或「在外部浏览器中查看当前批次的交付」。如果只想在客户端内查看，直接要求打开**对话侧栏（Conversation Panel）**，也可以在支持 MCP Apps 的客户端要求显示**嵌入卡片（Inline Card）**。
+
+| 需求 | MCP 调用 |
+| --- | --- |
+| 打开项目总览 | `swarm_workspace(action="open")` |
+| 固定到已知批次的交付页 | `swarm_workspace(action="open", view="delivery", id="<本对话的批次 UUID>")` |
+| 跟随当前对话 | 先调用 `swarm_context`，再用返回的一次性凭据调用 `swarm_workspace(action="open", view="current", contextKey="<凭据>")` |
+| 查询后台服务 | `swarm_workspace(action="status")` |
+| 在客户端内查看 | `swarm_panel(view="side")` 或 `swarm_panel(view="inline")` |
+
+表中省略了注册连接的 `project` 参数，主控按当前工作区提供项目绝对路径。工具核对客户端工作区和授权范围。凭据仅用于定位本项目中已绑定的对话，不继承任务或触发调度。没有可核实的批次时可打开总览自行选择。只有明确请求外部浏览器才使用 `swarm_workspace` 的 `open` 操作。`browserRequested=true` 表示已向系统请求打开页面，无法证明页面已经显示。请勿复制或转发对话侧栏的私有地址。
+
+### 从命令行打开
 
 在 Hivanto 根目录按[安装说明](../docs/features/install.md#新机器安装)执行一次 npm ci。Node.js 至少 22.16，建议 26。内置 Bridge 位于 bridge/，无需克隆其他仓库。使用统一命令加载 ~/.hivanto/config.json。
 
 ```powershell
-node bin/hivanto.mjs start
+$project = "D:\Projects\MyProject"
+node bin/hivanto.mjs start --open --root "$project"
+node bin/hivanto.mjs workspace status --root "$project"
 ```
 
-文字模式可追加 `--lead deepseek`、`--lead antigravity` 或 `--lead codex` 指定主控。打开终端打印的私有地址。逐行选择客户端、点击「检测模型」、选择模型和思考强度，然后填写共同目标并点击「开始协作」。模型检测不提交推理任务，ACP 客户端会初始化空会话，可能写入自己的配置或日志。模型改变后重新查询可用档位，开始后该批次使用固定配置。Ctrl+C 退出。
+将 `$project` 替换为目标项目的 Git 根目录。省略 `--root` 时使用终端当前目录。可在 `start --open` 后追加 `--run <批次 UUID> --view delivery`。CLI 和 MCP 在同一安装、配置及项目下复用后台服务，无需保持发起请求的对话或终端打开。查询结果中 `running` 表示服务正在运行，`active` 仅表示这个服务是否正在处理自己的任务。
+
+关闭页面后，没有连接、请求和执行中任务的后台服务约 5 分钟后退出。要提前停止它，运行 `node bin/hivanto.mjs workspace stop --root "$project"`。服务自身仍有任务运行时会拒绝停止。查看项目无需启动蜂群，也不会取得原生对话的调度权。
+
+需要前台运行时，使用 `node bin/hivanto.mjs start --root "$project"`，在本机打开终端打印的私有地址，按 Ctrl+C 退出。此前台实例单独运行，`workspace status` 与 `workspace stop` 只管理后台服务。
+
+### 新建协作
+
+文字模式可追加 `--lead deepseek`、`--lead antigravity` 或 `--lead codex` 指定初始主控。点击「新建协作」，逐行选择客户端、点击「检测模型」、选择模型和思考强度，然后填写共同目标并点击「开始协作」。模型检测不提交推理任务，ACP 客户端会初始化空会话，可能写入自己的配置或日志。模型改变后重新查询可用档位，开始后该批次使用固定配置。
 
 ## 原生对话
 
@@ -51,7 +79,7 @@ node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 
 ### 模式与嵌套参数
 
-使用桌面自然语言时由主控生成这些工具参数。自定义 MCP 客户端可参考以下约定。v1.3 统一服务提供六个 `swarm_*` 工具和七个 `bridge_*` 工具。
+使用桌面自然语言时由主控生成这些工具参数。自定义 MCP 客户端可参考以下约定。v1.10.0 统一服务提供 11 个 `swarm_*` 工具和 7 个 `bridge_*` 工具。
 
 | `swarm_start.mode` | 用途 | 限制 |
 | --- | --- | --- |
@@ -88,7 +116,7 @@ node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 - 原生批次的 `members` 返回成员、父节点、最新状态、收发数量。`traffic` 汇总通信，`unattributed` 提示无法归属的事件。回放中的 `source=native` 表示原生记录，`evidence=declared` 表示成员明确声明交付。消息图不转发原文。
 - Codex 在 `CODEX_HOME` 或 `~/.codex` 下查找本地会话记录，按当前轮和子线程关联。DeepSeek 在 `DSH_HOME` 或 `~/.dsh` 下读取本项目的 v4 日志，识别子会话创建、收件、完成、恢复和再次完成。Antigravity 读取本机 `~/.gemini/antigravity/brain` 下的 [transcript](https://antigravity.google/docs/hooks/)，从工具回执追踪子会话和终态。
 - 解析器依赖客户端的本地记录格式和写入时机。禁用记录、记录被截断、项目不一致和宿主版本变化都可能影响覆盖。匹配仅针对本批次，不能补录启动前的私有历史或保证获取未公开的事件。侧栏授权被阻止时仍可通过任务记录核对采集结果。
-- `driver=session` 用于明确要求隔离的文字任务。Codex 使用 app-server，DeepSeek 和 Antigravity 使用 ACP 并按会话核对补充记录。独立工作台没有前台桌面对话，原生模式使用这一方式。
+- `driver=session` 用于明确要求隔离的文字任务。Codex 使用 app-server，DeepSeek 和 Antigravity 使用 ACP 并按会话核对补充记录。项目协作空间新建的任务没有前台桌面对话，原生模式使用这一方式。
 
 ### 当前对话的独立 Git 工作树
 
@@ -123,7 +151,7 @@ Bridge 每次调用时查询客户端声明的 MCP roots。只提供一个已授
 | swarm_panel 视图 | 行为 |
 | --- | --- |
 | inline | 仅显式请求时使用。需要宿主支持 MCP Apps 的初始化、工具结果和状态回调。 |
-| side | 重新显示本地只读工作台。桌面浏览器内展示协作图、成员详情、消息筛选、工作流和回放。交付页显示最新提交与各轮验收结果。 |
+| side | 重新显示只读的对话侧栏。客户端内展示协作图、成员详情、消息筛选、工作流和回放。交付页显示最新提交与各轮验收结果。 |
 
 `swarm_start` 和 `swarm_resume` 返回 `sideUrl` 和 `panelAction`。前台 Codex 主控调用 `open_in_codex`，Antigravity 主控调用内置浏览器，DeepSeek 插件使用当前会话的右侧浏览器。前两者依赖客户端提供工具并由主控实际调用。隐藏对话可能排队，访问控制由客户端决定。不会调用系统浏览器。注册时加 `--no-open` 关闭自动请求，仍可显式请求 `swarm_panel` 的 side 视图。临时 CLI 没有桌面侧栏时请直接查询状态。
 
@@ -135,7 +163,7 @@ Bridge 每次调用时查询客户端声明的 MCP roots。只提供一个已授
 
 `swarm_status` 返回当前批次及检查结果。断开对话后，本地服务可能停止。重新打开同一项目，请原主控查询状态并用 `swarm_resume` 继续已暂停或失败的代码批次。已确认的委派、原生建议和交接随检查点保留。若原生子会话在提供结果前中断，系统拒绝自动重发，需要重新规划。桌面独立、原生观察和文字讨论仅保留回放。
 
-原生会话使用工作台目录中的 `.swarm-local/chat-*.sqlite`，按仓库、主控、范围和人数上限隔离，独立于普通网页的 tasks.sqlite。同一绑定一次只运行一个调度器。`hivanto start --root DIR` 会在任务记录中按项目根目录只读汇总 v1.1 及后续版本的桌面批次，使用自定义 `SWARM_DB` 时不汇总。只读取本次安装内的匹配记录，不接管调度器或复制原文。数据库含明文数据，不应上传。请对可信项目使用最小授权路径，仅在隔离环境执行生成的代码。更多限制见[代码交付](#代码交付)。
+原生会话使用工作台目录中的 `.swarm-local/chat-*.sqlite`，按仓库、主控、范围和人数上限隔离，与项目协作空间的 tasks.sqlite 分开保存。同一绑定一次只运行一个调度器。`hivanto start --root DIR` 会在任务记录中按项目根目录只读汇总 v1.1 及后续版本的桌面批次，使用自定义 `SWARM_DB` 时仅展示指定数据库中项目匹配的记录，无法通过 MCP 定位原生对话。只读取本次安装内的匹配记录，不接管调度器或复制原文。数据库含明文数据，不应上传。请对可信项目使用最小授权路径，仅在隔离环境执行生成的代码。更多限制见[代码交付](#代码交付)。
 
 ## 客户端
 
@@ -159,7 +187,7 @@ $env:SWARM_LOCAL_URL = 'http://127.0.0.1:8000/v1'
 
 ## 代码交付
 
-先阅读[动态计划](../examples/validate-metrics.json)。在 Workstation 根目录使用 `node bin/hivanto.mjs start --code 计划.json 仓库根目录 --lead deepseek --max-members 3` 浏览并确认，或用 `node bin/hivanto.mjs code --apply 计划.json 仓库根目录` 直接执行。省略仓库时使用当前目录。请确认目标 Git 仓库及 Hivanto 主目录可写、已配置提交身份。建议 Node.js 26。
+先阅读[动态计划](../examples/validate-metrics.json)。在 Hivanto 根目录使用 `node bin/hivanto.mjs start --code 计划.json 仓库根目录 --lead deepseek --max-members 3` 浏览并确认，或用 `node bin/hivanto.mjs code --apply 计划.json 仓库根目录` 直接执行。省略仓库时使用当前目录。请确认目标 Git 仓库及 Hivanto 主目录可写、已配置提交身份。建议 Node.js 26。
 
 ### 主控与依赖图
 
@@ -220,15 +248,15 @@ node bin/hivanto.mjs code --resume TASK_ID
 
 ## 文字协作的消息、成本与边界
 
-- 独立工作台的同厂商和跨厂商文字协作可选择一名主控和 1–8 名成员。一个成员返回完整回复后立即路由，无需等齐其他人。忙碌的收件人先排队，空闲后合并处理积压消息，同一会话不并发。已处理表示收件人返回有效报告并成功保存。页面通过 SSE 收到更新通知，定时刷新作为后备。
+- 项目协作空间的同厂商和跨厂商文字协作可选择一名主控和 1–8 名成员。一个成员返回完整回复后立即路由，无需等齐其他人。忙碌的收件人先排队，空闲后合并处理积压消息，同一会话不并发。已处理表示收件人返回有效报告并成功保存。页面通过 SSE 收到更新通知，定时刷新作为后备。
 - 成员返回 `{"report":"结论","messages":[{"to":"M2","text":"请核算"}]}`。运行时绑定发件人，每次回复向每位同伴最多发一条。每名成员最多处理 3 次，最后一次停止发信。N 名成员单批最多 `2 + 3 × N` 次外层模型调用，重试与客户端内部调用另计。无法投递或格式错误时停止汇总。主控只接收最新报告，报告可能引用同伴消息。
 - 当前仅用于文字任务。每个外部客户端在本批次使用独立临时目录，结束、暂停或取消后关闭会话，非空目录保留。拒绝 ACP 审批请求，Codex 采用只读线程。临时目录不能限制客户端已授权的工具。仅使用可信客户端，不输入机密。无法直接寻址厂商未暴露的内部子成员。
 
 ## 持久化与恢复
 
-工作台默认在仓库下的 `.swarm-local/tasks.sqlite` 保存目标、模型配置、收件箱、报告、消息事件和最终结果。记录明文保存，不自动过期。请保护好文件和访问地址。一个数据库只允许一个工作台负责调度，旁边的 owner.sqlite 文件用于加锁。
+项目协作空间默认在 Hivanto 安装目录的 `.swarm-local/tasks.sqlite` 保存目标、模型配置、收件箱、报告、消息事件和最终结果。记录明文保存，不自动过期。请保护好文件和访问地址。一个数据库只允许一个工作台负责调度，旁边的 owner.sqlite 文件用于加锁。
 
-「暂停并保存」或 Ctrl+C 后，可在任务记录里继续。崩溃后重启会将未完成批次标为暂停，不自动调用模型。恢复时重新检测原模型并建立新会话，按原分工、上一份报告和未确认消息继续。已经确认的报告不会重新执行。中断的外部请求可能重复执行或计费，厂商内部上下文不会跨进程恢复。「取消」保留回放并终止任务。
+「暂停并保存」或 Ctrl+C 后，可在任务记录里继续。如果后台进程异常退出，打开项目总览只会读取记录。选择中断的空间任务，核对原调度器已退出，再按界面提示恢复。恢复时重新检测原模型并建立新会话，按原分工、上一份报告和未确认消息继续。已经确认的报告不会重新执行。中断的外部请求可能重复执行或计费，厂商内部上下文不会跨进程恢复。「取消」保留回放并终止任务。
 
 要同时归档独立 Bridge 任务，给两个进程配置相同的 `SWARM_DB` 绝对路径。例如在工作台根目录设置以下变量，并让独立 Bridge 进程继承该变量。
 

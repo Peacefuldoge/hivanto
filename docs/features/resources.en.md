@@ -4,7 +4,7 @@
 
 [简体中文](resources.md) · **English**
 
-Open **资源** (Resources) beside **工作树** in the standalone workbench or local chat sidebar. The header shows known tokens for the selected batch and each provider's share. Expand a provider to see cumulative usage, input, cache, output, reasoning tokens, and remaining context for each agent's latest session.
+Open **资源** (Resources) beside **工作树** in Project Workspace or local chat sidebar. The header shows known tokens for the selected batch and each provider's share. Expand a provider to see cumulative usage, input, cache, output, reasoning tokens, and remaining context for each agent's latest session.
 
 ![DeepSeek coordinator and two agents using 51,236 tokens](../resources-v1.7.png)
 

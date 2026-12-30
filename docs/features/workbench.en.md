@@ -4,6 +4,18 @@
 
 [简体中文](workbench.md) · **English**
 
+## Project Workspace
+
+Ask a registered client to “Open Hivanto Project Workspace in my browser.” Or run `node bin/hivanto.mjs start --open --root "PROJECT"` from the installation directory. [CLI reference](commands.en.md)
+
+- **Project overview** shows Hivanto activity at this exact local root. Unbound chats and workspace jobs are listed separately. Legacy rows without a verifiable project stay in the original store.
+- **Conversations and batches.** Select a chat to follow its latest activity, or pin an individual batch. Use the arrow to open a second browser tab. Chat nicknames are local to the browser tab. Some view state cannot be restored with browser storage disabled.
+- **Delivery** shows the latest checks for a batch, including during replay. Native jobs remain under their original coordinator. Batch details include inheritance, statistics export and controls for workspace jobs.
+- **Watch center** summarizes monitored batches. Select the bunny or a monitored batch to inspect Watch and Dot. Switching views does not transfer access.
+- **New collaboration** opens model and team settings. Only one standalone scheduler can run per store. Opening a workspace never recovers interrupted jobs. If the scheduler has exited, use Recover interrupted batch in the selected batch’s details. Resuming eligible tasks requires a separate confirmation.
+
+![Project Workspace v1.10.0 with sample data](../overview-110-en.png)
+
 ## Switch the interface language
 
 In v1.8.1 or later, select the **globe** in the upper-right corner of the workbench. Choose **简体中文** (Simplified Chinese), **繁體中文** (Traditional Chinese) or **English**. The first visit defaults to Simplified Chinese.
@@ -14,7 +26,7 @@ In v1.8.1 or later, select the **globe** in the upper-right corner of the workbe
 | 简体中文 | ![Globe to the right of 已连接](../workbench-zh-CN.png) |
 | 繁體中文 | ![Globe to the right of 已連線](../workbench-zh-TW.png) |
 
-- **Switching languages** updates the sidebar or standalone workbench immediately. The standalone controls and graph stay in sync. Your batch, active tab, replay position and edits stay in place.
+- **Switching languages** updates the sidebar or Project Workspace immediately. The standalone controls and graph stay in sync. Your batch, active tab, replay position and edits stay in place.
 - **Message content** stays in its original language. Changing the interface language leaves model responses and instructions unchanged.
 - **Your preference** is saved locally for the same web address and port. A new temporary port or a client that blocks local storage may reset the interface to Simplified Chinese.
 
@@ -24,7 +36,7 @@ In v1.8.1 or later, select the **globe** in the upper-right corner of the workbe
 - **Coding teams.** Single-provider and cross-provider runs can add or remove agents, reassign tasks, and revise dependencies. Set a team limit or request a fixed plan.
 - **Batch history.** Once bound, the sidebar follows this conversation by default. Choose **Pin batch** to pin a batch or **Follow latest** to follow new activity. Each batch keeps separate receipts and pending deliveries.
 - **[Manage and restore worktrees](worktrees.en.md#cleanup-and-recovery).** Successful delivery removes clean managed worktrees and keeps Git branches. The CLI previews cleanup, explains skips, and restores directories.
-- **Themes.** Choose system, light, or dark at the upper right of the sidebar or upper left of the standalone workbench. The embedded graph follows the standalone theme. Preferences are stored per web origin. A different temporary port or restricted storage may reset the preference to system.
+- **Themes.** Choose system, light, or dark at the upper right of the sidebar or in Settings at the upper right of Project Workspace. The embedded graph follows the standalone theme. Preferences are stored per web origin. A different temporary port or restricted storage may reset the preference to system.
 
 <details>
 <summary>Replay a Codex team growing from three to four agents</summary>
