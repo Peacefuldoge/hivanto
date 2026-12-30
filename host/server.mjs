@@ -4,6 +4,7 @@ import {readFileSync,realpathSync} from 'node:fs';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {store} from './store.mjs';
 import {summarize} from './metrics.mjs';
+import {worktrees} from './worktrees.mjs';
 import {develop} from './code.mjs';
 import {options,bounds} from './planner.mjs';
 import {providers} from './providers.mjs';
@@ -77,6 +78,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave) {
         if (route==='panel/state' && req.headers['x-swarm-view']==='1') {
           if (!view) return json({runs:[]});
           const {result,...run}=view;
+          if(run.kind==='code')run.worktrees=worktrees(entry||db.read(run.id));
           if(run.status==='paused')run.status='stop';
           return json({runs:[run]});
         }
@@ -89,7 +91,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave) {
           })):[];
           return json({id,status:entry?.archive?'archive':status,result,sessions,readOnly:isCode&&!compatible(record),
             graph:view?.graph,pending:isCode?Object.keys(record.pending||{}):[],phase:record?.phase,
-            checks,running:current?.run.status==='running'});
+            checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
       }
       if (req.method!=='POST' || req.headers.origin!==origin ||

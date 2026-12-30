@@ -1,4 +1,5 @@
 import {summarize} from './metrics.mjs';
+import {worktrees} from './worktrees.mjs';
 
 // Only project orchestration metadata. Task text, source files, review evidence,
 // stdout, credentials, absolute paths and the control URL stay in the host.
@@ -61,7 +62,7 @@ export function progress(state){
     text:describe(e,code),source:'summary'}));
   const stages=events.filter(e=>e.kind!=='message').map(e=>({t:e.t,label:e.text,detail:agents[e.who]?.role}));
   return {id:run.id,title:run.title+' · '+agents['/root']?.name,start:run.start,end:run.end,
-    status:run.status,agents,events,stages,metrics:summarize(run)};
+    status:run.status,agents,events,stages,metrics:summarize(run),worktrees:worktrees(state)};
 }
 
 export function cardData(s){

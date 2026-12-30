@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <title>蜂群工作台 · Codex</title>
+  <title>Hivanto · 蜂群工作台</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="panel.css">
   <script src="panel.js" defer></script>
@@ -20,7 +20,7 @@
           <path d="M18 6v12m0 0L7.5 24M18 18l10.5 6" stroke="currentColor" stroke-width="1.8"/>
           <g fill="currentColor"><circle cx="18" cy="18" r="3.7"/><circle cx="18" cy="6" r="3.1"/><circle cx="7.5" cy="24" r="3.1"/><circle cx="28.5" cy="24" r="3.1"/></g>
         </svg>
-        <h1>蜂群工作台</h1>
+        <h1>Hivanto <span>蜂群工作台</span></h1>
       </div>
       <div class="tools">
         <button type="button" class="connect" id="connection" aria-label="查看本机连接信息" aria-expanded="false" aria-controls="about"><span class="dot"></span><span id="net">连接中</span></button>
@@ -51,6 +51,7 @@
         <button type="button" data-tab="map" aria-pressed="true"><span data-icon="graph"></span>协作图</button>
         <button type="button" data-tab="messages" aria-pressed="false"><span data-icon="chat"></span>消息<span id="msgCount" class="pill"></span></button>
         <button type="button" data-tab="flow" aria-pressed="false"><span data-icon="flow"></span>工作流</button>
+        <button type="button" data-tab="worktrees" aria-pressed="false" aria-controls="worktreesView" hidden><span data-icon="branch"></span>工作树</button>
       </nav>
       <section class="timebar" aria-label="回放控制">
         <div class="playrow">
@@ -86,6 +87,14 @@
         <div id="timeline"></div>
         <div id="stages"></div>
         <div id="log"></div>
+      </section>
+      <section id="worktreesView" aria-label="Git 工作树" hidden>
+        <div class="wt-overview">
+          <div class="sectionhead"><h2>Git 工作树</h2><small id="wtCount"></small></div>
+          <div id="wtGraph" role="group" aria-label="本批次分支流向"></div>
+          <p id="wtNote"></p>
+        </div>
+        <aside id="wtInfo" aria-label="工作树详情"></aside>
       </section>
       <div id="footnote" class="footnote"></div>
     </section>

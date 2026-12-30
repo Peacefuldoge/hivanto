@@ -5,6 +5,7 @@
   const federated=document.documentElement.hasAttribute('data-federated');
   const embedded=document.documentElement.hasAttribute('data-embedded') && window.workstation;
   const glyphs={
+    branch:'M6 3v12M6 15c0-6 12-2 12-8 M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M21 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
     graph:'M5 10h14M12 5v5M5 10v5M19 10v5M12 10v5 M9 2h6v4H9z M2 15h6v6H2z M16 15h6v6h-6z M10 15h4v6h-4z',
     more:'M5 12h.1m6.9 0h.1m6.9 0h.1 M6 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
     chat:'M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8m-8 4h5',
@@ -313,14 +314,95 @@
       <div>${trail.slice(0,state.logLimit).map(e=>eventCard(e)).join('')||'<div class="detail">此刻尚无执行记录。</div>'}</div>
       ${trail.length>state.logLimit?`<button class="load-more" data-action="moreLog">展开更早的 ${trail.length-state.logLimit} 条记录</button>`:''}</div>`;
   }
+  const wtStatus={
+    pending:'待分配',ready:'就绪',working:'开发中',submitted:'已提交',rework:'返工中',
+    testing:'测试中',review:'审查中',rejected:'未通过',approved:'审查通过',merged:'已合并',
+    paused:'已暂停',failed:'失败',stopped:'已停止'
+  };
+  function wtTitle(tree){
+    if(tree.kind==='base')return '项目基线';
+    if(tree.kind==='target')return '集成目标';
+    if(tree.kind==='candidate')return '候选集成 · '+tree.id;
+    return tree.id+' · '+nickname('/root/'+tree.id);
+  }
+  // The rail traces delivery stages, not chronological git log entries.
+  // Each worker starts from the same base, even if it consumes another's output.
+  function wtRail(tree){
+    const worker=tree.kind==='worker';
+    const start=tree.kind==='base',end=tree.kind==='target';
+    const color=worker?'var(--blue)':tree.kind==='candidate'?'var(--purp)':'var(--green)';
+    const dashed=tree.branch||start?'':'stroke-dasharray="3 4"';
+    const trunk=`M12 ${start?30:0} V${end?30:60}`;
+    return `<svg viewBox="0 0 48 60" width="48" height="60" aria-hidden="true" fill="none" stroke-width="2">
+      <path d="${trunk}" stroke="var(--connector)"/>
+      ${worker?`<path d="M12 5 C12 21 34 13 34 30" stroke="${color}" ${dashed}/>`:''}
+      <circle cx="${worker?34:12}" cy="30" r="5.5" fill="var(--surface)" stroke="${color}"/>
+      ${tree.head?`<circle cx="${worker?34:12}" cy="30" r="2.8" fill="${color}"/>`:''}
+    </svg>`;
+  }
+  function wtTone(status){
+    if(['failed','rejected'].includes(status))return 'bad';
+    if(['merged','submitted','approved'].includes(status))return 'green';
+    if(['working','testing','review'].includes(status))return 'blue';
+    if(['rework','paused','stopped'].includes(status))return 'amber';
+    return 'muted';
+  }
+  function wtLabel(tree){
+    if(tree.status==='pending'&&tree.branch)return '等待依赖';
+    if(tree.kind==='target'&&tree.status==='ready')return '待合并';
+    return wtStatus[tree.status]||'未确认';
+  }
+  let lastGraph='',lastDetail='';
+  function worktrees(){
+    const rows=state.run.worktrees;
+    const workers=rows.filter(t=>t.kind==='worker');
+    const submitted=workers.filter(t=>t.status==='submitted').length;
+    const active=rows.find(t=>['working','rework','testing','review','failed'].includes(t.status));
+    const tree=rows.find(t=>t.id===state.tree)||active||rows.find(t=>t.kind==='target')||rows[0];
+    $('wtCount').textContent=workers.length?'成员提交 '+submitted+'/'+workers.length:'正在规划';
+    $('wtNote').textContent=!snap.atEnd?'回放期间，工作树仍显示本批次最新快照。':
+      '本批次交付快照 · 每个成员从项目基线独立开发。';
+    const graph=$('wtGraph');
+    const html=rows.map(t=>`<button type="button" class="wt-row" data-tree="${esc(t.id)}"
+      aria-pressed="${tree===t}" aria-controls="wtInfo">${wtRail(t)}
+      <span class="wt-text"><strong>${esc(wtTitle(t))}</strong>
+        <code>${esc(t.branch||(t.kind==='base'?'HEAD':'尚未建树'))}</code></span>
+      <span class="wt-ref"><strong style="color:var(--${wtTone(t.status)})">${esc(wtLabel(t))}</strong>
+      <code>${esc(t.head||'—')}</code></span></button>`).join('');
+    if(lastGraph!==html){
+      const key=document.activeElement?.dataset.tree;
+      graph.innerHTML=html;
+      lastGraph=html;
+      if(key)Array.from(graph.children).find(el=>el.dataset.tree===key)?.focus({preventScroll:true});
+    }
+    const field=(label,value)=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
+    const worker=tree.kind==='worker';
+    const deps=tree.after?.length?tree.after.join(' + '):'无';
+    const title=wtTitle(tree);
+    const detail=`<h2>${icon('branch')} ${esc(title)}</h2><dl>
+      ${field(tree.kind==='base'?'基线提交':'HEAD',tree.head||'尚未记录')}
+      ${tree.kind!=='base'?field('分支',tree.branch||'尚未分配'):''}
+      ${worker?field('任务依赖',deps)+field('分配文件',tree.files+' 个')+field('提交次数',tree.commits):''}
+      ${tree.kind==='candidate'?field('集成成员',tree.commits+' 人'):''}
+    </dl>${worker?`<button type="button" class="action-link" data-trace="${esc(tree.id)}">查看成员工作流 ${icon('right',13)}</button>`:
+      `<p>${tree.kind==='base'?'仅作为起点，开发和合并都在独立工作树中完成。':tree.kind==='target'?'只有测试和独立审查通过，才会合入此专用分支。':'汇集成员提交，在此运行测试和独立审查。'}</p>`}`;
+    if(lastDetail!==detail){
+      $('wtInfo').innerHTML=detail;
+      lastDetail=detail;
+    }
+  }
   function render(){
     if(!state.run)return;
+    const hasTrees=Array.isArray(state.run.worktrees)&&state.run.worktrees.length>0;
+    $('tabs').querySelector('[data-tab="worktrees"]').hidden=!hasTrees;
+    if(!hasTrees&&state.tab==='worktrees')state.tab='map';
     elements=state.run.agents;
     if(!elements[state.selected])state.selected='';
     snap=snapshot();frame();
     if(state.tab==='map'){draw();inspector()}
     if(state.tab==='messages')messages();
     if(state.tab==='flow')workflow();
+    if(state.tab==='worktrees')worktrees();
     if(embedded)embedded.afterRender(state.run,snap.atEnd);
   }
   function resetMessages(){
@@ -351,6 +433,7 @@
   }
   function choose(run,clear){
     if(clear){
+      state.tree='';
       stopPlaying();resetMessages();state.cursor=null;state.selected='';state.logLimit=14;
     }
     state.run=run;
@@ -475,6 +558,13 @@
     if(d.tab){
       if(d.tab==='flow'&&state.tab!=='flow')state.selected='';
       switchTab(d.tab);
+    }else if(d.tree){
+      state.tree=d.tree===state.tree?'':d.tree;
+      worktrees();
+    }else if(d.trace){
+      state.selected=ROOT+'/'+d.trace;
+      switchTab('flow');
+      $('tabs').querySelector('[data-tab="flow"]').focus();
     }else if(d.member){
       state.selected=state.selected===d.member?'':d.member;
       inspector();draw();

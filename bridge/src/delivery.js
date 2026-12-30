@@ -142,9 +142,10 @@ export async function repository(root,files,testFiles,signal,prior){
     await clean(tree,project,tree.head);
     return tree.head;
   }
-  async function candidate(){
+  async function candidate(observe){
     checked=null;
     const tree=await make();
+    observe?.({branch:tree.branch,sha:tree.head,integrated:false});
     if(owners.size!==files.length)throw Error('分工未覆盖全部文件');
     for(const {tree:worker} of workers.values()){
       await clean(worker,project,worker.head);
@@ -158,6 +159,7 @@ export async function repository(root,files,testFiles,signal,prior){
     const diff=await git(tree.cwd,'diff','--no-ext-diff','--no-textconv',base,tree.head,'--',...files);
     if(diff.length>60000)throw Error('差异超出审查上限');
     const contents=await snapshot(tree,files);
+    observe?.({branch:tree.branch,sha:tree.head,integrated:true});
     const test=await runTests(tree.cwd,testFiles,signal);
     await clean(tree,project,tree.head);
     if(test.passed)checked={...tree};

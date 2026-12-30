@@ -1,11 +1,11 @@
 // DSH's client module format. No build step, network bridge or host permissions needed.
 window.__ModuleLoader__.load({
-  id: 'dsh-workstation',
+  id: 'dsh-hivanto',
   factory() {
     const tools = new Set([
-      'mcp__workstation__swarm_start',
-      'mcp__workstation__swarm_resume',
-      'mcp__workstation__swarm_panel',
+      'mcp__hivanto__swarm_start',
+      'mcp__hivanto__swarm_resume',
+      'mcp__hivanto__swarm_panel',
     ]);
 
     function panelUrl(message) {
@@ -52,7 +52,7 @@ window.__ModuleLoader__.load({
         // DSH uses (session, kind, key) to reveal a live tab or recreate a closed
         // one. Keep the capability URL out of the tab's contentId.
         const keys = new Map();
-        const prefix = 'dsh-workstation-' + Date.now() + '-';
+        const prefix = 'dsh-hivanto-' + Date.now() + '-';
         function show(url) {
           if (!keys.has(url)) keys.set(url, prefix + keys.size);
           sidebarRight.openContent('browser', { url }, { key: keys.get(url) });
@@ -82,7 +82,7 @@ window.__ModuleLoader__.load({
         const stop = mounted.subscribe(attach);
         attach();
         return () => { stop(); unsubscribe?.(); };
-      }, 'dsh-workstation: follow foreground tool results');
+      }, 'dsh-hivanto: follow foreground tool results');
     }
 
     return { inject: ['sessions', 'sidebarRight'], apply };

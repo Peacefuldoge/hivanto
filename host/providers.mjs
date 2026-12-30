@@ -5,9 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const env = process.env;
-const localFile = new URL('../.swarm-local/bridge-path', import.meta.url);
-export const bridge = env.SWARM_BRIDGE_HOME || (existsSync(localFile)
-  ? readFileSync(localFile, 'utf8').trim() : fileURLToPath(new URL('../../swarm-bridge',import.meta.url)));
+export const bridge = env.SWARM_BRIDGE_HOME || fileURLToPath(new URL('../bridge',import.meta.url));
 export const load = name => import(pathToFileURL(join(bridge, 'src', name + '.js')));
 export const delivery=()=>load('delivery');
 

@@ -92,13 +92,16 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     const repo=await bridge.repository(root,files,tests,stop,state.git||(state.base?{project:state.root,base:state.base}:null));
     state.base=repo.base;
     state.target=repo.target.branch;
-    const known=state.git?.workers||{};
+    const known={...state.git?.workers};
+    // Preserve already allocated checkouts if interrupted during provider probes.
+    state.git??=repo.checkpoint();
     log('lead','progress','集成分支 '+state.target+' · '+repo.base);
     const contents={...repo.initial};
     for(const [i,id] of members.entries()){
       const job=jobs[id];
       const spec=dynamic?team.slice(1).find(s=>s.id===job.provider):team[i+1];
       const branch=await repo.allocate(id,job.files);
+      if(!known[id])state.git.workers[id]=repo.checkpoint().workers[id];
       if(known[id])Object.assign(contents,await repo.outputs(id));
       if(!known[id])log('lead','message',branch+' · '+job.task,id);
       if(state.pending[id])await connect(id,spec);
@@ -135,8 +138,12 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       if(state.phase==='test'){
         if(state.checks.length>=5)throw Error('达到集成上限，未合并');
         log('lead','progress','第 '+(state.checks.length+1)+' 次集成与测试');
-        candidate=await repo.candidate();
+        candidate=await repo.candidate(snapshot=>{
+          state.candidate=snapshot;
+          save(state);
+        });
         const {sha,branch,test}=candidate;
+        delete state.candidate;
         record={sha,branch,test};
         state.checks.push(record);
         state.phase='review';
@@ -175,6 +182,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
           state.pending[id]='保留已有测试，增加覆盖新要求的测试。';
       }else{
         const merged=await repo.merge(sha,review);
+        state.git.target.head=merged.sha;
         run.result='已合并 '+merged.branch+' @ '+merged.sha+'，共 '+state.checks.length+' 次集成。';
         run.status='done';
         run.end=Date.now();

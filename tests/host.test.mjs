@@ -5,7 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {mkdtemp,readFile,writeFile,unlink,rmdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {localApi,providers} from '../host/providers.mjs';
+import {localApi,providers,bridge} from '../host/providers.mjs';
 import {startTeam} from '../host/team.mjs';
 import {serve} from '../host/server.mjs';
 import {store} from '../host/store.mjs';
@@ -15,8 +15,6 @@ const plan={goal:'检查',team:['deepseek','local','codex','antigravity'].map(id
 const runtime={validate(){},scrub:String};
 const decode=prompt=>JSON.parse(prompt.split('\n').at(-1));
 test('Bridge can archive while Workstation owns the scheduler, without exposing prompts or enabling resume',async t=>{
-  const bridge=process.env.SWARM_BRIDGE_HOME||
-    (await readFile(new URL('../.swarm-local/bridge-path',import.meta.url),'utf8').catch(()=>'../swarm-bridge')).trim();
   const {archive}=await import(pathToFileURL(join(bridge,'src/archive.js')));
   const dir=await mkdtemp(join(tmpdir(),'shared-team-'));
   const file=join(dir,'shared.sqlite');

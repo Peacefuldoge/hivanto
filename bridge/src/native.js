@@ -2,9 +2,11 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import { version } from './config.js';
+import { registerBridgeTools } from './mcp.js';
+export { createBridgeSessions } from './sessions.js';
 
 // Workstation is the policy and lifecycle owner. Keep all SDK imports in Bridge.
-export function serveWorkstation(actions) {
+export function serveWorkstation(actions, sessions) {
   const words = z.string().trim().min(1).max(4000);
   const files = z.array(z.string().min(1).max(180)).min(1).max(20);
   const member = z.strictObject({
@@ -15,7 +17,7 @@ export function serveWorkstation(actions) {
     dependsOn: z.array(z.string()).max(7),
   });
   return serveStdio(() => {
-    const server = new McpServer({ name: 'workstation', version }, { capabilities: { tools: {}, resources: {} } });
+    const server = new McpServer({ name: sessions?'hivanto':'workstation', version }, { capabilities: { tools: {}, resources: {} } });
     const uri='ui://workstation/progress.html',mimeType='text/html;profile=mcp-app';
     server.registerResource('Workstation',uri,{mimeType,description:'Read-only task chart'},async()=>({
       contents:[{uri,mimeType,text:actions.cardPage}]
@@ -25,13 +27,14 @@ export function serveWorkstation(actions) {
       const r=await server.server.listRoots({}, {timeout:5000});
       return r.roots.map(x=>x.uri);
     }
+    const projectSchema=actions.registered ? {
+      project: actions.dynamic?z.string().min(1).optional().describe('Absolute current conversation workspace path from your harness context. Pass it automatically, including when roots are unavailable. Never guess or reuse another chat path.'):z.string().min(1),
+    } : {};
     function tool(name, description, schema, readOnlyHint = false) {
       server.registerTool('swarm_' + name, {
         description,
         ...(name==='panel'?{_meta:{ui:{resourceUri:uri},'ui/resourceUri':uri}}:{}),
-        inputSchema: z.strictObject(actions.registered ? {
-          ...schema, project: actions.dynamic?z.string().min(1).optional().describe('Absolute current conversation workspace path from your harness context. Pass it automatically, including when roots are unavailable. Never guess or reuse another chat path.'):z.string().min(1),
-        } : schema),
+        inputSchema: z.strictObject({...schema,...projectSchema}),
         annotations: { readOnlyHint },
       }, async (input) => {
         try {
@@ -59,6 +62,8 @@ export function serveWorkstation(actions) {
     tool('panel', 'Show the interactive collaboration graph, directed messages, replay timeline and delivery checks. Default inline MCP App. Use side to restore the native panel and follow panelAction. Never share sideUrl or launch an external browser.', {
       view:z.enum(['inline','side']).optional().default('inline'),
     });
+    if(sessions) registerBridgeTools(server, async input =>
+      sessions.get(input, await roots(), actions.dynamic), projectSchema);
     return server;
   });
 }

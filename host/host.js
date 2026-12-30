@@ -96,6 +96,9 @@ async function refresh(){
     $('history').dataset.version=JSON.stringify(history);
   }
   $('connections').textContent=Object.entries(sessions).map(([k,n])=>(k==='lead'?'主控':k)+' · '+n+' 次会话').join('   ');
+  const trees=state.worktrees||[];
+  $('showTrees').hidden=!trees.length;
+  $('showTrees').textContent='查看 Git 工作树 · '+trees.filter(t=>t.kind==='worker').length+' 名成员 →';
   document.querySelector('fieldset').disabled=running;
   $('cancel').hidden=status!=='running';
   $('pause').hidden=readOnly||status!=='running';
@@ -160,6 +163,16 @@ async function init(){
     }catch(e){fail(e);}
   };
   $('history').onchange=()=>view($('history').value).catch(fail);
+  $('showTrees').onclick=()=>{
+    const panel=document.querySelector('iframe');
+    const tab=panel.contentDocument?.querySelector('[data-tab="worktrees"]:not([hidden])');
+    if(tab){
+      tab.click();
+      tab.focus();
+      panel.scrollIntoView({block:'start'});
+      $('error').textContent='';
+    }else $('error').textContent='工作台正在同步，稍后可从工作树标签查看。';
+  };
   $('export').onclick=async()=>{
     try{
       const report=await api('metrics?id='+encodeURIComponent(currentId));

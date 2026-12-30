@@ -1,12 +1,10 @@
-// Run with the Bridge dev dependencies installed. No model calls.
-import {createRequire} from 'node:module';
-import {join} from 'node:path';
+// Run with npm dev dependencies installed. No model calls.
+import {chromium} from 'playwright-core';
 import {readFile} from 'node:fs/promises';
 import {strict as assert} from 'node:assert';
 import {serve} from '../host/server.mjs';
 import {cardPage,documentCard,sidePanel} from '../host/card.mjs';
 import {progress,visual,cardData} from '../host/progress.mjs';
-const {chromium}=createRequire(join(process.env.SWARM_BRIDGE_HOME,'package.json'))('playwright-core');
 const errors=[];
 const host=await serve({
   list:['deepseek','antigravity','codex','local'].map(id=>({id,name:id})),
@@ -38,6 +36,7 @@ try {
   await panel.getByText('请核算',{exact:false}).first().waitFor();
   await panel.getByText('已处理',{exact:true}).first().waitFor();
   await panel.locator('[data-tab="flow"]').click();
+  assert.equal(await panel.locator('[data-tab="worktrees"]').isVisible(),false);
   assert.equal(await panel.locator('.bar').count(),3);
   await page.selectOption('#history',{index:1});
   await panel.locator('.edge.peer').first().waitFor();
@@ -73,6 +72,14 @@ try {
   assert.equal(await page.locator('#status').innerText(),'已暂停');
   assert.equal(await page.locator('#team select').first().inputValue(),'antigravity');
   assert.match(await page.locator('#dependencies').innerText(),/M1 → M2 · deepseek/);
+  await panel.locator('[data-tab="worktrees"]').waitFor();
+  await page.click('#showTrees');
+  await panel.locator('#worktreesView').waitFor();
+  assert.equal(await panel.locator('#wtGraph [data-tree]').count(),4);
+  await panel.locator('[data-tree="M2"]').click();
+  assert.match(await panel.locator('#wtInfo').innerText(),/任务依赖\s*M1/);
+  await panel.locator('[data-trace="M2"]').click();
+  await panel.locator('#flowView').waitFor();
   assert.deepEqual(errors,[]);
   console.log('Code lead, dependency graph and resume control verified');
   const saved=codeHost.snapshot();
@@ -116,6 +123,25 @@ try {
     await view.click('#latest');
     await caughtUp;
     assert.equal(side.rendered().phase,'test');
+    const target=card.run.worktrees.at(-1);
+    Object.assign(target,{branch:'swarm/12abcdef3456',head:'ab12cd34',status:'ready'});
+    const candidate={kind:'candidate',id:'C1',head:'12345678',status:'testing',branch:'swarm/789abc456def',commits:2};
+    card.run.worktrees.splice(-1,0,candidate);
+    side.notify();
+    await view.locator('[data-tab="worktrees"]').click();
+    await view.locator('#wtGraph [data-tree="C1"]').click();
+    await view.locator('#wtInfo').getByText(candidate.branch).waitFor();
+    await view.locator('#wtGraph').getByText('测试中').waitFor();
+    for(const width of [320,360,420,481,500,720,940]){
+      await view.setViewportSize({width,height:840});
+      assert.ok(await view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'worktree overflow at '+width);
+    }
+    Object.assign(candidate,{status:'approved'});
+    Object.assign(target,{status:'merged',head:'12345678'});
+    side.notify();
+    await view.locator('#wtGraph [data-tree="target"]').getByText('已合并').waitFor();
+    assert.equal(await view.locator('[data-tree="C1"]').getAttribute('aria-pressed'),'true');
+    await view.setViewportSize({width:360,height:840});
     await view.locator('[data-tab="delivery"]').click();
     assert.equal(await view.getByText('待交付').count(),2);
     for(const node of card.nodes)node.waiting=false;
@@ -123,7 +149,7 @@ try {
     Object.assign(card,{phase:'done',status:'done',commits:2,checks:[{sha:'12345678',passed:true,approved:true}]});
     const finished=rendered(view);
     side.notify();
-    await view.getByText('审查通过').waitFor();
+    await view.locator('#deliveryView').getByText('审查通过').waitFor();
     await finished;
     assert.equal(side.rendered().status,'done');
     const count=side.rendered().events;
@@ -134,7 +160,7 @@ try {
     await view.addInitScript(()=>{window.EventSource=undefined;});
     await view.reload();
     await view.locator('[data-tab="delivery"]').click();
-    await view.getByText('审查通过').waitFor();
+    await view.locator('#deliveryView').getByText('审查通过').waitFor();
     card.checks[0].sha='abcdef01';
     await view.getByText(/第 1 次 · abcdef01/).waitFor();
     await view.goto('about:blank');
@@ -154,9 +180,11 @@ try {
       document.querySelector('iframe').srcdoc=html;
     },{html:cardPage,card});
     await view.frameLocator('iframe').locator('.edge.peer').first().waitFor();
+    await view.frameLocator('iframe').locator('[data-tab="worktrees"]').click();
+    await view.frameLocator('iframe').locator('#wtGraph').getByText('已合并').waitFor();
     await view.frameLocator('iframe').locator('[data-tab="delivery"]').click();
-    await view.frameLocator('iframe').getByText('审查通过').waitFor();
+    await view.frameLocator('iframe').locator('#deliveryView').getByText('审查通过').waitFor();
     assert.deepEqual(errors,[]);
-    console.log('Read-only side panel refresh, HTML preview and embedded card verified');
+    console.log('Read-only side panel refresh, Git worktrees, HTML preview and embedded card verified');
   }finally{side.close();}
 } finally {await browser?.close();await host.close();await codeHost?.close();}

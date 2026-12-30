@@ -57,36 +57,8 @@ export function prepareSkill(skills) {
   };
 }
 
-// Reuse native-swarm if present. Otherwise install only the three verified viewer assets.
-const assets = {
-  'index.html': '2f4e2728e1fa78e838c2a80b94f822337b3b5412344b35c93f47cf14656ad586',
-  'panel.css': 'fc4de3378b16b419c9874433be64c0cf1d8cc8543d43bf033fb3544aed947f6a',
-  'panel.js': 'cfb46f69df5dabb7b298402df602e72634f96c50061e620ccf3f827983ecacae',
-};
-
 function installPanel() {
-  if (createPanel({}).available) return;
-  const root = join(home, '.runtime');
-  const dest = join(root, 'workstation');
-  if (existsSync(dest)) throw Error('工作台目录不完整，请检查 ' + dest);
-  mkdirSync(root, { recursive: true });
-  const temp = mkdtempSync(join(root, 'panel-'));
-  try {
-    const repo = join(temp, 'checkout');
-    const out = join(temp, 'assets');
-    mkdirSync(out);
-    const opts = { windowsHide: true, timeout: 90000 };
-    execFileSync('git', ['clone', '--quiet', '--depth', '1', '--no-checkout', '--branch', 'v0.1.0',
-      'https://github.com/Peacefuldoge/swarm-workstation.git', repo], opts);
-    for (const [file, expected] of Object.entries(assets)) {
-      const data = execFileSync('git', ['-C', repo, 'show', 'HEAD:native-swarm/assets/panel/' + file], opts);
-      if (sha(data) !== expected) throw Error('工作台资源校验失败 ' + file);
-      writeFileSync(join(out, file), data);
-    }
-    renameSync(out, dest);
-  } finally {
-    rmSync(temp, { recursive: true, force: true });
-  }
+  if (!createPanel({}).available) throw Error('缺少工作台资源，请从完整 Hivanto 仓库运行安装程序');
 }
 
 export function register(providers, run) {

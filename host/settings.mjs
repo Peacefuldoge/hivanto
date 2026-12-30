@@ -1,0 +1,104 @@
+import {parseArgs} from 'node:util';
+import {execFileSync} from 'node:child_process';
+import {homedir} from 'node:os';
+import {dirname,isAbsolute,join,resolve} from 'node:path';
+import {existsSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+
+export const settingsPath=join(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'),'config.json');
+const clients=['codex','antigravity','deepseek'];
+const envKeys=new Set(['SWARM_AGY','SWARM_CODEX','SWARM_DSH_BIN','SWARM_DSH_MODEL','SWARM_LOCAL_URL',
+  'SWARM_LOCAL_EFFORTS','SWARM_BRIDGE_CONFIG','SWARM_PYTHON','SWARM_CARGO','SWARM_TEST_TMPDIR','SWARM_DB']);
+const keys=['clients','allowDirs','scope','maxMembers','autoOpen','env'];
+const strings=a=>Array.isArray(a)&&a.length>0&&a.every(s=>typeof s==='string'&&s.trim());
+
+export function validate(c){
+  if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!keys.includes(k)))
+    throw Error('配置只接受 '+keys.join(', '));
+  if(c.clients!==undefined&&(!strings(c.clients)||c.clients.some(id=>!clients.includes(id))))
+    throw Error('clients 仅支持 '+clients.join(', '));
+  if(c.allowDirs!==undefined&&(!strings(c.allowDirs)||!c.allowDirs.every(isAbsolute)))
+    throw Error('allowDirs 需为绝对路径列表');
+  if(c.scope!==undefined&&!strings(c.scope))throw Error('scope 需为非空列表');
+  if(c.maxMembers!==undefined&&(!Number.isInteger(c.maxMembers)||c.maxMembers<1||c.maxMembers>8))
+    throw Error('maxMembers 必须为 1–8');
+  if(c.autoOpen!==undefined&&typeof c.autoOpen!=='boolean')throw Error('autoOpen 需为布尔值');
+  if(c.env!==undefined&&(!c.env||typeof c.env!=='object'||Array.isArray(c.env)||
+    Object.entries(c.env).some(([k,v])=>!envKeys.has(k)||typeof v!=='string')))
+    throw Error('env 仅接受受支持的 SWARM 配置字符串');
+  return c;
+}
+
+export function loadSettings(){
+  const config=existsSync(settingsPath)?validate(JSON.parse(readFileSync(settingsPath,'utf8').replace(/^\uFEFF/,''))):{};
+  for(const [k,v] of Object.entries(config.env||{}))process.env[k]??=v;
+  return config;
+}
+
+function save(file,text){
+  mkdirSync(dirname(file),{recursive:true,mode:0o700});
+  const temp=file+'.'+randomUUID();
+  writeFileSync(temp,text,{flag:'wx',mode:0o600});
+  renameSync(temp,file);
+}
+
+function installSkill(){
+  const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','hivanto','SKILL.md');
+  const body=readFileSync(new URL('../skills/hivanto/SKILL.md',import.meta.url),'utf8');
+  if(existsSync(file)){
+    const previous=readFileSync(file,'utf8');
+    if(previous===body)return;
+    if(!previous.includes('<!-- managed by hivanto init -->'))throw Error('已有同名自定义技能，未覆盖 '+file);
+    writeFileSync(file+'.'+randomUUID()+'.bak',previous,{flag:'wx',mode:0o600});
+  }
+  save(file,body);
+}
+
+export async function configure(prev,args){
+  const {values:v}=parseArgs({args,options:{
+    client:{type:'string',multiple:true},'allow-dir':{type:'string',multiple:true},
+    scope:{type:'string',multiple:true},'max-members':{type:'string'},
+    'dry-run':{type:'boolean'},'no-open':{type:'boolean'},open:{type:'boolean'}
+  }});
+  if(v.open&&v['no-open'])throw Error('--open 与 --no-open 互斥');
+  const {providers}=await import('./providers.mjs');
+  const {binding}=await import('./native.mjs');
+  const {launch}=await import('./chat.mjs');
+  const rt=await providers();
+  const selected=v.client||prev.clients||clients.filter(id=>rt.client(id)?.available);
+  if(!selected.length)throw Error('未检测到客户端。请先运行 hivanto doctor');
+  const config=validate({
+    clients:[...new Set(selected)],
+    allowDirs:[...new Set((v['allow-dir']||prev.allowDirs||[process.cwd()]).map(p=>realpathSync.native(resolve(p))))],
+    scope:v.scope||prev.scope||['.'],
+    maxMembers:Number(v['max-members']??prev.maxMembers??4),
+    autoOpen:v.open?true:v['no-open']?false:prev.autoOpen??true,env:prev.env||{}
+  });
+  const flags=[...config.allowDirs.flatMap(p=>['--allow-dir',p]),...config.scope.flatMap(p=>['--scope',p]),
+    '--max-members',String(config.maxMembers),...(config.autoOpen?[]:['--no-open'])];
+  for(const id of config.clients){
+    binding([id,...flags]);
+    if(!v['dry-run']&&!rt.client(id)?.available)throw Error('客户端不可用 · '+id);
+  }
+  if(v['dry-run'])return console.log(JSON.stringify({file:settingsPath,...config},null,2));
+  save(settingsPath,JSON.stringify(config,null,2)+'\n');
+  console.log('Hivanto · '+settingsPath);
+  for(const id of config.clients){
+    await launch([id,'--register',...flags]);
+    if(id==='codex')installSkill();
+    console.log(id+' · 已注册 hivanto');
+  }
+}
+
+export async function doctor(config,version){
+  const {providers}=await import('./providers.mjs');
+  const rt=await providers();
+  const git=execFileSync('git',['--version'],{encoding:'utf8',windowsHide:true}).trim();
+  console.log('Hivanto '+version+' · Node '+process.version+' · '+git);
+  console.log('配置 '+settingsPath+(existsSync(settingsPath)?'':'（未初始化）'));
+  for(const id of clients){
+    const client=rt.client(id);
+    console.log(id+' · '+(client?.available?'已检测到':'未检测到')+(config.clients?.includes(id)?' · 配置中':''));
+  }
+  console.log('本地模型接口已支持。客户端检测不验证登录或额度。');
+}

@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+import {fileURLToPath} from 'node:url';
+import {readFileSync} from 'node:fs';
+import {loadSettings,configure,doctor} from '../host/settings.mjs';
+
+const [command='help',...args]=process.argv.slice(2);
+const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version;
+const help=`Hivanto ${version}
+  init [--client codex|deepseek|antigravity] [--allow-dir DIR] [--scope DIR]
+       [--max-members 1..8] [--no-open | --open] [--dry-run]
+  config                      Show shared desktop settings
+  doctor                      Check dependencies and provider discovery
+  start [--lead CLIENT]       Start the dashboard on loopback
+  chat CLIENT [--root DIR]    Launch a client session
+  mcp CLIENT [--root DIR]     Combined swarm_* and bridge_* MCP server
+  code --apply PLAN DIR       Run a code project, or --resume ID
+  bridge COMMAND ...          Original Bridge CLI (doctor, serve, demo, run, mcp)
+  preview CLIENT --root DIR   Inspect an existing native run`;
+
+async function main(){
+  if(['help','--help','-h'].includes(command))return console.log(help);
+  if(['-v','--version'].includes(command))return console.log(version);
+  const config=loadSettings();
+  if(command==='init')return configure(config,args);
+  if(command==='doctor')return doctor(config,version);
+  if(command==='config')return console.log(JSON.stringify(config,null,2));
+  if(command==='chat')return (await import('../host/chat.mjs')).launch(args);
+  const commands=new Map([
+    ['mcp','../host/native.mjs'],['code','../host/code.mjs'],['start','../host/server.mjs'],
+    ['preview','../host/preview.mjs'],['bridge','../bridge/bin/bridge.js']
+  ]);
+  if(!commands.has(command))throw Error(help);
+  if(command==='mcp')args.push('--unified');
+  if(command==='bridge'&&process.env.SWARM_BRIDGE_CONFIG&&!args.some(a=>/^--config(=|$)/.test(a)))
+    args.push('--config',process.env.SWARM_BRIDGE_CONFIG);
+  // Preserve the original CLI's argv and stdio (including signal handling).
+  const entry=new URL(commands.get(command),import.meta.url);
+  process.argv=[process.execPath,fileURLToPath(entry),...args];
+  await import(entry.href);
+}
+main().catch(error=>{
+  console.error('Hivanto · '+error.message);
+  process.exitCode=1;
+});

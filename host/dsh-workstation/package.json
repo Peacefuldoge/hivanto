@@ -1,7 +1,7 @@
 {
-  "name": "dsh-workstation",
-  "version": "0.1.0",
-  "description": "Show the live Swarm Workstation in DeepSeek Harness's native browser sidebar",
+  "name": "dsh-hivanto",
+  "version": "1.0.0",
+  "description": "Show the live Hivanto in DeepSeek Harness's native browser sidebar",
   "type": "module",
   "main": "./index.js",
   "exports": {

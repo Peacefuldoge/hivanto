@@ -2,16 +2,17 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>联合协作 · 蜂群工作台</title>
+<title>Hivanto · 蜂群工作台</title>
 <link rel="stylesheet" href="host.css">
 <link rel="icon" href="data:,">
 <script src="host.js" defer></script>
 <main>
-  <header><h1>联合协作</h1><span id="status">连接中</span></header>
+  <header><h1>Hivanto <span>联合协作</span></h1><span id="status">连接中</span></header>
   <label for="history">任务记录</label>
   <select id="history"><option value="">当前批次</option></select>
   <p id="connections"></p>
   <div id="checks" hidden></div>
+  <button id="showTrees" type="button" hidden>查看 Git 工作树</button>
   <section id="dependencies" hidden aria-label="任务依赖图"></section>
   <details id="codePlan" hidden open>
     <summary>代码交付 · 目标与授权范围</summary>
@@ -34,7 +35,7 @@
   <p id="error" role="alert"></p>
   <article id="result" aria-live="polite"></article>
 </main>
-<iframe src="panel/" title="协作图、消息与工作流"></iframe>
+<iframe src="panel/" title="协作图、消息、工作流与 Git 工作树"></iframe>
 <template>
   <section>
     <div class="row"><strong></strong><input aria-label="职责" maxlength="32"></div>

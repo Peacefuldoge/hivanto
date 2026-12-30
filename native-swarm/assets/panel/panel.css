@@ -35,6 +35,8 @@ strong{font-weight:620}
 .mast{min-height:68px}
 .brand{gap:9px}
 .brand svg{color:var(--blue)}
+.brand h1{letter-spacing:-.03em;white-space:nowrap}
+.brand h1 span{color:var(--muted);font-size:.78em;font-weight:540;letter-spacing:normal}
 .tools{gap:3px}
 .connect{gap:7px;font-size:12px;color:var(--green);padding:6px 7px}
 .dot,.state:before{display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;flex:none}
@@ -73,7 +75,7 @@ select:hover{border-color:var(--connector)}
 .state.stop,.state.blocked,.state.unknown{color:var(--amber)}
 .state.running:before{animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,currentColor 16%,transparent)}}
-#tabs{display:flex;gap:clamp(14px,5vw,38px);border-bottom:1px solid var(--line);margin-bottom:12px}
+#tabs{display:flex;gap:clamp(7px,3vw,38px);border-bottom:1px solid var(--line);margin-bottom:12px}
 #tabs button{position:relative;min-height:41px;padding:0 3px;border-radius:0;color:var(--muted);font-weight:550;white-space:nowrap}
 #tabs button:hover{background:transparent;color:var(--ink)}
 #tabs button[aria-pressed=true]{color:var(--blue)}
@@ -251,6 +253,42 @@ details.event-text[open] summary .reduce{display:inline}
   .trackline{grid-template-columns:74px minmax(0,1fr);gap:5px}
   .axes{margin-left:79px}
 }
+#worktreesView{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px}
+.wt-overview,#wtInfo{background:var(--surface);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);padding:14px}
+.wt-overview .sectionhead{margin:0 1px 10px}
+#wtGraph{background:radial-gradient(var(--grid) .65px,transparent .95px) center/12px 12px var(--graph);border:1px solid var(--line);border-radius:11px;padding:4px}
+.wt-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:6px;width:100%;justify-items:start;text-align:left;padding:0 10px 0 4px;height:60px}
+.wt-row[aria-pressed=true]{background:var(--blue-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 24%,transparent)}
+.wt-text,.wt-ref{display:grid;gap:3px;min-width:0}
+.wt-row strong,.wt-row code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt-row code,#wtInfo dd{font:12px/1.5 ui-monospace,Consolas,monospace}
+.wt-row code{color:var(--muted)}
+.wt-ref{text-align:right;font-size:12px}
+#wtNote,#wtInfo p{color:var(--muted);font-size:12px;margin-top:11px}
+#wtInfo h2{display:flex;align-items:center;gap:7px;overflow-wrap:anywhere}
+#wtInfo h2 svg{color:var(--blue)}
+#wtInfo dl{margin:9px 0 0}
+#wtInfo dl div{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
+#wtInfo dl div+div{border-top:1px solid var(--line)}
+#wtInfo dt{color:var(--muted);font-size:12px;white-space:nowrap}
+#wtInfo dd{margin:0;text-align:right;overflow-wrap:anywhere}
+#wtInfo button{margin-top:8px}
+@media(min-width:760px){
+  #worktreesView{grid-template-columns:minmax(0,1.6fr) minmax(258px,1fr);gap:18px}
+  #wtInfo{position:sticky;top:12px}
+}
+@media(max-width:480px){
+  #tabs{justify-content:space-between;gap:4px}
+  #tabs button>span[data-icon]{display:none}
+  .wt-overview{padding:10px}
+}
+@media(max-width:360px){
+  .brand h1{font-size:14px}
+  .wt-row{gap:2px;padding:0 5px 0 0;grid-template-columns:42px minmax(0,1fr) auto}
+  .wt-row svg{margin-left:-4px}
+  .wt-row code,.wt-row strong{font-size:11px}
+}
+@media(max-width:310px){#tabs .pill,.brand h1 span{display:none}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }

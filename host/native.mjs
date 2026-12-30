@@ -36,7 +36,7 @@ export function repairGitEnv(env){
 export function binding(args){
   const {values:v,positionals:[lead,...rest]}=parseArgs({args,allowPositionals:true,options:{
     root:{type:'string'},scope:{type:'string',multiple:true},'max-members':{type:'string'},
-    'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
+    unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
@@ -49,12 +49,12 @@ export function binding(args){
   const {max}=bounds({maxMembers:Number(v['max-members']??4)});
   const key=createHash('sha256').update(JSON.stringify([root,scope,lead,max])).digest('hex').slice(0,24);
   const file=join(fileURLToPath(new URL('../.swarm-local/',import.meta.url)),'chat-'+key+'.sqlite');
-  return {root,scope,lead,max,file,allowed,quiet:!!v['no-open'],registered:v.registered};
+  return {root,scope,lead,max,file,allowed,quiet:!!v['no-open'],registered:v.registered,unified:v.unified};
 }
 
 export function panelAction(lead){
   const open={
-    codex:'Immediately open sideUrl in this conversation’s native browser using open_in_codex (target browser, placement right). A queued reply is not a loaded panel. Check the in-app browser in THIS thread via cua_repl. If absent, create a visible tab with cua.createBrowserTab("iab",sideUrl,{visible:true}). Verify 蜂群工作台 and 已连接 during work and 交付 when finished. Keep the tab visible.',
+    codex:'Immediately open sideUrl in this conversation’s native browser using open_in_codex (target browser, placement right). A queued reply is not a loaded panel. Check the in-app browser in THIS thread via cua_repl. If absent, create a visible tab with cua.createBrowserTab("iab",sideUrl,{visible:true}). Verify Hivanto and 已连接 during work, including the 工作树 tab and 交付 when finished. Keep the tab visible.',
     antigravity:'Immediately open sideUrl in this conversation’s Antigravity native browser panel using your built-in browser tool. Keep it open during work and confirm the dashboard loads.',
     deepseek:'The Workstation sidebar plugin opens sideUrl automatically in this DeepSeek conversation. Leave the built-in tab open. No browser action is required.'
   };
@@ -285,13 +285,18 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   repairGitEnv(process.env);
   if(process.platform==='win32')process.env.SWARM_TEST_TMPDIR??=
     fileURLToPath(new URL('../.swarm-local/runner-temp',import.meta.url));
-  const {serveWorkstation}=await load('native');
+  const {serveWorkstation,createBridgeSessions}=await load('native');
   const config=binding(process.argv.slice(2));
-  const initial=await makeRouter(config);
+  const rt=await providers();
+  const initial=await router(config,rt);
+  const sessions=config.unified?createBridgeSessions({
+    project:(input,roots)=>config.allowed?projectRoot(config.allowed,input.project,roots):config.root,
+    scope:config.scope,maxMembers:config.max,providers:rt.list.map(({id})=>rt.client(id))
+  }):undefined;
   const api=config.registered?refreshable(initial,bridgeHome,config):initial;
-  const close=()=>api.close().finally(()=>process.exit(0));
+  const close=()=>Promise.allSettled([api.close(),sessions?.close()]).finally(()=>process.exit(0));
   process.stdin.once('end',close);
   process.once('SIGINT',close);
   process.once('SIGTERM',close);
-  await serveWorkstation(api);
+  await serveWorkstation(api,sessions);
 }

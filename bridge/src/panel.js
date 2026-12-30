@@ -177,7 +177,7 @@ function readAssets(directory) {
   const candidates =
     directory === undefined
       ? [
-          join(homedir(), 'Work', 'swarm-workstation'),
+          fileURLToPath(new URL('../../native-swarm/assets/panel/', import.meta.url)),
           join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'skills', 'native-swarm'),
           fileURLToPath(new URL('../.runtime/workstation/', import.meta.url)),
         ]
@@ -195,8 +195,8 @@ function readAssets(directory) {
           return readFileSync(path, 'utf8');
         }
         const html = read('index.html')
-          .replace(/<title>.*?<\/title>/, '<title>蜂群工作台 · Swarm Bridge</title>')
-          .replace(/<h1>.*?<\/h1>/, '<h1>蜂群工作台 · Bridge</h1>')
+          .replace(/<title>.*?<\/title>/, '<title>Hivanto 工作台 · Swarm Bridge</title>')
+          .replace(/<h1>.*?<\/h1>/, '<h1>Hivanto 工作台 · Bridge</h1>')
           .replace(
             /(<section id="about"[^>]*>[\s\S]*?)<p>[\s\S]*?<\/p>\s*<p>[\s\S]*?<\/p>/,
             '$1<p>只读展示 Swarm Bridge 任务树，每 2 秒刷新。原生成员按 ACP 的加入和关闭事件挂在协调器下，关闭不代表已交付。</p>' +

@@ -16,7 +16,6 @@ const client=report.toString()+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel
 function embedded(inline){
   return asset(panel+'index.html')
     .replace('<html ','<html data-embedded '+(inline?'data-mcp ':''))
-    .replace(' · Codex',' · 联合协作')
     .replace('<link rel="stylesheet" href="panel.css">',()=>styles)
     .replace('<script src="panel.js" defer></script>','')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
@@ -33,8 +32,8 @@ export const cardPage=embedded(true);
 export function documentCard(card){
   return '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1">'+
-    '<meta name="referrer" content="no-referrer"><title>蜂群工作台</title>'+styles+
-    '<body><main id="app"><header class="mast"><h1>蜂群工作台</h1><small>本机快照</small></header>'+
+    '<meta name="referrer" content="no-referrer"><title>Hivanto · 蜂群工作台</title>'+styles+
+    '<body><main id="app"><header class="mast"><h1>Hivanto 蜂群工作台</h1><small>本机快照</small></header>'+
     report(card,true)+'</main></body></html>';
 }
 

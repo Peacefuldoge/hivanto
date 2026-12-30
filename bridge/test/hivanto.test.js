@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createInterface } from 'node:readline';
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { home, locate } from '../src/config.js';
+import { createBridgeSessions } from '../src/native.js';
+
+test('Bridge rejects a different fixed project and never opens whole-project controls for scoped registrations', async () => {
+  const project = () => realpathSync.native(home);
+  const sessions = createBridgeSessions({ project });
+  await assert.rejects(sessions.get({ project: tmpdir() }), /不匹配/);
+  await sessions.close();
+  await assert.rejects(sessions.get({}), /正在关闭/);
+  const limited = createBridgeSessions({ project, scope: ['src'] });
+  await assert.rejects(limited.get({}), /scope/);
+  await limited.close();
+});
+
+const git = locate('git');
+test('Hivanto MCP serves both tool families and isolates Bridge state by project', {
+  timeout: 30000, skip: !git && 'requires Git',
+}, async t => {
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'hivanto-test-')));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+    !/^(SWARM_|GIT_|HIVANTO_)/i.test(key)));
+  env.SWARM_BRIDGE_CONFIG = join(dir, 'trusted.json');
+  writeFileSync(env.SWARM_BRIDGE_CONFIG, JSON.stringify({
+    agents: { fixture: { name: 'Test', command: process.execPath, args: [join(home, 'test', 'fixtures', 'agent.mjs')] } },
+  }));
+  const first = join(dir,'first'), second = join(dir,'second');
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
+  for (const cwd of [first, second]) {
+    mkdirSync(cwd);
+    const run = (...args) => execFileSync(git, ['-c','core.hooksPath=',...args],
+      { cwd, env, stdio: 'pipe', windowsHide: true, timeout: 5000 });
+    run('init','-q');
+    run('-c','user.name=Test','-c','user.email=test@example.invalid',
+      '-c','commit.gpgSign=false','commit','--allow-empty','-m','seed');
+  }
+  const child = spawn(process.execPath, [
+    join(home,'..','host','native.mjs'), 'codex', '--registered', '--unified',
+    '--allow-dir', dir, '--max-members','2',
+  ], { cwd: dir, env, stdio:'pipe', windowsHide:true });
+  const exit = once(child, 'exit');
+  t.after(() => { if (child.exitCode === null) child.kill(); });
+  let stderr = '', seq = 0;
+  child.stderr.on('data', data => stderr += data);
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  const send = body => child.stdin.write(JSON.stringify({ jsonrpc:'2.0', ...body })+'\n');
+  async function request(method, params) {
+    send({ id:++seq, method, params });
+    const { value, done } = await lines.next();
+    assert.ok(!done, stderr);
+    const message = JSON.parse(value);
+    assert.equal(message.id,seq);
+    assert.ok(message.result, JSON.stringify(message.error));
+    return message.result;
+  }
+  const info = await request('initialize', {
+    protocolVersion:'2025-06-18', capabilities:{}, clientInfo:{ name:'test',version:'1' },
+  });
+  assert.equal(info.serverInfo.name,'hivanto');
+  send({ method:'notifications/initialized' });
+  const { tools } = await request('tools/list',{});
+  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 5);
+  assert.equal(tools.filter(t => t.name.startsWith('bridge_')).length, 7);
+  for (const tool of tools) assert.ok(tool.inputSchema.properties.project);
+  async function call(name, project, args = {}, error = false) {
+    const result = await request('tools/call', { name, arguments: { project, ...args } });
+    assert.equal(Boolean(result.isError),error,result.content[0].text);
+    if (!error) return JSON.parse(result.content[0].text);
+  }
+  await call('bridge_status', undefined, {}, true);
+  await call('bridge_status', home, {}, true);
+  assert.deepEqual((await call('swarm_explore',first)).index,[]);
+  const status = await call('bridge_status', first);
+  assert.equal(status.project,first);
+  assert.equal(status.limit,2);
+  assert.equal(status.panelAvailable,true);
+  const { url } = await call('bridge_panel',first);
+  assert.match(await (await fetch(url)).text(), /Hivanto/);
+  const plan = { title:'Sum', provider:'fixture', prompt:'2 + 3' };
+  const { id } = await call('bridge_start', first, { plan });
+  const item = await call('bridge_read', first, { id, waitMs:5000 });
+  assert.equal(item.output, 'reply m1 2 + 3');
+  assert.deepEqual((await call('bridge_status',second)).roots,[]);
+  await call('bridge_read',second,{ id },true);
+  const original = await call('bridge_status',first);
+  assert.equal(original.dashboard,status.dashboard);
+  assert.equal(original.roots[0].id,id);
+  child.stdin.end();
+  assert.equal((await exit)[0], 0, stderr);
+  await assert.rejects(fetch(url));
+});

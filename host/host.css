@@ -3,6 +3,9 @@ body{margin:0;display:grid;grid-template-columns:clamp(360px,31vw,440px) 1fr;col
 main{height:100dvh;overflow:auto;padding:22px;border-right:1px solid #dce5ec}
 header,.row{display:flex;align-items:center;gap:8px;justify-content:space-between}
 h1{font-size:21px;margin:0 0 14px}
+h1 span{font-size:14px;color:#506977;font-weight:500}
+#showTrees{width:100%;border-color:#baccf2;color:#305bcc;background:#edf3ff}
+#showTrees:hover{background:#dfebff}
 #status{padding:3px 10px;border-radius:18px;color:#176857;background:#d8f1e8}
 fieldset{padding:0;margin:0;min-width:0;border:0}
 input,select,textarea,button{font:inherit;color:inherit;border-radius:8px;border:1px solid #cedae4;padding:7px 9px;background:white;min-width:0}

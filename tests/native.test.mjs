@@ -205,7 +205,7 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
       assert.equal((await viewer.status({})).id,done.id);
       const html=await (await fetch(panel.sideUrl)).text();
       assert.deepEqual([...html.matchAll(/<button [^>]*data-tab="(\w+)"/g)].map(m=>m[1]),
-        ['map','messages','flow','delivery']);
+        ['map','messages','flow','worktrees','delivery']);
       assert.equal((await (await fetch(panel.sideUrl+'snapshot')).json()).status,'done');
       await viewer.explore({});
       const next=await viewer.start({goal:'second'});
