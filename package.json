@@ -1,19 +1,32 @@
 {
   "name": "hivanto",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "license": "MPL-2.0",
   "private": true,
   "description": "Cross-harness orchestration, isolated Git worktrees and a live team dashboard",
   "type": "module",
-  "engines": {"node": ">=22.16.0"},
-  "workspaces": ["bridge"],
-  "bin": {"hivanto": "bin/hivanto.mjs"},
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "workspaces": [
+    "bridge"
+  ],
+  "bin": {
+    "hivanto": "bin/hivanto.mjs"
+  },
   "scripts": {
     "hivanto": "node bin/hivanto.mjs",
     "init": "node bin/hivanto.mjs init",
     "doctor": "node bin/hivanto.mjs doctor",
     "start": "node bin/hivanto.mjs start",
+    "test:soak": "node tools/soak.mjs",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs && npm test --workspace=bridge",
-    "test:ui": "node tests/host-ui.mjs && node tests/theme-ui.mjs && node tests/watch-ui.mjs && node tests/workspace-panel-ui.mjs && node tests/workspace-ui.mjs"
+    "test:ui": "node tests/host-ui.mjs && node tests/theme-ui.mjs && node tests/watch-ui.mjs && node tests/workspace-panel-ui.mjs && node tests/workspace-ui.mjs && node tests/phone-ui.mjs && node tests/review-ui.mjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0"
   }
 }

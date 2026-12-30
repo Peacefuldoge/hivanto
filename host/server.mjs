@@ -1,3 +1,5 @@
+import {sharing} from './mobile.mjs';
+import {review,reviewable} from './review.mjs';
 import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
@@ -31,7 +33,7 @@ const pages = new Map([
   ...['labels.js','language.js'].flatMap(file=>[[file,asset(panel+file)],['panel/'+file,asset(panel+file)]]),
   ['',asset('index.html').replace('</html>',()=>'<template id="watchBunny">'+bunnySvg+'</template></html>')],
   ['host.css',asset('host.css')+'\n'+asset('history-view.css')+'\n'+bunnyCss],
-  ['workspace.js',asset('workspace.js')],['workspace.css',asset('workspace.css')],
+  ['actions.js',asset('actions.js')],['workspace.js',asset('workspace.js')],['workspace.css',asset('workspace.css')],
   ['host.js',asset('host.js')+'\n'+asset('history-view.js')],
   ['panel/',deliveryHtml(asset(panel+'index.html')).replace('<html ','<html data-federated ').replace(' · Codex',' · 联合协作')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
@@ -41,7 +43,7 @@ const pages = new Map([
   ['panel/panel.css',asset(panel+'panel.css')+'\n'+deliveryStyle]
 ]);
 
-export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRoot,desktopDir,{adminKey,onClose}={}) {
+export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRoot,desktopDir,{adminKey,onClose,phoneOptions}={}) {
   if(lead&&!runtime.list.some(p=>p.id===lead))throw Error('指定的主控不可用 · '+lead);
   // Internal schedulers keep the original exclusive owner lifecycle. A project
   // browser only leases the local scheduler for a job it actually starts.
@@ -103,6 +105,13 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     const latest=db.list().find(t=>t.status!=='archive');
     if(latest)current={run:db.read(latest.id).run};
   }
+  const lookup=id=>{
+    if(!inventoryRoot||typeof id!=='string'||!/^[0-9a-f-]{36}$/.test(id))return;
+    const entry=db.read(id)||desktop?.read(id);
+    if(entry?.root===inventoryRoot&&entry.run.id===id&&!entry.archive)return entry;
+  };
+  const mobile=sharing(lookup,runtime.scrub,phoneOptions);
+  let publishing=false;
   const prefix='/'+randomBytes(24).toString('hex')+'/';
   const server=createServer(async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
@@ -119,9 +128,9 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     if(adminKey&&req.method==='POST'&&req.url.startsWith('/admin/')){
       if(req.headers.origin!==undefined||req.headers['x-hivanto-admin']!=='1'||
         req.headers.authorization!=='Bearer '+adminKey)return json({},403);
-      if(req.url==='/admin/status')return json({active:active(),clients:clients.size,url:origin+prefix});
+      if(req.url==='/admin/status')return json({active:active()||publishing||mobile.enabled,clients:clients.size,url:origin+prefix});
       if(req.url==='/admin/stop'){
-        if(active())return json({active:true},409);
+        if(active()||publishing||mobile.enabled)return json({active:true},409);
         res.once('finish',()=>void close());
         return json({stopped:true});
       }
@@ -145,8 +154,9 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           try{return json(await inventory(inventoryRoot,{compact:true}));}
           catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
         }
+        if(route==='mobile'&&inventoryRoot)return json(mobile.info());
         if(route==='inventory-enabled')return json(!!inventoryRoot);
-        if(route==='workspace')return json(inventoryRoot?{name:basename(inventoryRoot),projectId:projectId(inventoryRoot),index:index?.status()}:{});
+        if(route==='workspace')return json(inventoryRoot?{name:basename(inventoryRoot),projectId:projectId(inventoryRoot),sharing:mobile.enabled,index:index?.status()}:{});
         if(route==='update'&&inventoryRoot)return json(desktopStatus());
         if (route==='providers') return json(runtime.list);
         if(route==='lead')return json(lead||code?.plan.team[0].id||null);
@@ -198,7 +208,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const isCode=record?.kind==='code';
           const safe=isCode?progress(record):null;
           const watchAvailable=!!(inventoryRoot&&record?.root===inventoryRoot&&!record.archive&&(remote||file!==':memory:')&&(status==='running'||watch));
-          const diagnostics=isCode?{acceptance:safe.acceptance,rejections:safe.rejections,reassignments:safe.reassignments}:{};
+          const diagnostics=isCode?{reviewable:reviewable(record,inventoryRoot),acceptance:safe.acceptance,rejections:safe.rejections,reassignments:safe.reassignments}:{};
           const checks=isCode?record.checks.map(({sha,test,review})=>({
             sha,passed:test.passed,contractPassed:test.acceptance?.passed,approved:review?.approved,suites:safeSuites(test.suites)
           })):[];
@@ -220,6 +230,18 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         if (body.length>16000) return json({},413);
       }
       const data=JSON.parse(body);
+      if(closing)return json({},409);
+      if(inventoryRoot&&route==='mobile'){
+        if(data.action==='stop'){mobile.stop();return json(mobile.info());}
+        if(data.action==='start')return json(await mobile.start(data));
+        return json({},400);
+      }
+      if(inventoryRoot&&route==='review'){
+        if(publishing)return json({error:'请稍后再试'},409);
+        publishing=true;
+        try{return json(await review(inventoryRoot,lookup(data.id),data));}
+        finally{publishing=false;}
+      }
       if(index&&route==='history-index'){
         const result=index.configure(data,desktop.list());
         return result?json(result):json({error:'无法更新对话索引'},409);
@@ -315,6 +337,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
   async function close(){
     if(closing)return;
     closing=true;
+    mobile.stop();
     if(current?.run.status==='running')(current.pause||current.cancel)();
     server.close();
     for(const res of clients)res.end();
@@ -327,7 +350,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     }
   }
   return {url:origin+prefix,close,
-    get active(){return active();},get clients(){return clients.size;},get lastAccess(){return lastAccess;},
+    get active(){return active()||publishing||mobile.enabled;},get clients(){return clients.size;},get lastAccess(){return lastAccess;},
     async handoff(input){
       if(closing||current?.run.status!=='running'||!current.handoff)throw Error('没有运行中的代码交付');
       return current.handoff(input);

@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,
-  renameSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from 'node:fs';
+  readFileSync,renameSync,rmSync,symlinkSync,unlinkSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {fileURLToPath} from 'node:url';
@@ -112,6 +112,18 @@ export function installRelease(root,{version,sha,guard},download=fetchTag){
   const head=preflight(root,git);
   if(download(git,'v'+version)!==sha)throw Error('远端标签与 GitHub 提交不一致，已停止更新');
   if(git('merge-base',head,sha)!==head)throw Error('本地版本无法快进，已保留本地提交');
+  return swap(root,version,git,sha,guard,()=>{
+    if(preflight(root,git)!==head)throw Error('安装仓库已变化，已停止更新');
+  },()=>git('merge','--ff-only','--no-overwrite-ignore','--no-autostash',sha));
+}
+
+export function repairDependencies(version){
+  const root=installation;
+  mkdirSync(join(root,'.swarm-local'),{recursive:true});
+  const read=(_,path)=>readFileSync(join(root,path.slice(1)),'utf8');
+  return swap(root,version,read,'',()=>lease(root,true),()=>{},()=>{});
+}
+function swap(root,version,git,sha,guard,verify,commit){
   const stage=mkdtempSync(join(root,'.swarm-local','upgrade-'));
   const changes=[];
   let cleanup=true,unlock;
@@ -119,7 +131,7 @@ export function installRelease(root,{version,sha,guard},download=fetchTag){
     prepare(root,stage,git,sha,version);
     // Only the actual swap must block new tasks; git fetch and npm run outside it.
     unlock=guard?.();
-    if(preflight(root,git)!==head)throw Error('安装仓库已变化，已停止更新');
+    verify();
     for(const [id,folder] of [['main','node_modules'],['bridge','bridge/node_modules']]){
       const current=join(root,folder),next=join(stage,folder),previous=join(stage,'old-'+id);
       if(existsSync(current)){
@@ -132,7 +144,7 @@ export function installRelease(root,{version,sha,guard},download=fetchTag){
         changes.push(()=>renameSync(current,next));
       }
     }
-    git('merge','--ff-only','--no-overwrite-ignore','--no-autostash',sha);
+    commit();
   }catch(error){
     try{for(const undo of changes.reverse())undo();}
     catch{

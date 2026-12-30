@@ -61,7 +61,7 @@ function installSkill(name='hivanto'){
   save(file,body);
 }
 
-export async function configure(prev,args,refresh=false){
+export async function configure(prev,args,refresh=false,failures){
   const {values:v}=parseArgs({args,options:{
     client:{type:'string',multiple:true},'allow-dir':{type:'string',multiple:true},
     scope:{type:'string',multiple:true},'max-members':{type:'string'},
@@ -85,19 +85,25 @@ export async function configure(prev,args,refresh=false){
     '--max-members',String(config.maxMembers),...(config.autoOpen?[]:['--no-open'])];
   for(const id of config.clients){
     binding([id,...flags]);
-    if(!v['dry-run']&&!rt.client(id)?.available)throw Error('客户端不可用 · '+id);
+    if(!failures&&!v['dry-run']&&!rt.client(id)?.available)throw Error('客户端不可用 · '+id);
   }
   if(v['dry-run'])return console.log(JSON.stringify({file:settingsPath,...config},null,2));
   if(!refresh)save(settingsPath,JSON.stringify(config,null,2)+'\n');
   console.log('Hivanto · '+settingsPath);
   for(const id of config.clients){
-    await launch([id,'--register',...flags]);
-    if(id==='codex'){
-      installSkill();
-      const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','hivanto-watch-dot','SKILL.md');
-      if(existsSync(file)&&readFileSync(file,'utf8').includes('<!-- managed by hivanto init -->'))installDotSkill();
+    try{
+      await launch([id,'--register',...flags]);
+      if(id==='codex'){
+        installSkill();
+        const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','hivanto-watch-dot','SKILL.md');
+        if(existsSync(file)&&readFileSync(file,'utf8').includes('<!-- managed by hivanto init -->'))installDotSkill();
+      }
+      console.log(id+' · 已注册 hivanto');
+    }catch(e){
+      if(!failures)throw e;
+      failures.push(id);
+      console.error(id+' · '+e.message);
     }
-    console.log(id+' · 已注册 hivanto');
   }
 }
 
@@ -111,6 +117,10 @@ export async function doctor(config,version){
     const client=rt.client(id);
     console.log(id+' · '+(client?.available?'已检测到':'未检测到')+(config.clients?.includes(id)?' · 配置中':''));
   }
+  try{
+    execFileSync('gh',['--version'],{stdio:'ignore',windowsHide:true,timeout:4000});
+    console.log('GitHub CLI · 已检测到，请用 gh auth status 核对登录');
+  }catch{console.log('GitHub CLI · 未检测到，PR 与 CI 需要 gh。本地 Diff 和快进合并仍可用。');}
   const {toolStatus}=await import('./tool-status.mjs');
   const connected=toolStatus();
   for(const s of connected){

@@ -6,6 +6,7 @@ import {parseArgs} from 'node:util';
 const [command='help',...args]=process.argv.slice(2);
 const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version;
 const help=`Hivanto ${version}
+  setup --root DIR [--repair] [--dry-run]   Discover clients, install dependencies and register
   init [--client codex|deepseek|antigravity] [--allow-dir DIR] [--scope DIR]
        [--max-members 1..8] [--no-open | --open] [--dry-run]
   config                      Show shared desktop settings
@@ -81,6 +82,7 @@ async function main(){
   // installation with an incompatible MCP surface.
   process.env.SWARM_BRIDGE_HOME=fileURLToPath(new URL('../bridge',import.meta.url));
   const config=loadSettings();
+  if(command==='setup')return (await import('../host/setup.mjs')).setup(config,args,version);
   if(command==='init')return configure(config,args);
   if(command==='doctor')return doctor(config,version);
   if(command==='config')return console.log(JSON.stringify(config,null,2));

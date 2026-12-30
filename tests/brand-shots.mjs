@@ -36,12 +36,12 @@ try{
     await page.goto(side.url);
     await page.locator('#watch[data-garden=flower]').waitFor();
     await page.selectOption('#language',locale);
-    await page.locator('.mast').screenshot({path:'docs/workbench-'+locale+'.png'});
+    if(!process.env.HIVANTO_DOC_SHOTS)await page.locator('.mast').screenshot({path:'docs/workbench-'+locale+'.png'});
     await page.click('#watch summary');
     await page.locator('.garden').waitFor();
-    await page.locator('#watch').screenshot({path:'docs/watch-'+locale+'.png'});
+    if(!process.env.HIVANTO_DOC_SHOTS)await page.locator('#watch').screenshot({path:'docs/watch-'+locale+'.png'});
     await page.click('[data-tab=delivery]');
-    await page.screenshot({path:'docs/delivery-20-'+suffix+'.png',fullPage:true,animations:'disabled'});
+    await page.screenshot({path:'docs/delivery-21-'+suffix+'.png',fullPage:true,animations:'disabled'});
     if(locale!=='zh-TW'){
       await page.setViewportSize({width:840,height:980});
       await page.goto('about:blank');
@@ -60,7 +60,7 @@ try{
       await frame.locator('[data-tab=messages]').click();
       await frame.locator('#messagesView').waitFor();
       await page.locator('iframe').evaluate(f=>{f.style.height=f.contentDocument.body.scrollHeight+'px'});
-      await page.locator('iframe').screenshot({path:'docs/card-20-'+suffix+'.png',animations:'disabled'});
+      await page.locator('iframe').screenshot({path:'docs/card-21-'+suffix+'.png',animations:'disabled'});
     }
     await page.close();
   }

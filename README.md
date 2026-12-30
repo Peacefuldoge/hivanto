@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.0.1"><img alt="Hivanto v2.0.1" src="https://img.shields.io/badge/Hivanto-v2.0.1-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.1.0"><img alt="Hivanto v2.1.0" src="https://img.shields.io/badge/Hivanto-v2.1.0-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -26,9 +26,17 @@
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
-[![Hivanto v2.0.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-20-zh.png)](docs/features/workbench.md)
+[![Hivanto v2.1.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-21-zh.png)](docs/features/workbench.md)
 
 *项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
+
+## 手机查看 · 无需安装 App
+
+在电脑的项目协作空间选择一个批次，点 **手机查看**，选择与手机同网段的私有 IPv4 地址和时长，手动开启只读共享。用手机相机扫码，每 2 秒同步成员、进度、测试状态和最近 60 条协作消息。扫码后二维码失效。可随时点 **立即断开** 或顶部 **断开手机**，电脑上的任务继续运行。
+
+<img src="docs/phone-21-zh.png" width="270" alt="手机竖屏只读视图，展示三位成员和一条演示讨论消息">
+
+仅在可信局域网使用，HTTP 未加密。默认共享消息摘要，可单独勾选空间讨论正文，内容可能敏感。原生对话和代码任务始终只发摘要。关闭抽屉不会停止共享。详见[连接和故障排查](docs/v2.1.md)。
 
 ## 从哪里打开 Hivanto
 
@@ -47,7 +55,7 @@
 
 一个 **项目** 对应一个本地仓库根目录。项目里可以有多个 **对话**，例如 Codex 开发报表、Antigravity 调整页面。每次启动协作会产生一个 **批次**。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
 
-![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-20-zh.png)
+![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-21-zh.png)
 
 在 Hivanto 安装目录运行下列命令，将路径换成当前项目的 Git 根目录。
 
@@ -62,11 +70,19 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开查看嵌入卡片中的成员消息</summary>
 
-![Hivanto v2.0.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-20-zh.png)
+![Hivanto v2.1.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-21-zh.png)
 
 </details>
 
 ## 安装与升级
+
+Windows 可下载 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.1.0/Install-Hivanto.cmd)，安装 Git 与 Node.js 22.16+ 后双击，选择一个有提交的可信 Git 项目。它会克隆到本机应用目录，安装依赖、发现客户端、注册 MCP 并运行诊断。已有安装请在原安装目录执行：
+
+```powershell
+node bin/hivanto.mjs setup --root "D:\Projects\MyProject"
+```
+
+加 `--dry-run` 可先预览。依赖缺失或版本不符会自动修复，文件损坏可加 `--repair`。保留原授权并加入所选项目。登录和重启客户端需自行完成。
 
 准备 Git、Node.js 22.16+、npm 和至少一款已登录的客户端。第一次安装请把 Hivanto 放在目标项目之外，只授权需要使用的项目。[完整安装指南](docs/features/install.md) · [已有安装如何升级](docs/features/updates.md)
 
@@ -129,12 +145,14 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## 查看交付
 
+通过验收的代码批次可以在电脑项目协作空间点 **审阅交付**，逐行查看 Diff，点变更行写批注，复制到原对话返工。当前分支干净且仍在基线时可确认快进合并。安装并登录 GitHub CLI 后可查询 PR、推送并建 PR、跟踪 CI、重跑失败的 Actions 和确认合并。详见[使用范围与耐久测试](docs/v2.1.md)。
+
 项目协作空间、对话侧栏和嵌入卡片共用「交付」页。选择代码批次，点「资源」右侧的「交付」，查看各成员的依赖与提交、集成测试和审查结果。回放时，交付页仍展示该批次最新的验收状态。
 
 <details>
 <summary>展开 v2.0.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
-![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-20-zh.png)
+![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-21-zh.png)
 
 </details>
 
@@ -154,11 +172,11 @@ node bin/hivanto.mjs init --allow-dir "$project"
 <details>
 <summary>查看监控详情与深色模式</summary>
 
-![项目协作空间内展开的批次监控](docs/monitor-20-zh.png)
+![项目协作空间内展开的批次监控](docs/monitor-21-zh.png)
 
 展开监控，可看到批次启动时的嫩芽、执行中的枝叶、成员交付或进入检查时的花苞。花开表示批次完成，测试与验收结果请查看「交付」。
 
-![繁體中文 · 深色项目总览](docs/overview-20-zh-TW.png)
+![繁體中文 · 深色项目总览](docs/overview-21-zh-TW.png)
 
 </details>
 
@@ -202,8 +220,8 @@ node bin/hivanto.mjs init --allow-dir "$project"
 
 ## 最近更新
 
+**v2.1.0 新增** · 一键安装与修复、扫码只读查看、Diff 与 PR / CI 操作、离线耐久测试。
+
 **v2.0.1 新增** · 核心代码采用 MPL-2.0，原创文档正文采用 CC BY 4.0，品牌图形单独授权。详见[授权范围](LICENSING.md)。
 
 **v2.0.0 新增** · 中文名暂定「[万朵集](docs/brand-zh.md)」。项目协作空间、对话侧栏与嵌入卡片采用兔耳花标志，Watch 用小兔和花园展示巡检状态与批次进展。
-
-**v1.10.1 新增** · 恢复历史对话归属，支持三端原生标题、项目别名、活动筛选和空闲时刷新 MCP 工具。
