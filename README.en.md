@@ -25,7 +25,7 @@ Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native a
 
 [![Hivanto v1.9.2 workbench showing the team graph, messages, Watch and Dot controls](docs/workbench-192-en.png)](docs/features/workbench.en.md)
 
-*Hivanto v1.9.2 with sample data. The team is adding CSV export. Select a member to inspect its work or open Messages to follow the discussion.*
+*Hivanto v1.9.2 with sample data. The team is adding CSV export. Select a member to inspect its work or open Messages to follow the discussion.* [Find the Delivery tab](#check-delivery)
 
 ## Install
 
@@ -75,6 +75,17 @@ Reopen the client, start a new chat in your authorized project, and try this rea
 Find the coordinator and agent in **Graph**. Open **Messages** to check the follow-up and reply.
 
 > **Check the scope before starting.** Live tasks use model quota. Code tasks send relevant files within the authorized scope to the selected providers. Test scripts can access local resources. Run them in a trusted environment.
+
+## Check delivery
+
+The screenshot above shows the **standalone workbench**. For a code task, open the **read-only side panel or embedded card** in the original project chat. Select your batch and choose **Delivery** next to **Resources**. Review each member’s commits, then check the integration branch, test results and review decision.
+
+<details>
+<summary>View the v1.9.2 Delivery tab for the CSV export example</summary>
+
+![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-192-en.png)
+
+</details>
 
 ## Conversations and batches
 
