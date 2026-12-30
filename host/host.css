@@ -51,6 +51,8 @@ small{display:block;margin-top:6px;overflow-wrap:anywhere}
 #followSession{padding:4px 7px;flex:none;color:var(--accent);font-size:12px}
 #historyStats{margin-top:4px;font-variant-numeric:tabular-nums;color:var(--muted)}
 #connections,#error{overflow-wrap:anywhere}
+#watchControls{justify-content:flex-start;flex-wrap:wrap;margin:9px 0}
+#watchToggle{background:var(--tint);color:var(--accent)}
 #connections:empty,#error:empty{display:none}
 #codePlan,#checks{background:var(--bg);border:1px solid var(--line);padding:12px;border-radius:10px;margin-bottom:10px}
 #checks,#scope{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}

@@ -1,0 +1,210 @@
+import {DatabaseSync} from 'node:sqlite';
+import {existsSync,mkdirSync,writeFileSync,readFileSync,lstatSync,unlinkSync,realpathSync} from 'node:fs';
+import {dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {fork} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+import {readTask} from '../desktop-history.mjs';
+import {marker,watchDirectory} from './pulse.mjs';
+import {evaluate} from './rules.mjs';
+import {setup,enqueue,delivery,cancel,reconcile,channelId,hasPending,drain} from './notify.mjs';
+
+const path=root=>join(watchDirectory(root),'watch.sqlite');
+const fetchRow=(db,id)=>db.prepare('SELECT * FROM subscriptions WHERE id=?').get(id);
+const interval=10000;
+export function webhook(){
+  const file=join(dirname(watchDirectory('')),'webhook.json');
+  try{
+    const {url,token}=JSON.parse(readFileSync(file,'utf8'));
+    channelId({url,token});
+    return {url,token};
+  }catch{throw Error('请在 Hivanto 用户目录的 watch/webhook.json 配置 HTTPS 通知');}
+}
+
+export function connect(root){
+  mkdirSync(watchDirectory(root),{recursive:true,mode:0o700});
+  const db=new DatabaseSync(path(root));
+  try{
+    db.exec(`PRAGMA busy_timeout=1500; PRAGMA journal_mode=WAL;
+      CREATE TABLE IF NOT EXISTS subscriptions (
+        id TEXT PRIMARY KEY, source TEXT NOT NULL, execution TEXT, channel TEXT,
+        active INTEGER NOT NULL, muted INTEGER NOT NULL, checked INTEGER NOT NULL,
+        next INTEGER NOT NULL, snapshot TEXT NOT NULL);`);
+    setup(db);
+    return db;
+  }catch(error){db.close();throw error;}
+}
+
+function project(db,row,now=Date.now()){
+  if(!row)return;
+  const {health,incidents}=JSON.parse(row.snapshot);
+  return {enabled:true,health:row.active&&now-row.checked>45000?'offline':health,
+    checkedAt:row.checked,muted:!!row.muted,active:!!row.active,incidents,
+    ...(row.channel?{delivery:delivery(db,row.id)}:{})};
+}
+
+// No creation or recovery on the read path. Watch faults cannot fail a panel refresh.
+export function watchSnapshot(root,id,execution){
+  if(!root||!id||!existsSync(path(root)))return;
+  let db;
+  try{
+    db=new DatabaseSync(path(root),{readOnly:true});
+    const row=fetchRow(db,id);
+    if(execution&&row?.execution!==execution)return;
+    return project(db,row);
+  }catch{return {enabled:true,health:'offline',incidents:[],checkedAt:0};}
+  finally{db?.close();}
+}
+
+function transaction(db,fn){
+  db.exec('BEGIN IMMEDIATE');
+  try{const value=fn();db.exec('COMMIT');return value;}
+  catch(error){db.exec('ROLLBACK');throw error;}
+}
+
+function clearPulse(root,execution){
+  if(execution)try{unlinkSync(marker(root,execution));}catch{}
+}
+
+function record(db,root,row,state,now){
+  const {run}=state;
+  const previous=JSON.parse(row.snapshot);
+  const active=run.status==='running';
+  const execution=run.executionId||null;
+  const reset=row.execution!==execution;
+  let heartbeatAt;
+  if(active&&execution){
+    const pulse=marker(root,execution);
+    if(!existsSync(pulse))writeFileSync(pulse,'',{flag:'wx',mode:0o600});
+    heartbeatAt=Math.trunc(lstatSync(pulse).mtimeMs);
+  }
+  const {alerts,...snapshot}=evaluate(state,reset?null:previous,now,{heartbeatAt});
+  if(reset||!active)cancel(db,row.id);
+  else reconcile(db,row.id,snapshot.incidents);
+  if(row.channel&&!row.muted){
+    for(const alert of alerts)enqueue(db,{...alert,runId:row.id,id:randomUUID(),
+      channel:row.channel,mode:run.mode,phase:state.phase,lead:state.lead||state.plan?.team?.[0]?.id},now);
+  }
+  db.prepare('UPDATE subscriptions SET checked=?,next=?,active=?,execution=?,snapshot=? WHERE id=?')
+    .run(now,now+interval,Number(active),execution,JSON.stringify(snapshot),row.id);
+  if(!active||reset)clearPulse(root,row.execution);
+}
+
+// Read without the scheduler's owner lock. Recheck subscription under a short
+// transaction so an in-flight poll cannot undo a concurrent stop or mute.
+export function poll(db,root,now=Date.now()){
+  for(const {id,source} of db.prepare('SELECT id,source FROM subscriptions WHERE active AND next<=?').all(now)){
+    try{sample(db,root,id,source,now);}
+    catch{
+      // One unreadable marker or malformed run must not starve other projects' notifications.
+      db.prepare('UPDATE subscriptions SET next=? WHERE id=?').run(now+interval,id);
+    }
+  }
+}
+
+function sample(db,root,id,source,now){
+    const state=readTask(source,root,id);
+    transaction(db,()=>{
+      const row=fetchRow(db,id);
+      if(!row?.active||row.source!==source||row.next>now)return;
+      if(state&&row.execution!==(state.run.executionId||null)){
+        // Consent ends at a new execution, even if a rapid resume hid the pause.
+        cancel(db,id);
+        clearPulse(root,row.execution);
+        db.prepare('DELETE FROM subscriptions WHERE id=?').run(id);
+      }else if(state)record(db,root,row,state,now);
+      else{
+        // A busy or missing SQLite file is not evidence of a failed task.
+        db.prepare('UPDATE subscriptions SET next=? WHERE id=?').run(now+interval,id);
+      }
+    });
+}
+
+export async function tick(db,root,now=Date.now()){
+  poll(db,root,now);
+  if(hasPending(db)){
+    let config;
+    try{config=webhook();}catch{db.exec("UPDATE outbox SET state='failed' WHERE state='queued'");}
+    if(config)await drain(db,config);
+  }
+  return !!db.prepare('SELECT 1 FROM subscriptions WHERE active LIMIT 1').get()||hasPending(db);
+}
+
+function wake(root){
+  return new Promise((resolve,reject)=>{
+    const proc=fork(fileURLToPath(new URL('./worker.mjs',import.meta.url)),[root],{
+      detached:true,windowsHide:true,stdio:['ignore','ignore','ignore','ipc'],execArgv:[]});
+    let ready=false;
+    function settle(ok){
+      if(ready)return;
+      ready=true;clearTimeout(timer);
+      if(proc.connected)proc.disconnect();
+      proc.unref();
+      if(ok)resolve();else reject(Error('监控未启动，请重新开启 Watch'));
+    }
+    const timer=setTimeout(()=>settle(false),6000);
+    proc.once('message',m=>settle(m==='ready'));
+    proc.once('error',()=>settle(false));
+    proc.once('exit',()=>settle(false));
+  });
+}
+
+export async function control(root,source,id,action,{notify=false,launch=wake}={}){
+  if(!root||!id)throw Error('请选择授权项目中的批次');
+  if(action==='status'||action==='incidents')return watchSnapshot(root,id)??{enabled:false};
+  if(!['start','stop','mute','unmute'].includes(action))throw Error('未知的 Watch 操作');
+  const channel=notify?channelId(webhook()):null;
+  const state=action==='start'&&readTask(source,root,id);
+  if(action==='start'&&state?.run?.status!=='running')throw Error('只能监控本项目正在运行的批次');
+  const db=connect(root);
+  try{
+    const result=transaction(db,()=>{
+      const row=fetchRow(db,id);
+      if(action==='start'){
+        const file=realpathSync.native(source);
+        if(row&&row.source!==file)throw Error('批次来源不匹配');
+        if(!row||!row.active||row.execution!==(state.run.executionId||null)){
+          cancel(db,id);
+          clearPulse(root,row?.execution);
+          db.prepare("INSERT OR REPLACE INTO subscriptions VALUES(?,?,NULL,?,1,0,0,0,'null')").run(id,file,channel);
+        }else{
+          if(channel&&row.channel!==channel)cancel(db,id);
+          db.prepare('UPDATE subscriptions SET active=1,channel=coalesce(?,channel) WHERE id=?').run(channel,id);
+        }
+        record(db,root,fetchRow(db,id),state,Date.now());
+      }else if(action==='stop'){
+        cancel(db,id);
+        db.prepare('DELETE FROM subscriptions WHERE id=?').run(id);
+        clearPulse(root,row?.execution);
+        return {enabled:false};
+      }else{
+        if(!row)throw Error('请先开启 Watch');
+        if(action==='mute')cancel(db,id);
+        db.prepare('UPDATE subscriptions SET muted=? WHERE id=?').run(Number(action==='mute'),id);
+      }
+      return project(db,fetchRow(db,id));
+    });
+    if(action==='start'){
+      try{await launch(root);}
+      catch(error){
+        transaction(db,()=>{
+          const row=fetchRow(db,id);
+          if(row?.checked!==result.checkedAt)return;
+          cancel(db,id);
+          db.prepare('DELETE FROM subscriptions WHERE id=?').run(id);
+          clearPulse(root,row.execution);
+        });
+        throw error;
+      }
+    }
+    return result;
+  }finally{db.close();}
+}
+
+export function list(root){
+  if(!existsSync(path(root)))return [];
+  const db=new DatabaseSync(path(root),{readOnly:true});
+  try{return db.prepare('SELECT * FROM subscriptions ORDER BY checked DESC').all()
+    .map(row=>({id:row.id,...project(db,row)}));}
+  finally{db.close();}
+}

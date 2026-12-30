@@ -2,6 +2,7 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
 import {pathToFileURL,fileURLToPath} from 'node:url';
+import {control,watchSnapshot} from './watch/service.mjs';
 import {store} from './store.mjs';
 import {summarize} from './metrics.mjs';
 import {worktrees} from './worktrees.mjs';
@@ -49,6 +50,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     &&JSON.stringify(state.plan)===JSON.stringify(code.plan);
   const clients=new Set();
   function persist(state){
+    if(inventoryRoot&&!state.root)state.root=inventoryRoot;
     db.save(state);
     if(onSave)onSave(state);
     for(const res of clients)res.write('data: '+state.run.sequence+'\n\n');
@@ -103,6 +105,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const remote=selected&&!local?desktop?.read(selected):null;
         const entry=local||remote;
         const view=selected?entry?.run:current?.run;
+        const watch=watchSnapshot(inventoryRoot,view?.id,view?.executionId);
         if(route==='metrics')return view?json(summarize(view)):json({error:'没有可导出的批次'},404);
         if(route==='panel/quota'&&req.headers['x-swarm-view']==='1'){
           if(!entry||entry.archive)return json({});
@@ -112,6 +115,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         if (route==='panel/state' && req.headers['x-swarm-view']==='1') {
           if (!view) return json({runs:[]});
           const {result,...run}=remote?progress(remote):view;
+          if(watch)run.watch=watch;
           run.repository=await repository.refresh();
           if(!remote&&!entry?.archive&&run.kind!=='code')run.resources=resources(entry||db.read(run.id));
           if(!remote&&run.kind==='code'){
@@ -129,15 +133,16 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const record=entry||(id&&db.read(id));
           const isCode=record?.kind==='code';
           const safe=isCode?progress(record):null;
+          const watchAvailable=!!(inventoryRoot&&record?.root===inventoryRoot&&!record.archive&&(remote||file!==':memory:')&&(status==='running'||watch));
           const diagnostics=isCode?{acceptance:safe.acceptance,rejections:safe.rejections,reassignments:safe.reassignments}:{};
           const checks=isCode?record.checks.map(({sha,test,review})=>({
             sha,passed:test.passed,contractPassed:test.acceptance?.passed,approved:review?.approved,suites:safeSuites(test.suites)
           })):[];
-          if(remote)return json({id,status,desktop:true,readOnly:true,...diagnostics,checks,sessions,worktrees:worktrees(remote),
+          if(remote)return json({id,status,desktop:true,readOnly:true,...diagnostics,watch,watchAvailable,checks,sessions,worktrees:worktrees(remote),
             result:'桌面对话记录 · 只读 · 请在原对话查看正文或继续任务',running:current?.run.status==='running'});
           return json({id,status:entry?.archive?'archive':status,result,sessions,readOnly:record?.kind==='observation'||isCode&&!compatible(record),
             graph:view?.graph,pending:isCode?Object.keys(record.pending||{}):[],phase:record?.phase,
-            ...diagnostics,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
+            ...diagnostics,watch,watchAvailable,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
       }
       if (req.method!=='POST' || req.headers.origin!==origin ||
@@ -149,6 +154,14 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         if (body.length>16000) return json({},413);
       }
       const data=JSON.parse(body);
+      if(inventoryRoot&&route==='watch'){
+        const record=db.read(data.id);
+        const source=record?file:desktop?.source(data.id);
+        if(!source||source===':memory:'||(record&&record.root!==inventoryRoot))
+          return json({error:'请选择本项目的有效批次'},400);
+        const watch=await control(inventoryRoot,source,data.id,data.action);
+        return json({watch});
+      }
       if(inventoryRoot&&route==='check-update'){await checkUpdate();return json(desktopStatus());}
       if(inventoryRoot&&route==='auto-update'){setAutoUpdate(data.enabled);return json(desktopStatus());}
       if (route==='probe') return json(await runtime.probe(data.id,data.model));

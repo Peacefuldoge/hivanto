@@ -8,22 +8,32 @@ const token=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const sources=['deepseek','antigravity','codex'];
 const condition="json_valid(data) AND json_extract(data,'$.root')=? AND json_extract(data,'$.run.id')=id";
 
+function query(file,fn){
+  let db;
+  try{
+    if(!lstatSync(file).isFile())return;
+    db=new DatabaseSync(file,{readOnly:true});
+    db.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF');
+    return fn(db);
+  }catch{/* A busy, old or missing store does not block the current dashboard. */}
+  finally{db?.close();}
+}
+
+// Internal only: the caller resolves the file, never accept a filename from a client.
+export function readTask(file,root,id){
+  if(!root||!token.test(id))return;
+  return query(file,db=>{
+    const row=db.prepare('SELECT data FROM tasks WHERE '+condition+' AND id=?').get(root,id);
+    if(row)return JSON.parse(row.data);
+  });
+}
+
 // A dashboard must never acquire the scheduler lock or run recovery on a desktop
 // database. Discover only known chat stores inside this installation. The browser
 // selects an opaque run id, never a filename, and every read rechecks the project.
 export function desktopHistory(directory,root){
   if(!directory||!root)return;
   const index=new Map();
-  const query=(file,fn)=>{
-    let db;
-    try{
-      if(!lstatSync(file).isFile())return;
-      db=new DatabaseSync(file,{readOnly:true});
-      db.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF');
-      return fn(db);
-    }catch{/* A busy, old or missing store does not block the current dashboard. */}
-    finally{db?.close();}
-  };
   function list(){
     const rows=[];
     index.clear();
@@ -57,12 +67,8 @@ export function desktopHistory(directory,root){
     if(!index.has(id))list();
     const file=index.get(id);
     if(!file)return;
-    return query(file,db=>{
-      const row=db.prepare('SELECT data FROM tasks WHERE '+condition+' AND id=?').get(root,id);
-      if(!row)return;
-      const state=JSON.parse(row.data);
-      if(sources.includes(state.lead??state.plan?.team?.[0]?.id)&&Object.hasOwn(labels,state.run.mode))return state;
-    });
+    const state=readTask(file,root,id);
+    if(state&&sources.includes(state.lead??state.plan?.team?.[0]?.id)&&Object.hasOwn(labels,state.run.mode))return state;
   }
-  return {list,read};
+  return {list,read,source:id=>read(id)&&index.get(id)};
 }

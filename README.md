@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.8.1"><img alt="Hivanto v1.8.1" src="https://img.shields.io/badge/Hivanto-v1.8.1-6554ed?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v1.9.0"><img alt="Hivanto v1.9.0" src="https://img.shields.io/badge/Hivanto-v1.9.0-6554ed?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-3874d8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-c95e28?style=flat-square"></a>
@@ -22,6 +22,8 @@
 </p>
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。你可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。工作台实时显示成员进度、消息和 Git 工作树。
+
+**v1.9.0 新增** · [Watch 独立值班](docs/features/watch.md) 可按批次开启。小兔显示巡检、异常、等待决策、完成、暂停和失联状态，不占成员名额。
 
 **v1.8.1 新增** · 点击工作台右上角的地球按钮，即可在 **简体中文、繁體中文、English** 之间切换。当前批次和回放位置都会保留。[查看按钮位置和偏好设置](docs/features/workbench.md#切换界面语言)
 
@@ -58,6 +60,7 @@
 
 | 查看进度和交付 | 你可以做什么 |
 | --- | --- |
+| [Watch 监控](docs/features/watch.md) | 本地值班、心跳和可选的 HTTPS 通知 |
 | [工作台导览](docs/features/workbench.md) | 查看协作图、消息回执和三端实测截图 |
 | [对话与批次](docs/features/sessions.md) | 跟随当前对话、固定历史批次、查看继承来源 |
 | [资源与额度](docs/features/resources.md) | 核对 Token 消耗、账户额度和成员上下文 |

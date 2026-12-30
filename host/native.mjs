@@ -13,6 +13,7 @@ import {serve} from './server.mjs';
 import {delivery,providers,load,bridge as bridgeHome} from './providers.mjs';
 import {refreshable} from './refresh.mjs';
 import {graph,bounds} from './planner.mjs';
+import {control,watchSnapshot} from './watch/service.mjs';
 import {store} from './store.mjs';
 import {previewReassignment} from './reassign.mjs';
 import {modes,policy,providerSpec} from './modes.mjs';
@@ -46,7 +47,7 @@ export function binding(args){
     unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
   if(v.root&&v['allow-dir'])throw Error('固定仓库和自动识别不可同时启用');
   const allowed=v['allow-dir']?.map(p=>{
     const dir=realpathSync.native(p);
@@ -201,6 +202,8 @@ export async function controls(config,rt){
     if(!s)return {status:'idle'};
     // Symbol survives object spreads but stays out of tool text and JSON logs.
     const view=progress(s);
+    const watch=watchSnapshot(root,s.run.id,s.run.executionId);
+    if(watch)view.watch=watch;
     view.repository=repository.get();
     function member([key,a]){
       const info={id:key==='/root'?'lead':key.slice(6),provider:a.name,parent:a.parent==='/root'?'lead':a.parent?.slice(6)||undefined};
@@ -219,7 +222,7 @@ export async function controls(config,rt){
         sent:view.events.filter(e=>e.kind==='message'&&e.who===key).length,
         received:view.events.filter(e=>e.kind==='message'&&e.to===key).length};
     }
-    return {[visual]:view,id:s.run.id,status:s.run.status,phase:s.phase,lead,project:root,...sessionFields(s.run),graph:s.run.graph,
+    return {[visual]:view,...(watch?{watch}:{}),id:s.run.id,status:s.run.status,phase:s.phase,lead,project:root,...sessionFields(s.run),graph:s.run.graph,
       mode:s.run.mode||'federated',driver:s.run.driver,sequence:s.run.sequence,
       members:Object.entries(view.agents).map(member),
       ...(s.isolation?{isolate:true,assignments:s.isolation.slots}:{}),
@@ -343,6 +346,14 @@ export async function controls(config,rt){
       const result=summary(host.snapshot());
       if(result.status!=='running')delete result.action;
       return result;
+    },
+    async watch({id,action}){
+      const state=panelState(id);
+      if(!state||state.run.id!==id||!authorized(state)||(ownId&&ownId!==id))
+        throw Error('请选择当前会话获准观察的批次');
+      const watch=await control(root,file,id,action);
+      preview();
+      return {id,watch};
     },
     async handoff(input){
       const owner=host;

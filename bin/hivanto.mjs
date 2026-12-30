@@ -9,6 +9,7 @@ const help=`Hivanto ${version}
   init [--client codex|deepseek|antigravity] [--allow-dir DIR] [--scope DIR]
        [--max-members 1..8] [--no-open | --open] [--dry-run]
   config                      Show shared desktop settings
+  watch start|status|incidents|mute|unmute|stop|test [--root DIR] [--run UUID] [--webhook]
   doctor                      Check dependencies and provider discovery
   check-update [--json]       Check the latest stable GitHub release
   update [--json]             Fast-forward a clean official main installation
@@ -71,6 +72,7 @@ async function main(){
   if(command==='init')return configure(config,args);
   if(command==='doctor')return doctor(config,version);
   if(command==='config')return console.log(JSON.stringify(config,null,2));
+  if(command==='watch')return (await import('../host/watch/cli.mjs')).command(args);
   if(command==='worktrees')return worktrees();
   if(command==='chat')return (await import('../host/chat.mjs')).launch(args);
   const commands=new Map([

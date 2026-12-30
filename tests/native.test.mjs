@@ -129,7 +129,7 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   await request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'offline',version:'1'}});
   proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   const {tools}=await request('tools/list',{});
-  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_context','swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_context','swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status','swarm_watch']);
   assert.deepEqual(tools.find(t=>t.name==='swarm_start').inputSchema.properties.mode.enum,['solo','native','homogeneous','federated']);
   const uri=tools.find(t=>t.name==='swarm_panel')._meta.ui.resourceUri;
   for(const name of ['swarm_start','swarm_resume','swarm_handoff']){

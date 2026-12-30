@@ -1,6 +1,6 @@
 {
   "name": "hivanto",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "private": true,
   "description": "Cross-harness orchestration, isolated Git worktrees and a live team dashboard",
   "type": "module",
@@ -13,6 +13,6 @@
     "doctor": "node bin/hivanto.mjs doctor",
     "start": "node bin/hivanto.mjs start",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs && npm test --workspace=bridge",
-    "test:ui": "node tests/host-ui.mjs && node tests/theme-ui.mjs"
+    "test:ui": "node tests/host-ui.mjs && node tests/theme-ui.mjs && node tests/watch-ui.mjs"
   }
 }

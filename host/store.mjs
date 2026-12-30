@@ -1,3 +1,4 @@
+import {pulses} from './watch/pulse.mjs';
 import {resources} from './resources.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
@@ -8,8 +9,9 @@ import {dirname} from 'node:path';
 export function store(file=':memory:'){
   if(file!==':memory:') mkdirSync(dirname(file),{recursive:true,mode:0o700});
   const owner=new DatabaseSync(file===':memory:'?file:file+'.owner.sqlite');
+  const pulse=pulses();
   let db;
-  function close(){db?.close();owner.close();}
+  function close(){pulse.close();db?.close();owner.close();}
   try {
     owner.exec('PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE');
     db=new DatabaseSync(file);
@@ -26,6 +28,7 @@ export function store(file=':memory:'){
         const {total,partial}=resources(state);
         state.run.sessionUsage={total,partial};
       }
+      if(file!==':memory:')pulse.update(state);
       return put.run(state.run.id,JSON.stringify(state));
     }
     function read(id){

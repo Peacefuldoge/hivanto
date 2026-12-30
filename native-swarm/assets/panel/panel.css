@@ -353,6 +353,61 @@ details.event-text[open] summary .reduce{display:inline}
 @media(max-width:380px){.brand h1 span{display:none}.appearance{padding:6px}}
 @media(max-width:340px){[data-embedded] #tabs .pill{display:none}}
 @media(max-width:310px){#tabs .pill,.connect #net{display:none}}
+/* Watch sits outside the roster and graph. Keep one SVG across refreshes. */
+#watch{--tone:var(--purp);margin:0 0 12px;border:1px solid color-mix(in srgb,var(--tone) 23%,var(--surface));border-radius:14px;background:color-mix(in srgb,var(--tone) 6%,var(--surface))}
+#watch[data-health=attention]{--tone:var(--amber)}
+#watch[data-health=decision]{--tone:var(--bad)}
+#watch[data-health=offline],#watch[data-health=paused]{--tone:var(--muted)}
+#watch[data-health=done]{--tone:var(--green)}
+#watch summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:5px 12px 5px 6px;border-radius:14px;color:var(--tone)}
+#watch summary::-webkit-details-marker{display:none}
+#watch .watch-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+#watch strong{font-size:14px;color:var(--purp)}
+#watch b{font-weight:580}
+#watch small{display:block;font-size:12px;color:var(--muted)}
+#watch[open] [data-icon]{transform:rotate(180deg)}
+#watchRecords{border-top:1px solid var(--line);padding:7px 12px;font-size:12px;overflow-wrap:anywhere}
+#watchRecords p{display:flex;align-items:baseline;gap:8px;padding:3px 0}
+#watchRecords time,#watchRecords small{color:var(--muted);flex:none}
+#watchRecords small{margin-left:auto}
+#watch svg :is(.normal,.attention,.decision,.done,.paused,.offline),
+#watch:is([data-health=done],[data-health=paused]) .look,#watch[data-health=done] .paw{display:none}
+#watch[data-health=normal] svg .normal,#watch[data-health=attention] svg .attention,
+#watch[data-health=decision] svg .decision,#watch[data-health=done] svg .done,
+#watch[data-health=paused] svg .paused,#watch[data-health=offline] svg .offline{display:inline}
+#watch .bunny{transform-origin:32px 57px;animation:watchBreathe 3s ease-in-out infinite}
+#watch .eyes{transform-origin:32px 40px;animation:watchBlink 3.6s infinite}
+#watch .ear{transform-origin:22px 24px;animation:watchEar 4s ease-in-out infinite}
+#watch[data-health=normal] .look{animation:watchLook 4s ease-in-out infinite}
+#watch[data-health=attention] .ear{animation:watchUp 2.5s ease-in-out infinite}
+#watch[data-health=attention] .bunny{animation:watchHop 2.5s ease-in-out infinite}
+#watch svg>.attention{transform-origin:61px 15px;animation:watchPop 2.5s ease-out infinite}
+#watch[data-health=decision] .bunny{transform:rotate(-10deg);animation:watchTilt 3.6s ease-in-out infinite}
+#watch svg>.decision{animation:watchFloat 1.8s ease-in-out infinite}
+#watch[data-health=done] .bunny{animation:watchDance 1.7s ease-in-out infinite}
+#watch .wave{transform-origin:51px 54px;animation:watchWave .55s ease-in-out infinite alternate}
+#watch svg>.done path{transform-box:fill-box;transform-origin:center;animation:watchShine 1.7s ease-in-out infinite}
+#watch svg>.done path+path{animation-delay:-.8s}
+#watch[data-health=paused] .bunny{animation:watchSleep 3.8s ease-in-out infinite}
+#watch:is([data-health=paused],[data-health=offline]) .ear{animation:none;transform:rotate(-38deg)}
+#watch svg>.paused path{animation:watchZ 3.8s linear infinite}
+#watch svg>.paused path+path{animation-delay:-1.9s}
+#watch[data-health=offline] .bunny{animation:watchSigh 4s ease-in-out infinite}
+@keyframes watchBreathe{50%{transform:scale(1.015,.965)}}
+@keyframes watchBlink{0%,42%,48%,100%{transform:scaleY(1)}45%{transform:scaleY(.07)}}
+@keyframes watchLook{0%,100%,42%{transform:translateX(-1.5px)}55%,86%{transform:translateX(1.5px)}}
+@keyframes watchEar{0%,60%,80%,100%{transform:rotate(0)}67%,74%{transform:rotate(-14deg)}}
+@keyframes watchUp{0%,70%,100%{transform:rotate(-19deg) scaleY(.85)}10%,52%{transform:rotate(11deg) scaleY(1.16)}}
+@keyframes watchHop{0%,25%,100%{transform:none}10%{transform:translateY(-5px)}19%{transform:scale(1.04,.94)}}
+@keyframes watchPop{0%,100%{transform:scale(.74)}12%{transform:scale(1.22)}24%,80%{transform:scale(1)}}
+@keyframes watchTilt{0%,100%{transform:rotate(4deg)}30%,70%{transform:rotate(-13deg)}}
+@keyframes watchFloat{50%{transform:translateY(-4px)}}
+@keyframes watchDance{0%,50%,100%{transform:scale(1.03,.96)}25%,75%{transform:translateY(-6px) rotate(-4deg)}}
+@keyframes watchWave{from{transform:rotate(-23deg)}to{transform:rotate(32deg)}}
+@keyframes watchShine{50%{transform:scale(.4) rotate(45deg)}}
+@keyframes watchSleep{0%,100%{transform:scale(1,.91) rotate(-4deg)}50%{transform:scale(1.05,.79) rotate(-7deg)}}
+@keyframes watchZ{0%{opacity:0;transform:translate(-6px,9px)}25%,70%{opacity:1}100%{opacity:0;transform:translate(5px,-10px)}}
+@keyframes watchSigh{50%{transform:rotate(4deg) scaleY(.91)}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }

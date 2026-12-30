@@ -150,10 +150,47 @@
       choose(state.data.runs.find(r=>r.id===id),true);
     });
   }
+  const watchHealth={normal:'巡检正常',attention:'需要关注',decision:'等待决策',done:'批次完成',paused:'已暂停',offline:'监控连接中断'};
+  const watchCodes={
+    W01:'批次完成',W02:'批次失败',W03:'等待用户输入',W04:'成员长时间无活动',W05:'长时间未确认进展',
+    W06:'前置任务阻塞',W07:'测试连续失败',W08:'审查连续退回',W09:'额度耗尽',W10:'反复调整仍无交付',
+    W11:'未收到心跳',W12:'实时采集不可用'
+  };
+  function showWatch(run){
+    const box=$('watch'),watch=run.watch;
+    box.hidden=watch?.enabled!==true;
+    if(box.hidden||box.dataset.batch!==run.id)box.open=false;
+    if(box.hidden)return;
+    box.dataset.batch=run.id;
+    // Watch is a separate snapshot. Never move the activity cursor or synthesize a roster member.
+    const live=run.status==='running',unavailable=live&&net!=='ok';
+    const health=unavailable||!Object.hasOwn(watchHealth,watch.health)?'offline':watch.health;
+    if(box.dataset.health!==health){
+      box.dataset.health=health;
+      $('watchHealth').textContent=watchHealth[health];
+    }
+    const meta=[
+      !snap.atEnd?'本批次最新监控快照':!live?'监控记录':'',
+      run.id.slice(0,8),watch.checkedAt?'上次巡检 '+hh(watch.checkedAt):'',
+      watch.muted?'通知已静默':'',
+      ({queued:'通知排队中',accepted:'通知已提交',failed:'通知提交失败'})[watch.delivery]
+    ].filter(Boolean).join(' · ');
+    const sub=$('watchMeta');
+    if(sub.source!==meta)sub.textContent=sub.source=meta;
+    const rows=(Array.isArray(watch.incidents)?watch.incidents:[])
+      .filter(i=>i&&Object.hasOwn(watchCodes,i.code)&&Number.isFinite(i.at))
+      .sort((a,b)=>Number(b.open)-Number(a.open)||b.at-a.at).slice(0,8);
+    const list=$('watchRecords');
+    const html=rows.map(i=>'<p><time>'+hh(i.at)+'</time><span>'+
+      (/^M[1-8]$/.test(i.member)?esc(i.member)+' · ':'')+watchCodes[i.code]+'</span>'+
+      (!i.open&&i.code!=='W01'?'<small>事件已关闭</small>':'')+'</p>').join('')||'暂无监控事件';
+    if(list.source!==html)list.innerHTML=list.source=html;
+  }
   function frame(){
     const {run,tab}=state;
     const {status,idx,last,moment,atEnd,messages,phase}=snap;
     if(embedded)activity();
+    showWatch(run);
     const children=Object.keys(elements).filter(k=>k!==ROOT);
     const working=children.filter(k=>status[k]==='running').length;
     const done=children.filter(k=>status[k]==='done').length;

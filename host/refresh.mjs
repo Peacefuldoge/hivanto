@@ -20,7 +20,7 @@ export function revision(dirs){
 // provider implementations as one generation, leaving npm dependencies alone.
 export function refreshable(initial,bridge,config){
   const src=pathToFileURL(join(bridge,'src')+'/');
-  const dirs=[base,panel,src];
+  const dirs=[base,new URL('watch/',base),panel,src];
   const hooks=registerHooks({resolve(specifier,ctx,next){
     const result=next(specifier,ctx);
     if(!ctx.parentURL?.includes('?generation=')||!dirs.some(d=>result.url.startsWith(d.href)))return result;

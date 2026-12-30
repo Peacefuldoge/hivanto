@@ -92,6 +92,9 @@ export function serveWorkstation(actions, sessions) {
       })).max(64).optional(),
       status:z.enum(['running','done','failed','stop']).optional()
     });
+    tool('watch','Opt in to local monitoring only on explicit request. Use the current authorized run id. No workers or scheduling changes. Never supply destinations or credentials.',{
+      id:z.string().uuid(),action:z.enum(['start','stop','status','incidents','mute','unmute'])
+    });
     tool('status', 'Check the current swarm, dependencies, test, review and merge results. panel indicates the last visible live frame received by this process. Use waitSeconds 20 while running.', {
       anchorId:z.string().uuid().optional().describe('Original panel batch, only with includeHistory.'),
       includeHistory:z.boolean().optional().describe('Request the authorized project history for the embedded panel only.'),

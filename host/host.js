@@ -172,6 +172,27 @@ function dependencyMap(nodes,pending){
   return svg;
 }
 const names={idle:'待命',running:'协作中',done:'已汇总',failed:'执行失败',stop:'已取消',paused:'已暂停',archive:'只读快照'};
+function watchControls(state){
+  const current=state.id,enabled=state.watch?.enabled===true,muted=state.watch?.muted===true;
+  const group=$('watchControls'),toggle=$('watchToggle'),mute=$('watchMute');
+  group.hidden=!current||!state.watchAvailable;
+  if(group.hidden)return;
+  toggle.textContent=enabled?'关闭本批次监控':'开启本批次监控';
+  mute.hidden=!enabled;
+  mute.textContent=muted?'恢复通知':'静默通知';
+  async function change(action){
+    if(currentId!==current||group.hidden)return;
+    toggle.disabled=mute.disabled=true;
+    try{
+      $('error').textContent='';
+      await api('watch',{id:current,action});
+      await refresh();
+    }catch(e){fail(e);}
+    finally{toggle.disabled=mute.disabled=false;}
+  }
+  toggle.onclick=()=>change(enabled?'stop':'start');
+  mute.onclick=()=>change(muted?'unmute':'mute');
+}
 async function refresh(){
   const ticket=++version;
   const [state,history]=await Promise.all([api('status'+(selected?'?id='+selected:'')),api('history')]);
@@ -182,6 +203,7 @@ async function refresh(){
   }
   const {status,result,running,id,sessions,readOnly}=state;
   currentId=id;
+  watchControls(state);
   $('status').textContent=names[status];
   $('status').dataset.status=status;
   historyMenu(history);
@@ -231,6 +253,7 @@ async function refresh(){
   $('result').textContent=result;
 }
 function view(id,session=''){
+  $('watchControls').hidden=true;
   followSession=session;
   selected=id;
   $('history').value=id;

@@ -81,6 +81,56 @@
         <small hidden></small>
       </details>
       <div class="summary"><span id="status"></span><span id="count"></span><span id="duration"></span><span id="mode"></span></div>
+      <details id="watch" hidden>
+        <summary>
+          <svg viewBox="-12 -12 88 85" width="52" height="50" aria-hidden="true">
+            <ellipse cx="32" cy="60" rx="24" ry="3" fill="#9670dc" opacity=".18"/>
+            <g class="bunny">
+              <g class="ear">
+                <path fill="#b39af3" d="M17 26C8 10 15 2 21 4Q28 5 30 23Z"/>
+                <path fill="#ffccdf" d="M22 22Q16 10 20 10Q23 10 25 22Z"/>
+              </g>
+              <g transform="translate(64 0) scale(-1 1)">
+                <g class="ear">
+                  <path fill="#b39af3" d="M17 26C8 10 15 2 21 4Q28 5 30 23Z"/>
+                  <path fill="#ffccdf" d="M22 22Q16 10 20 10Q23 10 25 22Z"/>
+                </g>
+              </g>
+              <path fill="#b39af3" d="M6 42C6 28 16 18 32 18S58 28 58 42Q58 58 32 58T6 42"/>
+              <path fill="#fff7eb" d="M12 43C12 33 21 28 32 31C43 28 52 33 52 43C52 57 12 57 12 43Z"/>
+              <g fill="#ffb4be"><ellipse cx="18" cy="44" rx="3.6" ry="2.1"/><ellipse cx="46" cy="44" rx="3.6" ry="2.1"/></g>
+              <g fill="none" stroke="#47345d" stroke-width="1.9" stroke-linecap="round">
+                <g class="look"><g class="eyes" fill="#47345d" stroke="none"><ellipse cx="23" cy="40" rx="2.2" ry="2.8"/><ellipse cx="41" cy="40" rx="2.2" ry="2.8"/></g></g>
+                <path class="normal" d="M29 43Q32 47 35 43"/>
+                <ellipse class="attention" cx="32" cy="45" rx="2" ry="2.5" fill="#f99a9c"/>
+                <path class="decision" d="M28 45Q30 43 33 45M38 34Q41 32 44 34"/>
+                <g class="done"><path d="M19 41Q23 34 27 41M37 41Q41 34 45 41"/><path d="M27 43H37Q32 54 27 43Z" fill="#ff909d"/></g>
+                <path class="paused" d="M19 41Q23 45 27 41M37 41Q41 45 45 41M30 46Q32 47 34 46"/>
+                <path class="offline" d="M19 35l4 -2M41 33l4 2M29 46Q32 42 35 46"/>
+              </g>
+              <path fill="#ffce66" d="M48 18Q49 25 56 26Q49 27 48 34Q47 27 40 26Q47 25 48 18"/>
+              <g fill="#d5c2ff">
+                <ellipse cx="21" cy="55" rx="7" ry="5"/>
+                <ellipse class="paw" cx="43" cy="55" rx="7" ry="5"/>
+                <g class="done wave"><rect x="46" y="38" width="12" height="20" rx="6"/><ellipse cx="52" cy="45" rx="3.5" ry="4" fill="#ffb4be"/></g>
+              </g>
+            </g>
+            <g class="attention" fill="#f38542"><rect x="58" y="3" width="6" height="14" rx="3" transform="rotate(10 61 10)"/><circle cx="59" cy="22" r="3"/></g>
+            <g class="decision" fill="#9061e4"><path d="M54 10C54 1 68 2 66 10C65 14 60 13 60 17" stroke="#9061e4" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="60" cy="23" r="2.4"/></g>
+            <g class="done" fill="#ffce66"><path d="M-5 9Q-4 16 3 17Q-4 18 -5 25Q-6 18 -13 17Q-6 16 -5 9"/><path d="M63 20Q64 27 71 28Q64 29 63 36Q62 29 55 28Q62 27 63 20"/></g>
+            <g class="paused" stroke="#9479d0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none">
+              <path d="M53 23h6l-6 6h6"/><path d="M57 11h9l-9 9h9"/>
+            </g>
+            <path class="offline" d="M53 4Q62 -3 72 4M57 9Q62 5 68 9M61 14h2M55 -2l15 17" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
+          </svg>
+          <span class="watch-copy">
+            <span><strong>Watch</strong> · <b id="watchHealth" role="status"></b></span>
+            <small id="watchMeta"></small>
+          </span>
+          <span data-icon="chevron"></span>
+        </summary>
+        <div id="watchRecords"></div>
+      </details>
       <nav id="tabs" aria-label="视图">
         <button type="button" data-tab="map" aria-pressed="true"><span data-icon="graph"></span>协作图</button>
         <button type="button" data-tab="messages" aria-pressed="false"><span data-icon="chat"></span>消息<span id="msgCount" class="pill"></span></button>
