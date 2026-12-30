@@ -1,7 +1,7 @@
 <a name="hivanto"></a>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 <p align="center">
-  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto · The rabbit-flower mark and a constellation of blooms over the valley"></a>
+  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto · The Watch bunny holds a rabbit-flower among daisies and bellflowers at sunset"></a>
 </p>
 
 <p align="center">

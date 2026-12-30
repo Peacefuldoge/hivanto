@@ -1,7 +1,7 @@
 <a name="hivanto"></a>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 <p align="center">
-  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto 万朵集 · 兔耳花与暮色山谷上空的花朵星座"></a>
+  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto 万朵集 · 落日下的暮色花园，Watch 小兔抱着兔耳花坐在雏菊和风铃草之间"></a>
 </p>
 
 <p align="center">
