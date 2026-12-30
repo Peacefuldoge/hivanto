@@ -18,7 +18,8 @@
   <a href="#第一次协作">第一次协作</a> ·
   <a href="#四种运行模式">四种运行模式</a> ·
   <a href="#命令速查">命令速查</a> ·
-  <a href="#运行中移交">v1.6.1 运行中移交</a>
+  <a href="#运行中移交">v1.6.1 运行中移交</a> ·
+  <a href="#真实移交回放与-h1-的创建">协作图实测</a>
 </p>
 
 在 **DeepSeek Harness、Antigravity 或 Codex** 的项目对话里，直接说这次想自己做、用客户端自带的子智能体，还是组织同厂商或跨厂商团队。工作台显示每个可见成员、上下级、消息方向和 Git 工作树。Hivanto 整合了 Swarm Workstation 和 Swarm Bridge，共用一个 CLI、一份用户配置和一个 MCP 服务。
@@ -198,6 +199,20 @@ node bin/hivanto.mjs init --client codex --client deepseek --allow-dir "$project
 原成员已经传回的文件片段会在上下文容量允许时作为未验证草稿交给新成员，未发送的内容和私有推理无法恢复。旧回复不会直接落盘。若接手失败，已经完成的步骤会保存在本机检查点中，可在原批次续作。
 
 运行中移交适用于 Hivanto 正在调度的代码生成和返工回合。主控规划、原生咨询、等待依赖、Git 提交、集成和审查不接受此操作。独立模式、客户端原生蜂群、文字讨论和 Bridge 任务树不适用。已暂停或失败的批次仍使用[断点续作和换人流程](docs/validation-v1.5.md)。[接口与验证说明](docs/validation-v1.6.md)
+
+### 真实移交回放与 H1 的创建
+
+这六张截图来自两轮真实模型测试的工作台历史回放。每列从上往下看，分别是第 9、11、16 个事件。点击图片可查看原图。
+
+| 阶段 | DeepSeek → Codex · 批次 `c028e5b6` | DeepSeek → Antigravity · 批次 `995ee5e1` |
+| --- | --- | --- |
+| ① 移交前 | [![Codex ① 移交前，M1 由DeepSeek 负责开发](docs/handoff-v161-codex-before.png)](docs/handoff-v161-codex-before.png) | [![Antigravity ① 移交前，M1 由DeepSeek 负责开发](docs/handoff-v161-antigravity-before.png)](docs/handoff-v161-antigravity-before.png) |
+| ② 接手后 | [![Codex ② 接手后，M1 由Codex 接手原工作树，M2 继续测试](docs/handoff-v161-codex-after.png)](docs/handoff-v161-codex-after.png) | [![Antigravity ② 接手后，M1 由Antigravity 接手原工作树，M2 继续测试](docs/handoff-v161-antigravity-after.png)](docs/handoff-v161-antigravity-after.png) |
+| ③ 创建 H1 | [![Codex ③ 创建 H1，M1 由Codex 向 H1 委派重写任务](docs/handoff-v161-codex-child.png)](docs/handoff-v161-codex-child.png) | [![Antigravity ③ 创建 H1，M1 由Antigravity 向 H1 委派重写任务](docs/handoff-v161-antigravity-child.png)](docs/handoff-v161-antigravity-child.png) |
+
+先看 **M1 · 开发**，移交后厂商变了，成员编号和批次保持不变。再看第三行的绿色虚线 **M1 → H1**。两轮中，接手者都保留了正确的身份模块，补全颜色库，并创建独立的 H1 子智能体重写亮度算法。右侧详情显示 H1 收到的委派和开始执行的时间。
+
+两轮的 **M2 · 测试** 都沿用原会话。Codex 接手后通过 35 项测试，Antigravity 接手后经一次审查返工，通过 20 项测试。[查看任务分工和验收记录](docs/validation-v1.6.1.md)
 
 ## 执行中调整分工
 
