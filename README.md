@@ -16,9 +16,10 @@
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
-[![CSV 导出演示回放（示例数据）· 协作图、成员直达消息与交付验收](docs/hivanto-demo-zh.gif)](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-zh.mp4)
-
-<p align="center"><a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-zh.mp4">观看 60 秒演示视频（MP4，示例数据）</a></p>
+<p align="center">
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-zh.mp4"><img src="docs/hivanto-demo-zh.gif" width="768" alt="CSV 导出演示回放（示例数据）· 协作图、成员直达消息与交付验收"></a><br>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-zh.mp4">观看 60 秒演示视频（MP4，示例数据）</a>
+</p>
 
 <p align="center">
   <a href="#安装与升级"><strong>安装与升级</strong></a> ·

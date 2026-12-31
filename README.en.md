@@ -16,9 +16,10 @@
 
 Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
-[![CSV export replay with sample data · team graph, direct messages and delivery](docs/hivanto-demo-en.gif)](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-en.mp4)
-
-<p align="center"><a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-en.mp4">Watch the 60-second demo (MP4, sample data)</a></p>
+<p align="center">
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-en.mp4"><img src="docs/hivanto-demo-en.gif" width="768" alt="CSV export replay with sample data · team graph, direct messages and delivery"></a><br>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-en.mp4">Watch the 60-second demo (MP4, sample data)</a>
+</p>
 
 <p align="center">
   <a href="#install-and-upgrade"><strong>Install and upgrade</strong></a> ·
