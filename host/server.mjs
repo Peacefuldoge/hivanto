@@ -417,6 +417,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
   }
   return {url:origin+prefix,close,
     get active(){return active()||publishing||mobile.enabled;},get clients(){return clients.size;},get lastAccess(){return lastAccess;},
+    append(update){return !closing&&current?.append?.(update);},
     async handoff(input){
       if(closing||current?.run.status!=='running'||!current.handoff)throw Error('没有运行中的代码交付');
       return current.handoff(input);

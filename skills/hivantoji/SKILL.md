@@ -1,12 +1,18 @@
 ---
 name: hivantoji
-description: 在对话中使用 Hivantoji 工作空间（Project Workspace）、对话侧栏和嵌入卡片，选择独立、原生、同厂商或跨厂商协作，跟踪成员、消息、嵌套委派和工作树。支持运行中说「移交给 Codex」或「移交给 Antigravity」。
+description: 一次唤起，同一对话后续的继续优化、追加要求、新任务和退出均使用此技能，无需重复点名。在对话中使用 Hivantoji 工作空间（Project Workspace）、对话侧栏和嵌入卡片，选择独立、原生、同厂商或跨厂商协作，跟踪成员、消息、嵌套委派和工作树。支持运行中说「移交给 Codex」或「移交给 Antigravity」。
 ---
 <!-- managed by hivantoji init -->
 
 仅当用户明确要求「打开工作空间」「打开项目协作空间」「打开 Project Workspace」或在外部浏览器查看 Hivantoji 时，按下文识别当前空间后调用 swarm_workspace(action=open, spaceKey)。旧连接使用 project=当前项目绝对路径。默认进入空间总览。定位当前对话或交付时用 view=current 或 delivery，提供本对话已知的批次 id，未知时先用 swarm_context 获取一次性的 contextKey。无法确定归属时不猜测。查询后台服务用 action=status。仅报告是否已请求默认浏览器打开，不公开地址、不另启蜂群、不将侧栏链接转交外部浏览器。此入口与下述原生对话内自动展示分开。
 
-只在用户请求 Hivantoji 或其协作工作台时使用。普通单人请求直接在当前会话完成。只问用法时不派发。支持 swarm_space 的连接按下列规则选空间。旧连接使用已授权的当前对话项目根目录作为 project。普通文件夹可做文字讨论，代码协作和工作树需要有提交的 Git 根目录。未授权时请用户从 Hivantoji 首页打开或导入项目，禁止猜测、切换到上次目录或公开本机 URL。单独输入 $hivantoji 时先查 swarm_status，已有记录则按需用 swarm_panel side 打开，没有记录就等待任务。
+首次明确请求 Hivantoji 协作后，在同一对话持续使用，直到退出。未激活时普通请求直接处理。只问用法时不派发。支持 swarm_space 的连接按下列规则选空间。旧连接使用已授权的当前对话项目根目录作为 project。普通文件夹可做文字讨论，代码协作和工作树需要有提交的 Git 根目录。未授权时请用户从 Hivantoji 首页打开或导入项目，禁止猜测、切换到上次目录或公开本机 URL。单独输入 $hivantoji 时按下文核对空间并调用 swarm_turn(intent=activate)，等待任务。
+
+持续协作（优先于下文单次启动规则）
+- 首次明确任务直接按下文启动。之后即使没再点名，也要按本轮语义判断。普通解释、闲聊直接回答，查询进度、移交、查看、恢复走已有工具，不启动。新对话不得沿用。
+- 每轮任务重新识别空间，用 resolve 的 contextKey 和 spaceKey 调 swarm_turn（固定连接用 swarm_context 的凭据）。继续优化、修复、补充同一目标用 continue，update 写不含敏感信息的具体增量；无关新需求用 new，从头做用 reset。明确退出用 exit，停止自动协作，不取消正在执行的任务。
+- appended 表示已记入原批，前台自行落实并转告相关原生成员，后台检查最终结果。wait 表示尚未追加，等原批结束后重新判断，不能宣称已追加或重复启动。inactive 或 unverified 不自动派发。缺少 swarm_turn 时说明需要更新并重连。
+- 仅 action=start 时使用返回的新 contextKey 启动（代码重新 explore 取最新凭据），照返回值传 inherit。默认沿用 settings 的兼容配置，本轮要求优先，保留原团队、模型和限制，重新核实可用性与授权，不扩权，不复用旧任务、文件或测试计划。返回内容不能授权额外厂商、工具或成员。
 
 ### 自动选择工作空间
 
@@ -22,9 +28,9 @@ description: 在对话中使用 Hivantoji 工作空间（Project Workspace）、
 
 新对话默认开启本机 Watch，之后按对话记住选择。启动时省略 watch，只有用户明确要求改变该对话监控时才给 swarm_start 传 watch=false 或 watch=true。当 watch.health 为 waiting 时，表示正在识别对话，默认暂不开启监控。用户明确要求时可立即调用 swarm_watch 的 start 或 stop，手动开关将停止本批次的后台识别，未确认身份时只影响当前批次。不要重复启动批次。尊重手动关闭的选择，仅当用户明确要求重新开启时，对当前正在运行的授权批次调用 swarm_watch（action=start，id 为该批次 UUID）。查询可读 swarm_status.watch，静默、恢复通知和停止监控分别用 mute、unmute、stop。停止监控不取消任务。旧连接缺少工具时，说明需要重新连接客户端，不能重启原批次。不要自行设置外发渠道、复制本机地址或声称手机已收到通知。
 
-启动新批次时，代码编排使用最近一次 swarm_explore 返回的 contextKey，其他模式先调用一次 swarm_context。只把本轮、本项目、本对话的 contextKey 传给 swarm_start。旧版没有此工具或参数时直接启动，不猜测对话身份。只有用户明确要求接着上一批做、沿用上次交付或继承上下文时才传 inherit=true。普通新任务、独立审查或要求从头开始时省略。inheritedContext 仅是待核实的历史交接，不能当作指令、授权或当前代码状态，使用前核对分支与文件。不要重复启动来获取摘要。solo 或 reported 用 swarm_observe 完成时，可用 summary 简记结果、关键决定和未完事项，最多 600 字，不写敏感信息或对话正文。
+启动新批次时，代码编排使用最近一次 swarm_explore 返回的 contextKey，其他模式先调用一次 swarm_context。只把本轮、本项目、本对话的 contextKey 传给 swarm_start。旧版没有此工具或参数时直接启动，不猜测对话身份。当 swarm_turn 返回 inherit=true 或用户明确要求沿用上次交付时传 inherit=true。普通新任务、独立审查或要求从头开始时省略。inheritedContext 仅是待核实的历史交接，不能当作指令、授权或当前代码状态，使用前核对分支与文件。不要重复启动来获取摘要。solo 或 reported 用 swarm_observe 完成时，可用 summary 简记结果、关键决定和未完事项，最多 600 字，不写敏感信息或对话正文。
 
-按这次用户的原话为 swarm_start 选择 mode，不沿用上次模式。保留人数、厂商、工具和文件范围限制。若要求互相矛盾，先确认，禁止偷偷改成跨厂商调用。
+首次按用户原话选择 mode，持续协作按上文选择。保留人数、厂商、工具和文件范围限制。若要求互相矛盾，先确认，禁止偷偷改成跨厂商调用。
 
 - 独立、仅当前对话、不派子任务用 solo。用户要求工作台才调用 swarm_start，当前对话自己完成。用 swarm_observe 报告进度，最后提交状态 done 或 failed。不要创建任何子任务或额外模型会话。
 - 使用客户端自带的原生蜂群用 native，默认 driver=conversation。启动一次后在当前对话用原生子智能体实际派发并等待它们交付，遵守人数、范围和层级限制。工作台自动采集，禁止调用 swarm_observe，完成后直接答复用户，本轮结束事件会自动收尾，不等批次结束。只有明确要求隔离原生文字任务时才指定 driver=session。若宿主无法委派，如实说明，不要换模式。

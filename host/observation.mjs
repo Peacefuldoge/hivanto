@@ -108,7 +108,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
     if(input.isolate&&(mode!=='native'||driver!=='conversation'))throw Error('仅当前原生对话支持独立工作树');
     if(input.taskType==='discussion'){
       job=await discussion(rt,lead,{...input,inheritedContext:config.session?.context},policy,s=>save(Object.assign(s,{kind:'discussion',mode,root,lead})));
-      return {snapshot:()=>state,finished:job.finished,async close(){
+      return {snapshot:()=>state,append:job.append,finished:job.finished,async close(){
         if(job.run.status==='running')job.cancel();
         try{await job.finished;}finally{closeDb();}
       }};
@@ -257,6 +257,12 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
       // be updating the original run. Reflect the verified link immediately.
       if(config.session)Object.assign(state.run,config.session.fields);
       return state;
+    },append(update){
+      if(driver==='session'||state.run.status!=='running'||state.goal.length+update.length+1>4000)return false;
+      state.goal+='\n'+update;
+      state.run.stages.push({t:Date.now(),label:'追加要求',detail:'lead'});
+      save(state);
+      return true;
     },record,finished,async close(){
       ctrl.abort();
       try{await finished;}finally{closeDb();}

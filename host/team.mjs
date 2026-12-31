@@ -163,5 +163,12 @@ export function startTeam({goal,team,mode,inheritedContext},runtime,save=()=>{},
     try {flush();}
     finally {await Promise.allSettled([...sessions.values()].map(s=>s.close()));}
   });
-  return {run,finished,cancel:()=>ctrl.abort(),pause:()=>{pause=true;ctrl.abort();}};
+  function append(update){
+    if(run.status!=='running'||state.phase==='summary'||goal.length+update.length+1>1200)return false;
+    state.goal=goal+='\n'+update;
+    log('lead','progress','追加要求已纳入后续讨论与汇总');
+    flush();
+    return true;
+  }
+  return {run,finished,append,cancel:()=>ctrl.abort(),pause:()=>{pause=true;ctrl.abort();}};
 }

@@ -41,7 +41,7 @@ try{
     await page.locator('.garden').waitFor();
     if(!process.env.HIVANTOJI_DOC_SHOTS)await page.locator('#watch').screenshot({path:'docs/watch-'+locale+'.png'});
     await page.click('[data-tab=delivery]');
-    await page.screenshot({path:'docs/delivery-23-'+suffix+'.png',fullPage:true,animations:'disabled'});
+    await page.screenshot({path:'docs/delivery-24-'+suffix+'.png',fullPage:true,animations:'disabled'});
     if(locale!=='zh-TW'){
       await page.setViewportSize({width:840,height:980});
       await page.goto('about:blank');
@@ -60,7 +60,7 @@ try{
       await frame.locator('[data-tab=messages]').click();
       await frame.locator('#messagesView').waitFor();
       await page.locator('iframe').evaluate(f=>{f.style.height=f.contentDocument.body.scrollHeight+'px'});
-      await page.locator('iframe').screenshot({path:'docs/card-23-'+suffix+'.png',animations:'disabled'});
+      await page.locator('iframe').screenshot({path:'docs/card-24-'+suffix+'.png',animations:'disabled'});
     }
     await page.close();
   }

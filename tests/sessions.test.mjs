@@ -209,3 +209,32 @@ test('session totals count a resumed batch once, unknown usage is not a zero mea
   assert.deepEqual(rows[1].sessionStats,{currentId:'resumed',batches:2,tokens:9,durationMs:8,partial:true,measured:1});
   assert.equal(rows[2].sessionStats,undefined);
 });
+
+test('conversation routing keeps refinements, resets, exit and chat identity separate',async t=>{
+  const {api,change,start}=await fixture(t);
+  const turn=async(intent,update)=>api.invoke('turn',{...await api.invoke('context',{}),intent,update});
+  assert.equal((await turn('activate')).action,'active');
+  const first=await turn('new');
+  assert.equal(first.settings.mode,'solo');
+  const run=await api.invoke('start',{...first.settings,goal:'original',contextKey:first.contextKey});
+  const appended=await turn('continue','refinement');
+  assert.equal(appended.action,'appended');
+  assert.equal(appended.id,run.id);
+  assert.equal((await turn('new')).action,'wait');
+  await api.invoke('observe',{id:run.id,status:'done',summary:'done'});
+  const next=await turn('continue');
+  assert.equal(next.inherit,true);
+  const result=await start({contextKey:next.contextKey});
+  assert.equal(result.inheritedFrom,run.id);
+  assert.match(result.inheritedContext.goal,/refinement/);
+  for(const intent of ['new','reset'])assert.equal((await turn(intent)).inherit,false);
+  change('another');
+  assert.equal((await turn('continue')).action,'inactive');
+  change('private-thread');
+  const stale=await turn('continue');
+  await turn('exit');
+  await assert.rejects(start({contextKey:stale.contextKey}),/批次已变化/);
+  assert.equal((await turn('continue')).action,'inactive');
+  await start({},'failed');
+  assert.equal((await turn('continue')).inherit,false);
+});

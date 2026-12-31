@@ -263,10 +263,17 @@ export async function controls(config,rt){
       if(!id)input=withIntent(input);
       const selected=id?null:policy(input,config,available);
       if((config.projects||config.free)&&(id||input.isolate||!selected?.driver&&input.taskType!=='discussion'))requireRepo(root);
+      const prepareSession=async()=>{
+        const session=await conversations.prepare(input);
+        const {mode,driver,maxMembers,nested}=selected;
+        session.fields.preferences={mode,driver,maxMembers,nested,isolate:input.isolate,
+          taskType:input.taskType,members:input.members,adaptive:input.adaptive};
+        return session;
+      };
       if(selected&&(selected.driver||input.taskType==='discussion')){
         if(input.acceptance!==undefined||input.repairAttempts!==undefined)throw Error('交付修复与验收契约仅用于代码任务');
         await release();
-        session=await conversations.prepare(input);
+        session=await prepareSession();
         host=await startObservation({...config,session,deliverySpace:input.deliverySpace},rt,input,selected,preview);
         index=null;
         ownId=host.snapshot().run.id;
@@ -301,7 +308,7 @@ export async function controls(config,rt){
           await release();
         }
         if(!id){
-          session=await conversations.prepare(input);
+          session=await prepareSession();
           if(session.context)plan.inheritedContext=session.context;
         }
         host=await serve(rt,file,{plan,root,reassign,session},undefined,preview);
@@ -355,6 +362,10 @@ export async function controls(config,rt){
         planHint:'For code pass jobs and tests together. Each job requires id (M1 onward), provider, task, files (own paths only), dependsOn ([] or earlier IDs). Optional parent denotes supervisor, nativeChildren reserves additional helpers. Set nested=true when using either. tests is an array of relative paths from jobs, never commands. Omit members for code.',
         ...(selection?{sources}:{index:index.index,truncated:index.truncated})};
     },
+    turn:input=>conversations.turn(input,(id,update)=>{
+      if(busy||host?.snapshot()?.run.id!==id||!host.append)return false;
+      return host.append(rt.scrub(update,1000));
+    }),
     start:input=>launch(input),
     async observe(input){
       if(!host?.record||busy)throw Error('只有当前对话的独立或原生观察任务能回报事件');

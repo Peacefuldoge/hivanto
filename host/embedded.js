@@ -32,7 +32,7 @@
       first.resolve();
       poll?.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivantoji',version:'2.3.2'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivantoji',version:'2.4.0'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   const cards=new WeakMap();

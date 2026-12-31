@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.3.2"><img alt="Hivantoji v2.3.2" src="https://img.shields.io/badge/Hivantoji-v2.3.2-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.4.0"><img alt="Hivantoji v2.4.0" src="https://img.shields.io/badge/Hivantoji-v2.4.0-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,8 +17,8 @@
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Hivantoji-demo-zh.mp4"><img src="docs/hivantoji-demo-zh.gif" width="768" alt="CSV 导出演示回放（示例数据）· 协作图、成员直达消息与交付验收"></a><br>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Hivantoji-demo-zh.mp4">观看 60 秒演示视频（MP4，示例数据）</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-demo-zh.mp4"><img src="docs/hivantoji-demo-zh.gif" width="768" alt="CSV 导出演示回放（示例数据）· 协作图、成员直达消息与交付验收"></a><br>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-demo-zh.mp4">观看 60 秒演示视频（MP4，示例数据）</a>
 </p>
 
 <p align="center">
@@ -49,18 +49,18 @@
 ### Windows 安装器
 
 1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
-2. Windows 双击 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Hivantoji-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivantoji\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Install-Hivantoji.cmd) 使用命令行安装。
+2. Windows 双击 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivantoji\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Install-Hivantoji.cmd) 使用命令行安装。
 3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
 
 ### 升级已有安装
 
-> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.3.2)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
+> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.4.0)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
 
 打开项目协作空间的「设置 → 版本与更新」，或在安装目录运行 `node bin/hivantoji.mjs update`。[查看升级指南](docs/features/updates.md)
 
 ### 启动万朵叽
 
-安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivantoji。v2.3.0 的安装器还可勾选 **创建桌面快捷方式**，默认不勾选。
+安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivantoji。v2.4.0 的安装器还可勾选 **创建桌面快捷方式**，默认不勾选。
 
 ![Hivantoji 工作空间首页，演示数据](installer/home-zh.png)
 
@@ -103,7 +103,7 @@
 
 一个 **空间** 可由 Hivantoji 管理，也可以关联本地文件夹或 Git 仓库。每个空间可包含多个 **对话**。每次协作产生一个 **批次**。各类空间共用总览、文件和监控，已有提交的 Git 根目录还支持工作树和代码交付。[了解工作空间](docs/free-spaces.md)。空间只汇总已有的 Hivantoji 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
 
-![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-23-zh.png)
+![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-24-zh.png)
 
 在 Hivantoji 安装目录运行下列命令，将路径换成当前项目的 Git 根目录。
 
@@ -118,7 +118,7 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开查看嵌入卡片中的成员消息</summary>
 
-![Hivantoji v2.3.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-23-zh.png)
+![Hivantoji v2.4.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-24-zh.png)
 
 </details>
 
@@ -138,13 +138,15 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## 在 Git 项目中协作
 
-[![Hivantoji v2.3.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-23-zh.png)](docs/features/workbench.md)
+[![Hivantoji v2.4.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-24-zh.png)](docs/features/workbench.md)
 
 *项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
 
 ## 对话与批次继承
 
-同一对话里的新批次默认独立。想沿用已有成果，可以说「用 Hivantoji 接着上一批的实现，补上边界测试」。展开「继承记录」即可核对摘要来源。[了解继承条件和范围](docs/features/sessions.md)
+**同一对话只需唤起一次 Hivantoji。** 任务进行中说「再补一个边界测试」，会追加到当前批次。交付成功后说「继续优化」，会新开一批并带上上一批的交接摘要。换个任务或说「从头做」，可沿用兼容的团队配置，不带入旧摘要。
+
+解释问题、查看进度都不开批次。说「退出 Hivantoji」即可结束自动协作，正在执行的任务会继续运行。[查看追加与继承条件](docs/features/sessions.md)
 
 ## Watch 与 Dot
 
@@ -158,11 +160,11 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>查看监控详情与深色模式</summary>
 
-![项目协作空间内展开的批次监控](docs/monitor-23-zh.png)
+![项目协作空间内展开的批次监控](docs/monitor-24-zh.png)
 
 展开监控，可看到批次启动时的嫩芽、执行中的枝叶、成员交付或进入检查时的花苞。花开表示批次完成，测试与验收结果请查看「交付」。
 
-![繁體中文 · 深色项目总览](docs/overview-23-zh-TW.png)
+![繁體中文 · 深色项目总览](docs/overview-24-zh-TW.png)
 
 </details>
 
@@ -175,9 +177,9 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 项目协作空间、对话侧栏和嵌入卡片共用「交付」页。选择代码批次，点「资源」右侧的「交付」，查看各成员的依赖与提交、集成测试和审查结果。回放时，交付页仍展示该批次最新的验收状态。
 
 <details>
-<summary>展开 v2.3.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
+<summary>展开 v2.4.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
-![Hivantoji 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-23-zh.png)
+![Hivantoji 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-24-zh.png)
 
 </details>
 
@@ -221,11 +223,11 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
+**v2.4.0 新增** · 同一对话一次唤起，自动判断追加、新开和继承。支持随时退出。
+
 **v2.3.2 新增** · 万朵叽正式更名为 Hivantoji。请使用新版安装器和 `hivantoji` 命令，确认连接成功后移除旧的 MCP 配置。
 
 **v2.3.1 新增** · 通过 GIF 和 60 秒视频回放一次 CSV 导出任务，查看跨客户端分工、成员直达消息和交付验收。
-
-**v2.3.0 新增** · 在[自由空间](docs/free-spaces.md)组织多个对话，选择成果导入已有项目或创建新项目。首页统一管理空间、文件夹和 Git 仓库。支持跟随 Codex 项目变化，按对话记住监控开关。
 
 
 ## 授权说明

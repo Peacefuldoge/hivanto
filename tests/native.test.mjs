@@ -129,7 +129,7 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   await request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'offline',version:'1'}});
   proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   const {tools}=await request('tools/list',{});
-  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_context','swarm_dot_read','swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status','swarm_watch','swarm_workspace']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_context','swarm_dot_read','swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status','swarm_turn','swarm_watch','swarm_workspace']);
   assert.deepEqual(tools.find(t=>t.name==='swarm_start').inputSchema.properties.mode.enum,['solo','native','homogeneous','federated']);
   const uri=tools.find(t=>t.name==='swarm_panel')._meta.ui.resourceUri;
   for(const name of ['swarm_start','swarm_resume','swarm_handoff']){
@@ -182,16 +182,19 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
   git('-c','commit.gpgSign=false','commit','-qm','base');
   const base=git('rev-parse','HEAD');
   const config={...binding(['antigravity','--root',root,'--max-members','1',...(registered?['--registered']:[])]),file:join(parent,'test.sqlite')};
-  const inherited=[];
+  const inherited=[],reviewGoals=[];
   const rt={list:['antigravity','codex'].map(id=>({id})),scrub:String,validate(){},
-    discoverSession:async({tool})=>tool==='swarm_explore'?'test-thread':undefined,
+    discoverSession:async()=> 'test-thread',
     probe:async()=>({model:'test'}),open:()=>({close(){},async ask(prompt){
       const input=JSON.parse(prompt.split('\n').at(-1));
       if(input.inheritedContext){
         assert.ok(!input.job,'Do not forward historical text to another provider');
         inherited.push(input.inheritedContext);
       }
-      if(input.sha)return JSON.stringify({sha:input.sha,approved:true,issues:[]});
+      if(input.sha){
+        reviewGoals.push(input.goal);
+        return JSON.stringify({sha:input.sha,approved:true,issues:[]});
+      }
       if(input.job)return JSON.stringify({files:{'unit.test.mjs':"import test from 'node:test'; test('ok',()=>{});"}});
       if(input.index)return '{"read":["readme.txt"]}';
       assert.equal(input.sources['readme.txt'],'visible');
@@ -204,6 +207,9 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
     await assert.rejects(api.start({goal:'test',maxMembers:2}),/上限/);
     const current=await api.start({goal:'test',contextKey});
     assert.equal(current.status,'running');
+    const route=await api.turn({...api.context(),intent:'continue',update:'check boundary cases'});
+    assert.equal(route.action,'appended');
+    assert.equal(route.id,current.id);
     assert.equal(current.autoOpen,'native');
     assert.equal(current.documentPath,undefined);
     assert.match(current.panelAction,/native browser/);
@@ -226,6 +232,7 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
     await assert.rejects(api.start({goal:'more'}),/运行/);
     const done=await api.status({waitSeconds:24});
     assert.equal(done.status,'done',done.result);
+    assert.match(reviewGoals[0],/check boundary cases/);
     assert.equal((await (await fetch(current.sideUrl+'snapshot')).json()).status,'done');
     // A new session can start a run while the old one is still displaying its result.
     const viewer=await controls({...config,quiet:true},rt);
@@ -237,6 +244,9 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
       assert.deepEqual([...html.matchAll(/<button [^>]*data-tab="(\w+)"/g)].map(m=>m[1]),
         ['map','messages','flow','worktrees','resources','delivery']);
       assert.equal((await (await fetch(panel.sideUrl+'snapshot')).json()).status,'done');
+      const follow=await viewer.turn({...viewer.context(),intent:registered?'continue':'new'});
+      assert.equal(follow.inherit,registered);
+      assert.equal(follow.settings.maxMembers,1);
       const ticket=await viewer.explore({});
       const next=await viewer.start({goal:'second',contextKey:ticket.contextKey,inherit:registered});
       assert.equal(next.previousRunId,current.id);

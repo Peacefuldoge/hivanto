@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {existsSync} from 'node:fs';
+import {dirname} from 'node:path';
+import {existsSync,mkdirSync} from 'node:fs';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {discoverSession} from './session-discovery.mjs';
 
@@ -86,6 +87,7 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
     if(file===':memory:'||!existsSync(file))return;
     const db=new DatabaseSync(file,{readOnly:true});
     try{
+      if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='tasks'").get())return;
       const rows=db.prepare(`SELECT id,data FROM tasks WHERE json_valid(data)
         AND json_extract(data,'$.run.sessionId')=? AND json_extract(data,'$.run.projectId')=?
         AND rowid<coalesce((SELECT rowid FROM tasks WHERE id=?),9223372036854775807)
@@ -96,7 +98,7 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
       }
     }finally{db.close();}
   }
-  async function prepare({contextKey,inherit=false}){
+  async function prepare({contextKey,inherit}){
     const fields={projectId:project,...(inherit===true?{inheritanceRequested:true}:{})};
     function unbound(){
       if(file!==':memory:')fields.watchPendingUntil=Date.now()+90000;
@@ -112,6 +114,13 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
       if(sessionId){
         fields.sessionId=sessionId;
         const prior=previous(sessionId,'');
+        if(ticket.route){
+          if((prior?.run.id||'')!==ticket.route.id||!active(sessionId,ticket.route.id,'query'))
+            throw Error('对话批次已变化，请重新判断任务');
+          inherit=ticket.route.inherit&&inherit!==false;
+          if(inherit)fields.inheritanceRequested=true;
+          else delete fields.inheritanceRequested;
+        }
         if(prior)fields.previousRunId=prior.run.id;
         if(inherit===true&&prior?.run.status==='done'){
           fields.inheritedFrom=prior.run.id;
@@ -165,5 +174,35 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
     const stop=()=>{ended=true;clearTimeout(timer);pending.delete(timer);};
     finished.then(stop,stop);
   }
-  return {issue,prepare,follow,close(){closed=true;for(const timer of pending)clearTimeout(timer);pending.clear();keys.clear();}};
+  // Exiting suppresses routing until explicit activation or another launch.
+  function active(session,id,intent){
+    mkdirSync(dirname(file),{recursive:true,mode:0o700});
+    const db=new DatabaseSync(file);
+    try{
+      db.exec('PRAGMA busy_timeout=2500; CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY,data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS chat_modes(chat TEXT PRIMARY KEY, stoppedAt TEXT)');
+      const key=project+'/'+session;
+      if(intent==='exit'||intent==='activate')
+        db.prepare('INSERT OR REPLACE INTO chat_modes VALUES(?,?)').run(key,intent==='exit'?id:null);
+      const row=db.prepare('SELECT stoppedAt FROM chat_modes WHERE chat=?').get(key);
+      return row?row.stoppedAt!==id:!!id;
+    }finally{db.close();}
+  }
+  async function turn({intent,contextKey,update},append){
+    const {fields}=await prepare({contextKey});
+    if(!fields.sessionId||file===':memory:')return {action:'unverified'};
+    const prior=previous(fields.sessionId,'');
+    const id=prior?.run.id||'';
+    if(!active(fields.sessionId,id,intent))return {action:'inactive'};
+    if(intent==='activate'||intent==='query')return {action:'active',id:id||undefined,phase:prior?.run.status};
+    if(prior?.run.status==='running'){
+      if(intent!=='continue'||!update?.trim()||update.length>1000)return {action:'wait',id};
+      return {action:append(id,update.trim())?'appended':'wait',id};
+    }
+    const inherit=intent==='continue'&&prior?.run.status==='done';
+    const settings=prior?.run.preferences??{mode:prior?.run.mode||'solo'};
+    const receipt=issue('swarm_context',fields.sessionId);
+    keys.get(receipt.contextKey).route={id,inherit};
+    return {action:'start',previousRunId:id||undefined,inherit,settings,...receipt};
+  }
+  return {issue,prepare,turn,follow,close(){closed=true;for(const timer of pending)clearTimeout(timer);pending.clear();keys.clear();}};
 }

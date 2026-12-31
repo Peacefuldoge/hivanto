@@ -80,6 +80,13 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
   }
   const live=liveHandoffs(state,rt,sessions,specs,stop,log);
   control.handoff=live.handoff;
+  control.append=update=>{
+    if(run.status!=='running'||!['plan','work','test'].includes(state.phase)||
+       state.goal.length+update.length+1>4000)return false;
+    state.goal+='\n'+update;
+    log('lead','progress','追加要求已纳入后续执行与审查');
+    return true;
+  };
   const pause=stage=>{
     if(pauseAfter===stage)controller.abort(Error('已到达 '+stage+' 检查点'));
     stop.throwIfAborted();
@@ -183,7 +190,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     }});
     let delegates=delegate();
     if(plan.nested)await delegates.assign();
-    const scope=()=>goal+(state.extended?'\n追加验收要求：'+change:'');
+    const scope=()=>state.goal+(state.extended?'\n追加验收要求：'+change:'');
     async function reconsider(){
       const count=run.assessments??0;
       // Four checkpoints bound additional cost even when a model keeps

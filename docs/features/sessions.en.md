@@ -4,9 +4,11 @@
 
 [简体中文](sessions.md) · **English**
 
-A Git project can have many conversations in Codex, Antigravity, and DeepSeek Harness. Each new task starts a batch. Hivantoji records the order of batches in a conversation, but only passes a summary when you explicitly ask to continue.
+**Invoke Hivantoji once per chat.** Ask “Add boundary tests” while work is running to extend the current batch. After successful delivery, “Keep optimizing” starts a new batch with a short handover. A new topic or “Start from scratch” uses compatible team settings without importing the previous summary.
 
-> Use Hivantoji to continue the previous batch and add boundary tests for its implementation.
+Questions and progress checks create no batches. Say “Exit Hivantoji” to stop automatic routing without cancelling live work.
+
+The host assistant uses the updated skill and MCP connection to classify follow-ups. The service checks the conversation and workspace before applying the request. Live updates reach the foreground assistant or later worker calls and review. During final review, summary, isolated native sessions or when the scheduler is unavailable, wait for completion and reassess. No automatic queue is created.
 
 | Situation | Workbench label | What Hivantoji passes to the new batch |
 | --- | --- | --- |
