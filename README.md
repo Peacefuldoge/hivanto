@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="#安装与升级"><strong>安装与升级</strong></a> ·
+  <a href="#用-ai-对话安装">AI 对话安装</a> ·
   <a href="docs/features/install.md#1-准备环境">手动安装</a> ·
   <a href="#第一次协作">第一次协作</a> ·
   <a href="#从哪里打开-hivanto">选择入口</a> ·
@@ -28,11 +29,27 @@
 
 ## 安装与升级
 
+### 用 AI 对话安装
+
+把下面这段话复制到能在本机执行命令的 AI 助手中，例如 Codex、Antigravity 或 DeepSeek Harness。已通过对话安装的用户可直接[启动万朵叽](#启动万朵叽)。
+
+```text
+请帮我安装 Hivanto（万朵叽）。先检查 Git、Node.js 22.16+ 和 npm 是否可用。
+首次安装请将 https://github.com/Peacefuldoge/hivanto.git 克隆到用户主目录下独立的 Hivanto 文件夹。
+如果已安装，请先核对仓库来源，保留本地改动、配置和授权，不要重复克隆。
+在安装目录先运行 node bin/hivanto.mjs setup --dry-run，确认无误后再运行 node bin/hivanto.mjs setup。
+不要新增任何项目或目录授权。完成后请告诉我版本、已注册的客户端，以及是否需要登录或重启。
+```
+
+### Windows 安装器
+
 1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
 2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd) 使用命令行安装。
 3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
 
-**升级已有安装**　打开项目协作空间的「设置 → 版本与更新」，或在安装目录运行 `node bin/hivanto.mjs update`。[查看升级指南](docs/features/updates.md)
+### 升级已有安装
+
+打开项目协作空间的「设置 → 版本与更新」，或在安装目录运行 `node bin/hivanto.mjs update`。[查看升级指南](docs/features/updates.md)
 
 ### 启动万朵叽
 

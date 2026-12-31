@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="#install-and-upgrade"><strong>Install and upgrade</strong></a> ·
+  <a href="#install-with-an-ai-assistant">Install with AI</a> ·
   <a href="#your-first-task">Your first task</a> ·
   <a href="#where-to-open-hivanto">Choose a view</a> ·
   <a href="#free-workspace">Free workspace</a> ·
@@ -27,11 +28,27 @@ Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native a
 
 ## Install and upgrade
 
+### Install with an AI assistant
+
+Paste this prompt into a coding assistant that can run local commands, such as Codex, Antigravity or DeepSeek Harness. Once setup succeeds, skip to [Launch Hivanto](#launch-hivanto).
+
+```text
+Please install Hivanto. First check for Git, Node.js 22.16+ and npm.
+For a fresh install, clone https://github.com/Peacefuldoge/hivanto.git into a separate Hivanto folder under my home directory.
+If already installed, verify the repository origin and preserve local changes, settings and grants. Do not clone it again.
+In the installation directory, run node bin/hivanto.mjs setup --dry-run first. If the checks pass, run node bin/hivanto.mjs setup.
+Do not grant access to any new projects or directories. Report the version, registered clients and any login or restart steps.
+```
+
+### Windows installer
+
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
 2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
-**Already installed?** Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivanto.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
+### Upgrade an existing installation
+
+Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivanto.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
 
 ### Launch Hivanto
 
