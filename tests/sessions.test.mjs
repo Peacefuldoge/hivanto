@@ -24,6 +24,46 @@ async function fixture(t){
   return {root,api,start,change:id=>{native=id;}};
 }
 
+test('Watch follows a verified chat across launches and restarts until explicitly re-enabled',async t=>{
+  const {api,start,change}=await fixture(t);
+  const context=()=>api.invoke('context',{});
+  const begin=async()=>api.invoke('start',{...await context(),mode:'solo',goal:'same name'});
+  const a=await begin();
+  assert.equal(a.watch.active,true);
+  await api.invoke('watch',{id:a.id,action:'stop'});
+  await api.invoke('observe',{id:a.id,status:'done'});
+  assert.equal((await start()).watch,undefined);
+  change('other-thread');
+  assert.equal((await start()).watch.active,true);
+  await api.close();
+  const next=await fixture(t);
+  assert.equal((await next.start()).watch,undefined);
+  const b=await next.api.invoke('start',{...await next.api.invoke('context',{}),mode:'solo',goal:'same name'});
+  await next.api.invoke('watch',{id:b.id,action:'start'});
+  assert.equal((await next.api.invoke('observe',{id:b.id,status:'done'})).watch.health,'done');
+  assert.equal((await next.start()).watch.active,true);
+  assert.equal((await next.start({watch:false})).watch,undefined);
+  assert.equal((await next.start()).watch,undefined);
+  assert.equal((await next.start({watch:true})).watch.active,true);
+  assert.equal((await next.start()).watch.active,true);
+});
+
+test('late receipt applies the saved Watch preference without affecting other chats',async t=>{
+  const {api,start}=await fixture(t);
+  await start({watch:false});
+  const direct=await api.invoke('start',{mode:'solo',goal:'late receipt'});
+  for(let n=0;n<40;n++){
+    const state=await api.invoke('status',{});
+    if(state.sessionId&&!state.watch)break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  const linked=await api.invoke('status',{});
+  assert.ok(linked.sessionId);
+  assert.equal(linked.watch,undefined);
+  await api.invoke('observe',{id:direct.id,status:'done'});
+  await start({watch:true});
+});
+
 test('explicit continuation is bounded, redacted and scoped to a verified conversation',async t=>{
   const {root,api,start,change}=await fixture(t);
   const a=await start();

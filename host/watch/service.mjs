@@ -4,6 +4,7 @@ import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {fork} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
+import {bindWatchChoice,watchDisabled,rememberWatch} from './conversations.mjs';
 import {readTask} from '../desktop-history.mjs';
 import {marker,watchDirectory} from './pulse.mjs';
 import {dotInfo,share,setupDot,publish,discard,confirmDot} from './dot.mjs';
@@ -185,8 +186,8 @@ function wake(root){
 
 // One observer per newly launched batch. Never re-subscribe on later saves,
 // including after a user has stopped Watch. Recovery and resume bypass this hook.
-export function watchNewBatch(source,save,enabled=true){
-  if(!enabled||!source||source===':memory:')return save;
+export function watchNewBatch(source,save,enabled){
+  if(!source||source===':memory:')return save;
   let started=false,finished=false;
   return state=>{
     save(state);
@@ -195,14 +196,25 @@ export function watchNewBatch(source,save,enabled=true){
     if(!started){
       started=true;
       if(run.status!=='running')return;
+      try{
+        if(enabled===false||(enabled!==true&&watchDisabled(run))){
+          if(enabled===false)rememberWatch(run,false);
+          return;
+        }
+      }catch{
+        finished=true;
+        console.error('无法读取或保存对话监控偏好，本批次未自动监控');
+        return;
+      }
       // Register immediately but skip forking for jobs that finish in this turn.
       const launch=async()=>{
         await new Promise(resolve=>setImmediate(resolve));
         if(!finished)await wake(root);
       };
-      control(root,source,run.id,'start',{launch}).catch(()=>console.error('本机监控未启动，可在工作台重新开启'));
+      control(root,source,run.id,'start',{launch,automatic:enabled!==true}).catch(()=>console.error('本机监控未启动，可在工作台重新开启'));
     }else if(run.status!=='running'){
       finished=true;
+      if(!existsSync(path(root)))return;
       // Don't leave short jobs looking active until the next 10s poll.
       let db;
       try{
@@ -218,7 +230,13 @@ export function watchNewBatch(source,save,enabled=true){
   };
 }
 
-export async function control(root,source,id,action,{notify=false,launch=wake,alerts,confirmation,feed}={}){
+// Apply a late, verified native identity without reviving a stopped run.
+export async function bindBatchWatch(root,source,run){
+  if(!bindWatchChoice(run)&&watchSnapshot(root,run.id,run.executionId)?.enabled)
+    await control(root,source,run.id,'stop',{automatic:true});
+}
+
+export async function control(root,source,id,action,{automatic=false,notify=false,launch=wake,alerts,confirmation,feed}={}){
   if(!root||!id)throw Error('请选择授权项目中的批次');
   if(action==='status'||action==='incidents')return watchSnapshot(root,id)??{enabled:false};
   if(!['start','stop','mute','unmute','dot-enable','dot-disable','alerts','dot-confirm'].includes(action))throw Error('未知的 Watch 操作');
@@ -241,6 +259,7 @@ export async function control(root,source,id,action,{notify=false,launch=wake,al
           db.prepare('UPDATE subscriptions SET active=1,channel=coalesce(?,channel) WHERE id=?').run(channel,id);
         }
         record(db,root,fetchRow(db,id),state,Date.now());
+        if(!automatic)rememberWatch(state.run,true);
       }else if(action==='dot-confirm'){
         confirmDot(db,row,feed,confirmation);
       }else if(action==='alerts'){
@@ -257,6 +276,8 @@ export async function control(root,source,id,action,{notify=false,launch=wake,al
             row.source!==realpathSync.native(source)))throw Error('请先为当前运行中的批次开启 Watch');
         share(db,root,row,action==='dot-enable');
       }else if(action==='stop'){
+        const task=!automatic&&readTask(source||row?.source,root,id);
+        if(task)rememberWatch(task.run,false);
         cancel(db,id);
         db.prepare('DELETE FROM subscriptions WHERE id=?').run(id);
         clearPulse(root,row?.execution);

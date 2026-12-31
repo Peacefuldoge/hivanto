@@ -65,7 +65,12 @@ const workspace=(()=>{
   function openDrawer(id){
     closeDrawers();
     if(id==='branches')$('inventory').open=true;
-    if(id==='create')$('autoWatch').checked=true;
+    if(id==='create'){
+      const box=$('autoWatch');
+      box.checked=true;
+      delete box.dataset.chosen;
+      box.onchange=()=>box.dataset.chosen='yes';
+    }
     if(id==='create'&&!$('conversationRow').hidden){
       const picker=$('conversation');
       picker.replaceChildren(new Option(text('新建对话'),'new'));
@@ -74,7 +79,12 @@ const workspace=(()=>{
         if(!r.desktop&&r.sessionId?.startsWith('workspace:'))picker.add(new Option(caption(r),r.sessionId));
       }
       $('conversationNote').hidden=true;
-      picker.onchange=()=>$('conversationNote').hidden=picker.value==='new';
+      picker.onchange=()=>{
+        $('conversationNote').hidden=picker.value==='new';
+        const box=$('autoWatch');
+        box.checked=picker.value==='new'||records.find(r=>r.sessionId===picker.value)?.autoWatch!==false;
+        delete box.dataset.chosen;
+      };
     }
     if(id==='details'){
       const row=records.find(chosen);

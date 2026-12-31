@@ -15,7 +15,7 @@ import {refreshable} from './refresh.mjs';
 import {projectList,requireRepo,privateSpacePath} from './projects.mjs';
 import {graph,bounds} from './planner.mjs';
 import {readFeed} from './watch/dot.mjs';
-import {control,watchSnapshot} from './watch/service.mjs';
+import {bindBatchWatch,control,watchSnapshot} from './watch/service.mjs';
 import {store} from './store.mjs';
 import {previewReassignment} from './reassign.mjs';
 import {modes,policy,providerSpec,chooseMode} from './modes.mjs';
@@ -104,7 +104,9 @@ export async function controls(config,rt){
     return ['observation','discussion'].includes(state.kind)&&state.lead===lead&&
       (state.maxMembers??0)<=max;
   }
-  const conversations=sessionManager(config,rt,authorized,preview);
+  const conversations=sessionManager(config,rt,authorized,state=>{
+    bindBatchWatch(root,file,state.run).catch(()=>console.error('无法同步对话监控偏好')).finally(preview);
+  });
   function latest(db){
     // A resumed batch keeps its original rowid and start time. Order by
     // activity, with insertion order to disambiguate same-millisecond starts.

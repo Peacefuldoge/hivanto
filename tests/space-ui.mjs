@@ -57,14 +57,15 @@ try{
   assert.equal(await page.locator('#spaceDrawer').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:1240,height:850});
-  async function create(title,{followUp=false,demo=false}={}){
+  async function create(title,{followUp=false,demo=false,reenable=false,expected=false}={}){
     await page.click('#newTeam');
     await page.locator('#watchOption').waitFor();
     assert.equal(await page.locator('#autoWatch').isChecked(),true);
     await page.selectOption('#runMode','solo');
     if(followUp){
-      await page.locator('#autoWatch').uncheck();
       await page.selectOption('#conversation',{index:1});
+      assert.equal(await page.locator('#autoWatch').isChecked(),expected);
+      if(reenable)await page.locator('#autoWatch').check();
       assert.ok(await page.locator('#conversationNote').isVisible());
     }
     await page.fill('#goal',title);
@@ -85,22 +86,28 @@ try{
         await watch.waitFor();
         await page.screenshot({path:'dist/watch-active-23.png'});
         await watch.locator('summary').click();
-        await page.locator('#watchToggle:text("关闭本批次监控")').waitFor();
+        await page.locator('#watchToggle:text("关闭本对话监控")').waitFor();
         assert.equal(await page.locator('#dotShare').isVisible(),false);
+        await page.click('#watchToggle');
+        await page.locator('#watchToggle:text("开启本对话监控")').waitFor();
         await page.keyboard.press('Escape');
       }finally{firstTurn.resolve('done');}
     }
     await page.locator('#status[data-status=done]').waitFor();
     const current=await (await fetch(new URL('status',page.url()))).json();
-    assert.equal(current.watch?.enabled,followUp?undefined:true);
+    assert.equal(current.watch?.enabled,demo||(followUp&&!expected&&!reenable)?undefined:true);
     await page.click('#home');
   }
   await create('文献评审',{demo:true});
   await create('补充研究计划',{followUp:true});
+  await page.reload();
+  await page.locator('#sessions .conversation').first().waitFor();
+  await create('恢复本对话监控',{followUp:true,reenable:true});
+  await create('补充研究计划二',{followUp:true,expected:true});
   await create('结果复核');
   await page.waitForFunction(()=>document.querySelector('#totals strong')?.textContent==='2');
   assert.equal(await page.locator('#sessions .conversation').count(),2);
-  assert.match(await page.locator('#sessions').innerText(),/2 个批次/);
+  assert.match(await page.locator('#sessions').innerText(),/4 个批次/);
   assert.match(await page.locator('#activityList').innerText(),/补充研究计划/);
   await page.screenshot({path:'dist/space-overview-23.png'});
   folder=await serve(runtime,join(root,'records.sqlite'),undefined,undefined,undefined,target);

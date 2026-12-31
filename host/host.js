@@ -212,7 +212,8 @@ function watchControls(state){
   showDot(dot,!group.hidden&&enabled&&active&&state.status==='running');
   workspace.watch(state);
   if(group.hidden)return;
-  toggle.textContent=enabled?'关闭本批次监控':'开启本批次监控';
+  toggle.textContent=state.conversationWatch?(enabled?'关闭本对话监控':'开启本对话监控'):
+    (enabled?'关闭本批次监控':'开启本批次监控');
   mute.hidden=!enabled;
   mute.textContent=muted?'恢复通知':'静默通知';
   $('watchFilter').hidden=!enabled;
@@ -321,6 +322,11 @@ function view(id,session='',tab=''){
   return refresh();
 }
 const fail=e=>workspace.error(e.message);
+// Only send user changes. A stale drawer must not overwrite another window's choice.
+function watchChoice(){
+  const box=$('autoWatch');
+  return box.dataset.chosen?box.checked:undefined;
+}
 async function init(){
   const [list,project]=await Promise.all([api('providers'),api('workspace')]);
   workspace.boot(project);
@@ -338,7 +344,7 @@ async function init(){
       '\n使用启动时指定的计划。下方角色配置仅影响文字任务。');
     $('develop').onclick=async()=>{
       if(!confirm(window.hivantoLanguage.text('允许在列出的范围内探索、发送代码给所选模型、写入独立工作树、运行生成的测试并在审查通过后合并到专用分支吗？')))return;
-      try{await api('code',{watch:$('autoWatch').checked});await view('');}catch(e){fail(e);}
+      try{await api('code',{watch:watchChoice()});await view('');}catch(e){fail(e);}
     };
   }
   const lead=await api('lead')||'deepseek';
@@ -356,7 +362,7 @@ async function init(){
       const mode=$('runMode').value;
       const team=rows.filter(r=>!r.box.hidden).map(r=>r.read());
       const grouped=!$('conversationRow').hidden;
-      await api('start',{mode,team,goal:$('goal').value,watch:$('autoWatch').checked,
+      await api('start',{mode,team,goal:$('goal').value,watch:watchChoice(),
         ...(grouped?{conversation:$('conversation').value||'new'}:{}),...(mode==='native'?{
         maxMembers:Number($('nativeLimit').value),nested:$('nativeNested').checked
       }:{})});

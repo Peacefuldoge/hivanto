@@ -142,7 +142,7 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
           }finally{db.close();}
           Object.assign(fields,link);
           Object.assign(state.run,link);
-          notify();
+          notify(state);
           return;
         }
       }catch{/* Logs or archive may still be busy. */}

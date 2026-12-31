@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
 import {pathToFileURL,fileURLToPath} from 'node:url';
+import {disabledWorkspaceChats} from './watch/conversations.mjs';
 import {control,watchNewBatch,watchSnapshot,list as watchList} from './watch/service.mjs';
 import {bunnySvg,bunnyCss} from './watch/bunny.mjs';
 import {deliveryHtml,deliveryClient,deliveryStyle,workspaceDelivery} from './delivery.mjs';
@@ -14,7 +15,7 @@ import {repositorySnapshot} from './inventory.mjs';
 import {taskMaps} from './graph-stats.mjs';
 import {historyIndex} from './history-index.mjs';
 import {desktopHistory,workspaceHistory} from './desktop-history.mjs';
-import {projectId,aggregate,isWorkspaceSession} from './sessions.mjs';
+import {projectId,aggregate,isWorkspaceSession,sessionFields} from './sessions.mjs';
 import {workspaceFor,workspaceInfo,activeSpace,spaceView,spaceCommand,captureDelivery,addInput} from './spaces.mjs';
 import {resources,quotasFor} from './resources.mjs';
 import {progress,safeSuites} from './progress.mjs';
@@ -97,6 +98,10 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     try{
       const watches=new Map(watchList(inventoryRoot,executions).map(({id,...watch})=>[id,watch]));
       for(const row of rows)if(watches.has(row.id))row.watch=watches.get(row.id);
+      if(scoped){
+        const disabled=disabledWorkspaceChats();
+        for(const row of local)if(isWorkspaceSession(row.sessionId))row.autoWatch=!disabled.has(row.sessionId);
+      }
     }catch{/* An unavailable Watch database must not hide project history. */}
     return rows;
   }
@@ -238,17 +243,18 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const isCode=record?.kind==='code';
           const safe=isCode?progress(record):null;
           const watchAvailable=!!(inventoryRoot&&record?.root===inventoryRoot&&!record.archive&&(remote||file!==':memory:')&&(status==='running'||watch));
+          const conversationWatch=!!(view&&(isWorkspaceSession(view.sessionId)||sessionFields(view).sessionId));
           const diagnostics=isCode?{reviewable:reviewable(record,inventoryRoot),acceptance:safe.acceptance,rejections:safe.rejections,reassignments:safe.reassignments}:{};
           const checks=isCode?record.checks.map(({sha,test,review})=>({
             sha,passed:test.passed,contractPassed:test.acceptance?.passed,approved:review?.approved,suites:safeSuites(test.suites)
           })):[];
-          if(remote)return json({id,status,desktop:true,readOnly:true,...diagnostics,watch,watchAvailable,checks,sessions,worktrees:worktrees(remote),
+          if(remote)return json({id,status,desktop:true,readOnly:true,...diagnostics,watch,watchAvailable,conversationWatch,checks,sessions,worktrees:worktrees(remote),
             result:'桌面对话记录 · 只读 · 请在原对话查看正文或继续任务',running:current?.run.status==='running'});
           const foreignOwner=status==='running'&&(current?.run.status!=='running'||current.run.id!==id);
           const recoverable=scoped&&foreignOwner&&!entry.archive&&!active()&&schedulerIdle(file);
           return json({id,status:entry?.archive?'archive':status,result,sessions,foreignOwner,recoverable,readOnly:!!entry?.archive||foreignOwner||record?.kind==='observation'||isCode&&!compatible(record),
             graph:view?.graph,pending:isCode?Object.keys(record.pending||{}):[],phase:record?.phase,
-            ...diagnostics,watch,watchAvailable,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
+            ...diagnostics,watch,watchAvailable,conversationWatch,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
       }
       if(initial&&route==='space-input'&&req.method==='POST'&&req.headers.origin===origin&&

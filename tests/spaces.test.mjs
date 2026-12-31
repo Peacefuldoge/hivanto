@@ -89,6 +89,7 @@ test('Codex pending and applied moves keep a running batch, files and Watch on t
   const newRun=await call('start',{spaceKey:next.spaceKey,contextKey:next.contextKey,mode:'solo',goal:'review',inherit:true});
   assert.equal(newRun.inheritedContext,undefined);
   assert.equal(newRun.sessionId,run.sessionId);
+  assert.equal(newRun.watch,undefined,'switch follows verified chat into the project');
   await call('observe',{spaceKey:next.spaceKey,id:newRun.id,status:'done'});
   const history=(await call('space',{spaceKey:next.spaceKey,action:'status'})).history;
   assert.deepEqual(history.map(r=>r.origin),['project','free']);

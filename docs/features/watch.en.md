@@ -2,9 +2,9 @@
 
 [简体中文](watch.md) · [Home](../../README.en.md)
 
-Starting with v2.3.0, local Watch starts automatically for new batches in the workspace and in client chats. Clear **Start Watch automatically** before launch or ask the coordinator to pass `watch: false` to `swarm_start`. Dot sharing and outbound notifications remain off by default.
+Starting with v2.3.0, local Watch is on by default for new chats. **Start Watch automatically** remembers your choice for each verified conversation across restarts and project moves. Omit `watch` in `swarm_start` to follow that choice. Set it to `false` or `true` to change it. Dot sharing and outbound notifications remain off by default.
 
-Select the bunny to stop Watch for this batch. Refreshing the page leaves it off. You can restart it from Watch while the batch is running. Conversation panels are read-only. The coordinator can also call `swarm_watch` with the current run UUID and `start` or `stop`. Watch never schedules a worker, edits the repository or invokes a model.
+Select the bunny to stop Watch for this chat. It stays off for subsequent batches until you enable it again. Older clients may identify a chat after launch. The preference applies once verified. Unidentified runs have batch-only controls. You can restart it from Watch while the batch is running. Conversation panels are read-only. The coordinator can also call `swarm_watch` with the current run UUID and `start` or `stop`. Watch never schedules a worker, edits the repository or invokes a model.
 
 From the installation directory, substitute the project root and full run UUID. Keep SWARM_DB consistent for custom stores.
 
