@@ -29,7 +29,7 @@ node bin/hivantoji.mjs space list
 
 在任意空间点「新建协作」。默认创建新的工作台对话。要将第二次协作归入同一对话，请在「工作台对话」选择已有对话。该操作只组织历史，不会把上一轮消息发给模型。工作台对话和各客户端原生会话独立，无法通过此下拉框接管原生对话。
 
-![同一个空间内的两个工作台对话和五个批次，演示数据](space-overview-23-zh.png)
+![同一个空间内的两个工作台对话和五个批次，演示数据](space-overview-24-zh.png)
 
 ## 对话协作
 
@@ -42,7 +42,7 @@ node bin/hivantoji.mjs space list
 
 如果桌面客户端的工具列表中还没有 `swarm_space`，当前连接无法使用新版协议。本地测试可使用 `node --test tests/space-wire.test.mjs`，不会修改已安装的客户端配置。
 
-![文件与空间演示，选择一个已发布成果导入项目](free-space-23-zh.png)
+![文件与空间演示，选择一个已发布成果导入项目](free-space-24-zh.png)
 
 ## 绑定与移动
 

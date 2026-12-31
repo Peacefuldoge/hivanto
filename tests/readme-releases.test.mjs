@@ -22,7 +22,7 @@ test('both release READMEs keep the current and two previous summaries',()=>{
     assert.ok(body.includes('start --open --root'));
     assert.ok(body.includes('node bin/hivantoji.mjs init'));
     for(const name of ['Project Workspace','Conversation Panel','Inline Card'])assert.ok(body.includes(name));
-    for(const kind of ['workspace','overview','delivery','card']){
+    for(const kind of ['workspace','overview','delivery','card','free-space','space-overview']){
       const path='docs/'+kind+'-'+version.split('.').slice(0,2).join('')+'-'+language+'.png';
       assert.ok(body.includes(path));
       assert.ok(readFileSync(new URL('../'+path,import.meta.url)).length>0);

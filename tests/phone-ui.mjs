@@ -72,7 +72,7 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   run.events.push({who:'/root/M1',kind:'done',t:now});save();now+=2500;
   await page.getByText('1 / 3',{exact:false}).waitFor();
-  if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-21-zh.png'});
+  if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-24-zh.png'});
   await page.emulateMedia({colorScheme:'dark'});
   await page.reload();
   await page.getByText('1 / 3',{exact:false}).waitFor();

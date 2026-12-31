@@ -128,9 +128,9 @@ Choose **New workspace** on the home screen or ask your client, “$hivantoji, u
 2. **Choose what to share.** Open **Files and workspace** to add inputs, preview text and publish a member’s draft. Select `plan.md`, choose an authorized project and confirm **Import outputs**. Hivantoji copies the selection into a new subfolder and keeps the originals.
 3. **Create a project.** From Windows home, turn selected outputs into a new project. Git initialization and the first commit each require confirmation. Changing the linked project affects future runs. Active work stays in its original directory.
 
-[![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-23-en.png)](docs/free-spaces.en.md)
+[![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-24-en.png)](docs/free-spaces.en.md)
 
-[View the conversation overview](docs/space-overview-23-en.png) · [Manage workspaces, project links and files](docs/free-spaces.en.md)
+[View the conversation overview](docs/space-overview-24-en.png) · [Manage workspaces, project links and files](docs/free-spaces.en.md)
 
 ## Work in a Git project
 

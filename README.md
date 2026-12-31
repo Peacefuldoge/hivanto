@@ -132,9 +132,9 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 2. **挑选成果。** 打开 **文件与空间**，添加资料、预览文本，把成员的候选文件发布为成果。勾选 `plan.md`，选择已授权的项目并确认 **导入成果**。文件会复制到独立子目录，原件保留，项目里已有的文件不会被覆盖。
 3. **继续做成项目。** 也可以从 Windows 首页选择 **转为项目**，把选中的成果放到新目录。初始化 Git 和首次提交分别确认。切换对话关联只影响后续批次，运行中的任务留在原目录。
 
-[![自由空间演示，两个对话共五个批次，勾选 plan.md 导入 ResearchHub](docs/free-space-23-zh.png)](docs/free-spaces.md)
+[![自由空间演示，两个对话共五个批次，勾选 plan.md 导入 ResearchHub](docs/free-space-24-zh.png)](docs/free-spaces.md)
 
-[查看多对话总览](docs/space-overview-23-zh.png) · [空间管理、项目绑定与文件交付](docs/free-spaces.md)
+[查看多对话总览](docs/space-overview-24-zh.png) · [空间管理、项目绑定与文件交付](docs/free-spaces.md)
 
 ## 在 Git 项目中协作
 
@@ -191,7 +191,7 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 **[v2.1.0 真机实测](docs/v2.1.md#live-zh)**　手机扫码后正常显示协作面板。测试者在电脑上断开共享后，Codex、DeepSeek 和 Antigravity 继续协作并完成讨论。全程共 8 条消息，其中 4 条由两位成员直接互发。
 
-<img src="docs/phone-21-zh.png" width="270" alt="手机竖屏只读视图，展示三位成员和一条演示讨论消息">
+<img src="docs/phone-24-zh.png" width="270" alt="手机竖屏只读视图，展示三位成员和一条演示讨论消息">
 
 仅在可信局域网使用，HTTP 未加密。默认共享消息摘要，可单独勾选空间讨论正文，内容可能敏感。原生对话和代码任务始终只发摘要。关闭抽屉不会停止共享。详见[连接和故障排查](docs/v2.1.md)。
 

@@ -19,13 +19,13 @@ In a connected client, ask “$hivantoji, use a free workspace for this discussi
 
 Use **New collaboration** to start a workspace conversation. Pick an existing workspace conversation for a follow-up. Grouping runs keeps their history together without sending old messages to the model. Native client chats remain separate.
 
-![Two conversations and five runs in a managed workspace](space-overview-23-en.png)
+![Two conversations and five runs in a managed workspace](space-overview-24-en.png)
 
 ## Move selected work into a project
 
 Open **Files and workspace**. Add inputs, preview text, publish a member’s draft and check the outputs you want to keep. Adding input files does not automatically send them to a model.
 
-![Selecting plan.md for import into ResearchHub](free-space-23-en.png)
+![Selecting plan.md for import into ResearchHub](free-space-24-en.png)
 
 - **Existing project** — Choose an authorized destination and confirm **Import outputs**. Hivantoji copies the selection to a new `Hivantoji-<id>` subfolder. It preserves the originals and leaves staging and commits to you.
 - **New project** — Select the free workspace on Windows home, choose the option to create a project from it and select files and a new directory. Git initialization and the first commit each require confirmation.
