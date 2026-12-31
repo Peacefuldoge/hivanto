@@ -184,16 +184,14 @@ function wake(root){
   });
 }
 
-// Project only the pending state. The task store owns the discovery deadline.
-function waiting(run){
-  return run?.status==='running'&&!run.sessionId&&run.watchPendingUntil>Date.now();
-}
-
+// A manual subscription is visible immediately, even before identification.
 export function watchForRun(root,run,details=false){
-  if(waiting(run))return {enabled:false,active:false,health:'waiting'};
   const snapshot=watchSnapshot(root,run?.id,run?.executionId,details);
-  if(!snapshot&&run?.status==='running'&&!run.sessionId&&run.watchPendingUntil)
-    return {enabled:false,active:false,health:'waiting',manual:true};
+  if(!snapshot&&run?.status==='running'&&!run.sessionId&&run.watchPendingUntil){
+    const pending={enabled:false,active:false,health:'waiting',manual:true};
+    try{if(watchDisabled(run))pending.manualOff=true;}catch{/* Keep manual controls available. */}
+    return pending;
+  }
   return snapshot;
 }
 
@@ -210,10 +208,7 @@ export function watchNewBatch(source,save,enabled){
       started=true;
       if(run.status!=='running')return;
       try{
-        if(run.watchPendingUntil&&!run.sessionId){
-          if(typeof enabled==='boolean')rememberWatch(run,enabled);
-          return;
-        }
+        if(run.watchPendingUntil&&!run.sessionId&&enabled===undefined)return;
         if(enabled===false||(enabled!==true&&watchDisabled(run))){
           if(enabled===false)rememberWatch(run,false);
           return;
@@ -275,7 +270,6 @@ export async function control(root,source,id,action,{automatic=false,notify=fals
   const channel=notify?channelId(webhook()):null;
   const state=['start','dot-enable'].includes(action)&&readTask(source,root,id);
   if(action==='start'&&state?.run?.status!=='running')throw Error('只能监控本项目正在运行的批次');
-  if(action==='start'&&waiting(state.run))throw Error('等待识别对话，暂未开启监控');
   const db=connect(root);
   try{
     const result=transaction(db,id,()=>{

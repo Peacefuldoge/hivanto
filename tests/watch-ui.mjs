@@ -71,7 +71,7 @@ try{
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await page.locator('#watch .bunny').evaluate(el=>getComputedStyle(el).animationName),'none');
   const calls=[];
-  delete run.watch;
+  run.watch={health:'waiting',enabled:false,active:false,manual:true};
   const prompt='请只读摘要 · demo-A';
   await page.route(host.url+'status',r=>r.fulfill({json:{...card,sessions:{},id:run.id,watchAvailable:true,running:true,
     watch:run.watch?.dot?{...run.watch,dot:{enabled:true,feed:'demo-A',confirmation:run.watch.dot.confirmation,prompt,expiresAt:start+86400000}}:run.watch}}));
@@ -84,6 +84,7 @@ try{
     else if(action==='alerts')run.watch.alerts=alerts;
     else if(action==='dot-disable')delete run.watch.dot;
     else if(action==='start')run.watch={...snapshot,health:'normal'};
+    else if(action==='stop'&&run.watch?.health==='waiting')run.watch.manualOff=true;
     else if(action==='stop')delete run.watch;
     else run.watch.muted=action==='mute';
     return r.fulfill({json:{watch:run.watch}});
@@ -92,7 +93,10 @@ try{
   await page.waitForSelector('#home[aria-current=true]',{state:'attached'});
   await page.evaluate(()=>view(''));
   await page.click('#watchButton');
-  await page.waitForSelector('#watchToggle');
+  await page.waitForSelector('#watchToggle:text("立即开启")');
+  await page.click('#watchKeepOff');
+  await page.locator('#watchHeadline b:text("已关闭监控")').waitFor();
+  assert.equal(await page.isVisible('#watchKeepOff'),false);
   assert.equal(await page.isVisible('#watchDot'),false);
   assert.equal(await page.isVisible('#watchAlerts'),false);
   await page.click('#watchToggle');
@@ -150,7 +154,7 @@ try{
   assert.equal(await page.inputValue('#dotPrompt'),'');
   await page.click('#watchToggle');
   await panel.locator('#watch').waitFor({state:'hidden'});
-  assert.deepEqual(calls,['start','alerts','dot-enable','dot-confirm','alerts','alerts','mute','unmute','dot-disable','stop'].map(action=>[run.id,action]));
+  assert.deepEqual(calls,['stop','start','alerts','dot-enable','dot-confirm','alerts','alerts','mute','unmute','dot-disable','stop'].map(action=>[run.id,action]));
   assert.deepEqual(errors,[]);
   console.log('Watch UI passed');
 }finally{

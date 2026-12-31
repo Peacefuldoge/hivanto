@@ -212,7 +212,9 @@ function watchControls(state){
   showDot(dot,!group.hidden&&enabled&&active&&state.status==='running');
   workspace.watch(state);
   if(group.hidden)return;
-  toggle.textContent=state.conversationWatch?(enabled?'关闭本对话监控':'开启本对话监控'):
+  const keepOff=$('watchKeepOff');
+  keepOff.hidden=state.watch?.health!=='waiting'||!!state.watch.manualOff;
+  toggle.textContent=state.watch?.health==='waiting'?'立即开启':state.conversationWatch?(enabled?'关闭本对话监控':'开启本对话监控'):
     (enabled?'关闭本批次监控':'开启本批次监控');
   mute.hidden=!enabled;
   mute.textContent=muted?'恢复通知':'静默通知';
@@ -221,7 +223,7 @@ function watchControls(state){
   $('watchImportant').hidden=filter!=='important';
   async function change(action){
     if(currentId!==current||group.hidden)return;
-    toggle.disabled=mute.disabled=alerts.disabled=$('dotConfirmation').disabled=$('dotToggle').disabled=true;
+    toggle.disabled=keepOff.disabled=mute.disabled=alerts.disabled=$('dotConfirmation').disabled=$('dotToggle').disabled=true;
     try{
       $('error').textContent='';
       await api('watch',{id:current,action,
@@ -233,9 +235,10 @@ function watchControls(state){
       if(currentId===current&&action==='alerts')alerts.value=filter;
       fail(e);
     }
-    finally{toggle.disabled=mute.disabled=alerts.disabled=$('dotConfirmation').disabled=$('dotToggle').disabled=false;}
+    finally{toggle.disabled=keepOff.disabled=mute.disabled=alerts.disabled=$('dotConfirmation').disabled=$('dotToggle').disabled=false;}
   }
   toggle.onclick=()=>change(enabled?'stop':'start');
+  keepOff.onclick=()=>change('stop');
   mute.onclick=()=>change(muted?'unmute':'mute');
   alerts.onchange=()=>change('alerts');
   $('dotConfirmation').onchange=()=>change('dot-confirm');

@@ -18,7 +18,7 @@ function read(fn){
 }
 
 export function watchDisabled(run){
-  const id=identity(run);
+  const id=identity(run)||(run.watchPendingUntil&&run.id);
   return !!id&&existsSync(file())&&read(db=>db.prepare('SELECT enabled FROM choices WHERE id=?').get(id)?.enabled===0);
 }
 

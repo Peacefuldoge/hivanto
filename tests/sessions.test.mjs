@@ -56,7 +56,7 @@ test('late receipt applies the saved Watch preference without affecting other ch
   const {api,start,root,file}=await fixture(t);
   await start({watch:false});
   const direct=await api.invoke('start',{mode:'solo',goal:'late receipt'});
-  assert.deepEqual(direct.watch,{health:'waiting',enabled:false,active:false});
+  assert.deepEqual(direct.watch,{health:'waiting',enabled:false,active:false,manual:true});
   assert.equal((await api.invoke('watch',{action:'status',id:direct.id})).watch.health,'waiting');
   const run=readTask(file,root,direct.id).run;
   assert.equal(existsSync(marker(root,run.executionId)),false);
@@ -82,7 +82,7 @@ test('a new chat waits without a worker, then subscribes once when verified',asy
   assert.equal(run.watch.health,'waiting');
   assert.equal(watchSnapshot(root,run.id),undefined);
   assert.equal(existsSync(watchDirectory(root)),false);
-  await assert.rejects(api.invoke('watch',{action:'start',id:run.id}),/等待识别/);
+  assert.equal(run.watch.manual,true);
   const state=readTask(file,root,run.id);
   assert.equal(watchForRun(root,{...state.run,watchPendingUntil:1}).manual,true);
   for(let n=0;n<40&&!watchSnapshot(root,run.id)?.active;n++)await new Promise(resolve=>setTimeout(resolve,100));
@@ -92,17 +92,40 @@ test('a new chat waits without a worker, then subscribes once when verified',asy
   assert.equal(watchSnapshot(root,run.id).health,'done');
 });
 
-test('an explicit preference before discovery waits for identity and overrides the saved choice',async t=>{
+test('explicit start is immediate and overrides the saved choice after identification',async t=>{
   const {api,root,change,start}=await fixture(t);
   change('explicit-late');
   await start({watch:false});
   const direct=await api.invoke('start',{mode:'solo',goal:'enable after discovery',watch:true});
-  assert.equal(direct.watch.health,'waiting');
-  assert.equal(existsSync(watchDirectory(root)),false);
-  for(let n=0;n<40&&!watchSnapshot(root,direct.id)?.active;n++)await new Promise(resolve=>setTimeout(resolve,100));
+  assert.equal(direct.watch.active,true);
+  assert.equal(direct.sessionId,undefined);
+  for(let n=0;n<40&&!(await api.invoke('status',{})).sessionId;n++)await new Promise(resolve=>setTimeout(resolve,100));
+  assert.ok((await api.invoke('status',{})).sessionId);
   assert.equal(watchSnapshot(root,direct.id)?.active,true);
   await api.invoke('observe',{id:direct.id,status:'done'});
   assert.equal((await start()).watch.active,true);
+});
+
+test('manual choices work immediately, keep discovering and persist only the final choice',async t=>{
+  const {api,change,start}=await fixture(t);
+  change(undefined);
+  const {id}=await api.invoke('start',{mode:'solo',goal:'choose now'});
+  const watch=async action=>(await api.invoke('watch',{id,action})).watch;
+  await watch('stop');
+  assert.equal((await watch('status')).manualOff,true);
+  await watch('start');
+  assert.equal((await api.invoke('status',{})).watch.active,true);
+  await watch('stop');
+  const pending=await api.invoke('status',{});
+  assert.equal(pending.sessionId,undefined);
+  assert.equal(pending.watch.manualOff,true);
+  change('immediate-manual');
+  for(let n=0;n<40&&!(await api.invoke('status',{})).sessionId;n++)await new Promise(resolve=>setTimeout(resolve,100));
+  const linked=await api.invoke('status',{});
+  assert.ok(linked.sessionId);
+  assert.equal(linked.watch,undefined);
+  await api.invoke('observe',{id,status:'done'});
+  assert.equal((await start()).watch,undefined);
 });
 
 test('slow discovery preserves a manual stop beyond 90 seconds and into the next batch',async t=>{
@@ -128,8 +151,6 @@ test('late verification keeps an explicitly started and muted watch',async t=>{
   change('slow-manual-start');
   await start({watch:false});
   const run=await api.invoke('start',{mode:'solo',goal:'manual start'});
-  const now=Date.now();
-  t.mock.method(Date,'now',()=>now+95000);
   await api.invoke('watch',{id:run.id,action:'start'});
   await api.invoke('watch',{id:run.id,action:'mute'});
   await new Promise(resolve=>setTimeout(resolve,650));
