@@ -30,6 +30,26 @@
 .sheet{padding:13px 15px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
 .sheet h2{margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .sheet h2:before{content:"";display:block;width:4px;height:14px;background:var(--blue);border-radius:3px}
+.outcome-head{justify-content:space-between;flex-wrap:wrap}
+.outcome-head>span:first-child{margin-right:auto}
+.redact-toggle{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--muted)}
+.redact-switch{position:relative;box-sizing:border-box;display:inline-block;width:40px;height:22px;padding:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--muted) 32%,var(--surface));cursor:pointer;transition:background .18s ease;flex:none}
+.redact-switch:hover{background:color-mix(in srgb,var(--muted) 44%,var(--surface))}
+.redact-switch[aria-checked="true"]{background:var(--green)}
+.redact-switch[aria-checked="true"]:hover{background:color-mix(in srgb,var(--green) 88%,#000)}
+.redact-thumb{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transform:translateX(0);transition:transform .18s ease;pointer-events:none}
+.redact-switch[aria-checked="true"] .redact-thumb{transform:translateX(18px)}
+.redact-switch:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.outcome-block>div{width:100%;min-width:0}
+.outcome-members{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.outcome-member{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.outcome-member b{color:var(--ink);font-weight:600}
+.outcome-full{white-space:pre-wrap;color:var(--ink);margin-top:4px;line-height:1.6}
+.outcome-more{margin-top:4px;font-size:12px;color:var(--ink);line-height:1.6}
+.outcome-more summary{cursor:pointer;list-style:none}
+.outcome-more summary::-webkit-details-marker{display:none}
+.outcome-expand{color:var(--blue);font-weight:500}
+[data-workspace] .report .outcome-sheet{grid-column:1/-1}
 .entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
 .entry+.entry{border-top:1px solid var(--line)}
 .entry:last-child{padding-bottom:2px}

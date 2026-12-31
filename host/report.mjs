@@ -59,6 +59,35 @@ export function report(card,documentMode=false){
       '</strong><p>'+esc(a.duty)+'</p></div>').join('');
     html+=group('协作图','<div class="tree">'+lead+(members?'<div class="stem"></div><div class="children">'+members+'</div>':'')+'</div>');
   }
+  if(card.outcome&&(card.outcome.goal||card.outcome.members?.length||card.outcome.result)){
+    const o=card.outcome;
+    const isRedacted=o.redacted!==false;
+    const statusLabel=s=>({done:'已完成',running:'进行中',failed:'失败',stop:'已中止',ready:'未开始'})[s]||'已完成';
+    const statusMode=s=>s==='failed'?'failed':s==='done'?'':'wait';
+    const toggle=!documentMode&&card.canReveal!==false?
+      '<span class="redact-toggle"><span class="redact-label">'+(isRedacted?'脱敏显示':'未脱敏')+'</span>'+
+      '<button type="button" class="redact-switch" role="switch" aria-checked="'+(isRedacted?'true':'false')+
+      '" aria-label="脱敏显示" data-action="toggle-redact"><span class="redact-thumb"></span></button></span>':'';
+    let body='';
+    if(o.goal)body+=row('总目标',esc(o.goal));
+    if(o.members?.length){
+      const lines=o.members.map(m=>'<div class="outcome-member"><span><b>'+esc(m.role)+'</b> · '+esc(m.summary)+'</span>'+
+        badge(statusLabel(m.status),statusMode(m.status))+'</div>').join('');
+      body+='<div class="entry outcome-block"><div><b>成员完成摘要</b><div class="outcome-members">'+lines+'</div></div></div>';
+    }
+    const art=o.artifacts;
+    const artText=art?.kind==='files'&&art.items?.length?esc(art.items.join(' · '))+'（共 '+art.items.length+' 个文件）':
+      art?.kind==='deliverables'&&art.items?.length?esc(art.items.join(' · '))+'（共 '+art.items.length+' 项交付物）':
+      '无仓库文件改动（只读讨论）';
+    body+=row('改动文件 / 交付物',artText);
+    if(o.result){
+      const resHtml=o.result.length>220?
+        '<details class="outcome-more"><summary>'+esc(o.result.slice(0,200))+'… <span class="outcome-expand">展开完整结论</span></summary><p class="outcome-full">'+esc(o.result)+'</p></details>':
+        '<p class="outcome-full">'+esc(o.result)+'</p>';
+      body+='<div class="entry outcome-block"><div><b>最终结论</b>'+resHtml+'</div></div>';
+    }
+    html+='<section class="sheet outcome-sheet"><h2 class="outcome-head"><span>本批成果摘要</span>'+toggle+'</h2>'+body+'</section>';
+  }
   if((run?.mode||card.discussion)&&run?.kind!=='code'&&!nodes.length&&!card.branch){
     html+=group('会话成员',Object.entries(agents).map(([key,a])=>row(label(key),esc(a.name),a.parent?'上级 · '+label(a.parent):'')).join(''));
   }else{

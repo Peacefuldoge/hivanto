@@ -1214,5 +1214,16 @@ window.hivantojiLabels = {
   "客户端未登录或鉴权失效": ["用戶端未登入或驗證失效", "Client not signed in or authentication failed"],
   "模型请求或执行超时": ["模型請求或執行逾時", "Model request or execution timed out"],
   "模型服务连接失败或暂不可用": ["模型服務連線失敗或暫不可用", "Model service connection failed or unavailable"],
-  "模型上下文长度超限": ["模型上下文長度超限", "Model context length exceeded"]
+  "模型上下文长度超限": ["模型上下文長度超限", "Model context length exceeded"],
+  "本批成果摘要": ["本批成果摘要", "Batch outcome summary"],
+  "脱敏显示": ["脫敏顯示", "Redacted"],
+  "未脱敏": ["未脫敏", "Unredacted"],
+  "总目标": ["總目標", "Goal"],
+  "成员完成摘要": ["成員完成摘要", "Member summaries"],
+  "改动文件 / 交付物": ["改動檔案 / 交付物", "Changed files / deliverables"],
+  "最终结论": ["最終結論", "Final conclusion"],
+  "无仓库文件改动（只读讨论）": ["無倉庫檔案改動（唯讀討論）", "No repository file changes (read-only discussion)"],
+  "展开完整结论": ["展開完整結論", "Show full conclusion"],
+  "本批次已完成 · 可前往「交付」页查看本批成果汇总": ["本批次已完成 · 可前往「交付」頁查看本批成果彙總", "Batch complete · Open the Delivery tab for the outcome summary"],
+  "查看交付摘要": ["查看交付摘要", "View delivery summary"]
 };

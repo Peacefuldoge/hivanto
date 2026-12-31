@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {isAbsolute,join,dirname,relative,sep} from 'node:path';
 import {realpathSync,statSync,existsSync} from 'node:fs';
 import {cardPage,sidePanel,cardData} from './card.mjs';
+import {buildOutcome} from './outcome.mjs';
 import {visual,progress} from './progress.mjs';
 import {protect,ready,activity} from './desktop-lease.mjs';
 import {desktopStatus,watchUpdates} from './desktop-update.mjs';
@@ -190,7 +191,10 @@ export async function controls(config,rt){
             db.exec('CREATE TABLE IF NOT EXISTS panel_frames(id TEXT,events INTEGER,status TEXT,at INTEGER,PRIMARY KEY(id,events,status))');
             db.prepare('INSERT OR IGNORE INTO panel_frames VALUES(?,?,?,?)').run(frame.runId,frame.events,frame.status,frame.at);
           }finally{db.close();}
-        },rt.readQuota));
+        },rt.readQuota,(runId,raw)=>{
+          const s=panelState(runId||id);
+          return s?buildOutcome(s,{raw,scrub:rt.scrub}):null;
+        }));
       }
       const panel=await panels.get(id);
       const action=panelAction(lead);

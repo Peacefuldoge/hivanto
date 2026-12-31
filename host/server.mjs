@@ -9,6 +9,7 @@ import {disabledWorkspaceChats} from './watch/conversations.mjs';
 import {control,watchNewBatch,watchForRun,list as watchList} from './watch/service.mjs';
 import {bunnySvg,bunnyCss} from './watch/bunny.mjs';
 import {deliveryHtml,deliveryClient,deliveryStyle,workspaceDelivery} from './delivery.mjs';
+import {buildOutcome} from './outcome.mjs';
 import {store,schedulerIdle} from './store.mjs';
 import {summarize} from './metrics.mjs';
 import {worktrees} from './worktrees.mjs';
@@ -229,6 +230,10 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           if(!entry||entry.archive)return json({});
           return json(await quotasFor({resources:resources(entry)},runtime.readQuota,
             new URLSearchParams(query).get('force')==='1'));
+        }
+        if (route==='panel/outcome' && req.headers['x-swarm-view']==='1') {
+          if (!entry) return json({error:'没有匹配的批次'},404);
+          return json(buildOutcome(entry,{raw:new URLSearchParams(query).get('raw')==='1',scrub:runtime.scrub}));
         }
         if (route==='panel/state' && req.headers['x-swarm-view']==='1') {
           if (!view) return json({runs:[]});

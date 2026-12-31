@@ -15,8 +15,40 @@ export function deliveryHtml(html){
 // resetting selection, scrolling or localized text during background refresh.
 function renderDelivery(card){
   const box=document.getElementById('deliveryView');
-  const html=card?report(card):'';
+  if(!box)return;
+  const st=renderDelivery._st||(renderDelivery._st={runId:'',redacted:true,data:null,sig:'',pending:'',card:null});
+  st.card=card;
+  if(!box._bound){
+    box._bound=true;
+    box.addEventListener('click',ev=>{
+      const btn=ev.target.closest?.('[data-action="toggle-redact"]');
+      if(!btn||!st.card?.run?.id)return;
+      st.redacted=!st.redacted;
+      if(st.redacted&&st.data&&st.data.redacted===false)st.data=null;
+      st.sig='';
+      renderDelivery(st.card);
+    });
+  }
+  const runId=card?.run?.id||'';
+  if(runId!==st.runId){st.runId=runId;st.redacted=true;st.data=null;st.sig='';st.pending='';}
+  const live=runId&&!document.documentElement.hasAttribute('data-mcp');
+  const outcome=card?.outcome||(st.data&&st.data.id===runId&&st.data.redacted===st.redacted?st.data:null);
+  const view=card?{...card,...(outcome?{outcome}:{}),canReveal:live}:null;
+  const html=view?report(view):'';
   if(html!==box.source)box.innerHTML=box.source=html;
+  if(live&&!card?.outcome){
+    const sig=runId+'|'+card.status+'|'+(card.run.events?.length||0)+'|'+(st.redacted?'1':'0');
+    if(st.sig!==sig&&st.pending!==sig){
+      st.pending=sig;
+      const url='outcome?id='+encodeURIComponent(runId)+(st.redacted?'':'&raw=1');
+      fetch(url,{headers:{'X-Swarm-View':'1'},cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+        if(st.pending===sig)st.pending='';
+        if(!data||st.runId!==runId||(data.redacted!==st.redacted))return;
+        st.sig=sig;st.data=data;
+        if(st.card?.run?.id===runId)renderDelivery(st.card);
+      },()=>{if(st.pending===sig)st.pending='';});
+    }
+  }
 }
 
 // Send the same allow-listed fields as a chat card. The selected run already

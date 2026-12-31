@@ -290,6 +290,22 @@
       failBox.hidden=!failed;
       if(failed)failBox.innerHTML=`<strong>异常原因</strong><span>${esc(reason)}</span>`;
     }
+    const doneBox=$('doneNote');
+    if(doneBox){
+      const hasDelivery=Boolean($('deliveryView'));
+      const showDone=status[ROOT]==='done'&&hasDelivery&&tab!=='delivery';
+      doneBox.hidden=!showDone;
+      if(showDone&&!doneBox.dataset.ready){
+        doneBox.dataset.ready='1';
+        doneBox.innerHTML='<span>本批次已完成 · 可前往「交付」页查看本批成果汇总</span><button type="button" class="done-jump" data-action="go-delivery">查看交付摘要</button>';
+        doneBox.onclick=ev=>{
+          if(!ev.target.closest?.('[data-action="go-delivery"]'))return;
+          state.tab='delivery';
+          render();
+          rememberView();
+        };
+      }
+    }
     $('msgCount').textContent=messages.length;
     document.querySelector('.timebar').hidden=$('roster').hidden=tab==='resources'||federated&&tab==='delivery';
     $('footnote').hidden=federated&&tab==='delivery';
