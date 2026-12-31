@@ -184,6 +184,16 @@ function wake(root){
   });
 }
 
+// Project only the pending state. The task store owns the discovery deadline.
+function waiting(run){
+  return run?.status==='running'&&!run.sessionId&&run.watchPendingUntil>Date.now();
+}
+
+export function watchForRun(root,run,details=false){
+  if(waiting(run))return {enabled:false,active:false,health:'waiting'};
+  return watchSnapshot(root,run?.id,run?.executionId,details);
+}
+
 // One observer per newly launched batch. Never re-subscribe on later saves,
 // including after a user has stopped Watch. Recovery and resume bypass this hook.
 export function watchNewBatch(source,save,enabled){
@@ -197,6 +207,10 @@ export function watchNewBatch(source,save,enabled){
       started=true;
       if(run.status!=='running')return;
       try{
+        if(run.watchPendingUntil&&!run.sessionId){
+          if(typeof enabled==='boolean')rememberWatch(run,enabled);
+          return;
+        }
         if(enabled===false||(enabled!==true&&watchDisabled(run))){
           if(enabled===false)rememberWatch(run,false);
           return;
@@ -230,19 +244,30 @@ export function watchNewBatch(source,save,enabled){
   };
 }
 
-// Apply a late, verified native identity without reviving a stopped run.
-export async function bindBatchWatch(root,source,run){
+// Only the original discovery callback may start a newly identified execution.
+export async function bindBatchWatch(root,source,run,{pending=false}={}){
+  if(pending){
+    const current=readTask(source,root,run.id)?.run;
+    if(!current?.sessionId||current.sessionId!==run.sessionId||current.executionId!==run.executionId)return;
+    if(bindWatchChoice(current)&&current.status==='running')
+      await control(root,source,run.id,'start',{automatic:true});
+    return;
+  }
   if(!bindWatchChoice(run)&&watchSnapshot(root,run.id,run.executionId)?.enabled)
     await control(root,source,run.id,'stop',{automatic:true});
 }
 
 export async function control(root,source,id,action,{automatic=false,notify=false,launch=wake,alerts,confirmation,feed}={}){
   if(!root||!id)throw Error('请选择授权项目中的批次');
-  if(action==='status'||action==='incidents')return watchSnapshot(root,id)??{enabled:false};
+  if(action==='status'||action==='incidents'){
+    const run=readTask(source,root,id)?.run;
+    return (run?watchForRun(root,run):watchSnapshot(root,id))??{enabled:false};
+  }
   if(!['start','stop','mute','unmute','dot-enable','dot-disable','alerts','dot-confirm'].includes(action))throw Error('未知的 Watch 操作');
   const channel=notify?channelId(webhook()):null;
   const state=['start','dot-enable'].includes(action)&&readTask(source,root,id);
   if(action==='start'&&state?.run?.status!=='running')throw Error('只能监控本项目正在运行的批次');
+  if(action==='start'&&waiting(state.run))throw Error('等待识别对话，暂未开启监控');
   const db=connect(root);
   try{
     const result=transaction(db,id,()=>{

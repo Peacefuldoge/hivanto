@@ -118,9 +118,9 @@ test('desktop MCP and independent dashboard see one detached Watch, including af
 
 test('automatic Watch samples the running conversation, respects stop and never enables external delivery', {timeout:15000},async t=>{
   const root=mkdtempSync(join(process.env.HIVANTO_HOME,'auto-')),file=join(root,'test.sqlite');
-  const api=await controls({root,file,lead:'codex',max:2,scope:['.'],quiet:true},{list:[],scrub:String});
+  const api=await controls({root,file,lead:'codex',max:2,scope:['.'],quiet:true},{list:[],scrub:String,discoverSession:async()=>'verified-auto'});
   t.after(()=>api.close());
-  const first=await api.start({mode:'solo',goal:'local only'});
+  const first=await api.start({...api.context(),mode:'solo',goal:'local only'});
   const {id,watch}=first;
   assert.equal(watch?.active,true);
   assert.equal(watch.delivery,undefined);
@@ -135,7 +135,7 @@ test('automatic Watch samples the running conversation, respects stop and never 
   assert.equal(update.watch,undefined);
   await api.observe({id,status:'done'});
   assert.equal(watchSnapshot(root,id),undefined);
-  const second=await api.start({mode:'solo',goal:'no watch',watch:false});
+  const second=await api.start({...api.context(),mode:'solo',goal:'no watch',watch:false});
   assert.equal(second.watch,undefined);
   await api.observe({id:second.id,status:'done'});
   assert.equal(watchSnapshot(root,second.id),undefined);

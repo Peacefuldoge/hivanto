@@ -219,6 +219,7 @@
   }
   function showWatch(run){
     const box=$('watch'),watch=run.watch;
+    $('watchWaiting').hidden=watch?.health!=='waiting';
     box.hidden=watch?.enabled!==true;
     if(box.hidden||box.dataset.batch!==run.id)box.open=false;
     if(box.hidden){

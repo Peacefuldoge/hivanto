@@ -252,7 +252,12 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
         }catch(e){finish(ctrl.signal.aborted?'stop':'failed',rt.scrub(e.message,320));}
       })();
     }
-    return {snapshot:()=>state,record,finished,async close(){
+    return {snapshot:()=>{
+      // Reported events replace state with a clone while discovery may still
+      // be updating the original run. Reflect the verified link immediately.
+      if(config.session)Object.assign(state.run,config.session.fields);
+      return state;
+    },record,finished,async close(){
       ctrl.abort();
       try{await finished;}finally{closeDb();}
     }};

@@ -3,6 +3,7 @@ window.hivantoLabels = {
   "工作空间":["工作空間","Workspace"],
   "空间导航":["空間導覽","Workspace navigation"],
   "空间名称":["空間名稱","Workspace name"],
+  "监控 · 等待识别":["監控 · 等待識別","Watch · Waiting for chat identification"],
   "自动开启监控":["自動開啟監控","Start Watch automatically"],
   "仅本机巡检，按对话记住":["僅本機巡檢，按對話記住","Local only · Saved per chat"],
   "开启本对话监控":["開啟本對話監控","Start Watch for this chat"],

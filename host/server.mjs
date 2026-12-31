@@ -5,7 +5,7 @@ import {randomBytes} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {disabledWorkspaceChats} from './watch/conversations.mjs';
-import {control,watchNewBatch,watchSnapshot,list as watchList} from './watch/service.mjs';
+import {control,watchNewBatch,watchForRun,list as watchList} from './watch/service.mjs';
 import {bunnySvg,bunnyCss} from './watch/bunny.mjs';
 import {deliveryHtml,deliveryClient,deliveryStyle,workspaceDelivery} from './delivery.mjs';
 import {store,schedulerIdle} from './store.mjs';
@@ -213,7 +213,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const remote=selected&&!local?desktop?.read(selected):null;
         const entry=local||remote;
         const view=entry?.run;
-        const watch=watchSnapshot(inventoryRoot,view?.id,view?.executionId,route==='status');
+        const watch=watchForRun(inventoryRoot,view,route==='status');
         if(route==='metrics')return view?json(summarize(view)):json({error:'没有可导出的批次'},404);
         if(route==='panel/quota'&&req.headers['x-swarm-view']==='1'){
           if(!entry||entry.archive)return json({});
@@ -242,7 +242,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const record=entry;
           const isCode=record?.kind==='code';
           const safe=isCode?progress(record):null;
-          const watchAvailable=!!(inventoryRoot&&record?.root===inventoryRoot&&!record.archive&&(remote||file!==':memory:')&&(status==='running'||watch));
+          const watchAvailable=!!(watch?.health!=='waiting'&&inventoryRoot&&record?.root===inventoryRoot&&!record.archive&&(remote||file!==':memory:')&&(status==='running'||watch));
           const conversationWatch=!!(view&&(isWorkspaceSession(view.sessionId)||sessionFields(view).sessionId));
           const diagnostics=isCode?{reviewable:reviewable(record,inventoryRoot),acceptance:safe.acceptance,rejections:safe.rejections,reassignments:safe.reassignments}:{};
           const checks=isCode?record.checks.map(({sha,test,review})=>({
@@ -330,7 +330,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const job={pause:()=>ctrl.abort(),cancel:()=>ctrl.abort(Error('cancel'))};
           const ready=Promise.withResolvers();
           job.finished=develop(code.plan,runtime,state=>{
-            if(code.session)Object.assign(state.run,code.session.fields);
+            if(prior)delete state.run.watchPendingUntil;
+            else if(code.session)Object.assign(state.run,code.session.fields);
             job.run=state.run;
             save(state);
             ready.resolve();

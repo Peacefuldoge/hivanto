@@ -15,7 +15,7 @@ import {refreshable} from './refresh.mjs';
 import {projectList,requireRepo,privateSpacePath} from './projects.mjs';
 import {graph,bounds} from './planner.mjs';
 import {readFeed} from './watch/dot.mjs';
-import {bindBatchWatch,control,watchSnapshot} from './watch/service.mjs';
+import {bindBatchWatch,control,watchForRun} from './watch/service.mjs';
 import {store} from './store.mjs';
 import {previewReassignment} from './reassign.mjs';
 import {modes,policy,providerSpec,chooseMode} from './modes.mjs';
@@ -105,7 +105,7 @@ export async function controls(config,rt){
       (state.maxMembers??0)<=max;
   }
   const conversations=sessionManager(config,rt,authorized,state=>{
-    bindBatchWatch(root,file,state.run).catch(()=>console.error('无法同步对话监控偏好')).finally(preview);
+    bindBatchWatch(root,file,state.run,{pending:true}).catch(()=>console.error('无法同步对话监控偏好')).finally(preview);
   });
   function latest(db){
     // A resumed batch keeps its original rowid and start time. Order by
@@ -209,7 +209,7 @@ export async function controls(config,rt){
     if(!s)return {status:'idle'};
     // Symbol survives object spreads but stays out of tool text and JSON logs.
     const view=progress(s);
-    const watch=watchSnapshot(root,s.run.id,s.run.executionId);
+    const watch=watchForRun(root,s.run);
     if(watch)view.watch=watch;
     view.repository=repository.get();
     function member([key,a]){

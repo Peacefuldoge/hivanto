@@ -107,13 +107,14 @@ test('ACP board posts are separate from direct routes and ambiguous agent names 
 async function fixture(t,rt=only){
   const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-modes-')));
   const cfg={...binding(['codex','--root',dir]),file:join(dir,'db.sqlite')};
+  rt={...rt,discoverSession:async()=>'modes-fixture'};
   const api=await controls(cfg,rt);
   t.after(async()=>{await api.close();rmSync(dir,{force:true,recursive:true,maxRetries:4});});
   return {api,dir,cfg,rt};
 }
 test('solo tracks the current conversation only, observing cannot dispatch or leak text',async t=>{
   const {api,cfg}=await fixture(t);
-  const start=await api.start({goal:'只用 Codex 分析 secret'});
+  const start=await api.start({...api.context(),goal:'只用 Codex 分析 secret'});
   assert.equal(start.mode,'solo');
   assert.equal(start.watch?.active,true);
   assert.equal(start.driver,'conversation');
@@ -153,7 +154,7 @@ test('isolated native driver does not invoke other vendors',async t=>{
     emit({kind:'spawn',id:'M1',parent:'lead'});emit({kind:'done',id:'M1'});
     return {result:'secret answer',missing:0};
   }});
-  const first=await api.start({goal:'原生蜂群',driver:'session'});
+  const first=await api.start({...api.context(),goal:'原生蜂群',driver:'session'});
   const last=await api.status({waitSeconds:1});
   assert.equal(last.watch?.health,'done');
   assert.equal(last.result,'secret answer');
@@ -168,7 +169,7 @@ test('same vendor discussion uses independent roles with no cross-vendor probing
       const data=JSON.parse(text.split('\n').at(-1));
       return data.members?'{"M1":"A","M2":"B"}':data.job?'{"report":"OK","messages":[]}':'OK';
     }});
-  const first=await api.start({goal:'同厂商讨论',taskType:'discussion'});
+  const first=await api.start({...api.context(),goal:'同厂商讨论',taskType:'discussion'});
   const result=await api.status({waitSeconds:2});
   assert.equal(result.watch?.health,'done');
   assert.equal(result.id,first.id);
@@ -206,8 +207,8 @@ test('same vendor nested code task delegates, checks handoff, integrates, preser
   const api=await controls(cfg,rt);
   try{
     const base=git('rev-parse','HEAD');
-    await api.explore({});
-    const start=await api.start({goal:'同厂商蜂群开发',nested:true,maxMembers:3,
+    const {contextKey}=await api.explore({});
+    const start=await api.start({contextKey,goal:'同厂商蜂群开发',nested:true,maxMembers:3,
       jobs:[{id:'M1',provider:'codex',task:'answer',files:['answer.mjs'],dependsOn:[],model:'writer',effort:'high'},
         {id:'M2',provider:'codex',task:'test',files:['x.test.mjs'],dependsOn:['M1'],parent:'M1',nativeChildren:1}],
       tests:['x.test.mjs']});

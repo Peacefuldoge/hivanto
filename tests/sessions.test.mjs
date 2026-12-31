@@ -7,6 +7,10 @@ import {join} from 'node:path';
 import {binding,router} from '../host/native.mjs';
 import {desktopHistory} from '../host/desktop-history.mjs';
 import {aggregate} from '../host/sessions.mjs';
+import {marker,watchDirectory} from '../host/watch/pulse.mjs';
+import {watchSnapshot,watchForRun} from '../host/watch/service.mjs';
+import {readTask} from '../host/desktop-history.mjs';
+import {existsSync} from 'node:fs';
 import {scrub} from '../bridge/src/process.js';
 
 async function fixture(t){
@@ -21,7 +25,7 @@ async function fixture(t){
     await api.invoke('observe',{id:r.id,status,summary:'private decision token=confidential'});
     return r;
   }
-  return {root,api,start,change:id=>{native=id;}};
+  return {root,file:config.file,api,start,change:id=>{native=id;}};
 }
 
 test('Watch follows a verified chat across launches and restarts until explicitly re-enabled',async t=>{
@@ -49,9 +53,15 @@ test('Watch follows a verified chat across launches and restarts until explicitl
 });
 
 test('late receipt applies the saved Watch preference without affecting other chats',async t=>{
-  const {api,start}=await fixture(t);
+  const {api,start,root,file}=await fixture(t);
   await start({watch:false});
   const direct=await api.invoke('start',{mode:'solo',goal:'late receipt'});
+  assert.deepEqual(direct.watch,{health:'waiting',enabled:false,active:false});
+  assert.equal((await api.invoke('watch',{action:'status',id:direct.id})).watch.health,'waiting');
+  const run=readTask(file,root,direct.id).run;
+  assert.equal(existsSync(marker(root,run.executionId)),false);
+  assert.equal(existsSync(watchDirectory(root)),false);
+  await api.invoke('observe',{id:direct.id,events:[{id:'lead',kind:'progress',step:'verify'}]});
   for(let n=0;n<40;n++){
     const state=await api.invoke('status',{});
     if(state.sessionId&&!state.watch)break;
@@ -60,8 +70,50 @@ test('late receipt applies the saved Watch preference without affecting other ch
   const linked=await api.invoke('status',{});
   assert.ok(linked.sessionId);
   assert.equal(linked.watch,undefined);
+  assert.equal(existsSync(watchDirectory(root)),false);
   await api.invoke('observe',{id:direct.id,status:'done'});
   await start({watch:true});
+});
+
+test('a new chat waits without a worker, then subscribes once when verified',async t=>{
+  const {api,root,file,change}=await fixture(t);
+  change('new-late-chat');
+  const run=await api.invoke('start',{mode:'solo',goal:'wait'});
+  assert.equal(run.watch.health,'waiting');
+  assert.equal(watchSnapshot(root,run.id),undefined);
+  assert.equal(existsSync(watchDirectory(root)),false);
+  await assert.rejects(api.invoke('watch',{action:'start',id:run.id}),/等待识别/);
+  const state=readTask(file,root,run.id);
+  assert.equal(watchForRun(root,{...state.run,watchPendingUntil:1}),undefined);
+  for(let n=0;n<40&&!watchSnapshot(root,run.id)?.active;n++)await new Promise(resolve=>setTimeout(resolve,100));
+  assert.equal((await api.invoke('status',{})).watch.active,true);
+  assert.ok(existsSync(marker(root,state.run.executionId)));
+  await api.invoke('observe',{id:run.id,status:'done'});
+  assert.equal(watchSnapshot(root,run.id).health,'done');
+});
+
+test('an explicit preference before discovery waits for identity and overrides the saved choice',async t=>{
+  const {api,root,change,start}=await fixture(t);
+  change('explicit-late');
+  await start({watch:false});
+  const direct=await api.invoke('start',{mode:'solo',goal:'enable after discovery',watch:true});
+  assert.equal(direct.watch.health,'waiting');
+  assert.equal(existsSync(watchDirectory(root)),false);
+  for(let n=0;n<40&&!watchSnapshot(root,direct.id)?.active;n++)await new Promise(resolve=>setTimeout(resolve,100));
+  assert.equal(watchSnapshot(root,direct.id)?.active,true);
+  await api.invoke('observe',{id:direct.id,status:'done'});
+  assert.equal((await start()).watch.active,true);
+});
+
+test('ending before discovery never creates a subscription',async t=>{
+  const {api,root}=await fixture(t);
+  const run=await api.invoke('start',{mode:'solo',goal:'quick'});
+  assert.equal(run.watch.health,'waiting');
+  const result=await api.invoke('observe',{id:run.id,status:'done'});
+  assert.equal(result.watch,undefined);
+  await new Promise(resolve=>setTimeout(resolve,600));
+  assert.ok((await api.invoke('status',{})).sessionId);
+  assert.equal(existsSync(watchDirectory(root)),false);
 });
 
 test('explicit continuation is bounded, redacted and scoped to a verified conversation',async t=>{

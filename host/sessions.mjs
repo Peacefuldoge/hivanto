@@ -98,7 +98,11 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
   }
   async function prepare({contextKey,inherit=false}){
     const fields={projectId:project,...(inherit===true?{inheritanceRequested:true}:{})};
-    if(!contextKey)return {fields};
+    function unbound(){
+      if(file!==':memory:')fields.watchPendingUntil=Date.now()+90000;
+      return {fields};
+    }
+    if(!contextKey)return unbound();
     const ticket=keys.get(contextKey);
     keys.delete(contextKey);
     if(!ticket||Date.now()-ticket.start>900000)throw Error('对话凭据无效或已使用，请重新调用 swarm_context 或 swarm_explore');
@@ -117,28 +121,30 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
       }
       await sleep(180);
     }while(Date.now()<until);
-    return {fields};
+    return unbound();
   }
   // Older clients have no preflight. Match the exact start receipt after it is
   // written. A late match groups the run but cannot retroactively inject context.
   function follow(state,fields){
     if(fields.sessionId||file===':memory:')return;
     const {id,start,mode}=state.run;
-    const deadline=Date.now()+90000;
+    const deadline=fields.watchPendingUntil;
     const tick=async()=>{
       pending.delete(timer);
       if(closed||Date.now()>deadline)return;
       try{
         const sessionId=await identify({id,start,mode,tool:'swarm_start'});
-        if(closed)return;
+        if(closed||Date.now()>deadline)return;
         if(sessionId){
           const prior=previous(sessionId,id);
-          const link={sessionId,...(prior?{previousRunId:prior.run.id}:{})};
+          const link={sessionId,watchPendingUntil:null,...(prior?{previousRunId:prior.run.id}:{})};
           const db=new DatabaseSync(file);
           try{
-            db.prepare(`UPDATE tasks SET data=json_patch(data,?) WHERE id=?
-              AND json_extract(data,'$.run.projectId')=? AND json_extract(data,'$.run.sessionId') IS NULL`)
-              .run(JSON.stringify({run:link}),id,project);
+            const updated=db.prepare(`UPDATE tasks SET data=json_patch(data,?) WHERE id=?
+              AND json_extract(data,'$.run.projectId')=? AND json_extract(data,'$.run.sessionId') IS NULL
+              AND json_extract(data,'$.run.executionId')=?`)
+              .run(JSON.stringify({run:link}),id,project,state.run.executionId);
+            if(!updated.changes)return;
           }finally{db.close();}
           Object.assign(fields,link);
           Object.assign(state.run,link);

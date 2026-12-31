@@ -23,11 +23,20 @@ try{
   assert.equal(await page.isVisible('#watch'),false);
   assert.equal(await page.locator('#watchToggle').count(),0);
   assert.equal(await page.locator('#dotToggle').count(),0);
+  run.watch={health:'waiting',enabled:false,active:false};
+  side.notify();
+  await page.locator('#watchWaiting').waitFor();
+  assert.match(await page.innerText('#watchWaiting'),/等待识别/);
+  assert.equal(await page.isVisible('#watch'),false);
+  await page.selectOption('#language','en');
+  await page.locator('#watchWaiting:text("Waiting for chat identification")').waitFor();
+  await page.selectOption('#language','zh-CN');
   const snapshot={enabled:true,active:true,checkedAt:start,delivery:'accepted',incidents:[{code:'W04',member:'M1',at:start,open:false}]};
   for(const [health,name] of Object.entries({normal:'Breathe',attention:'Hop',decision:'Tilt',done:'Dance',paused:'Sleep',offline:'Sigh'})){
     run.watch={...snapshot,health,dot:{enabled:true}};
     side.notify();
     await page.waitForSelector('#watch[data-health='+health+']');
+    assert.equal(await page.isVisible('#watchWaiting'),false);
     assert.equal(await page.locator('#watch .bunny').evaluate(el=>getComputedStyle(el).animationName),'watch'+name);
     assert.ok(await page.locator('#watch .'+health).first().isVisible());
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
