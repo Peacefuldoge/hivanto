@@ -49,18 +49,18 @@
 ### Windows 安装器
 
 1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
-2. Windows 双击 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivantoji\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Install-Hivantoji.cmd) 使用命令行安装。
+2. Windows 双击 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.5.0/Hivantoji-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivantoji\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.5.0/Install-Hivantoji.cmd) 使用命令行安装。
 3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
 
 ### 升级已有安装
 
-> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.4.0)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
+> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.5.0)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
 
 打开项目协作空间的「设置 → 版本与更新」，或在安装目录运行 `node bin/hivantoji.mjs update`。[查看升级指南](docs/features/updates.md)
 
 ### 启动万朵叽
 
-安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivantoji。v2.4.0 的安装器还可勾选 **创建桌面快捷方式**，默认不勾选。
+安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivantoji。v2.5.0 的安装器还可勾选 **创建桌面快捷方式**，默认不勾选。
 
 ![Hivantoji 工作空间首页，演示数据](installer/home-zh.png)
 
@@ -177,7 +177,7 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 项目协作空间、对话侧栏和嵌入卡片共用「交付」页。选择代码批次，点「资源」右侧的「交付」，查看各成员的依赖与提交、集成测试和审查结果。回放时，交付页仍展示该批次最新的验收状态。
 
 <details>
-<summary>展开 v2.4.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
+<summary>展开 v2.5.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
 ![Hivantoji 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-25-zh.png)
 
@@ -223,7 +223,7 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
-**v2.5.0 新增** · 本地预览。[执行预算、按任务选模与 HTTPS 手机审批](docs/v2.5.md)。安装包仍为上一发布版。
+**v2.5.0 新增** · [执行预算、按任务选模与 HTTPS 手机审批](docs/v2.5.md)。
 
 **v2.4.0 新增** · 同一对话一次唤起，自动判断追加、新开和继承。支持随时退出。
 

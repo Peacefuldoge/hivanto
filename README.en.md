@@ -48,12 +48,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows installer
 
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Install-Hivantoji.cmd).
+2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.5.0/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.5.0/Install-Hivantoji.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
 ### Upgrade an existing installation
 
-> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.4.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.5.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
 Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivantoji.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
 
@@ -217,7 +217,7 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 
 ## Recent releases
 
-**New in v2.5.0** · Local preview. [Execution budgets, lightweight models and HTTPS approvals](docs/v2.5.md#english). Downloads below are from the previous release.
+**New in v2.5.0** · [Execution budgets, lightweight models and HTTPS approvals](docs/v2.5.md#english).
 
 **New in v2.4.0** · Conversation routing keeps follow-ups in the current batch or starts a new one with a scoped handover.
 

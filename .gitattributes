@@ -2,3 +2,10 @@
 *.png binary
 *.zip binary
 *.cmd text eol=crlf
+
+# Keep demo media out of release archives.
+*.gif export-ignore
+*.mp4 export-ignore
+*.webm export-ignore
+*.mov export-ignore
+*.avi export-ignore

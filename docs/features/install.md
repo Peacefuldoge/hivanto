@@ -2,7 +2,7 @@
 
 # 新机器安装
 
-> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.4.0)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
+> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.5.0)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
 
 **简体中文** · [English](install.en.md)
 
@@ -17,7 +17,7 @@
 不要添加任何项目或目录授权。请汇报版本、客户端注册状态以及需要我完成的登录或重启步骤。
 ```
 
-Windows 也可以下载 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-Setup.exe)，双击后点 **一键安装**。安装器未签名，需要联网。安装时不选择项目。安装后从开始菜单打开 Hivantoji，或直接点 **打开首页**。
+Windows 也可以下载 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.5.0/Hivantoji-Setup.exe)，双击后点 **一键安装**。安装器未签名，需要联网。安装时不选择项目。安装后从开始菜单打开 Hivantoji，或直接点 **打开首页**。
 
 ## 1. 准备环境
 

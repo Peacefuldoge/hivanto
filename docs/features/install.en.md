@@ -2,7 +2,7 @@
 
 # Install Hivantoji
 
-> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.4.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.5.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
 [简体中文](install.md) · **English**
 
@@ -12,7 +12,7 @@ These steps were tested on Windows with PowerShell. On macOS and Linux, use `npm
 
 > Check Git, Node.js 22.16+ and npm. Clone https://github.com/Peacefuldoge/hivantoji.git into a separate directory under my home folder. For existing installs, verify the origin and preserve local changes, settings and grants. Run `node bin/hivantoji.mjs setup --dry-run` and `node bin/hivantoji.mjs setup` in the installation directory. Do not authorize any directories or projects. Report the version, registered clients and any login or restart steps.
 
-On Windows, double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-Setup.exe) and choose **Install**. The unsigned online installer requires no project. Click **Open home** after setup or launch Hivantoji from the Start menu.
+On Windows, double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.5.0/Hivantoji-Setup.exe) and choose **Install**. The unsigned online installer requires no project. Click **Open home** after setup or launch Hivantoji from the Start menu.
 
 ## 1. Prerequisites
 
