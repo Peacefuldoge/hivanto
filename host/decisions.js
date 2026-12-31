@@ -5,6 +5,7 @@ function decisionCards(container,g,submit){
   function button(box,text,request,action){
     const b=node('button',text);
     b.type='button';
+    b.dataset.action=action;
     b.onclick=async()=>{
       const note=['pause','resume'].includes(action)?'':prompt(label('批注（打回必填）','Comment (required for revision)'),'');
       if(note===null||action==='return'&&!note.trim())return;
@@ -20,7 +21,7 @@ function decisionCards(container,g,submit){
   }
   for(const q of g.pending){
     const card=node('section','');
-    card.append(node('b',q.member+' · '+label('等待决策','Decision required')),node('p',q.question));
+    card.append(node('b',(q.member==='lead'?label('主控','Lead'):q.member)+' · '+label('等待决策','Decision required')),node('p',q.question));
     if(q.options)q.options.forEach((v,i)=>button(card,(i?'B':'A')+' · '+v,q.id,i?'B':'A'));
     else if(q.hold)button(card,label('继续派发','Resume dispatch'),q.id,'resume');
     else{

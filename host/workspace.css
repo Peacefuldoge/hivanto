@@ -234,3 +234,23 @@ body>#error{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-ind
   #batchBar #historySession{min-width:0;max-width:100%}
   dialog{padding-inline:13px}
 }
+
+#guardDrawer{width:min(480px,100%);scroll-padding-top:76px}
+#guardDrawer h3{margin:22px 0 8px;font-size:14px}
+#guardDrawer small{line-height:1.65}
+#requests{display:grid;gap:12px;min-width:0}
+#requests section{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0;padding:16px;margin:0}
+#requests section>*{min-width:0}
+#requests b,#requests p{flex-basis:100%}
+#requests b{color:var(--accent)}
+#requests p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.8;margin:0 0 3px;color:var(--ink)}
+#requests button{white-space:normal;overflow-wrap:anywhere;text-align:start;padding:9px 14px;min-height:40px}
+#requests button[data-action=continue],#requests button[data-action=resume]{background:var(--accent);color:var(--surface);border-color:transparent}
+#requests button:is([data-action=A],[data-action=B]){width:100%}
+#requests>button{justify-self:start;color:var(--amber)}
+#usageLine{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:6px 14px}
+#guardDrawer .guardRow{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:8px 0;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+#guardDrawer .guardRow strong{min-width:0;overflow-wrap:anywhere;font-weight:560;color:var(--ink);font-variant-numeric:tabular-nums}
+#guardDrawer .guardRow.tripped strong{color:var(--bad)}
+#guardDrawer .guardRow time{font-variant-numeric:tabular-nums}
+#guardDrawer #usageLine .guardRow{padding:7px 10px;background:var(--bg);border-radius:8px;border:0}

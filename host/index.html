@@ -107,10 +107,12 @@
 </dialog>
 <dialog id="guardDrawer" aria-labelledby="guardTitle">
   <div class="drawerHead"><h2 id="guardTitle">执行护栏与决策</h2><button data-close aria-label="关闭">×</button></div>
-  <p id="usageLine"></p>
-  <small>* 部分统计，? 未知。仅限已授权任务，暂停新派发不撤回在途操作。</small>
   <div id="requests"></div>
-  <p id="audit"></p>
+  <h3>执行预算</h3>
+  <div id="usageLine"></div>
+  <small>* 部分统计，? 未知。仅限已授权任务，暂停新派发不撤回在途操作。</small>
+  <div hidden><h3>成员选模</h3><div id="routes" translate="no"></div></div>
+  <div hidden><h3>最近操作</h3><div id="audit"></div></div>
 </dialog>
 <dialog id="phoneDrawer" aria-labelledby="phoneTitle">
   <div class="drawerHead"><h2 id="phoneTitle">手机查看</h2><button data-close aria-label="关闭">×</button></div>

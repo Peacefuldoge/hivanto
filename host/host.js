@@ -99,18 +99,56 @@ function configureMode(){
   $('remove').disabled=rows.length<=2;
   $('add').disabled=rows.length>=9;
 }
-let activeGuard;
+let activeGuard,decisionKey;
 function showGuard({guard:g,id,status,routing}){
   activeGuard=g;
   $('guardOpen').hidden=!g;
-  $('requests').replaceChildren();
-  $('audit').textContent=$('usageLine').textContent='';
-  if(!g)return;
-  $('usageLine').textContent=usageLine(g);
+  const requests=$('requests');
+  for(const key of ['usageLine','routes','audit'])$(key).replaceChildren();
+  if(!g){
+    requests.replaceChildren();
+    decisionKey=null;
+    if($('guardDrawer').open)$('guardDrawer').close();
+    return;
+  }
   const tr=window.hivantojiLanguage.text;
-  $('guardOpen').textContent=g.reason?'⏸ '+tr('执行护栏')+' · '+g.reason:g.pending.length?tr('等待决策')+' · '+g.pending.length:tr('执行护栏');
-  $('audit').textContent=Object.entries(routing||{}).map(([member,r])=>r.by+' → '+member+' · '+r.model+' · '+(r.effort||'默认强度')).join(' / ')+' '+g.audit.slice(-8).map(a=>new Date(a.at).toLocaleTimeString()+' · '+a.member+' · '+a.action).join(' / ');
-  if(status==='running')decisionCards($('requests'),g,data=>api('decision',{id,...data}));
+  const member=k=>k==='lead'?tr('主控'):k;
+  const names={tokens:'Token',seconds:'运行秒数',messages:'消息',calls:'模型调用',reworks:'返工',repeat:'重复退回',files:'文件'};
+  const title=g.reason?'⏸ '+tr('执行护栏')+' · '+tr(names[g.reason]):g.pending.length?tr('等待决策')+' · '+g.pending.length:tr('执行护栏');
+  $('guardOpen').textContent=title;
+  const key=JSON.stringify([id,status,document.documentElement.lang,g.epoch,g.pause,g.held,g.pending]);
+  if(key!==decisionKey){
+    decisionKey=key;
+    requests.replaceChildren();
+    if(status==='running')decisionCards(requests,g,data=>api('decision',{id,...data}));
+  }
+  function row(box,label,value){
+    const line=document.createElement('div'),left=document.createElement(box==='audit'?'time':'span'),right=document.createElement('strong');
+    line.className='guardRow';
+    left.textContent=label;
+    right.textContent=value;
+    line.append(left,right);
+    $(box).append(line);
+    return line;
+  }
+  for(const k of new Set(['tokens',...Object.keys(g.limits)])){
+    const format=n=>Math.floor(n).toLocaleString(document.documentElement.lang);
+    const used=g.used[k]==null?'?':format(g.used[k])+(k==='tokens'&&g.partial?'*':'');
+    const line=row('usageLine',tr(names[k]),used+(g.limits[k]?' / '+format(g.limits[k]):''));
+    if(k===g.reason)line.classList.add('tripped');
+  }
+  for(const [id,r] of Object.entries(routing||{})){
+    let model=r.model;
+    if(model.startsWith('[')){
+      try{const parts=JSON.parse(model);if(typeof parts?.[1]==='string')model=parts[1];}catch{}
+    }
+    row('routes',member(r.by)+' → '+id,model+' · '+(r.effort||tr('默认强度')));
+  }
+  const actions={continue:'批准继续',return:'打回修改',pause:'暂停新派发',resume:'继续派发',A:'选择 A',B:'选择 B'};
+  for(const a of g.audit.slice(-8).reverse()){
+    row('audit',new Date(a.at).toLocaleTimeString(),member(a.member)+' · '+tr(actions[a.action]||a.action));
+  }
+  for(const box of ['routes','audit'])$(box).parentElement.hidden=!$(box).childElementCount;
 }
 let selected='',currentId,version=0,followSession='';
 function historyMenu(rows){

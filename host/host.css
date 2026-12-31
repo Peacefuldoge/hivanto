@@ -1,4 +1,3 @@
-#requests section{padding:12px 0;border-bottom:1px solid #9996}#requests p,#audit,#usageLine{white-space:pre-wrap;overflow-wrap:anywhere}#requests button{white-space:normal;overflow-wrap:anywhere;margin:5px 5px 0 0;max-width:100%}
 :root{
   color-scheme:light dark;
   --bg:light-dark(#f6f5fa,#191824);--surface:light-dark(white,#242332);

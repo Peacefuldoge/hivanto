@@ -39,6 +39,22 @@ try{
         for(const dlg of document.querySelectorAll('dialog')){
           dlg.showModal();
           for(const d of dlg.querySelectorAll('details'))d.open=true;
+          if(dlg.id==='guardDrawer'){
+            const sample={epoch:'test',pause:'p',pending:[
+              {id:'1',member:'lead',question:'M1 · '+'task '.repeat(18)+'\nM2 · check'},
+              {id:'2',member:'M2',question:'Which?',options:['A'.repeat(140),'B'.repeat(120)]}
+            ],limits:{tokens:60000,calls:4},used:{tokens:25000,calls:2},audit:[{at:Date.now(),member:'lead',action:'continue'}]};
+            showGuard({guard:sample,id:'test',status:'running',routing:{M1:{by:'lead',model:'["account","demo-mini"]',effort:'low'},M2:{by:'lead',model:'long'.repeat(50),effort:'low'}}});
+            const card=get('requests').querySelector('section');
+            const styles=getComputedStyle(card);
+            if(parseFloat(styles.paddingLeft)<12||parseFloat(styles.paddingRight)<12)errors.push('Decision card lacks padding');
+            if(!get('routes')||get('routes').children.length!==2||get('audit').children.length!==1)errors.push('Missing separate routing and audit rows');
+            if(get('routes')?.textContent.includes('["account"'))errors.push('Raw model ID');
+            for(const button of card.querySelectorAll('button')){
+              const r=button.getBoundingClientRect(),box=card.getBoundingClientRect();
+              if(r.left-box.left<12||box.right-r.right<12)errors.push('Action against edge');
+            }
+          }
           check(dlg);
           for(const box of dlg.querySelectorAll('input[type=checkbox]')){
             if(box.getClientRects().length&&box.getBoundingClientRect().width<14)errors.push(box.id+' collapsed');
