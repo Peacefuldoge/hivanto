@@ -69,6 +69,7 @@ export function toolCatalog(actions,sessions,roots){
     id: z.string().regex(/^M[1-8]$/),
     provider: z.string().min(1).max(32),
     task: words,...selection,
+    simple:z.boolean().optional().describe('Lead: set true for trivial low-risk work only, to prefer a lighter same-provider model and low effort. Explicit selections win.'),
     parent:memberId.optional().describe('Explicit supervisor. It delegates to this child and consumes its results. Do not add a reverse dependency.'),
     nativeChildren:z.int().min(1).max(7).optional().describe('Only on explicit request. Reserve this many additional native helpers for this member, included in maxMembers.'),
     files:files.describe('Only this member’s own output files. Never include a dependency’s files.'),
@@ -117,6 +118,8 @@ export function toolCatalog(actions,sessions,roots){
     driver:z.enum(['session','conversation','reported']).optional(),
     isolate:z.boolean().optional().describe('For native conversation code tasks requesting independent Git worktrees, set true and set maxMembers to the requested worker count. Give each native worker only its corresponding assignments[i].cwd and branch. Never write in the original checkout.'),
     adaptive:z.boolean().optional().describe('Use true for autonomous execution-time reassignment, adding/removing jobs and changing dependencies in homogeneous/federated code tasks. Defaults on for auto-planned jobs, off for explicit jobs.'),
+    decisions:z.boolean().optional().describe('Ask for plan confirmation and allow two-option human decisions via Project Workspace. Only with explicit user request.'),
+    limits:z.strictObject(Object.fromEntries(['tokens','seconds','calls','messages','reworks','repeat','files'].map(k=>[k,z.int().min(1).max(1000000000).optional()]))).optional().describe('Managed batches only. Cumulative reported tokens, active seconds, model calls, peer messages in discussion or orchestration messages in code, reworks, consecutive identical reviews, files.'),
     repairAttempts:z.union([z.literal(0),z.literal(1)]).optional().describe('Code only. Opt in to one extra model call per rejected member submission only with user authorization. Default 0.'),
     acceptance:z.strictObject({
       rules:z.string().trim().min(1).max(3000),
@@ -158,8 +161,9 @@ export function toolCatalog(actions,sessions,roots){
     id:z.string().uuid().optional().describe('Current run ID from this conversation, when known.'),
     member:memberId.optional().describe('Source worker ID if identified. Otherwise omit for automatic selection. If ambiguous, ask which member.'),
   });
-  tool('resume', 'Resume a failed or paused code swarm on request. May incur model charges. To replace ONE pending federated worker, preview reassign without confirm first. Show the user team and billing impact. Only with explicit authorization repeat with the returned confirm inside reassign. The same run keeps existing commits and locks the team, including when the new provider is the lead. Never start a replacement swarm implicitly. After actual resume follow panelAction and poll swarm_status.', {
+  tool('resume', 'Resume a failed or paused code swarm or a paused managed discussion on request. May incur model charges. To replace ONE pending federated worker, preview reassign without confirm first. Show the user team and billing impact. Only with explicit authorization repeat with the returned confirm inside reassign. The same run keeps existing commits and locks the team, including when the new provider is the lead. Never start a replacement swarm implicitly. After actual resume follow panelAction and poll swarm_status.', {
     id:z.string().uuid(),
+    limits:z.record(z.string(),z.int().positive()).optional().describe('Only with explicit user authorization, raise the single tripped limit on resume.'),
     reassign:z.strictObject({
       member:memberId,provider:z.enum(['codex','deepseek','antigravity']),
       confirm:z.string().regex(/^[a-f0-9]{24}$/).optional()

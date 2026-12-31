@@ -70,6 +70,7 @@
       <div id="historySession" hidden>
         <strong id="historyScope" hidden></strong><button id="followSession">跟随此对话</button>
       </div>
+      <button hidden id="guardOpen" data-open="guardDrawer">执行护栏</button>
       <button hidden id="phoneOpen" data-open="phoneDrawer">手机查看</button>
       <button hidden id="reviewOpen" data-open="reviewDrawer">审阅交付</button>
       <button id="watchButton" hidden data-open="watchDrawer">监控</button>
@@ -104,9 +105,16 @@
     <details><summary>空间批次记录</summary><ol id="spaceRuns"></ol></details>
   </section>
 </dialog>
+<dialog id="guardDrawer" aria-labelledby="guardTitle">
+  <div class="drawerHead"><h2 id="guardTitle">执行护栏与决策</h2><button data-close aria-label="关闭">×</button></div>
+  <p id="usageLine"></p>
+  <small>* 部分统计，? 未知。仅限已授权任务，暂停新派发不撤回在途操作。</small>
+  <div id="requests"></div>
+  <p id="audit"></p>
+</dialog>
 <dialog id="phoneDrawer" aria-labelledby="phoneTitle">
   <div class="drawerHead"><h2 id="phoneTitle">手机查看</h2><button data-close aria-label="关闭">×</button></div>
-  <p>仅在可信的同一局域网使用。HTTP 未加密，扫码者可查看所选批次。关闭抽屉不会断开共享。</p>
+  <p>仅限 HTTPS 私网。扫码凭据两分钟内一次有效，请勿转发。关闭抽屉不会断开共享。</p>
   <p id="phoneNote" role="status"></p>
   <div id="phoneForm" hidden>
     <label>局域网地址 <select id="nic" translate="no"></select></label>
@@ -117,6 +125,7 @@
     </select></label>
     <small id="ttlHint" hidden>无限制共享会持续到手动断开或服务退出。关闭页面不会断开共享。</small>
     <label><input type="checkbox" id="messageBody"> 包含空间讨论消息正文（可能含敏感信息）</label>
+    <label><input type="checkbox" id="approvePhone"> 允许审批、查看决策内容与暂停派发（15 或 30 分钟，可能含敏感信息）</label>
     <button id="shareStart">开启只读共享</button>
   </div>
   <img id="shareQR" hidden alt="QR">
@@ -201,6 +210,14 @@
     </div>
     <label for="goal">共同目标</label>
     <textarea id="goal" rows="3" maxlength="1200" placeholder="例如，分别估算和复核两种方案的成本，直接交换假设，再汇总差异。"></textarea>
+    <details id="executionOptions"><summary>执行护栏与人工决策</summary>
+      <label><input type="checkbox" id="decisions"> 派发前确认，允许成员提出两案</label>
+      <p>留空沿用默认。Token 按客户端已报告用量熔断，可能延迟或缺失。原生观察不适用。</p>
+      <label>Token <input type="number" min="1" max="1000000000" data-limit="tokens"></label>
+      <label>运行秒数 <input type="number" min="1" max="1000000000" data-limit="seconds"></label>
+      <label>模型调用 <input type="number" min="1" max="1000000000" data-limit="calls"></label>
+      <label>同伴消息 <input type="number" min="1" max="1000000000" data-limit="messages"></label>
+    </details>
     <div id="team"></div>
     <div id="memberControls"><div class="row"><button id="add">＋ 添加成员</button><button id="remove">移除末位</button></div></div>
     <p>仅文字任务。任务与消息保存在本机，调用可能产生费用。配置在下批生效。</p>

@@ -1,4 +1,18 @@
-import {createServer} from 'node:http';
+import {createServer} from 'node:https';
+import {X509Certificate} from 'node:crypto';
+
+function credentials(address,settings){
+  try{
+    const cert=readFileSync(settings.cert),key=readFileSync(settings.key);
+    const host=settings.host||address,leaf=new X509Certificate(cert);
+    if(!/^[a-z\d.-]+$/i.test(host)||!(isIPv4(host)?leaf.checkIP(host):leaf.checkHost(host,{subject:'never'}))||
+      Date.parse(leaf.validFrom)>Date.now()||Date.parse(leaf.validTo)<=Date.now())throw Error();
+    return {host,cert,key};
+  }catch{throw Error('请配置匹配且受手机信任的 HTTPS 证书和私钥 · HIVANTOJI_PHONE_CERT / KEY / HOST');}
+}
+const tail=ip=>isIPv4(ip)&&ipv4(ip)>>>22===401;
+const configured=()=>({cert:process.env.HIVANTOJI_PHONE_CERT,key:process.env.HIVANTOJI_PHONE_KEY,host:process.env.HIVANTOJI_PHONE_HOST});
+
 import {networkInterfaces} from 'node:os';
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -6,15 +20,16 @@ import {isIPv4} from 'node:net';
 import {describe} from './progress.mjs';
 
 const page=readFileSync(new URL('./phone.html',import.meta.url));
-const script=readFileSync(new URL('./phone.js',import.meta.url));
+const script=Buffer.concat(['phone.js','decisions.js'].map(name=>readFileSync(new URL(name,import.meta.url))));
 const privateIP=ip=>isIPv4(ip)&&/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(ip);
 const ipv4=ip=>ip.split('.').reduce((n,p)=>n<<8|Number(p),0);
 export function lan(){
   return Object.entries(networkInterfaces()).flatMap(([name,list])=>list
-    .filter(x=>!x.internal&&privateIP(x.address)&&isIPv4(x.netmask)&&ipv4(x.netmask))
+    .filter(x=>!x.internal&&(privateIP(x.address)||tail(x.address)&&/tailscale/i.test(name))&&isIPv4(x.netmask)&&ipv4(x.netmask))
     .map(({address,netmask})=>({name,address,netmask})));
 }
 export function sameNetwork({address,netmask},ip){
+  if(tail(address))return tail(ip);
   return privateIP(ip)&&!((ipv4(ip)^ipv4(address))&ipv4(netmask));
 }
 
@@ -48,27 +63,31 @@ export function phoneView(state,includeText=false,scrub=String){
     tested:checks?checks.test?.passed===true:null,approved:typeof checks?.review?.approved==='boolean'?checks.review.approved:null};
 }
 
-export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.now}={}){
+export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.now,tls=configured(),decide}={}){
   let active,opening=false;
   function stop(){
     const old=active;
     active=undefined;
-    if(old){clearTimeout(old.timer);old.server.close();old.server.closeAllConnections();}
+    if(old){clearTimeout(old.pairTimer);clearTimeout(old.timer);old.server.close();old.server.closeAllConnections();}
   }
   const expired=share=>share.expires!==null&&now()>=share.expires;
   function info(){
-    if(active&&expired(active))stop();
-    return {interfaces:interfaces().map(({name,address})=>({name,address})),active:active&&{
-      id:active.id,expires:active.expires,paired:!!active.session,qr:active.session?undefined:active.qr,address:active.address}};
+    if(active&&(expired(active)||active.ticket&&now()>=active.pairBy))stop();
+    return {configured:!!(tls.cert&&tls.key),interfaces:interfaces().map(({name,address})=>({name,address})),active:active&&{
+      id:active.id,control:active.control,expires:active.expires,paired:!!active.session,qr:active.session?undefined:active.qr,address:active.address}};
   }
-  async function start({id,address,minutes,includeText}){
+  async function start({id,address,minutes,includeText,control=false}){
     const iface=interfaces().find(x=>x.address===address);
     if(opening||active||!iface||![15,30,60,120,'unlimited'].includes(minutes)||!read(id))throw Error('请选择有效的批次和局域网地址，或先断开当前共享');
+    const state=read(id),epoch=state?.run.guard?.epoch;
+    if(typeof control!=='boolean'||control&&(!decide||!epoch||state.run.status!=='running'||![15,30].includes(minutes)))throw Error('审批仅限运行中的受管批次，选择 15 或 30 分钟');
+    const credentialsForHost=credentials(address,tls);
     opening=true;
     const key=()=>randomBytes(32).toString('base64url');
-    const share={id,address,expires:minutes==='unlimited'?null:now()+minutes*60000,ticket:key()};
+    const share={id,address,control,pairBy:now()+120000,expires:minutes==='unlimited'?null:now()+minutes*60000,ticket:key()};
     let host,cache,stamp;
-    const server=share.server=createServer({maxHeaderSize:4096},(req,res)=>{
+    let server;
+    try{server=share.server=createServer({...credentialsForHost,minVersion:'TLSv1.2',maxHeaderSize:4096},async(req,res)=>{
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Referrer-Policy','no-referrer');
       res.setHeader('X-Content-Type-Options','nosniff');
@@ -76,27 +95,49 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
       function reply(status,body='',type='application/json'){
         res.writeHead(status,{'Content-Type':type+'; charset=utf-8'});res.end(body);
       }
-      if(active!==share||expired(share)||req.method!=='GET'||req.headers.host!==host||
-        !allowed(iface,req.socket.remoteAddress)||req.headers.origin&&req.headers.origin!=='http://'+host)return reply(403);
+      if(active!==share||expired(share)||(req.method!=='GET'&&!(control&&req.method==='POST'&&req.url==='/decision'))||req.headers.host!==host||
+        !allowed(iface,req.socket.remoteAddress)||req.headers.origin&&req.headers.origin!=='https://'+host)return reply(403);
       if(req.url==='/')return reply(200,page,'text/html');
       if(req.url==='/phone.js')return reply(200,script,'text/javascript');
       const auth=req.headers.authorization;
-      if(req.url==='/pair'&&share.ticket&&auth==='Bearer '+share.ticket){
+      if(req.url==='/pair'&&now()<share.pairBy&&share.ticket&&auth==='Bearer '+share.ticket){
+        clearTimeout(share.pairTimer);
         delete share.ticket;delete share.qr;
         share.session=key();
         return reply(200,JSON.stringify({session:share.session}));
       }
-      if(req.url!=='/snapshot'||!share.session||auth!=='Bearer '+share.session)return reply(403);
+      if(!share.session||auth!=='Bearer '+share.session)return reply(403);
+      if(req.method==='POST'){
+        if(req.headers.origin!=='https://'+host||req.headers['content-type']!=='application/json')return reply(403);
+        try{
+          let body='';
+          req.setEncoding('utf8');
+          for await(const chunk of req){body+=chunk;if(body.length>2048)return reply(413);}
+          const data=JSON.parse(body);
+          if(active!==share||expired(share)||data.epoch!==epoch||read(id)?.run.guard?.epoch!==epoch)return reply(403);
+          decide(id,data);
+          cache=null;
+          return reply(202,'{}');
+        }catch{return reply(409);}
+      }
+      if(req.url!=='/snapshot')return reply(403);
       try{
         if(!cache||now()-stamp>=750){
           const state=read(id);
           if(!state)return reply(410);
-          cache=JSON.stringify({...phoneView(state,includeText===true,scrub),expires:share.expires});
+          const g=state.run.guard;
+          if(control&&g?.epoch!==epoch)return reply(410);
+          const redact=x=>clean(scrub(x,320));
+          const budget=g&&{used:g.used,limits:g.limits,partial:g.partial,reason:g.reason,waiting:g.pending.length};
+          const decisions=control&&state.run.status==='running'?{epoch,pause:g.held?null:g.pause,
+            pending:g.pending.map(q=>({...q,question:q.question.split('\n').map(redact).join('\n'),options:q.options?.map(redact)}))}:undefined;
+          cache=JSON.stringify({...phoneView(state,includeText===true,scrub),expires:share.expires,budget,decisions});
           stamp=now();
         }
         reply(200,cache);
       }catch{reply(503);}
     });
+    }catch{opening=false;throw Error('HTTPS 证书或密钥不可用');}
     server.maxConnections=12;
     server.headersTimeout=5000;
     server.setTimeout(6000,s=>s.destroy());
@@ -106,11 +147,12 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
       if(active!==share)throw Error('共享已关闭');
       await new Promise((ok,fail)=>server.once('error',fail).listen(0,address,ok));
       if(active!==share){server.close();throw Error('共享已关闭');}
-      host=address+':'+server.address().port;
+      host=credentialsForHost.host+':'+server.address().port;
       const qr=qrcode(0,'M');
-      qr.addData('http://'+host+'/#'+share.ticket);
+      qr.addData('https://'+host+'/#'+share.ticket);
       qr.make();
       share.qr=qr.createDataURL(6);
+      share.pairTimer=setTimeout(()=>{if(active===share&&share.ticket)stop();},120000).unref();
       if(share.expires!==null)share.timer=setTimeout(()=>{if(active===share)stop();},Math.max(0,share.expires-now())).unref();
       return info();
     }catch(e){if(active===share)stop();throw e;}

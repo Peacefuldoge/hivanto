@@ -8,10 +8,10 @@
     checking=true;
     $('shareStart').disabled=true;
     try{
-      const {active,interfaces}=await api('mobile',data);
+      const {active,interfaces,configured}=await api('mobile',data);
       $('shareStop').hidden=!active;
       $('stopSharing').hidden=!active;
-      $('phoneForm').hidden=!!active||!interfaces.length;
+      $('phoneForm').hidden=!configured||!!active||!interfaces.length;
       $('shareQR').hidden=!active?.qr;
       if(active?.qr)$('shareQR').src=active.qr;
       else $('shareQR').removeAttribute('src');
@@ -25,7 +25,7 @@
           $('nic').replaceChildren(...interfaces.map(x=>new Option(x.address+' · '+x.name,x.address)));
           if(interfaces.some(x=>x.address===selected))$('nic').value=selected;
         }
-        $('phoneNote').textContent=interfaces.length?tr('当前批次')+' · '+shareId.slice(0,8):tr('未发现可用的私有 IPv4 地址');
+        $('phoneNote').textContent=!configured?tr('手机共享已关闭，请配置 HTTPS 证书与私钥（参见 v2.5 指南）'):interfaces.length?tr('当前批次')+' · '+shareId.slice(0,8):tr('未发现可用的私有 IPv4 地址');
       }
     }catch(e){$('phoneNote').textContent=e.message;}
     finally{checking=false;$('shareStart').disabled=false;}
@@ -34,12 +34,19 @@
   $('phoneOpen').addEventListener('click',()=>{
     shareId=currentId;
     $('messageBody').checked=false;
+    $('approvePhone').checked=false;
+    $('approvePhone').onchange=()=>{const control=$('approvePhone').checked;
+      $('shareStart').textContent=tr(control?'开启限时审批':'开启只读共享');
+      for(const option of $('ttl').options)option.disabled=control&&!['15','30'].includes(option.value);
+      if(control&&$('ttl').selectedOptions[0].disabled)$('ttl').value='15';
+      $('ttl').onchange();};
+    $('approvePhone').onchange();
     $('ttl').value='15';
     $('ttl').onchange();
     $('phoneForm').hidden=$('shareQR').hidden=true;
     void phone();
   });
-  $('shareStart').onclick=()=>phone({action:'start',id:shareId,address:$('nic').value,minutes:$('ttl').value==='unlimited'?'unlimited':Number($('ttl').value),includeText:$('messageBody').checked});
+  $('shareStart').onclick=()=>phone({action:'start',id:shareId,address:$('nic').value,minutes:$('ttl').value==='unlimited'?'unlimited':Number($('ttl').value),control:$('approvePhone').checked,includeText:$('messageBody').checked});
   $('shareStop').onclick=()=>phone({action:'stop'});
   $('stopSharing').onclick=async()=>{
     try{await api('mobile',{action:'stop'});$('stopSharing').hidden=true;}catch(e){fail(e);}

@@ -80,11 +80,12 @@ async function discussion(rt,lead,input,policy,save){
   for(const entry of [{provider:lead,role:'主控'},...list]){
     const spec=providerSpec(entry.provider,entry);
     const info=await rt.probe(spec.id,spec.model||'');
-    team.push({...spec,role:entry.role,model:info.model,effort:spec.effort||''});
+    team.push({...spec,automatic:!entry.model&&!entry.effort&&!(spec.id==='deepseek'&&process.env.SWARM_DSH_MODEL),role:entry.role,model:info.model,effort:spec.effort||''});
   }
-  return startTeam({goal:input.goal,team,mode,inheritedContext:input.inheritedContext},rt,save);
+  return startTeam({goal:input.goal,team,mode,limits:input.limits,decisions:input.decisions,inheritedContext:input.inheritedContext},rt,save);
 }
 
+import {raise} from './guard.mjs';
 export async function startObservation(config,rt,input,policy,notify,externalStore){
   const {file,root,lead}=config;
   const {mode,driver,nested,maxMembers}=policy;
@@ -107,7 +108,13 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
   try{
     if(input.isolate&&(mode!=='native'||driver!=='conversation'))throw Error('仅当前原生对话支持独立工作树');
     if(input.taskType==='discussion'){
-      job=await discussion(rt,lead,{...input,inheritedContext:config.session?.context},policy,s=>save(Object.assign(s,{kind:'discussion',mode,root,lead})));
+      if(input.resumeId){
+        const prior=db.read(input.resumeId);
+        if(prior?.kind!=='discussion'||prior.root!==root||prior.lead!==lead||prior.run.status!=='paused')throw Error('讨论状态已改变');
+        raise(prior.run,input.limits);
+        for(const spec of prior.team)await rt.probe(spec.id,spec.model);
+        job=startTeam(prior,rt,save,prior);
+      }else job=await discussion(rt,lead,{...input,inheritedContext:config.session?.context},policy,s=>save(Object.assign(s,{kind:'discussion',mode,root,lead})));
       return {snapshot:()=>state,append:job.append,finished:job.finished,async close(){
         if(job.run.status==='running')job.cancel();
         try{await job.finished;}finally{closeDb();}

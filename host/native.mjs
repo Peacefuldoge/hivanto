@@ -230,7 +230,8 @@ export async function controls(config,rt){
         sent:view.events.filter(e=>e.kind==='message'&&e.who===key).length,
         received:view.events.filter(e=>e.kind==='message'&&e.to===key).length};
     }
-    return {[visual]:view,...(watch?{watch}:{}),id:s.run.id,status:s.run.status,phase:s.phase,lead,project:root,...sessionFields(s.run),graph:s.run.graph,
+    const g=s.run.guard;
+    return {[visual]:view,...(g?{execution:{routing:s.run.routing,limits:g.limits,used:g.used,partial:g.partial,reason:g.reason,pending:g.pending.length}}:{}),...(watch?{watch}:{}),id:s.run.id,status:s.run.status,phase:s.phase,lead,project:root,...sessionFields(s.run),graph:s.run.graph,
       mode:s.run.mode||'federated',driver:s.run.driver,sequence:s.run.sequence,
       members:Object.entries(view.agents).map(member),
       ...(s.isolation?{isolate:true,assignments:s.isolation.slots}:{}),
@@ -253,7 +254,7 @@ export async function controls(config,rt){
     if(previous)closing=previous.close();
     await closing;
   }
-  async function launch(input,id,reassign){
+  async function launch(input,id,reassign,limits){
     if(busy||host?.snapshot()?.run.status==='running')throw Error('已有批次运行，请查询 swarm_status');
     busy=true;
     try{
@@ -262,7 +263,9 @@ export async function controls(config,rt){
       // Accept explicit opt-ins in the goal even on those connections.
       if(!id)input=withIntent(input);
       const selected=id?null:policy(input,config,available);
-      if((config.projects||config.free)&&(id||input.isolate||!selected?.driver&&input.taskType!=='discussion'))requireRepo(root);
+      const discussion=id&&panelState(id)?.kind==='discussion'?panelState(id):null;
+      if(selected?.driver&&input.taskType!=='discussion'&&(input.decisions||input.limits))throw Error('原生观察不支持执行护栏');
+      if(!discussion&&(config.projects||config.free)&&(id||input.isolate||!selected?.driver&&input.taskType!=='discussion'))requireRepo(root);
       const prepareSession=async()=>{
         const session=await conversations.prepare(input);
         const {mode,driver,maxMembers,nested}=selected;
@@ -270,7 +273,12 @@ export async function controls(config,rt){
           taskType:input.taskType,members:input.members,adaptive:input.adaptive};
         return session;
       };
-      if(selected&&(selected.driver||input.taskType==='discussion')){
+      if(discussion){
+        if(!authorized(discussion)||discussion.run.status!=='paused'||reassign||discussion.team.length>max+1)throw Error('讨论不可恢复');
+        await release();
+        host=await startObservation(config,rt,{taskType:'discussion',resumeId:id,limits},{mode:discussion.mode},preview);
+        ownId=id;
+      }else if(selected&&(selected.driver||input.taskType==='discussion')){
         if(input.acceptance!==undefined||input.repairAttempts!==undefined)throw Error('交付修复与验收契约仅用于代码任务');
         await release();
         session=await prepareSession();
@@ -299,7 +307,7 @@ export async function controls(config,rt){
           const {goal,jobs,tests,maxMembers=max}=input;
           if(maxMembers>max)throw Error('超过本机人数上限');
           if(!!jobs!==!!tests)throw Error('请同时提供 jobs 和 tests，或都省略');
-          plan={goal,scope,team,maxMembers,mode:selected.mode,nested:selected.nested,
+          plan={goal,scope,team,limits:input.limits,decisions:input.decisions,maxMembers,mode:selected.mode,nested:selected.nested,
             ...(input.nested===false?{handoffChildren:false}:{}),adaptive:input.adaptive??!jobs,
             ...(input.acceptance!==undefined?{acceptance:input.acceptance}:{}),
             ...(input.repairAttempts!==undefined?{repairAttempts:input.repairAttempts}:{}),native:{base:index.base,read,jobs,tests}};
@@ -314,7 +322,7 @@ export async function controls(config,rt){
         host=await serve(rt,file,{plan,root,reassign,session},undefined,preview);
         const response=await fetch(host.url+(id?'resume':'code'),{method:'POST',
           headers:{origin:new URL(host.url).origin,'content-type':'application/json'},
-          body:JSON.stringify(id?{id}:{watch:input.watch})});
+          body:JSON.stringify(id?{id,limits}:{watch:input.watch})});
         const body=await response.json();
         if(!response.ok)throw Error(body.error);
         index=null;
@@ -388,14 +396,14 @@ export async function controls(config,rt){
       const transfer=await owner.handoff(input);
       return {...summary(owner.snapshot()),transfer};
     },
-    resume:({id,reassign})=>launch(null,id,reassign),
+    resume:({id,reassign,limits})=>launch(null,id,reassign,limits),
     async status({waitSeconds=0,includeHistory=false,anchorId}={}){
       const until=Date.now()+waitSeconds*1000;
       let s;
       const anchor=includeHistory?anchorId:undefined;
       try{s=panelState(anchor);}
       catch(e){if(e.errcode!==5)throw e;s=panelState(anchor);}
-      while(s?.run.status==='running'&&!['conversation','reported'].includes(s.run.driver)&&Date.now()<until){
+      while(s?.run.status==='running'&&!s.run.needsInput&&!['conversation','reported'].includes(s.run.driver)&&Date.now()<until){
         await sleep(400);
         s=panelState(anchor);
       }

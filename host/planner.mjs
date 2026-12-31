@@ -54,6 +54,7 @@ export function graph(raw,plan,bridge,{revision=false,replacements}={}){
     if(job.files.some(f=>!bridge.inScope(f,plan.scope)||(plan.files&&!plan.files.includes(f))))throw Error('写入超出授权范围 '+id);
     files.push(...job.files);
     map[id]={files:job.files,provider:job.provider,task:job.task,dependsOn:[...job.dependsOn]};
+    if(job.simple===true)map[id].simple=true;
     for(const k of ['parent','model','effort','nativeChildren'])if(job[k]!==undefined)map[id][k]=job[k];
   }
   hierarchy(map,plan,max,replacements);
@@ -102,7 +103,7 @@ export async function explorePlan(plan,bridge,root,ask,log){
       (plan.mode==='homogeneous'?'所有成员只能使用 providers 中唯一的厂商。':'优先使用不同厂商。')+
       '生成可执行的任务依赖图。在 min 到 max 内按需要决定成员数和分工。每个成员负责至少一个文件，文件不能重叠。可在 scope 内新建文件，若指定 files 必须精确覆盖。测试和实现分给不同成员（单成员除外）。'+
       'tests 选择需交付的 Node *.test.mjs、Python test_*.py 或 Rust tests/*.rs，用 Rust 时项目根需有 Cargo.toml。先决交付通过 dependsOn 指定，不允许环。按顺序从 M1 编号，说明共同接口与验收要求。'+
-      '严格返回 {"jobs":[{"id":"M1","provider":"名单中的厂商标识","files":["路径"],"dependsOn":[],"task":"具体任务"}],"tests":["测试路径"]}。',
+      '仅简单、低风险且无需复杂推理的任务可附加 simple:true。其余默认原模型。严格返回 {"jobs":[{"id":"M1","provider":"名单中的厂商标识","files":["路径"],"dependsOn":[],"task":"具体任务"}],"tests":["测试路径"]}。',
       {...context,sources,error});
     try{return {...graph(raw,plan,bridge),sources,base:repo.base};}
     catch(e){error=e.message;if(i)throw e;}

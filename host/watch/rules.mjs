@@ -86,6 +86,9 @@ export function evaluate(state,previous=null,now=Date.now(),options={}){
   }else if(run.status==='failed'){
     health='attention';
     add('W02');
+  }else if(run.status==='paused'&&run.guard?.reason){
+    health='decision';
+    add('W03');
   }else if(run.status!=='running'){
     health='paused';
   }else if(time(heartbeat)&&now-heartbeat>=(options.heartbeatTimeoutMs??90_000)){

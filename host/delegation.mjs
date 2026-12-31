@@ -2,7 +2,7 @@ import {nativeUsage} from './resources.mjs';
 import {runNative} from './native-run.mjs';
 import {applyEvent} from './observation.mjs';
 
-export function delegation({state,rt,ask,log,save,stop,ensure}){
+export function delegation({state,rt,ask,log,save,gate,stop,ensure}){
   const {plan,run,jobs}=state;
   const members=Object.keys(jobs);
   const groups=members.filter(p=>members.some(id=>jobs[id].parent===p));
@@ -16,9 +16,10 @@ export function delegation({state,rt,ask,log,save,stop,ensure}){
         await ensure(parent);
         const {task,files}=jobs[id];
         log(parent,'progress','向下委派 '+id);
-        const out=await ask(parent,'你是上级成员，依据 goal、自己的任务和下级职责，补充一个可核验的交付要求。禁止改变文件范围或分工，只返回 {"brief":"最多 500 个字符"}。',
+        const out=await ask(parent,'你是上级成员，依据 goal、自己的任务和下级职责，补充一个可核验的交付要求。禁止改变文件范围或分工，仅简单低风险的任务标记 simple 为 true。只返回 {"brief":"最多 500 个字符","simple":false}。',
           {goal:state.goal,supervisor:jobs[parent].task,child:id,task,files});
         if(typeof out?.brief!=='string'||!out.brief.trim()||out.brief.length>500)throw Error('上级没有返回有效委派要求');
+        (state.simpleChildren??={})[id]=out.simple===true;
         (state.briefs??={})[id]=out.brief;
         log(parent,'message','下级委派 · '+out.brief,id);
       }
@@ -43,6 +44,8 @@ export function delegation({state,rt,ask,log,save,stop,ensure}){
     if(!limit||state.advice?.[id])return;
     // Never replay a partially observed native invocation on checkpoint recovery.
     if(state.inflightNative?.[id])throw Error('原生子会话已中断，无法安全重发，需重新规划');
+    await gate?.boundary();
+    if(gate)gate.count('calls');
     (state.inflightNative??={})[id]=true;
     save(state);
     const aliases=new Map([['lead',id]]);
@@ -51,7 +54,7 @@ export function delegation({state,rt,ask,log,save,stop,ensure}){
       goal:'为你的文件任务向原生成员收集边界条件建议。只给简明建议，不生成代码。任务：'+task},stop,event=>{
       if(event.kind==='spawn')aliases.set(event.id,'M'+Object.keys(run.agents).length);
       const mapped={...event,id:aliases.get(event.id),parent:aliases.get(event.parent),to:aliases.get(event.to)};
-      if(mapped.kind==='usage'){if(nativeUsage(state,mapped))save(state);return;}
+      if(mapped.kind==='usage'){if(nativeUsage(state,mapped)){gate?.update();save(state);}return;}
       applyEvent({...state,lead,nested:true,maxMembers:plan.maxMembers??4},mapped,'native');
       save(state);
     });

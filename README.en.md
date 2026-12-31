@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.4.0"><img alt="Hivantoji v2.4.0" src="https://img.shields.io/badge/Hivantoji-v2.4.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.5.0"><img alt="Hivantoji v2.5.0" src="https://img.shields.io/badge/Hivantoji-v2.5.0-6944c8?style=flat-square"></a>
   <a href="#install-and-upgrade"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -99,7 +99,7 @@ Viewing an existing batch starts no new agents. The panel and card are read-only
 
 A **workspace** can use a Hivantoji-managed directory, a local folder or a Git repository. Each workspace groups multiple **conversations** and provides the same file, history and monitoring controls. Each new collaboration creates a **batch**. The workspace lists Hivantoji activity only. Unbound batches appear separately. Pick a chat to follow the latest activity or choose a specific batch to pin its replay.
 
-![Project overview with five batches across three chats and one awaiting a decision](docs/overview-24-en.png)
+![Project overview with five batches across three chats and one awaiting a decision](docs/overview-25-en.png)
 
 Run this in the Hivantoji installation directory with your project’s Git root.
 
@@ -114,7 +114,7 @@ Reopening the same project reuses its background service. When there are no conn
 <details>
 <summary>View agent messages in an Inline Card</summary>
 
-![Hivantoji v2.4.0 Inline Card showing three messages about CSV export with sample data](docs/card-24-en.png)
+![Hivantoji v2.5.0 Inline Card showing three messages about CSV export with sample data](docs/card-25-en.png)
 
 </details>
 
@@ -128,13 +128,13 @@ Choose **New workspace** on the home screen or ask your client, “$hivantoji, u
 2. **Choose what to share.** Open **Files and workspace** to add inputs, preview text and publish a member’s draft. Select `plan.md`, choose an authorized project and confirm **Import outputs**. Hivantoji copies the selection into a new subfolder and keeps the originals.
 3. **Create a project.** From Windows home, turn selected outputs into a new project. Git initialization and the first commit each require confirmation. Changing the linked project affects future runs. Active work stays in its original directory.
 
-[![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-24-en.png)](docs/free-spaces.en.md)
+[![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-25-en.png)](docs/free-spaces.en.md)
 
-[View the conversation overview](docs/space-overview-24-en.png) · [Manage workspaces, project links and files](docs/free-spaces.en.md)
+[View the conversation overview](docs/space-overview-25-en.png) · [Manage workspaces, project links and files](docs/free-spaces.en.md)
 
 ## Work in a Git project
 
-[![Hivantoji v2.4.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-24-en.png)](docs/features/workbench.en.md)
+[![Hivantoji v2.5.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-25-en.png)](docs/features/workbench.en.md)
 
 *Project Workspace with sample data. Codex coordinates three agents implementing, testing and reviewing CSV export. Select a member to inspect the workflow or open Delivery to review commits and checks.*
 
@@ -156,7 +156,7 @@ Local Watch is on by default for new chats. Change **Start Watch automatically**
 <details>
 <summary>See Watch in dark mode and learn how the garden grows</summary>
 
-![Watch details in Project Workspace](docs/monitor-24-en.png)
+![Watch details in Project Workspace](docs/monitor-25-en.png)
 
 Expand Watch to see sprouts when the batch starts, stems during execution, buds after a member delivers or checks begin, and open flowers on completion. Review tests and approval separately in Delivery.
 
@@ -173,7 +173,7 @@ Project Workspace, Conversation Panel and Inline Card share a Delivery tab next 
 <details>
 <summary>View the v2.4.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
 
-![Delivery in the Hivantoji chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-24-en.png)
+![Delivery in the Hivantoji chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-25-en.png)
 
 </details>
 
@@ -185,7 +185,7 @@ Open a batch in Project Workspace, choose **Phone view**, select a private IPv4 
 
 **[v2.1.0 live test](docs/v2.1.md#live-en)** A tester scanned the QR code and confirmed the dashboard displayed on a physical phone. After the tester stopped sharing on the desktop, Codex, DeepSeek and Antigravity finished the discussion. Four of the eight messages went directly between the two workers.
 
-Use a trusted LAN only. HTTP is unencrypted. Messages are summarized by default. Workspace discussion text requires explicit opt-in and may be sensitive. Native chats and code always use summaries. Closing the drawer leaves sharing active. [Details and offline soak tests](docs/v2.1.md#english)
+HTTPS is required. Approval sharing includes decision text and lasts 15 or 30 minutes. Closing the drawer leaves sharing active. [Setup](docs/v2.5.md#english)
 
 ## Feature guides
 
@@ -217,11 +217,12 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 
 ## Recent releases
 
+**New in v2.5.0** · Local preview. [Execution budgets, lightweight models and HTTPS approvals](docs/v2.5.md#english). Downloads below are from the previous release.
+
 **New in v2.4.0** · Conversation routing keeps follow-ups in the current batch or starts a new one with a scoped handover.
 
 **New in v2.3.2** · Hivantoji is the new name. Use the new installer and the `hivantoji` command. Remove the previous MCP entry after verifying the new connection.
 
-**New in v2.3.1** · A GIF and a 60-second video show how agents across clients coordinate a CSV export, exchange direct messages and check delivery.
 
 
 ## Licensing

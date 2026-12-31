@@ -7,10 +7,18 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {serve} from '../host/server.mjs';
+import {startTeam} from '../host/team.mjs';
+import {execFileSync} from 'node:child_process';
+import {readFileSync,existsSync} from 'node:fs';
+import {setDefaultCACertificates} from 'node:tls';
 import {store} from '../host/store.mjs';
 
 const root=realpathSync.native(mkdtempSync(join(tmpdir(),'phone-ui-')));
 process.env.HIVANTOJI_HOME=root;
+const gitSSL='C:/Program Files/Git/usr/bin/openssl.exe';
+const tls={cert:join(root,'phone.pem'),key:join(root,'key.pem')};
+execFileSync(existsSync(gitSSL)?gitSSL:'openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1','-keyout',tls.key,'-out',tls.cert],{stdio:'pipe'});
+setDefaultCACertificates([readFileSync(tls.cert,'utf8')]);
 const file=join(root,'test.sqlite'),db=store(file);
 let now=Date.now();
 const id=randomUUID(),run={id,mode:'federated',status:'running',sessions:{},start:now,stages:[],sequence:2,
@@ -20,7 +28,7 @@ const id=randomUUID(),run={id,mode:'federated',status:'running',sessions:{},star
 const save=()=>db.save({root,run,goal:'example',team:[{id:'codex'}]});
 save();
 const host=await serve({list:[{id:'codex',name:'Codex'}],scrub:String},file,null,null,null,root,null,{phoneOptions:{
-  interfaces:()=>[{name:'Test',address:'127.0.0.1'}],allowed:(_,ip)=>ip==='127.0.0.1',now:()=>now
+  tls,interfaces:()=>[{name:'Test',address:'127.0.0.1'}],allowed:(_,ip)=>ip==='127.0.0.1',now:()=>now
 }});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
 try{
@@ -52,11 +60,12 @@ try{
   await second.locator('#shareStart').waitFor();
   const address=await scan();
   await second.locator('#shareStop').waitFor();
+  assert.equal(address.protocol,'https:');
   assert.equal(address.hostname,'127.0.0.1');
   const get=(route,token,method='GET')=>fetch(address.origin+route,{method,headers:{Authorization:'Bearer '+token}});
   const ticket=address.hash.slice(1);
   assert.equal((await get('/snapshot',ticket)).status,403);
-  const page=await browser.newPage({viewport:{width:360,height:780},locale:'zh-CN',isMobile:true,reducedMotion:'reduce'});
+  const page=await browser.newPage({ignoreHTTPSErrors:true,viewport:{width:360,height:780},locale:'zh-CN',isMobile:true,reducedMotion:'reduce'});
   page.setDefaultTimeout(7000);page.on('pageerror',e=>errors.push(e.message));
   await page.goto(address.href);
   await page.getByText('CSV · 12 tests passed').waitFor();
@@ -78,7 +87,7 @@ try{
   await page.getByText('1 / 3',{exact:false}).waitFor();
   // Stress long unbroken messages and localized timestamps without reusing the pairing ticket.
   for(const locale of ['zh-TW','en-US','zh-CN']){
-    const narrow=await browser.newPage({viewport:{width:320,height:650},locale,isMobile:true,colorScheme:locale==='zh-TW'?'dark':'light'});
+    const narrow=await browser.newPage({ignoreHTTPSErrors:true,viewport:{width:320,height:650},locale,isMobile:true,colorScheme:locale==='zh-TW'?'dark':'light'});
     await narrow.route(address.origin+'/snapshot',r=>r.fulfill({json:{status:'running',phase:'review',tested:true,approved:null,total:1,
       agents:[{id:'M2',name:'antigravity',status:'running'}],expires:now+900000,
       messages:[{from:'M1',to:'M2',t:now,visible:true,text:'W'.repeat(320)}]}}));
@@ -123,6 +132,30 @@ try{
   await desk.click('#shareStop');
   await page.locator('main:empty').waitFor({state:'attached'});
   await assert.rejects(fetch(unlimited.origin));
+  const job=startTeam({goal:'demo',decisions:true,team:['codex','deepseek','antigravity'].map(id=>({id,model:'test',role:id}))},
+    {validate(){},scrub:String,turn:async(spec,p)=>p.includes('给每名成员')?'{"M1":"one","M2":"two"}':spec.id==='codex'?'done':'{"report":"ok","messages":[]}'},
+    state=>db.save({...state,root}));
+  try{
+    await desk.goto(host.url+'?id='+job.run.id);
+    await desk.click('#phoneOpen');
+    await desk.check('#approvePhone');
+    const link=await scan();
+    await page.goto(link.href);
+    const action=page.getByText('批准继续',{exact:true});
+    await action.waitFor();
+    const token=await page.evaluate(()=>sessionStorage.getItem('session'));
+    const g=job.run.guard;
+    const body=JSON.stringify({epoch:g.epoch,request:g.pending[0].id,action:'continue'});
+    const submit=origin=>fetch(link.origin+'/decision',{method:'POST',headers:{Authorization:'Bearer '+token,Origin:origin,'Content-Type':'application/json'},body});
+    assert.equal((await submit('https://other.invalid')).status,403);
+    page.on('dialog',d=>d.accept());
+    await action.click();
+    await page.getByText('已投递').waitFor();
+    assert.equal((await submit(link.origin)).status,409);
+    await job.finished;
+    assert.equal(job.run.status,'done');
+    assert.equal(job.run.guard.audit.length,1);
+  }finally{job.cancel();await job.finished;}
   assert.deepEqual(errors,[]);
   console.log('Phone: QR, pairing, refresh, read-only boundary, disconnect and expiry passed.');
 }finally{

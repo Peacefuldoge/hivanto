@@ -39,7 +39,7 @@ function add(list,preferred,role){
   input.readOnly=!rows.length;
   for(const p of list)client.add(new Option(p.name,p.id));
   if(list.some(p=>p.id===preferred))client.value=preferred;
-  let generation=0,ready=false;
+  let generation=0,ready=false,pinned=false;
   function clear(){
     generation++;
     ready=false;
@@ -66,12 +66,13 @@ function add(list,preferred,role){
   }
   clear();
   client.onchange=()=>{clear();if(box===rows[0]?.box)configureMode();};
-  model.onchange=()=>probe(model.value);
+  model.onchange=()=>{pinned=true;probe(model.value);};
+  effort.onchange=()=>{pinned=true;};
   box.querySelector('button').onclick=()=>probe();
   $('team').append(box);
   rows.push({box,client,clear,read(){
     if(!ready)throw Error('请先检测每一行的模型');
-    return {id:client.value,model:model.value,effort:effort.value,role:input.dataset.defaultRole??input.value};
+    return {id:client.value,automatic:!pinned,model:model.value,effort:effort.value,role:input.dataset.defaultRole??input.value};
   }});
 }
 function configureMode(){
@@ -79,6 +80,7 @@ function configureMode(){
   const single=mode==='solo'||mode==='native';
   const lead=rows[0].client.value;
   $('memberControls').hidden=single;
+  $('executionOptions').hidden=mode==='native';
   $('nativeOptions').hidden=mode!=='native';
   $('modeHelp').textContent={
     solo:'仅调用所选主控一次，不创建子成员。',
@@ -96,6 +98,19 @@ function configureMode(){
   }
   $('remove').disabled=rows.length<=2;
   $('add').disabled=rows.length>=9;
+}
+let activeGuard;
+function showGuard({guard:g,id,status,routing}){
+  activeGuard=g;
+  $('guardOpen').hidden=!g;
+  $('requests').replaceChildren();
+  $('audit').textContent=$('usageLine').textContent='';
+  if(!g)return;
+  $('usageLine').textContent=usageLine(g);
+  const tr=window.hivantojiLanguage.text;
+  $('guardOpen').textContent=g.reason?'⏸ '+tr('执行护栏')+' · '+g.reason:g.pending.length?tr('等待决策')+' · '+g.pending.length:tr('执行护栏');
+  $('audit').textContent=Object.entries(routing||{}).map(([member,r])=>r.by+' → '+member+' · '+r.model+' · '+(r.effort||'默认强度')).join(' / ')+' '+g.audit.slice(-8).map(a=>new Date(a.at).toLocaleTimeString()+' · '+a.member+' · '+a.action).join(' / ');
+  if(status==='running')decisionCards($('requests'),g,data=>api('decision',{id,...data}));
 }
 let selected='',currentId,version=0,followSession='';
 function historyMenu(rows){
@@ -258,6 +273,7 @@ async function refresh(){
   }
   const {status,result,running,id,sessions,readOnly}=state;
   currentId=id;
+  showGuard(state);
   $('phoneOpen').hidden=!id||!project.projectId||status==='archive';
   $('reviewOpen').hidden=!state.reviewable;
   watchControls(state);
@@ -365,7 +381,8 @@ async function init(){
       const mode=$('runMode').value;
       const team=rows.filter(r=>!r.box.hidden).map(r=>r.read());
       const grouped=!$('conversationRow').hidden;
-      await api('start',{mode,team,goal:$('goal').value,watch:watchChoice(),
+      const limits=Object.fromEntries([...document.querySelectorAll('[data-limit]')].filter(e=>e.value).map(e=>[e.dataset.limit,Number(e.value)]));
+      await api('start',{mode,team,...(mode==='native'?{}:{decisions:$('decisions').checked,limits}),goal:$('goal').value,watch:watchChoice(),
         ...(grouped?{conversation:$('conversation').value||'new'}:{}),...(mode==='native'?{
         maxMembers:Number($('nativeLimit').value),nested:$('nativeNested').checked
       }:{})});
@@ -400,7 +417,13 @@ async function init(){
     try{
       $('error').textContent='';
       $(action).disabled=true;
-      await api(action,{id:currentId});
+      let limits;
+      if(action==='resume'&&activeGuard?.reason){
+        const k=activeGuard.reason,value=prompt('确认提高 '+k+' 上限，原值 '+activeGuard.limits[k]);
+        if(!value)return;
+        limits={[k]:Number(value)};
+      }
+      await api(action,{id:currentId,limits});
       await view('');
     }catch(e){fail(e);}
     finally{$(action).disabled=false;}

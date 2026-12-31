@@ -49,7 +49,7 @@ export function revision(state,raw,bridge){
 
 const instructions='你是执行中的主控。根据目标、已提交文件和审查意见，判断是否需要重构剩余任务。'+
   '默认只返回 {"action":"keep"}。若目标要求动态调整或确有必要，返回 {"action":"revise","jobs":[完整的新任务图，包含原样保留的已交付节点],"tests":["全部测试路径"]}。'+
-  '每个任务按当前 jobs 结构给出 id、provider、task、files、dependsOn。可以合并未派发成员、拆分出新成员、重新分工或修改依赖。'+
+  '仅简单低风险的新任务可附加 simple:true。每个任务按当前 jobs 结构给出 id、provider、task、files、dependsOn。可以合并未派发成员、拆分出新成员、重新分工或修改依赖。'+
   '编号沿用原值，新增编号限空余的 M1 至 M8。总人数在 min 和 max 之间，单文件只能归一人，测试与开发分开。'+
   'locked 成员必须保留，只有返工中的成员可调整 task 与 dependsOn。禁止改变模型或原生子成员数，不得减少已有文件和测试。'+
   '仅 allowNewFiles=true 时可在 scope 内追加必要文件。禁止用调整计划规避审查、测试或权限。';

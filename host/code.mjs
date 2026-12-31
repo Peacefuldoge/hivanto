@@ -33,6 +33,8 @@ function replanCode(error,revision){
   return 'REPLAN_PROVIDER';
 }
 
+import {lightSelection} from './routing.mjs';
+import {guard} from './guard.mjs';
 export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null,pauseAfter,control={}){
   const bridge=await delivery();
   const {goal,team,change}=plan;
@@ -58,6 +60,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
   Object.assign(run,{status:'running',end:null,result:''});
   const controller=new AbortController(),stop=AbortSignal.any([signal,controller.signal]);
   const sessions=new Map(),specs={},agents=run.agents;
+  const gate=guard(state,plan,stop,e=>controller.abort(e),()=>save(state));
   let lifecycle;
   async function finishTrees(status){
     if(!lifecycle)return '';
@@ -71,11 +74,12 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       return ' 工作树回收未完成，请检查 git worktree list。';
     }
   }
-  function log(id,kind,text,to,rejection){
+  function log(id,kind,text,to,rejection,batch=false){
+    if(!batch&&kind==='message')gate.count('messages');
     const t=Date.now();
     run.events.push({t,seq:++run.sequence,kind,text,who:who(id),to:to?who(to):'',source:'summary',...(rejection?{rejection}:{})});
     run.stages.push({t,label:text.slice(0,110),detail:id});
-    save(state);
+    if(!batch)save(state);
     console.log(rejection?text.slice(0,180):id+' '+text.slice(0,180));
   }
   const live=liveHandoffs(state,rt,sessions,specs,stop,log);
@@ -93,6 +97,17 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
   };
   async function connect(id,config){
     stop.throwIfAborted();
+    const job=state.jobs?.[id];
+    const simple=job?.parent?state.simpleChildren?.[id]:job?.simple;
+    if(simple&&!state.models[id]&&!state.replacements?.[id]&&!job.model&&!job.effort&&!job.nativeChildren&&
+       !Object.values(state.jobs).some(j=>j.parent===id)){
+      const automatic=config.id==='deepseek'&&!process.env.SWARM_DSH_MODEL&&config.model==='["deepseek-account","deepseek-flash"]';
+      const selected=await lightSelection(rt,{...config,automatic});
+      if(selected){
+        config=selected;
+        (run.routing??={})[id]={by:job.parent||'lead',...selected};
+      }
+    }
     const {id:provider,model,effort=''}=state.models[id]||config;
     const info=await rt.probe(provider,model||'');
     specs[id]={id:provider,model:info.model,effort};
@@ -106,9 +121,9 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     if(fresh){await sessions.get(id)?.close();sessions.delete(id);}
     if(!sessions.has(id))sessions.set(id,meteredSession(state,id,onUsage=>rt.open(specs[id],()=>{
       run.sessions[id]=(run.sessions[id]||0)+1;
-    },id!=='lead',onUsage),()=>save(state)));
+    },id!=='lead',onUsage),()=>{gate.update();save(state);}));
     const build=data=>rules+'\n'+runnerRules+'\n'+instruction+'\n'+JSON.stringify({
-      ...data,acceptance:state.acceptance?.context,inheritedContext:id==='lead'?plan.inheritedContext:undefined
+      ...data,guidance:state.guidance,acceptance:state.acceptance?.context,inheritedContext:id==='lead'?plan.inheritedContext:undefined
     });
     let prompt=build(context);
     if(prompt.length>115000&&context.handoff){
@@ -116,7 +131,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       prompt=build({...context,handoff:{...context.handoff,draft:undefined}});
     }
     if(prompt.length>115000)throw Error('代码或审查上下文过长');
-    const raw=await sessions.get(id).ask(prompt,signal);
+    const raw=await gate.ask(id,prompt,p=>sessions.get(id).ask(p,signal),signal);
     signal.throwIfAborted();
     try{return parse(raw);}catch{
       if(context.job)throw new bridge.DeliveryRejection(owner,'JSON',context.job.files);
@@ -141,7 +156,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
           const job=jobs[id];
           if(!job?.task||!Array.isArray(job.files)||job.files.some(f=>tests.includes(f)!==(id==='M2')))
             throw Error('必须由 M1 实现，M2 独立编写测试');
-          mapped[id]={task:job.task,files:job.files,provider:team[i+1].id,dependsOn:[]};
+          mapped[id]={task:job.task,...(job.simple===true?{simple:true}:{}),files:job.files,provider:team[i+1].id,dependsOn:[]};
         }
         if(mapped.M1.files.length+mapped.M2.files.length!==files.length)throw Error('计划漏项');
         Object.assign(state,{jobs:mapped,files,tests,sources:{}});
@@ -155,6 +170,9 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       pause('plan');
     }
     let {jobs,files,tests}=state;
+    gate.count('files',files.length);
+    await gate.plan(jobs,(i,d)=>ask('lead',i,d));
+    run.graph=graphRows(jobs);
     let members=Object.keys(jobs);
     lifecycle??=await bridge.beginDelivery(state.root,run.id);
     const reused=!!state.git?.target;
@@ -173,19 +191,20 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       return {...base,model:job.model||base.model,effort:job.effort||base.effort||''};
     }
     async function allocate(id){
+      await gate.boundary();
       const job=jobs[id],known=state.git.workers[id];
       const branch=await repo.allocate(id,job.files);
       if(!known)state.git.workers[id]=repo.checkpoint().workers[id];
       if(known)Object.assign(contents,await repo.outputs(id));
       if(!known&&!job.parent)log('lead','message',branch+' · '+job.task,id);
-      if(state.pending[id]&&!specs[id])await connect(id,configuration(id));
+      if(state.pending[id]&&!specs[id]&&(!job.parent||state.briefs?.[id]))await connect(id,configuration(id));
     }
     // An unassigned slot has no session, branch or external side effects.
     // Only open it when the latest dependency graph makes it runnable.
     for(const id of members)if(!run.adaptive||state.git.workers[id])await allocate(id);
     state.git=repo.checkpoint();
     save(state);
-    const delegate=()=>delegation({state,rt,ask,log,save,stop,ensure:async id=>{
+    const delegate=()=>delegation({state,rt,ask,log,save,gate,stop,ensure:async id=>{
       if(!specs[id])await connect(id,configuration(id));
     }});
     let delegates=delegate();
@@ -202,6 +221,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       try{
         revision=await consider(state,bridge,ask,contents,scope());
         if(revision){
+          gate.count('files',revision.files.length);
           checkScope(acceptance,revision.files);
           replacement=await bridge.repository(root,revision.files,revision.tests,stop,state.git,lifecycle,acceptance);
         }
@@ -220,7 +240,8 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       // Never reuse a cached probe or session across a provider change.
       // Executing and committed ownership has already been locked above.
       for(const id of [...delta.removed,...delta.changed]){
-        if(jobs[id].provider===next.jobs[id]?.provider)continue;
+        if(jobs[id].provider===next.jobs[id]?.provider&&jobs[id].simple===next.jobs[id]?.simple)continue;
+        if(run.routing)delete run.routing[id];
         await sessions.get(id)?.close();
         sessions.delete(id);
         delete specs[id];
@@ -304,6 +325,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
             :(await live.turn(id,job.files,signal=>call('作为 '+id+' 仅交付分配给你的文件。返回 {"files":{"相对路径":"完整文件内容"}}。禁止弱化测试。首次覆盖自己全部文件，返工只交有变化的文件。依赖交接已在 contents 中。'+
               (repair?'前次文件尚未写入，请根据 repair 原因修正并重新提交。':''),data,signal)))?.files;
           const kept=state.transfers?.[id]?.units?.filter(u=>u.action==='keep').flatMap(u=>u.files);
+          await gate.boundary();
           sha=await repo.apply(id,output,first,kept);
           break;
         }catch(error){
@@ -349,6 +371,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       }
       let candidate,record;
       if(state.phase==='test'){
+        await gate.boundary();
         if(state.checks.length>=5)throw Error('达到集成上限，未合并');
         log('lead','progress','第 '+(state.checks.length+1)+' 次集成与测试');
         candidate=await repo.candidate(snapshot=>{
@@ -382,11 +405,12 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       }
       const review=record.review;
       if(!review.approved){
+        gate.rework(review.issues);
         const fixes=new Map();
         for(const issue of review.issues){
           const id=members.find(k=>jobs[k].files.includes(issue.file));
           fixes.set(id,[...(fixes.get(id)||[]),issue]);
-          log('lead','message',issue.file+' · '+issue.reason,id);
+          log('lead','message',issue.file+' · '+issue.reason,id,undefined,true);
         }
         for(const [id,issues] of fixes)state.pending[id]=JSON.stringify({issues,test});
         if(run.adaptive)state.reconsider='review';
@@ -395,10 +419,12 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
         for(const id of members.filter(k=>jobs[k].files.some(f=>tests.includes(f))))
           state.pending[id]='保留已有测试，增加覆盖新要求的测试。';
       }else{
+        await gate.boundary();
         const merged=await repo.merge(sha,review);
         state.git.target.head=merged.sha;
         // Keep the scheduler busy until worktree maintenance has settled.
         run.result='已合并 '+merged.branch+' @ '+merged.sha+'，共 '+state.checks.length+' 次集成。'+await finishTrees('done');
+        gate.close();
         run.status='done';
         run.end=Date.now();
         state.phase='done';
@@ -411,13 +437,14 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     }
   }catch(e){
     if(run.status==='done')throw e; // Final persistence failed after a successful merge.
-    const paused=signal.aborted||controller.signal.reason?.message?.startsWith('已到达');
+    gate.close();
+    const paused=!!run.guard.reason||signal.aborted||controller.signal.reason?.message?.startsWith('已到达');
     controller.abort();
     const status=signal.reason?.message==='cancel'?'stop':paused?'paused':'failed';
     const note=await finishTrees(status);
     run.status=status;
     run.end=Date.now();
-    run.result=(status==='stop'?'已取消':paused?'已暂停 · '+state.phase+' · '+run.id:rt.scrub(e.message,500))+note;
+    run.result=(run.guard.reason?'已熔断 · '+run.guard.reason:status==='stop'?'已取消':paused?'已暂停 · '+state.phase+' · '+run.id:rt.scrub(e.message,500))+note;
     log('lead',paused?'stop':'failed',run.result);
     if(paused)return state;
     throw Error(run.result);

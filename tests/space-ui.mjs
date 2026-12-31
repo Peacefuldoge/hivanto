@@ -115,7 +115,7 @@ try{
   if(process.env.HIVANTOJI_DOC_SHOTS==='1'||english){
     const suffix=english?'en':'zh';
     await page.selectOption('#language',english?'en':'zh-CN');
-    const shot=name=>page.screenshot({path:'docs/'+name+'-24-'+suffix+'.png',animations:'disabled'});
+    const shot=name=>page.screenshot({path:'docs/'+name+'-25-'+suffix+'.png',animations:'disabled'});
     await shot('space-overview');
     await page.click('#spaceManage');
     const binding=page.locator('#bindingOptions');

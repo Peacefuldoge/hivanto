@@ -1,3 +1,4 @@
+import {bindInbox} from './guard.mjs';
 import {pulses} from './watch/pulse.mjs';
 import {resources} from './resources.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -42,7 +43,7 @@ export function store(file=':memory:',scope){
         const {total,partial}=resources(state);
         state.run.sessionUsage={total,partial};
       }
-      if(file!==':memory:')pulse.update(state);
+      if(file!==':memory:'){bindInbox(state.run,db);pulse.update(state);}
       return put.run(state.run.id,JSON.stringify(state));
     }
     function read(id){
@@ -63,7 +64,13 @@ export function store(file=':memory:',scope){
     for(const {id,status} of candidates){
       if(status!=='running')continue;
       const state=read(id);
-      if(['observation','discussion'].includes(state.kind)){
+      if(state.run.guard){
+        state.run.needsInput=false;
+        state.run.guard.pending=[];
+        if(db.prepare("SELECT 1 FROM sqlite_schema WHERE name='decisions'").get())
+          db.prepare('DELETE FROM decisions WHERE epoch=?').run(state.run.guard.epoch);
+      }
+      if(state.kind==='observation'||state.kind==='discussion'&&!state.run.guard){
         Object.assign(state.run,{status:'stop',end:Date.now(),result:'原生或讨论会话断开，记录仅供回放'});
         save(state);
         continue;

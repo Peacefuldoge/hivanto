@@ -1,3 +1,4 @@
+import {postDecision,respond,raise} from './guard.mjs';
 import {sharing} from './mobile.mjs';
 import {review,reviewable} from './review.mjs';
 import {createServer} from 'node:http';
@@ -35,7 +36,7 @@ const pages = new Map([
   ['',asset('index.html').replace('</html>',()=>'<template id="watchBunny">'+bunnySvg+'</template></html>')],
   ['host.css',asset('host.css')+'\n'+asset('history-view.css')+'\n'+bunnyCss],
   ['actions.js',asset('actions.js')],['workspace.js',asset('workspace.js')],['workspace.css',asset('workspace.css')],
-  ['host.js',asset('space-view.js')+'\n'+asset('host.js')+'\n'+asset('history-view.js')],
+  ['host.js',asset('decisions.js')+'\n'+asset('space-view.js')+'\n'+asset('host.js')+'\n'+asset('history-view.js')],
   ['panel/',deliveryHtml(asset(panel+'index.html')).replace('<html ','<html data-federated ').replace(' · Codex',' · 联合协作')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
       '<section id="about" hidden class="info">本机联合协作 · 仅显示本次分工、定向消息和交付。<span id="checked"></span><button id="closeAbout">收起</button><button hidden id="shutdown"></button></section>')],
@@ -143,7 +144,16 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     const entry=db.read(id)||desktop?.read(id);
     if(entry?.root===inventoryRoot&&entry.run.id===id&&!entry.archive)return entry;
   };
-  const mobile=sharing(lookup,runtime.scrub,phoneOptions);
+  function decide(id,data){
+    if(initial)currentSpace();
+    if(current?.run.id===id&&current.run.status==='running')return respond(current.run,data);
+    const entry=lookup(id);
+    if(!entry)throw Error('批次不存在');
+    const source=db.read(id)?file:desktop?.source(id);
+    if(!source||source===':memory:')throw Error('批次已结束');
+    postDecision(source,entry.run,data);
+  }
+  const mobile=sharing(lookup,runtime.scrub,{...phoneOptions,decide});
   let publishing=false;
   const prefix='/'+randomBytes(24).toString('hex')+'/';
   const server=createServer(async(req,res)=>{
@@ -248,11 +258,11 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const checks=isCode?record.checks.map(({sha,test,review})=>({
             sha,passed:test.passed,contractPassed:test.acceptance?.passed,approved:review?.approved,suites:safeSuites(test.suites)
           })):[];
-          if(remote)return json({id,status,desktop:true,readOnly:true,...diagnostics,watch,watchAvailable,conversationWatch,checks,sessions,worktrees:worktrees(remote),
+          if(remote)return json({id,status,guard:view?.guard,routing:view?.routing,desktop:true,readOnly:true,...diagnostics,watch,watchAvailable,conversationWatch,checks,sessions,worktrees:worktrees(remote),
             result:'桌面对话记录 · 只读 · 请在原对话查看正文或继续任务',running:current?.run.status==='running'});
           const foreignOwner=status==='running'&&(current?.run.status!=='running'||current.run.id!==id);
           const recoverable=scoped&&foreignOwner&&!entry.archive&&!active()&&schedulerIdle(file);
-          return json({id,status:entry?.archive?'archive':status,result,sessions,foreignOwner,recoverable,readOnly:!!entry?.archive||foreignOwner||record?.kind==='observation'||isCode&&!compatible(record),
+          return json({id,guard:view?.guard,routing:view?.routing,status:entry?.archive?'archive':status,result,sessions,foreignOwner,recoverable,readOnly:!!entry?.archive||foreignOwner||record?.kind==='observation'||isCode&&!compatible(record),
             graph:view?.graph,pending:isCode?Object.keys(record.pending||{}):[],phase:record?.phase,
             ...diagnostics,watch,watchAvailable,conversationWatch,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
@@ -280,6 +290,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       const data=JSON.parse(body);
       if(closing)return json({},409);
       if(route==='space'&&initial)return json(spaceCommand(currentSpace(),data));
+      if(route==='decision'){decide(data.id,data);return json({accepted:true});}
       if(inventoryRoot&&route==='mobile'){
         if(data.action==='stop'){mobile.stop();return json(mobile.info());}
         if(data.action==='start')return json(await mobile.start(data));
@@ -325,6 +336,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           if(prior&&scoped)prior=db.read(data.id);
           if(route==='resume'&&!prior)throw Error('任务不可恢复');
           if(prior&&(!compatible(prior)||!['paused','failed'].includes(prior.run.status)))throw Error('原计划或仓库不匹配');
+          if(prior)raise(prior.run,data.limits);
           if(prior&&code.reassign)applyReassignment(prior,code.reassign,runtime.list.map(p=>p.id));
           const ctrl=new AbortController();
           const job={pause:()=>ctrl.abort(),cancel:()=>ctrl.abort(Error('cancel'))};
@@ -369,10 +381,12 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           if(route==='resume'){
             checkpoint=db.read(data.id);
             if(['code','observation'].includes(checkpoint?.kind)||checkpoint?.archive||!['paused','failed'].includes(checkpoint?.run.status))throw Error('任务不可恢复');
+            raise(checkpoint.run,data.limits);
             for(const spec of checkpoint.team)await runtime.probe(spec.id,spec.model);
           }
           if(closing)throw Error('服务正在关闭');
           if(!checkpoint&&data.mode==='native'){
+            if(data.decisions||data.limits)throw Error('原生观察不支持执行护栏');
             if(!Array.isArray(data.team)||data.team.length!==1||typeof data.goal!=='string'||!data.goal.trim()||data.goal.length>1200)
               throw Error('原生模式请选择一名主控并说明目标');
             const spec=data.team[0],maxMembers=data.maxMembers??2;

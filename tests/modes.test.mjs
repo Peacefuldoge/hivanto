@@ -12,6 +12,68 @@ import {controls,binding} from '../host/native.mjs';
 import {visual} from '../host/progress.mjs';
 
 const config={lead:'codex',max:4};
+import {postDecision} from '../host/guard.mjs';
+import {DatabaseSync as CheckpointReader} from 'node:sqlite';
+test('managed MCP discussion checkpoints on budget and resumes only on explicit increase',async t=>{
+  const {api}=await fixture(t,{...only,validate(){},async probe(){return {model:'m'};},
+    async turn(spec,text){
+      if(text.includes('给每名成员'))return '{"M1":"A","M2":"B"}';
+      return text.includes('received')?'{"report":"ok","messages":[]}':'OK';
+    }});
+  const {id}=await api.start({...api.context(),goal:'同厂商讨论',taskType:'discussion',limits:{calls:1}});
+  const stopped=await api.status({waitSeconds:3});
+  assert.equal(stopped.status,'paused');
+  assert.equal(stopped.execution.reason,'calls');
+  await assert.rejects(api.resume({id}));
+  await api.resume({id,limits:{calls:4}});
+  const last=await api.status({waitSeconds:3});
+  assert.equal(last.id,id);
+  assert.equal(last.status,'done',last.result);
+  assert.equal(last.execution.used.calls,4);
+});
+
+test('MCP plan approval then direct supervisor selects a low-effort model for one child',{timeout:50000},async t=>{
+  const calls=[];
+  const {rt,dir,cfg}=await fixture(t,{...only,validate(){},async probe(id,m){return {model:m||'main',models:['main','main-mini'],efforts:['low','high']};},
+    open(spec){
+      calls.push(spec);
+      return {async ask(text){
+        if(text.includes('你是上级成员'))return '{"brief":"verify","simple":true}';
+        if(text.includes('核对下级提交'))return '{"received":["M2"]}';
+        if(text.includes('独立审查 diff'))return JSON.stringify({sha:JSON.parse(text.split('\n').at(-2)).sha,approved:true,issues:[]});
+        if(text.includes('作为 M1'))return '{"files":{"answer.mjs":"export const x=42;"}}';
+        return JSON.stringify({files:{'x.test.mjs':"import test from 'node:test';import assert from 'node:assert/strict';import {x} from './answer.mjs';test('answer',()=>assert.equal(x,42));"}});
+      },async close(){}};
+    }});
+  const root=join(dir,'code');
+  execFileSync('git',['init','-q',root]);
+  const git=(...args)=>execFileSync('git',['-C',root,...args]);
+  git('config','user.name','Test');git('config','user.email','test@example.invalid');
+  writeFileSync(join(root,'doc.md'),'demo');git('add','.');git('-c','commit.gpgSign=false','commit','-qm','start');
+  cfg.root=realpathSync.native(root);
+  const api=await controls(cfg,rt);
+  try{
+    const {contextKey}=await api.explore({});
+    const {id}=await api.start({contextKey,goal:'同厂商蜂群开发',nested:true,decisions:true,
+      jobs:[{id:'M1',provider:'codex',task:'answer',files:['answer.mjs'],dependsOn:[],model:'main',effort:'high'},
+        {id:'M2',provider:'codex',task:'test',files:['x.test.mjs'],dependsOn:['M1'],parent:'M1'}],tests:['x.test.mjs']});
+    const wait=await api.status({waitSeconds:8});
+    assert.equal(wait.execution.pending,1);
+    const db=new CheckpointReader(cfg.file,{readOnly:true});
+    const {run}=JSON.parse(db.prepare('SELECT data FROM tasks WHERE id=?').get(id).data);
+    db.close();
+    const data={epoch:run.guard.epoch,request:run.guard.pending[0].id,action:'continue'};
+    postDecision(cfg.file,run,data);
+    assert.throws(()=>postDecision(cfg.file,run,data));
+    await new Promise(r=>setTimeout(r,650));
+    const result=await api.status({waitSeconds:30});
+    assert.equal(result.status,'done',result.result);
+    assert.equal(result.execution.routing.M2.by,'M1');
+    assert.ok(calls.some(s=>s.model==='main-mini'&&s.effort==='low'));
+    assert.ok(calls.some(s=>s.model==='main'&&s.effort==='high'));
+  }finally{await api.close();}
+});
+
 const only={list:[{id:'codex'}],scrub:String};
 test('intent defaults are per-call and fail closed on vendor conflicts',()=>{
   const choose=goal=>chooseMode({goal},'codex');
