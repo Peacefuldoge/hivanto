@@ -30,7 +30,7 @@ async function until(api,predicate){
   }
 }
 async function fixture(t,lead,reply){
-  const parent=await realpath(await mkdtemp(join(tmpdir(),'hivanto-live-')));
+  const parent=await realpath(await mkdtemp(join(tmpdir(),'hivantoji-live-')));
   const root=join(parent,'repo');
   const git=(...args)=>execFileSync('git',args,{encoding:'utf8',windowsHide:true}).trim();
   git('init','-q',root);

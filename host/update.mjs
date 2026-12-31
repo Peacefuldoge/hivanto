@@ -6,7 +6,7 @@ import {dirname,join} from 'node:path';
 import {parseArgs} from 'node:util';
 import {installation,installRelease,lease,upstream} from './update-install.mjs';
 
-const api='https://api.github.com/repos/Peacefuldoge/hivanto';
+const api='https://api.github.com/repos/Peacefuldoge/hivantoji';
 const stable=/^(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})$/;
 function newer(latest,current){
   const a=latest.split('.').map(Number),b=current.split('.').map(Number);
@@ -14,7 +14,7 @@ function newer(latest,current){
 }
 async function request(path){
   try{
-    const response=await fetch(api+path,{headers:{Accept:'application/vnd.github+json','User-Agent':'hivanto-updater'},
+    const response=await fetch(api+path,{headers:{Accept:'application/vnd.github+json','User-Agent':'hivantoji-updater'},
       signal:AbortSignal.timeout(10000),redirect:'error'});
     if(response.ok)return await response.json();
     throw Error('HTTP '+response.status);
@@ -25,7 +25,7 @@ async function request(path){
 
 // Cache the display status only. Every installation resolves a fresh release
 // and commit from GitHub, even when a cached update is available.
-export function updater({root=installation,home=process.env.HIVANTO_HOME||join(homedir(),'.hivanto'),
+export function updater({root=installation,home=process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'),
   get=request,now=Date.now,apply=installRelease}={}){
   const file=join(home,'update.json');
   function read(){
@@ -116,7 +116,7 @@ export async function autoUpdate(){
     const after=updateStatus();
     return {...after,updated:after.current!==before.current};
   }
-  catch(e){console.error('Hivanto · 本次未自动升级 · '+e.message);}
+  catch(e){console.error('Hivantoji · 本次未自动升级 · '+e.message);}
 }
 
 export async function updateCommand(command,args){
@@ -131,9 +131,9 @@ export async function updateCommand(command,args){
     catch{info.refreshed=false;}
   }
   if(values.json)return console.log(JSON.stringify(info));
-  console.log('Hivanto '+info.current+' · 自动更新'+(info.auto?'已开启':'已关闭'));
-  if(info.updated)console.log(info.refreshed?'升级完成，已刷新注册。':'升级完成，刷新注册失败。请运行 hivanto init。');
+  console.log('Hivantoji '+info.current+' · 自动更新'+(info.auto?'已开启':'已关闭'));
+  if(info.updated)console.log(info.refreshed?'升级完成，已刷新注册。':'升级完成，刷新注册失败。请运行 hivantoji init。');
   else if(values.auto!==undefined)console.log('开启后注册的桌面客户端启动时检查更新，空闲时自动安装。');
-  else if(info.available)console.log('发现正式版 '+info.latest+' · '+info.url+'\n请退出运行中的客户端和工作台，再执行 hivanto update。');
+  else if(info.available)console.log('发现正式版 '+info.latest+' · '+info.url+'\n请退出运行中的客户端和工作台，再执行 hivantoji update。');
   else console.log('没有更高的正式版 · 最新发布 '+info.latest);
 }

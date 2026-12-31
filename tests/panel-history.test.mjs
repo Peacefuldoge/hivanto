@@ -9,7 +9,7 @@ import {binding,router} from '../host/native.mjs';
 import {documentCard} from '../host/card.mjs';
 
 test('side panel follows authorized project activity without retargeting status, leaking goals or reviving tasks',async t=>{
-  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-history-')));
+  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji-history-')));
   const config={...binding(['codex','--root',dir]),file:join(dir,'archive.sqlite')};
   const rt={list:[{id:'codex'}],scrub:String,probe(){assert.fail('read-only operation called provider');}};
   const first=await router(config,rt),second=await router(config,rt);
@@ -19,7 +19,7 @@ test('side panel follows authorized project activity without retargeting status,
   });
   const a=await first.invoke('start',{mode:'solo',goal:'private goal A'});
   await first.invoke('observe',{id:a.id,status:'failed'});
-  const read=async history=>fetch(a.sideUrl+'snapshot',{headers:history?{'X-Hivanto-History':'1'}:{}});
+  const read=async history=>fetch(a.sideUrl+'snapshot',{headers:history?{'X-Hivantoji-History':'1'}:{}});
   const old=await read(true);
   assert.equal((await old.json()).currentId,a.id);
   const b=await second.invoke('start',{mode:'solo',goal:'private goal B'});

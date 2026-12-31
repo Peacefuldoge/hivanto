@@ -1,4 +1,4 @@
-# Hivanto v1.10.0 项目协作空间验收
+# Hivantoji v1.10.0 项目协作空间验收
 
 [使用指南](features/workbench.md) · [复测命令](features/verification.md) · [English guide](features/workbench.en.md)
 

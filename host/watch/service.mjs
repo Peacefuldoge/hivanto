@@ -23,7 +23,7 @@ export function webhook(){
     const {url,token}=JSON.parse(readFileSync(file,'utf8'));
     channelId({url,token});
     return {url,token};
-  }catch{throw Error('请在 Hivanto 用户目录的 watch/webhook.json 配置 HTTPS 通知');}
+  }catch{throw Error('请在 Hivantoji 用户目录的 watch/webhook.json 配置 HTTPS 通知');}
 }
 
 export function connect(root){

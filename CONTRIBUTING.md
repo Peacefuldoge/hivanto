@@ -1,5 +1,9 @@
 # 贡献指南 / Contributing
 
+项目名称统一使用 **Hivantoji（万朵叽）**。仓库、命令及包名使用 `hivantoji`，环境变量前缀使用 `HIVANTOJI_`。
+
+Use **Hivantoji** in prose, `hivantoji` for the repository, CLI and package, and `HIVANTOJI_` for environment variables.
+
 欢迎提交修复、测试、翻译与界面改进。请先阅读[授权范围](LICENSING.md)。提交时说明修改目的、测试结果和新增素材来源，避免提交凭据、私人对话或未经授权的截图。
 
 By intentionally submitting a contribution for inclusion, you confirm you have the right to contribute it under the applicable terms below. You retain your rights. No copyright assignment is requested.

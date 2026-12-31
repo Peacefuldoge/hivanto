@@ -10,7 +10,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {manageProject} from '../host/projects.mjs';
 
 test('registered MCP: projectless receipt, live side panel, pending move, new project, same thread',{timeout:30000},async t=>{
-  const home=process.env.HIVANTO_HOME,native=randomUUID(),client=join(home,'outside'),target=join(home,'repo');
+  const home=process.env.HIVANTOJI_HOME,native=randomUUID(),client=join(home,'outside'),target=join(home,'repo');
   for(const p of [client,target])mkdirSync(p);
   await manageProject(['open',target],async()=>({}));
   const time=new Date(),folder=join(home,'sessions',String(time.getFullYear()),String(time.getMonth()+1).padStart(2,'0'),String(time.getDate()).padStart(2,'0'));
@@ -39,7 +39,7 @@ test('registered MCP: projectless receipt, live side panel, pending move, new pr
     const result=await request('tools/call',{name:tool,arguments:args});
     assert.ok(!result.isError,result.content[0].text);
     appendFileSync(file,JSON.stringify({type:'event_msg',payload:{type:'item_completed',thread_id:native,
-      item:{type:'McpToolCall',tool,server:'hivanto',status:'completed',result}}})+'\n');
+      item:{type:'McpToolCall',tool,server:'hivantoji',status:'completed',result}}})+'\n');
     return JSON.parse(result.content[0].text);
   }
   async function open(space,project){

@@ -36,10 +36,10 @@ try{
     await page.goto(side.url);
     await page.locator('#watch[data-garden=flower]').waitFor();
     await page.selectOption('#language',locale);
-    if(!process.env.HIVANTO_DOC_SHOTS)await page.locator('.mast').screenshot({path:'docs/workbench-'+locale+'.png'});
+    if(!process.env.HIVANTOJI_DOC_SHOTS)await page.locator('.mast').screenshot({path:'docs/workbench-'+locale+'.png'});
     await page.click('#watch summary');
     await page.locator('.garden').waitFor();
-    if(!process.env.HIVANTO_DOC_SHOTS)await page.locator('#watch').screenshot({path:'docs/watch-'+locale+'.png'});
+    if(!process.env.HIVANTOJI_DOC_SHOTS)await page.locator('#watch').screenshot({path:'docs/watch-'+locale+'.png'});
     await page.click('[data-tab=delivery]');
     await page.screenshot({path:'docs/delivery-23-'+suffix+'.png',fullPage:true,animations:'disabled'});
     if(locale!=='zh-TW'){

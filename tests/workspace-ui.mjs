@@ -1,5 +1,5 @@
 // Workspace navigation with a real server, isolated demo data and no model calls.
-// Set HIVANTO_DOC_SHOTS=1 to refresh the two bilingual README workspace views.
+// Set HIVANTOJI_DOC_SHOTS=1 to refresh the two bilingual README workspace views.
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {serve} from '../host/server.mjs';
@@ -55,7 +55,7 @@ try{
       const body=await page.innerText('body');
       assert.doesNotMatch(body,/undefined|NaN|localhost|127\.0\.0\.1/);
       if(en)assert.doesNotMatch(body.replace('简体中文','').replace('繁體中文',''),/[一-鿿]/);
-      if(process.env.HIVANTO_DOC_SHOTS==='1'){
+      if(process.env.HIVANTOJI_DOC_SHOTS==='1'){
         const file=name==='overview-tw-dark'?'overview-23-zh-TW':name+'-23-'+suffix;
         await page.screenshot({path:'docs/'+file+'.png',animations:'disabled'});
       }

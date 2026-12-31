@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Hivanto Setup
+title Hivantoji Setup
 where git >nul 2>nul || goto prerequisites
 where npm >nul 2>nul || goto prerequisites
 node -e "const [m,n]=process.versions.node.split('.').map(Number);process.exit(m>22||m===22&&n>=16?0:1)" || goto prerequisites
-set "HV_DIR=%LOCALAPPDATA%\Hivanto\app"
-set "HV_URL=https://github.com/Peacefuldoge/hivanto.git"
+set "HV_DIR=%LOCALAPPDATA%\Hivantoji\app"
+set "HV_URL=https://github.com/Peacefuldoge/hivantoji.git"
 if not exist "%HV_DIR%" git clone --branch main -- "%HV_URL%" "%HV_DIR%"
 if errorlevel 1 goto failed
 pushd "%HV_DIR%" || goto failed
@@ -13,11 +13,11 @@ git remote get-url origin | findstr /l /x /c:"%HV_URL%" >nul || goto failed
 git branch --show-current | findstr /x main >nul || goto failed
 git status --porcelain >nul || goto failed
 for /f "delims=" %%A in ('git status --porcelain') do goto failed
-node bin/hivanto.mjs --version | findstr /l /x /c:"2.3.1" >nul || node bin/hivanto.mjs update
+node bin/hivantoji.mjs --version | findstr /l /x /c:"2.3.2" >nul || node bin/hivantoji.mjs update
 if errorlevel 1 goto failed
-node bin/hivanto.mjs setup
+node bin/hivantoji.mjs setup
 if errorlevel 1 goto failed
-echo Setup complete. To start a new workspace run node bin/hivanto.mjs project new in the installation directory. Restart connected AI clients when idle.
+echo Setup complete. To start a new workspace run node bin/hivantoji.mjs project new in the installation directory. Restart connected AI clients when idle.
 pause
 exit /b 0
 :prerequisites

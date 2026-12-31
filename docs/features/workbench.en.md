@@ -1,4 +1,4 @@
-[Hivanto home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
+[Hivantoji home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
 
 # Workbench tour
 
@@ -6,9 +6,9 @@
 
 ## Project Workspace
 
-Ask a registered client to “Open Hivanto Project Workspace in my browser.” Or run `node bin/hivanto.mjs start --open --root "PROJECT"` from the installation directory. [CLI reference](commands.en.md)
+Ask a registered client to “Open Hivantoji Project Workspace in my browser.” Or run `node bin/hivantoji.mjs start --open --root "PROJECT"` from the installation directory. [CLI reference](commands.en.md)
 
-- **Project overview** shows Hivanto activity at this exact local root. Unbound chats and workspace jobs are listed separately. Legacy rows without a verifiable project stay in the original store.
+- **Project overview** shows Hivantoji activity at this exact local root. Unbound chats and workspace jobs are listed separately. Legacy rows without a verifiable project stay in the original store.
 - **Conversations and batches.** Select a chat to follow its latest activity, or pin an individual batch. Use the arrow to open a second browser tab. The local project index keeps nicknames across tabs and restarts. Clear a nickname to show the original title. Some view state cannot be restored with browser storage disabled.
 - **Delivery** shows the latest checks for a batch, including during replay. Native jobs remain under their original coordinator. Batch details include inheritance, statistics export and controls for workspace jobs.
 - **Watch center** summarizes monitored batches. Select the bunny or a monitored batch to inspect Watch and Dot. Switching views does not transfer access.
@@ -24,7 +24,7 @@ Turn on **Settings → Local chats → Show native chat titles** for this projec
 
 Use **Rebuild history index** after importing logs. Verified links survive log cleanup. Source and status filters combine, while totals cover the entire view. A dash means usage is unknown.
 
-After an upgrade, run `node bin/hivanto.mjs doctor` to compare the installation with reporting MCP processes and tool counts. New connections refresh their tools when idle. If an older client still shows a cached menu, reconnect after the active job finishes.
+After an upgrade, run `node bin/hivantoji.mjs doctor` to compare the installation with reporting MCP processes and tool counts. New connections refresh their tools when idle. If an older client still shows a cached menu, reconnect after the active job finishes.
 
 ## Switch the interface language
 
@@ -51,7 +51,7 @@ In v1.8.1 or later, select the **globe** in the upper-right corner of the workbe
 <details>
 <summary>Replay a Codex team growing from three to four agents</summary>
 
-![Dark workbench with the revised dependency graph](../hivanto-v13-adaptive.png)
+![Dark workbench with the revised dependency graph](../hivantoji-v13-adaptive.png)
 
 This redacted v1.3.1 replay shows desktop batch `ce3f2a8f` from v1.3.0. After the initial interface document arrived, the coordinator added M4 to handle documentation. Test agent M3 then waited for both M2 and M4. Choose **初始** to compare the initial graph.
 
@@ -63,7 +63,7 @@ The v1.3.1 workbench replayed redacted events from [five fresh v1.3.0 project ch
 
 | Coordinator | Development task | What the panel showed |
 | --- | --- | --- |
-| Codex | Find the longest dependency chain and count tasks without prerequisites | [Three messages between two agents](../hivanto-v13-team.png) and delivery in [two worktrees](../hivanto-v13-worktrees.png) |
+| Codex | Find the longest dependency chain and count tasks without prerequisites | [Three messages between two agents](../hivantoji-v13-team.png) and delivery in [two worktrees](../hivantoji-v13-worktrees.png) |
 | DeepSeek Harness | Count tasks with multiple immediate successors | Switching between task and repository views revealed the isolated directories |
 | Antigravity | Count tasks with no successors | Members, isolated branches, and changes. Verification covered the completion screen only. |
 | Codex and DeepSeek Harness | Reassign coding, documentation, and testing after the first interface document | One team grew from three to four. The other shrank from four to three. Both passed tests and independent review. |

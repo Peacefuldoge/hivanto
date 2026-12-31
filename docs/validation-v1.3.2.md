@@ -1,6 +1,6 @@
-# Hivanto v1.3.2 桌面更新验收
+# Hivantoji v1.3.2 桌面更新验收
 
-在 Windows 的 DeepSeek Harness、Antigravity 和 Codex 桌面新对话中，各自发起一次 Hivanto 独立模式只读任务，计算 23 + 19，打开原生工作台并核对 `swarm_status`。三端返回本机版本 `1.3.2` 和 `auto=true`，任务库均记录到工作台运行中和已完成的可见帧。
+在 Windows 的 DeepSeek Harness、Antigravity 和 Codex 桌面新对话中，各自发起一次 Hivantoji 独立模式只读任务，计算 23 + 19，打开原生工作台并核对 `swarm_status`。三端返回本机版本 `1.3.2` 和 `auto=true`，任务库均记录到工作台运行中和已完成的可见帧。
 
 | 客户端 | 批次 | 可见事件数 | 实际观察 |
 | --- | --- | --- | --- |
@@ -8,7 +8,7 @@
 | Antigravity | `7eb380a3` | 1 → 2 | 语言服务启动 MCP 后完成 GitHub 检查。用户在内置浏览器仅允许当次回环地址，工作台显示版本、开关和完成状态。 |
 | Codex | `6cbb1bf7` | 1 → 2 | 在原有桌面进程中新建对话，内置工作台显示已连接和已完成。首次观察事件被拒绝，改用完成状态成功。没有强制退出正在使用的 Codex。 |
 
-![DeepSeek 只读批次的工作台回放](hivanto-v132-updates.png)
+![DeepSeek 只读批次的工作台回放](hivantoji-v132-updates.png)
 
 图中只展示脱敏回放。验收阶段的最新公开版为 v1.3.1，本机候选版为 v1.3.2。另按三个客户端保存的注册参数分别建立新 MCP 连接，三者均报告 v1.3.2 和 13 个工具，检查时间随并发启动更新。重新注册前后，共享用户配置文件内容一致。
 

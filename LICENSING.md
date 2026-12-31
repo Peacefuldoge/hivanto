@@ -1,4 +1,4 @@
-# Hivanto 授权范围 / License map
+# Hivantoji 授权范围 / License map
 
 本套条款自 v2.0.1 首次发布，适用于包含本说明的修订版。此前发布的 v2.0.0 标签未包含本套条款。请以实际收到的版本为准。各项授权只覆盖贡献者有权授权的内容，不代表第三方同意或对权属的保证。
 
@@ -26,7 +26,7 @@ Preserve notices when redistributing source. For executable distribution, tell r
 
 署名示例，可替换为实际文档、版本、作者和改动。 Adapt this example to the actual source, version, credits and changes.
 
-> Hivanto contributors / Peacefuldoge, [Hivanto Watch](https://github.com/Peacefuldoge/hivanto/blob/main/docs/features/watch.md), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 节选并翻译 / Excerpted and translated.
+> Hivantoji contributors / Peacefuldoge, [Hivantoji Watch](https://github.com/Peacefuldoge/hivantoji/blob/main/docs/features/watch.md), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 节选并翻译 / Excerpted and translated.
 
 ## 图形与外部内容 / Artwork and external material
 

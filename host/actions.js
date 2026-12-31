@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  const tr=s=>window.hivantoLanguage.text(s);
+  const tr=s=>window.hivantojiLanguage.text(s);
   const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
   let shareId,checking=false,networkList;
   async function phone(data){

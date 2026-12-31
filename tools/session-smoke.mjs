@@ -32,7 +32,7 @@ const env=['PATH','SystemRoot','USERPROFILE','LOCALAPPDATA','APPDATA','TEMP','TM
 const hash=id=>createHash('sha256').update(id).digest('hex').slice(0,24);
 const summaries=['3+4=7','7+2=9','1+2=3','2+3=5'];
 const prompts=['3+4','7+2','1+2','2+3'].map((expr,n)=>
-  'This is a new solo Hivanto workbench test task. Use only the hivanto MCP server. '+
+  'This is a new solo Hivantoji workbench test task. Use only the hivantoji MCP server. '+
   'This headless test runs with --no-open. autoOpen disabled is expected. No UI is needed. '+
   'Call swarm_context({}) once. Then call swarm_start once with mode "solo", goal "Session test '+(n+1)+
   ' '+expr+'", contextKey copied from swarm_context. '+
@@ -44,10 +44,10 @@ const log=(lead,...parts)=>console.log(lead,...parts);
 
 async function codex(provider,args,prompt,resume){
   const flags=['exec','--ignore-user-config','--sandbox','read-only',...(resume?[]:['--no-subagents']),'--json','--effort','low',
-    '-c','mcp_servers.hivanto.command='+JSON.stringify(process.execPath),
-    '-c','mcp_servers.hivanto.args='+JSON.stringify(args),
-    '-c','mcp_servers.hivanto.enabled_tools='+JSON.stringify(tools),
-    ...tools.flatMap(name=>['-c','mcp_servers.hivanto.tools.'+name+'.approval_mode="approve"']),
+    '-c','mcp_servers.hivantoji.command='+JSON.stringify(process.execPath),
+    '-c','mcp_servers.hivantoji.args='+JSON.stringify(args),
+    '-c','mcp_servers.hivantoji.enabled_tools='+JSON.stringify(tools),
+    ...tools.flatMap(name=>['-c','mcp_servers.hivantoji.tools.'+name+'.approval_mode="approve"']),
     ...(resume?['resume',resume]:[]),prompt];
   const child=launch(provider.command,flags,cwd,{standaloneCodex:true});
   let id;
@@ -78,11 +78,11 @@ async function codex(provider,args,prompt,resume){
 
 async function acp(provider,args,turns,onTurn){
   let id,index=0;
-  const match=title=>title?.match(/^(?:MCP Tool |mcp__hivanto__)(swarm_context|swarm_start|swarm_observe)$/)?.[1];
+  const match=title=>title?.match(/^(?:MCP Tool |mcp__hivantoji__)(swarm_context|swarm_start|swarm_observe)$/)?.[1];
   await runAcp({
     provider,cwd,workspace:'project',signal:AbortSignal.timeout(turns.length*150000),
     model:provider.id==='deepseek'?process.env.SWARM_DSH_MODEL||'["deepseek-account","deepseek-flash"]':undefined,
-    mcpServers:[{name:'hivanto',command:process.execPath,args,env}],
+    mcpServers:[{name:'hivantoji',command:process.execPath,args,env}],
     approve:async req=>!req.truncated&&!!match(req.title),
     onTool:u=>{if(match(u.title))log(provider.id,match(u.title),u.status);},
     session:sid=>{id=sid;},event(){},write(){},
@@ -116,7 +116,7 @@ async function check(lead){
       if(rows.length>=count&&rows.at(-1).run.sessionId)break;
       await sleep(200);
     }
-    assert.equal(rows.length,count,'Unexpected number of Hivanto runs');
+    assert.equal(rows.length,count,'Unexpected number of Hivantoji runs');
     const {run,handover}=rows.at(-1);
     assert.ok(handover?.replace(/\s+/g,'').includes(summaries[count-1]),'Missing handover summary');
     assert.equal(run.status,'done');

@@ -43,7 +43,7 @@
   // A workspace can replace its iframe on every conversation switch. Persist
   // only viewing preferences within this browser tab, never events or grants.
   const workspace=federated&&window!==parent;
-  const viewKey=id=>'hivanto.panel.'+id;
+  const viewKey=id=>'hivantoji.panel.'+id;
   function rememberView(){
     if(!federated||!state.run||!snap)return;
     const {tab,cursor,selected,route,who,pair,oneWay,q,tree,treeScope,planIndex}=state;
@@ -99,12 +99,12 @@
       theme.previousElementSibling.innerHTML=icon(theme.value);
       theme.parentElement.title='外观主题 · '+({system:'跟随系统',light:'浅色',dark:'深色'})[theme.value];
     };
-    try{apply(localStorage.getItem('hivanto.theme'));}catch{apply('system');}
+    try{apply(localStorage.getItem('hivantoji.theme'));}catch{apply('system');}
     theme.onchange=()=>{
       apply(theme.value);
-      try{localStorage.setItem('hivanto.theme',theme.value);}catch{/* Storage may be disabled by the native host. */}
+      try{localStorage.setItem('hivantoji.theme',theme.value);}catch{/* Storage may be disabled by the native host. */}
     };
-    window.addEventListener('storage',e=>{if(e.key==='hivanto.theme')apply(e.newValue);});
+    window.addEventListener('storage',e=>{if(e.key==='hivantoji.theme')apply(e.newValue);});
   }
   const name=key=>elements[key]?.role||key.split('/').pop();
   const label=(k)=>esc(name(k));
@@ -470,7 +470,7 @@
       if(pair&&state.oneWay&&e.who!==pair[0])return false;
       if(state.route==='peer'&&!direct(e)||state.route==='lead'&&(direct(e)||e.board)||state.route==='board'&&!e.board)return false;
       const terms=[name(e.who),name(e.to),nickname(e.who),nickname(e.to),e.published>snap.moment?'':e.text,hh(e.t)];
-      return !q||terms.some(t=>t&&(t.toLowerCase().includes(q)||window.hivantoLanguage.text(t).toLowerCase().includes(q)));
+      return !q||terms.some(t=>t&&(t.toLowerCase().includes(q)||window.hivantojiLanguage.text(t).toLowerCase().includes(q)));
     }).reverse();
     for(const b of $('routes').children)b.setAttribute('aria-pressed',state.route===b.dataset.route);
     $('routes').querySelector('[data-route="board"]').hidden=!snap.messages.some(e=>e.board)&&state.route!=='board';
@@ -586,7 +586,7 @@
     $('wtCount').textContent=selected?stats.total+' 个工作树':'仓库概览';
     $('wtNote').textContent='当前仓库实时清单 · 名称已匿名化，完整分支和路径可在本机 CLI 查看。';
     if(!selected)return renderTrees(status==='loading'?'正在读取 Git…':'暂无可读取的仓库工作树',
-      '<p>可在项目中运行 hivanto worktrees 检查 Git 工作树。</p>');
+      '<p>可在项目中运行 hivantoji worktrees 检查 Git 工作树。</p>');
     const label=t=>t.current?'当前目录':t.primary?'主工作树':t.managed?'蜂群工作树':'关联工作树';
     const flags=t=>[t.bare&&'裸仓库',t.detached&&'分离 HEAD',t.locked&&'已锁定',t.prunable&&'可清理'].filter(Boolean).join(' · ')||'已登记';
     const html=rows.map(t=>`<button type="button" class="wt-row" data-tree="${esc(t.id)}" aria-pressed="${selected===t}" aria-controls="wtInfo">

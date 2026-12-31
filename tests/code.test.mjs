@@ -69,7 +69,7 @@ test('explore and delegate three jobs, restart from SQLite before testing, revie
       const count={plan:0,work:4,test:5,review:5}[stage]??0;
       assert.equal(trees.length,1+count);
       for(const path of trees.slice(1)){
-        assert.ok(path.startsWith('worktree '+join(process.env.HIVANTO_HOME,'worktrees').replaceAll('\\','/')+'/'),path);
+        assert.ok(path.startsWith('worktree '+join(process.env.HIVANTOJI_HOME,'worktrees').replaceAll('\\','/')+'/'),path);
       }
       if(!stage){
         assert.equal(state.commits.length,3);

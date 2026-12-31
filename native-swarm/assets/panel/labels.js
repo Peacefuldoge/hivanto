@@ -1,5 +1,5 @@
 // Simplified Chinese source label → [Traditional Chinese, English].
-window.hivantoLabels = {
+window.hivantojiLabels = {
   "工作空间":["工作空間","Workspace"],
   "空间导航":["空間導覽","Workspace navigation"],
   "空间名称":["空間名稱","Workspace name"],
@@ -37,7 +37,7 @@ window.hivantoLabels = {
   "空间文件":["空間檔案","Workspace files"],
   "将勾选的成果复制到":["將勾選的成果複製到","Copy selected outputs to"],
   "导入成果":["匯入成果","Import outputs"],
-  "导入会创建新目录，保留原文件。可在 Hivanto 首页将空间转为新项目。":["匯入會建立新目錄，保留原檔案。可在 Hivanto 首頁將空間轉為新專案。","Import creates a folder and keeps the originals. Convert to a new project from Hivanto Home."],
+  "导入会创建新目录，保留原文件。可在 Hivantoji 首页将空间转为新项目。":["匯入會建立新目錄，保留原檔案。可在 Hivantoji 首頁將空間轉為新專案。","Import creates a folder and keeps the originals. Convert to a new project from Hivantoji Home."],
   "空间批次记录":["空間批次記錄","Workspace history"],
   "跟随客户端":["跟隨用戶端","Follow client"],
   "固定自由空间":["固定自由空間","Keep free workspace"],
@@ -95,7 +95,7 @@ window.hivantoLabels = {
   "无法更新对话索引":["無法更新對話索引","Could not update chat index"],
   "已就绪":["已就緒","Ready"],
   "保存":["儲存","Save"],
-  "万朵叽": ["萬朵嘰","Hivanto"],
+  "万朵叽": ["萬朵嘰","Hivantoji"],
   "项目协作空间": ["專案協作空間","Project Workspace"],
   "切换导航": ["切換導覽","Toggle navigation"],
   "项目导航": ["專案導覽","Project navigation"],
@@ -110,7 +110,7 @@ window.hivantoLabels = {
   "筛选状态": ["篩選狀態","Filter by status"],
   "全部状态": ["全部狀態","All statuses"],
   "还没有协作记录": ["還沒有協作紀錄","No collaborations yet"],
-  "在已授权的项目对话里启动 Hivanto，或在这里新建协作。": ["在已授權的專案對話中啟動 Hivanto，或在這裡新增協作。","Start Hivanto in an authorized project chat or create a collaboration here."],
+  "在已授权的项目对话里启动 Hivantoji，或在这里新建协作。": ["在已授權的專案對話中啟動 Hivantoji，或在這裡新增協作。","Start Hivantoji in an authorized project chat or create a collaboration here."],
   "设置": ["設定","Settings"],
   "批次详情": ["批次詳細資料","Batch details"],
   "在新标签页打开": ["在新分頁開啟","Open in a new tab"],

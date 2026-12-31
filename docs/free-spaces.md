@@ -1,4 +1,4 @@
-# Hivanto v2.3.0 · 统一工作空间
+# Hivantoji v2.3.0 · 统一工作空间
 
 [English](free-spaces.en.md) · [首页](../README.md)
 
@@ -6,7 +6,7 @@
 
 | 首页入口 | 工作目录 | 可用操作 |
 |---|---|---|
-| 新建空间 | Hivanto 管理的独立目录 | 讨论、文件、监控、交付，可转为项目 |
+| 新建空间 | Hivantoji 管理的独立目录 | 讨论、文件、监控、交付，可转为项目 |
 | 打开文件夹 | 用户明确授权的目录 | 同样的协作功能，可启用 Git |
 | 导入 Git 仓库 | 有提交的 Git 根目录 | 增加工作树、代码编排和交付审阅 |
 
@@ -14,11 +14,11 @@
 
 ## 创建空间
 
-Windows 用户可从开始菜单打开 Hivanto，点击「新建空间」。也可以在已安装依赖的 Hivanto 目录运行以下命令。
+Windows 用户可从开始菜单打开 Hivantoji，点击「新建空间」。也可以在已安装依赖的 Hivantoji 目录运行以下命令。
 
 ```powershell
-node bin/hivanto.mjs space create "设计讨论"
-node bin/hivanto.mjs space list
+node bin/hivantoji.mjs space create "设计讨论"
+node bin/hivantoji.mjs space list
 ```
 
 第一条命令创建空间并请求浏览器打开。只创建目录和索引可用 `space new "设计讨论"`。首页按最近使用列出各类空间。重命名只改显示名称。勾选「显示已归档」可恢复隐藏的空间。归档保留已有项目授权，需要撤销时请选择「移除授权」。旧版通过 `project new` 创建的普通文件夹保留原授权和历史。
@@ -35,9 +35,9 @@ node bin/hivanto.mjs space list
 
 已连接本版本动态 MCP 的客户端可以这样使用。
 
-- 在项目外说「$hivanto，组织同厂商蜂群讨论方案」。明确没有项目时使用自由空间。
-- 在项目里说「$hivanto，这次用自由模式，不接触项目文件」。当次单独使用自由空间。
-- 说「打开 Hivanto 项目协作空间」进入本机控制页。使用「文件与空间」添加资料、预览纯文本、发布成员候选或重命名。要更改原生对话的后续执行目录，在原自由空间展开「对话与项目关联」。侧栏和嵌入卡片只读。
+- 在项目外说「$hivantoji，组织同厂商蜂群讨论方案」。明确没有项目时使用自由空间。
+- 在项目里说「$hivantoji，这次用自由模式，不接触项目文件」。当次单独使用自由空间。
+- 说「打开 Hivantoji 项目协作空间」进入本机控制页。使用「文件与空间」添加资料、预览纯文本、发布成员候选或重命名。要更改原生对话的后续执行目录，在原自由空间展开「对话与项目关联」。侧栏和嵌入卡片只读。
 - 等有明确任务再开始。新批次不会默认继承旧内容，只有用户要求延续时才使用同一执行空间内可核实的交接。跨空间仅保留来源索引，文件需自行选择导入。
 
 如果桌面客户端的工具列表中还没有 `swarm_space`，当前连接无法使用新版协议。本地测试可使用 `node --test tests/space-wire.test.mjs`，不会修改已安装的客户端配置。
@@ -58,9 +58,9 @@ Antigravity、DeepSeek 可用手动绑定。绑定不会移动客户端对话或
 
 ## 文件与交付
 
-「文件与空间」展示 Hivanto 管理的协作资料。已授权文件夹和 Git 项目的资料位于 `~/.hivanto/artifacts/<空间ID>`，正常讨论和添加资料都不会改动项目目录。只有主动导入成果才会把这些文件复制到目标项目。原有 Git 编排、工作树和交付审阅按原流程运行。项目对话的 MCP 读取仅限该对话的成果及候选文件。
+「文件与空间」展示 Hivantoji 管理的协作资料。已授权文件夹和 Git 项目的资料位于 `~/.hivantoji/artifacts/<空间ID>`，正常讨论和添加资料都不会改动项目目录。只有主动导入成果才会把这些文件复制到目标项目。原有 Git 编排、工作树和交付审阅按原流程运行。项目对话的 MCP 读取仅限该对话的成果及候选文件。
 
-自由空间默认保存在 `~/.hivanto/spaces/<id>`，索引保存在 `~/.hivanto/spaces.sqlite`。可通过 `HIVANTO_HOME` 指定独立数据目录。每个批次的文件单独保存。
+自由空间默认保存在 `~/.hivantoji/spaces/<id>`，索引保存在 `~/.hivantoji/spaces.sqlite`。可通过 `HIVANTOJI_HOME` 指定独立数据目录。每个批次的文件单独保存。
 
 | 相对目录 | 内容 |
 |---|---|
@@ -72,23 +72,23 @@ Antigravity、DeepSeek 可用手动绑定。绑定不会移动客户端对话或
 
 文件操作拒绝相对路径越界、链接和同名覆盖。控制页只按文本预览，不执行 HTML。预览和 MCP 单次文本写入上限为 256 KiB，上传及导入单个文件上限为 8 MiB，一次导入至多 200 个文件、合计 64 MiB。工作台展示有数量上限。出现同名成果时选择一个版本。
 
-**导入已有项目**。勾选成果，选择目标项目并确认。工具在目标目录创建独立的 `Hivanto-<id>` 子目录，不覆盖源码、不暂存或提交。
+**导入已有项目**。勾选成果，选择目标项目并确认。工具在目标目录创建独立的 `Hivantoji-<id>` 子目录，不覆盖源码、不暂存或提交。
 
 **转为项目**。在 Windows 首页选中自由空间并点击「转为项目」，选择成果和新目录。Git 初始化和首次提交各自需要确认。仅提交被选中的文件。若 Git 身份缺失或复制失败，原空间和文件保留，新目录可能保留部分成果。确认新目录内容后再重试。
 
 命令行示例（替换空间 ID、批次 ID 与目标路径）。
 
 ```powershell
-node bin/hivanto.mjs space list
-node bin/hivanto.mjs space show <ID>
-node bin/hivanto.mjs space rename <ID> "实验分析"
-node bin/hivanto.mjs space archive <ID>
-node bin/hivanto.mjs space restore <ID>
-node bin/hivanto.mjs space bind <ID> <已授权的目录>
-node bin/hivanto.mjs space auto <ID>
-node bin/hivanto.mjs space import <ID> <已授权的目录> outputs/<批次ID>/plan.md --confirm
-node bin/hivanto.mjs space export <ID> <新目录> --all --confirm
-node bin/hivanto.mjs space promote <ID> <新目录> outputs/<批次ID>/plan.md --git --confirm
+node bin/hivantoji.mjs space list
+node bin/hivantoji.mjs space show <ID>
+node bin/hivantoji.mjs space rename <ID> "实验分析"
+node bin/hivantoji.mjs space archive <ID>
+node bin/hivantoji.mjs space restore <ID>
+node bin/hivantoji.mjs space bind <ID> <已授权的目录>
+node bin/hivantoji.mjs space auto <ID>
+node bin/hivantoji.mjs space import <ID> <已授权的目录> outputs/<批次ID>/plan.md --confirm
+node bin/hivantoji.mjs space export <ID> <新目录> --all --confirm
+node bin/hivantoji.mjs space promote <ID> <新目录> outputs/<批次ID>/plan.md --git --confirm
 ```
 
 加 `--commit` 才创建首次提交。导出不改变绑定。有运行中任务时，建议先等该批次结束再归档。每个原生对话可拥有一个活动自由空间和多个历史空间。各原生对话默认各自隔离。同一空间内的工作台对话可以有多个。归档保留原文件，归档后为同一对话新建空间时会分配新 ID。恢复历史空间前先归档同一对话的其他活动空间。

@@ -1,10 +1,10 @@
-[Hivanto home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
+[Hivantoji home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
 
 # Configuration and migration
 
 [简体中文](settings.md) · **English**
 
-Settings live in `~/.hivanto/config.json`. Set `HIVANTO_HOME` to change the directory. If client discovery needs help before registration, create the file with just the relevant `env` entries. Replace these example paths with trusted absolute paths.
+Settings live in `~/.hivantoji/config.json`. Set `HIVANTOJI_HOME` to change the directory. If client discovery needs help before registration, create the file with just the relevant `env` entries. Replace these example paths with trusted absolute paths.
 
 ```json
 {
@@ -30,11 +30,11 @@ Run `init` again after editing `clients`, `allowDirs`, `scope`, `maxMembers`, or
 
 ## Migrate or upgrade
 
-Legacy services can coexist. Specify “use Hivanto” to avoid duplicate dispatch. The unified CLI uses bundled Bridge and ignores the old `SWARM_BRIDGE_HOME`. Existing SQLite records and worktrees stay in their original locations. New tasks live under `.swarm-local/` in the installation. **This directory contains plaintext data. Keep it private.**
+Legacy services can coexist. Specify “use Hivantoji” to avoid duplicate dispatch. The unified CLI uses bundled Bridge and ignores the old `SWARM_BRIDGE_HOME`. Existing SQLite records and worktrees stay in their original locations. New tasks live under `.swarm-local/` in the installation. **This directory contains plaintext data. Keep it private.**
 
-For v1.0 or v1.1, wait for tasks to finish and quit the clients. From a clean installation on `main`, run `git pull --ff-only`, `npm.cmd ci --ignore-scripts`, then `node bin/hivanto.mjs init`. Restart clients and open a new chat. From v1.2 onward, use the [update commands](updates.en.md).
+For v2.3.1 and earlier, follow the [migration instructions](updates.en.md) to reinstall.
 
-v1.8.0 registers 15 tools with `--schema 1.8`. Refresh registration and restart if `swarm_context`, `swarm_handoff`, repair, or acceptance options are missing. If a coordinator still requests manual native events, check for old processes and stale registration paths. Register again after moving Node or Hivanto. [Uninstall instructions in Chinese](../../host/README.md#原生对话)
+v1.8.0 registers 15 tools with `--schema 1.8`. Refresh registration and restart if `swarm_context`, `swarm_handoff`, repair, or acceptance options are missing. If a coordinator still requests manual native events, check for old processes and stale registration paths. Register again after moving Node or Hivantoji. [Uninstall instructions in Chinese](../../host/README.md#原生对话)
 
 ---
 

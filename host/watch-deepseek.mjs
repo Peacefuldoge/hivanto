@@ -41,7 +41,7 @@ export function journal(raw,key,root,id,receipt,history){
     const rel=relative(root,header.cwd);
     if(!receipt||isAbsolute(rel)||rel==='..'||rel.startsWith('..'+sep))return;
   }
-  const launch='mcp__hivanto__'+(receipt?.tool??'swarm_start');
+  const launch='mcp__hivantoji__'+(receipt?.tool??'swarm_start');
   const rows=[],calls=new Set();
   let anchor,size,seeding=header.isSeeded;
   for(let i=1;i<lines.length;i++){

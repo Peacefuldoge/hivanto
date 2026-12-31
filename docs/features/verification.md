@@ -1,4 +1,4 @@
-[Hivanto 首页](../../README.md) / [功能指南](../../README.md#功能指南)
+[Hivantoji 首页](../../README.md) / [功能指南](../../README.md#功能指南)
 
 # 使用边界与验证
 

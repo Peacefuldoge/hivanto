@@ -9,7 +9,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {serve} from '../host/server.mjs';
 
-const root=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-delivery-')));
+const root=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji-delivery-')));
 const a=randomUUID(),b=randomUUID();
 const errors=[];
 let browser,host;
@@ -100,7 +100,7 @@ try{
   await load(b);
   await page.setViewportSize({width:320,height:800});
   for(const lang of ['zh-CN','zh-TW','en']){
-    await panel.locator('html').evaluate((el,id)=>el.ownerDocument.defaultView.hivantoLanguage.apply(id),lang);
+    await panel.locator('html').evaluate((el,id)=>el.ownerDocument.defaultView.hivantojiLanguage.apply(id),lang);
     for(const tab of ['map','messages','flow','worktrees','resources','delivery']){
       await panel.locator('[data-tab='+tab+']').click();
       assert.ok(await panel.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth),lang+' '+tab+' overflows');

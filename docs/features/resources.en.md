@@ -1,4 +1,4 @@
-[Hivanto home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
+[Hivantoji home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
 
 # Resources and quota
 

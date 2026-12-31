@@ -11,7 +11,7 @@ import {visual} from '../host/progress.mjs';
 const git=(cwd,...args)=>execFileSync('git',['-c','core.hooksPath=','-c','commit.gpgSign=false',...args],
   {cwd,encoding:'utf8',windowsHide:true}).trim();
 function fixture(t,ignored=true){
-  const outer=realpathSync(mkdtempSync(join(tmpdir(),'hivanto-isolation-')));
+  const outer=realpathSync(mkdtempSync(join(tmpdir(),'hivantoji-isolation-')));
   t.after(()=>rmSync(outer,{recursive:true,force:true,maxRetries:4}));
   const root=join(outer,'a repo');
   mkdirSync(root);
@@ -68,18 +68,18 @@ test('a native turn delegates into actual checkouts, shows dirty files and commi
   assert.deepEqual([first.status,first.files,first.dirty,first.commits],['dirty',2,2,0]);
   assert.deepEqual([second.status,second.files,second.dirty,second.commits],['submitted',1,0,1]);
   assert.equal(second.head,git(b.cwd,'rev-parse','HEAD').slice(0,8));
-  assert.doesNotMatch(JSON.stringify(last[visual]),/private|hivanto-isolation-|tracked\.txt/);
+  assert.doesNotMatch(JSON.stringify(last[visual]),/private|hivantoji-isolation-|tracked\.txt/);
   assert.equal(git(root,'status','--porcelain'),before);
   assert.equal(readFileSync(join(root,'tracked.txt'),'utf8'),'base');
   assert.equal(readFileSync(join(root,'existing.txt'),'utf8'),'private work');
 });
 
 function homeForTest(t,home){
-  const prior=process.env.HIVANTO_HOME;
-  process.env.HIVANTO_HOME=home;
+  const prior=process.env.HIVANTOJI_HOME;
+  process.env.HIVANTOJI_HOME=home;
   t.after(()=>{
-    if(prior===undefined)delete process.env.HIVANTO_HOME;
-    else process.env.HIVANTO_HOME=prior;
+    if(prior===undefined)delete process.env.HIVANTOJI_HOME;
+    else process.env.HIVANTOJI_HOME=prior;
   });
 }
 
@@ -90,8 +90,8 @@ test('native isolation refuses an out-of-scope fallback, groups trees under an a
   await assert.rejects(allocateNative({root,allowedRoots:[root]},1),/授权项目上级/);
   const plan=await allocateNative({root,allowedRoots:[outer]},1);
   const {cwd}=plan.initial.slots[0];
-  assert.ok(cwd.startsWith(join(outer,'.hivanto','worktrees')+sep));
-  assert.deepEqual(readdirSync(outer).sort(),['.hivanto','a repo']);
+  assert.ok(cwd.startsWith(join(outer,'.hivantoji','worktrees')+sep));
+  assert.deepEqual(readdirSync(outer).sort(),['.hivantoji','a repo']);
   const before=await plan.refresh(true);
   assert.equal(before.sourceChanged,false);
   writeFileSync(join(root,'changed.txt'),'external');
@@ -102,7 +102,7 @@ test('native isolation refuses an out-of-scope fallback, groups trees under an a
   assert.equal(readFileSync(join(root,'changed.txt'),'utf8'),'external');
 });
 
-test('native isolation prefers a separately authorized Hivanto home and keeps native branches accessible',async t=>{
+test('native isolation prefers a separately authorized Hivantoji home and keeps native branches accessible',async t=>{
   const {root,outer}=fixture(t,false);
   const home=join(outer,'custom home');
   mkdirSync(home);

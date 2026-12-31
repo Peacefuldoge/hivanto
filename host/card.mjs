@@ -44,8 +44,8 @@ export const cardPage=embedded(true);
 export function documentCard(card){
   return '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1">'+
-    '<meta name="referrer" content="no-referrer"><title>Hivanto · 蜂群工作台</title>'+styles+
-    '<body><main id="app"><header class="mast"><div class="brand">'+mark+'<h1>Hivanto <span>蜂群工作台</span></h1></div><small>本机快照</small></header>'+
+    '<meta name="referrer" content="no-referrer"><title>Hivantoji · 蜂群工作台</title>'+styles+
+    '<body><main id="app"><header class="mast"><div class="brand">'+mark+'<h1>Hivantoji <span>蜂群工作台</span></h1></div><small>本机快照</small></header>'+
     report(card,true)+'</main></body></html>';
 }
 
@@ -114,7 +114,7 @@ export async function sidePanel(snapshot,onFrame,readQuota){
         page=fresh.sidePage;
         loaded=update.current;
       }
-      if(json)card={...snapshot(req.headers['x-hivanto-history']==='1'),update,viewVersion:loaded};
+      if(json)card={...snapshot(req.headers['x-hivantoji-history']==='1'),update,viewVersion:loaded};
       body=json?JSON.stringify(card):page;
     }
     catch{res.writeHead(503);res.end();return;}

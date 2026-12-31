@@ -49,7 +49,7 @@ export function createBridgeSessions({
   return {
     async get(input, roots, dynamic) {
       // Bridge permits whole-project operations through its web dashboard.
-      // Never create that dashboard for a path-scoped Hivanto registration.
+      // Never create that dashboard for a path-scoped Hivantoji registration.
       if (!scope.includes('.')) throw Error('Bridge 需要完整项目授权，当前 --scope 下请使用 swarm_* 工具');
       const root = await project(input, roots);
       if (!isAbsolute(root) || (!dynamic && input.project !== undefined &&

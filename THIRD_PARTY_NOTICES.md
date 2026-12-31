@@ -19,6 +19,6 @@ MCP 的两个包虽在清单中标为 Apache-2.0，随包 LICENSE 仍保留未�
 
 The MCP packages declare Apache-2.0 in metadata. Their identical LICENSE files also preserve earlier MIT contributions without relicensing consent and distinguish documentation from specifications. The combined notice is reproduced above. Playwright's NOTICE credits Microsoft and Puppeteer-derived code. If redistributing Playwright, include its full LICENSE, NOTICE and ThirdPartyNotices.txt from the installed package, plus the terms of any browsers distributed.
 
-Codex、Antigravity、DeepSeek Harness、Dot 等名称与界面属于各自权利人。外部客户端、注入的宿主 API、浏览器、运行环境、服务及链接内容不在 Hivanto 的许可内。外部徽章由 Shields.io 提供。
+Codex、Antigravity、DeepSeek Harness、Dot 等名称与界面属于各自权利人。外部客户端、注入的宿主 API、浏览器、运行环境、服务及链接内容不在 Hivantoji 的许可内。外部徽章由 Shields.io 提供。
 
 Client names, UI, injected host APIs, browser binaries, runtimes, hosted services and linked materials remain subject to their respective terms. External badges are served by Shields.io. References do not imply sponsorship. See the [audit](docs/license-audit.md).

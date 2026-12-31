@@ -27,7 +27,7 @@ export async function command([action,...args]){
   if(action==='dot-install'){
     const {installDotSkill}=await import('../settings.mjs');
     installDotSkill();
-    return output({installed:'hivanto-watch-dot'});
+    return output({installed:'hivantoji-watch-dot'});
   }
   if(!v.run&&action==='status')return output(list(root));
   if(!v.run)throw Error('请提供 --run UUID，使用 watch status 查看已订阅的批次');

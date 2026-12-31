@@ -8,7 +8,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {canRetire,workspace,workspaceUrl} from '../host/workspace-launch.mjs';
 import {binding,router} from '../host/native.mjs';
 
-const cli=fileURLToPath(new URL('../bin/hivanto.mjs',import.meta.url));
+const cli=fileURLToPath(new URL('../bin/hivantoji.mjs',import.meta.url));
 const base='http://127.0.0.1:12345/'+'f'.repeat(48)+'/';
 const id='01234567-0000-4111-8111-123456789abc';
 
@@ -31,11 +31,11 @@ test('running tasks, connected pages and recent requests protect a workspace fro
 });
 
 test('MCP opens a verified conversation or batch, with no URL or session content in its result',async t=>{
-  const root=join(process.env.HIVANTO_HOME,'conversation');
+  const root=join(process.env.HIVANTOJI_HOME,'conversation');
   mkdirSync(root);
-  const sub=join(root,'src'),other=join(process.env.HIVANTO_HOME,'another project');
+  const sub=join(root,'src'),other=join(process.env.HIVANTOJI_HOME,'another project');
   for(const dir of [join(root,'.git'),sub,other,join(other,'.git')])mkdirSync(dir);
-  const config=binding(['codex','--allow-dir',process.env.HIVANTO_HOME,'--registered','--no-open']);
+  const config=binding(['codex','--allow-dir',process.env.HIVANTOJI_HOME,'--registered','--no-open']);
   const {file}=binding(['codex','--root',root]);
   assert.ok(!existsSync(file)&&!existsSync(file+'.owner.sqlite'));
   const saved=process.env.SWARM_DB;
@@ -85,7 +85,7 @@ test('MCP opens a verified conversation or batch, with no URL or session content
 });
 
 test('simultaneous opens reuse one detached Project Workspace, private admin controls and CLI stop',{timeout:30000},async t=>{
-  const home=process.env.HIVANTO_HOME,root=join(home,'hello 世界'),other=join(home,'sibling');
+  const home=process.env.HIVANTOJI_HOME,root=join(home,'hello 世界'),other=join(home,'sibling');
   mkdirSync(root);
   mkdirSync(other);
   const run=(...args)=>JSON.parse(execFileSync(process.execPath,[cli,...args,'--root',root],
@@ -109,7 +109,7 @@ test('simultaneous opens reuse one detached Project Workspace, private admin con
   assert.equal(records.length,1);
   const record=join(directory,records[0]);
   const {key}=JSON.parse(readFileSync(record,'utf8'));
-  for(const headers of [{},{Authorization:'Bearer '+key},{origin,'x-hivanto-admin':'1',Authorization:'Bearer '+key}]){
+  for(const headers of [{},{Authorization:'Bearer '+key},{origin,'x-hivantoji-admin':'1',Authorization:'Bearer '+key}]){
     const response=await fetch(origin+'/admin/stop',{method:'POST',headers});
     assert.equal(response.status,403);
   }

@@ -1,7 +1,7 @@
 'use strict';
 // Only the local control surface can change the binding. Embedded cards remain read-only.
 async function loadSpace(){
-  const text=s=>window.hivantoLanguage.text(s);
+  const text=s=>window.hivantojiLanguage.text(s);
   const message=$('spaceMessage'),list=$('spaceFiles'),preview=$('spacePreview');
   const policy=$('spacePolicy'),target=$('spaceTarget'),name=$('spaceName');
   const call=data=>api('space',data);

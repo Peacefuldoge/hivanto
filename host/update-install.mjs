@@ -6,9 +6,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {fileURLToPath} from 'node:url';
 
 export const installation=fileURLToPath(new URL('../',import.meta.url));
-export const upstream='https://github.com/Peacefuldoge/hivanto';
+export const upstream='https://github.com/Peacefuldoge/hivantoji';
 const remote=upstream+'.git';
-const busy='安装目录正在使用，请先退出 Hivanto 工作台、桌面客户端和运行中的任务';
+const busy='安装目录正在使用，请先退出 Hivantoji 工作台、桌面客户端和运行中的任务';
 
 // Shared transactions survive for exactly the lifetime of the process. SQLite
 // automatically releases them on crashes, without a stale PID file to clear.
@@ -29,7 +29,7 @@ export function lease(root,exclusive=false,wait=0){
     return ()=>lock.close();
   }catch(error){
     lock.close();
-    if([5,6].includes(error.errcode))throw Object.assign(Error(busy),{code:'HIVANTO_BUSY'});
+    if([5,6].includes(error.errcode))throw Object.assign(Error(busy),{code:'HIVANTOJI_BUSY'});
     throw error;
   }
 }
@@ -52,10 +52,10 @@ function repository(root){
 
 function preflight(root,git){
   if(!existsSync(join(root,'.git'))||realpathSync.native(git('rev-parse','--show-toplevel'))!==realpathSync.native(root))
-    throw Error('更新需要官方 Git 克隆，请用 git clone 安装 Hivanto');
+    throw Error('更新需要官方 Git 克隆，请用 git clone 安装 Hivantoji');
   if(git('branch','--show-current')!=='main')throw Error('仅支持在 main 分支更新');
-  if(!/^(?:https:\/\/github\.com\/|git@github\.com:)Peacefuldoge\/hivanto(?:\.git)?$/i.test(git('remote','get-url','origin'))||
-    git('ls-remote','--get-url',remote)!==remote)throw Error('origin 必须指向 Hivanto 官方仓库，且不能重定向更新地址');
+  if(!/^(?:https:\/\/github\.com\/|git@github\.com:)Peacefuldoge\/hivantoji(?:\.git)?$/i.test(git('remote','get-url','origin'))||
+    git('ls-remote','--get-url',remote)!==remote)throw Error('origin 必须指向 Hivantoji 官方仓库，且不能重定向更新地址');
   if(git('status','--porcelain','--untracked-files=normal','--ignore-submodules=none'))
     throw Error('安装仓库有本地改动或未跟踪文件，已保留并停止更新');
   return git('rev-parse','HEAD');
@@ -69,7 +69,7 @@ function prepare(root,stage,git,sha,version){
   for(const file of manifests){
     const data=git('show',sha+':'+file);
     const pkg=JSON.parse(data);
-    if(pkg.version!==version||(file==='package.json'&&pkg.name!=='hivanto'))
+    if(pkg.version!==version||(file==='package.json'&&pkg.name!=='hivantoji'))
       throw Error('版本标签与发行包不匹配，已停止更新');
     if(file==='package-lock.json'){
       if(pkg.lockfileVersion!==3||!pkg.packages)throw Error('依赖锁文件无效');

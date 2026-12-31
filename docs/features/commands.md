@@ -1,10 +1,10 @@
-[Hivanto 首页](../../README.md) / [功能指南](../../README.md#功能指南)
+[Hivantoji 首页](../../README.md) / [功能指南](../../README.md#功能指南)
 
 # 命令速查
 
 **简体中文** · [English](commands.en.md)
 
-| 命令（以下省略 `node bin/hivanto.mjs`） | 用途 |
+| 命令（以下省略 `node bin/hivantoji.mjs`） | 用途 |
 | --- | --- |
 | `config`、`doctor`、`init` | 查看配置、检查环境、应用注册 |
 | `start --open --root DIR` | 在默认浏览器打开项目协作空间，复用同一安装、同一项目和任务库的后台服务 |

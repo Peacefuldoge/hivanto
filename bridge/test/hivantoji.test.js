@@ -21,8 +21,8 @@ test('Bridge rejects a different fixed project and never opens whole-project con
 });
 
 test('detect a user-installed Antigravity CLI without a config file, respecting the explicit override', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'hivanto-bin-'));
-  const saved = { HIVANTO_HOME: process.env.HIVANTO_HOME, SWARM_AGY: process.env.SWARM_AGY };
+  const dir = mkdtempSync(join(tmpdir(), 'hivantoji-bin-'));
+  const saved = { HIVANTOJI_HOME: process.env.HIVANTOJI_HOME, SWARM_AGY: process.env.SWARM_AGY };
   t.after(() => {
     for (const [key,value] of Object.entries(saved)) {
       if (value === undefined) delete process.env[key];
@@ -33,7 +33,7 @@ test('detect a user-installed Antigravity CLI without a config file, respecting 
   const file = join(dir, 'bin', win ? 'agy.exe' : 'agy');
   mkdirSync(join(dir, 'bin'));
   writeFileSync(file, '', { mode: 0o700 });
-  process.env.HIVANTO_HOME = dir;
+  process.env.HIVANTOJI_HOME = dir;
   delete process.env.SWARM_AGY;
   assert.equal(settings().providers.get('antigravity').command, file);
   process.env.SWARM_AGY = process.execPath;
@@ -41,12 +41,12 @@ test('detect a user-installed Antigravity CLI without a config file, respecting 
 });
 
 const git = locate('git');
-test('Hivanto MCP serves both tool families and isolates Bridge state by project', {
+test('Hivantoji MCP serves both tool families and isolates Bridge state by project', {
   timeout: 30000, skip: !git && 'requires Git',
 }, async t => {
-  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'hivanto-test-')));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'hivantoji-test-')));
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-    !/^(SWARM_|GIT_|HIVANTO_)/i.test(key)));
+    !/^(SWARM_|GIT_|HIVANTOJI_)/i.test(key)));
   env.SWARM_BRIDGE_CONFIG = join(dir, 'trusted.json');
   writeFileSync(env.SWARM_BRIDGE_CONFIG, JSON.stringify({
     agents: { fixture: { name: 'Test', command: process.execPath, args: [join(home, 'test', 'fixtures', 'agent.mjs')] } },
@@ -83,7 +83,7 @@ test('Hivanto MCP serves both tool families and isolates Bridge state by project
   const info = await request('initialize', {
     protocolVersion:'2025-06-18', capabilities:{}, clientInfo:{ name:'test',version:'1' },
   });
-  assert.equal(info.serverInfo.name,'hivanto');
+  assert.equal(info.serverInfo.name,'hivantoji');
   send({ method:'notifications/initialized' });
   const { tools } = await request('tools/list',{});
   assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 12);
@@ -139,7 +139,7 @@ test('Hivanto MCP serves both tool families and isolates Bridge state by project
   assert.equal(status.limit,2);
   assert.equal(status.panelAvailable,true);
   const { url } = await call('bridge_panel',first);
-  assert.match(await (await fetch(url)).text(), /Hivanto/);
+  assert.match(await (await fetch(url)).text(), /Hivantoji/);
   const plan = { title:'Sum', provider:'fixture', prompt:'2 + 3' };
   const { id } = await call('bridge_start', first, { plan });
   const item = await call('bridge_read', first, { id, waitMs:5000 });

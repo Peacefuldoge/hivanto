@@ -54,7 +54,7 @@ test('TAP failures survive clipping and retain only trusted numeric locations',(
 });
 
 test('real Node runner separates denied writes and assertions without leaking test output',async t=>{
-  const root=await mkdtemp(join(tmpdir(),'hivanto diagnostics '));
+  const root=await mkdtemp(join(tmpdir(),'hivantoji diagnostics '));
   t.after(()=>rm(root,{recursive:true,force:true,maxRetries:3}));
   await writeFile(join(root,'sample.test.mjs'),[
     "import test from 'node:test';import assert from 'node:assert/strict';import {writeFileSync} from 'node:fs';",
@@ -64,5 +64,5 @@ test('real Node runner separates denied writes and assertions without leaking te
   const result=await runTests(root,['sample.test.mjs'],AbortSignal.timeout(10000));
   assert.equal(result.passed,false);
   assert.deepEqual(result.suites[0].failures.map(f=>f.code),['ERR_ACCESS_DENIED','ERR_ASSERTION']);
-  assert.doesNotMatch(JSON.stringify(result),/SENSITIVE|hidden|hivanto diagnostics|token|secret/);
+  assert.doesNotMatch(JSON.stringify(result),/SENSITIVE|hidden|hivantoji diagnostics|token|secret/);
 });

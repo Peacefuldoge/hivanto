@@ -80,7 +80,7 @@ export async function cycle({root=installation,status=updateStatus,upgrade=deskt
       catch{set('registration',10*minute);return;}
       set('updated',24*60*minute);
     }catch(e){
-      if(e.code==='HIVANTO_BUSY')set('waiting',30000);
+      if(e.code==='HIVANTOJI_BUSY')set('waiting',30000);
       else set('failed',10*minute);
     }
   }finally{mutex.close();}

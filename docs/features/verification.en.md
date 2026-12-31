@@ -1,4 +1,4 @@
-[Hivanto home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
+[Hivantoji home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
 
 # Usage limits and verification
 
@@ -40,4 +40,4 @@ To enable the optional Bridge checks that require real Python and Rust toolchain
 
 ---
 
-[Back to feature guides](../../README.en.md#feature-guides) · [Install Hivanto](install.en.md)
+[Back to feature guides](../../README.en.md#feature-guides) · [Install Hivantoji](install.en.md)

@@ -36,7 +36,7 @@ export function share(db,root,row,enable,now=Date.now()){
 }
 
 function prompt(feed){
-  return '请在我已连接的电脑上用 hivanto-watch-dot 本地技能读取这一个批次。未安装技能或出现 DOT_ACCESS、DOT_BUSY、DOT_DATA 时，仅在已明确对应项目时委派本机该项目的新 Codex 会话，用同一编号仅调用一次 swarm_dot_read。工具缺失时提示升级至 1.9.2 并重开会话。不知道项目时先询问。DOT_DENIED 时立即停止。订阅编号 '+feed+
+  return '请在我已连接的电脑上用 hivantoji-watch-dot 本地技能读取这一个批次。未安装技能或出现 DOT_ACCESS、DOT_BUSY、DOT_DATA 时，仅在已明确对应项目时委派本机该项目的新 Codex 会话，用同一编号仅调用一次 swarm_dot_read。工具缺失时提示升级至 1.9.2 并重开会话。不知道项目时先询问。DOT_DENIED 时立即停止。订阅编号 '+feed+
     ' 。首次读取请确认状态和 event 末六位（静默除外），能读取再尝试每 5 分钟检查一次，最长 24 小时。若该间隔不可用，先告诉我支持的频率，确认实际保存的计划。'+
     '只在 notify 为 true 且事件编号 event 与上次提醒不同时在 ChatGPT 中提醒我，附事件代码和 event 末六位，不要推断手机送达。正常或静默时不要发消息。'+
     '收到 finished 后停止检查。若授权失效或本机持续无法连接，告知我一次并停止。禁止改动项目、调度任务或转发到第三方。';

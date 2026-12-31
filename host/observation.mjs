@@ -12,7 +12,7 @@ const path=id=>id==='lead'?'/root':'/root/'+id;
 const steps={connected:'已连接原生会话',wait:'核对原生成员交付',analyze:'分析中',implement:'处理中',verify:'验证中',report:'汇总中'};
 export const nativeActions={
   solo:'Work on the user task yourself in THIS conversation. No workers, models, delegation or polling. Report progress via swarm_observe if useful. End with swarm_observe (id, status done or failed), then reply to the user.',
-  native:'Use this foreground conversation’s NATIVE agents now. Delegate the requested work using the built-in subagent tools here, exchange real messages and wait for their results. No extra harness, no swarm_observe or reporting. The panel observes this turn automatically and closes the batch after your final reply. Do not wait for Hivanto to finish before replying.',
+  native:'Use this foreground conversation’s NATIVE agents now. Delegate the requested work using the built-in subagent tools here, exchange real messages and wait for their results. No extra harness, no swarm_observe or reporting. The panel observes this turn automatically and closes the batch after your final reply. Do not wait for Hivantoji to finish before replying.',
   reported:'Use the native tools here and submit confirmed event metadata via swarm_observe. Finish with status done or failed.'
 };
 export function actionFor(run){
@@ -20,7 +20,7 @@ export function actionFor(run){
   const lead=run.agents['/root'].name;
   const tools={codex:'spawn_agent / send_message / wait_agent',deepseek:'subagent (omit provider and model to inherit defaults) / send_message / wait_agent',
     antigravity:'invoke_subagent for code work, send_message / manage_subagents'};
-  const panel=lead==='deepseek'?' Keep the Hivanto sidebar visible. Avoid task and timeline tools that cover the panel when possible.':'';
+  const panel=lead==='deepseek'?' Keep the Hivantoji sidebar visible. Avoid task and timeline tools that cover the panel when possible.':'';
   const isolate=run.isolate?' Use assignments in spawn order, including nested workers. Give EACH agent its own exact cwd and branch in its initial instructions. Use absolute paths in that worktree for all edits, and run tests there. The coordinator must keep the source checkout read-only. If the native client cannot access a worktree, stop and report it, never write to the source instead. Preserve worktrees. Do not commit, merge or push without authorization.':'';
   return nativeActions[run.mode]+(run.mode==='native'?' Tools: '+tools[lead]+'. Maximum '+run.limit+' descendants. '+(run.nested?'Nested delegation requested.':'Do not delegate further.')+panel+isolate:'');
 }

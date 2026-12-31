@@ -1,12 +1,12 @@
-<a name="hivanto"></a>
+<a name="hivantoji"></a>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 <p align="center">
-  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto · The Watch bunny holds a rabbit-flower among daisies and bellflowers at sunset"></a>
+  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji · The Watch bunny holds a rabbit-flower among daisies and bellflowers at sunset"></a>
 </p>
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.3.1"><img alt="Hivanto v2.3.1" src="https://img.shields.io/badge/Hivanto-v2.3.1-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.3.2"><img alt="Hivantoji v2.3.2" src="https://img.shields.io/badge/Hivantoji-v2.3.2-6944c8?style=flat-square"></a>
   <a href="#install-and-upgrade"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,15 +17,15 @@
 Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-en.mp4"><img src="docs/hivanto-demo-en.gif" width="768" alt="CSV export replay with sample data · team graph, direct messages and delivery"></a><br>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-en.mp4">Watch the 60-second demo (MP4, sample data)</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Hivantoji-demo-en.mp4"><img src="docs/hivantoji-demo-en.gif" width="768" alt="CSV export replay with sample data · team graph, direct messages and delivery"></a><br>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Hivantoji-demo-en.mp4">Watch the 60-second demo (MP4, sample data)</a>
 </p>
 
 <p align="center">
   <a href="#install-and-upgrade"><strong>Install and upgrade</strong></a> ·
   <a href="#install-with-an-ai-assistant">Install with AI</a> ·
   <a href="#your-first-task">Your first task</a> ·
-  <a href="#where-to-open-hivanto">Choose a view</a> ·
+  <a href="#where-to-open-hivantoji">Choose a view</a> ·
   <a href="#free-workspace">Free workspace</a> ·
   <a href="#watch-and-dot">Watch and Dot</a> ·
   <a href="#feature-guides">Feature guides</a>
@@ -35,38 +35,40 @@ Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native a
 
 ### Install with an AI assistant
 
-Paste this prompt into a coding assistant that can run local commands, such as Codex, Antigravity or DeepSeek Harness. Once setup succeeds, skip to [Launch Hivanto](#launch-hivanto).
+Paste this prompt into a coding assistant that can run local commands, such as Codex, Antigravity or DeepSeek Harness. Once setup succeeds, skip to [Launch Hivantoji](#launch-hivantoji).
 
 ```text
-Please install Hivanto. First check for Git, Node.js 22.16+ and npm.
-For a fresh install, clone https://github.com/Peacefuldoge/hivanto.git into a separate Hivanto folder under my home directory.
+Please install Hivantoji. First check for Git, Node.js 22.16+ and npm.
+For a fresh install, clone https://github.com/Peacefuldoge/hivantoji.git into a separate Hivantoji folder under my home directory.
 If already installed, verify the repository origin and preserve local changes, settings and grants. Do not clone it again.
-In the installation directory, run node bin/hivanto.mjs setup --dry-run first. If the checks pass, run node bin/hivanto.mjs setup.
+In the installation directory, run node bin/hivantoji.mjs setup --dry-run first. If the checks pass, run node bin/hivantoji.mjs setup.
 Do not grant access to any new projects or directories. Report the version, registered clients and any login or restart steps.
 ```
 
 ### Windows installer
 
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Install-Hivanto.cmd).
+2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Install-Hivantoji.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
 ### Upgrade an existing installation
 
-Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivanto.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.3.2). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
-### Launch Hivanto
+Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivantoji.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
 
-Click **Open home** after installation or launch Hivanto from the Windows Start menu. The v2.3.0 installer also offers **Create a desktop shortcut**, unchecked by default.
+### Launch Hivantoji
 
-![Hivanto project home](installer/home-en.png)
+Click **Open home** after installation or launch Hivantoji from the Windows Start menu. The v2.3.0 installer also offers **Create a desktop shortcut**, unchecked by default.
+
+![Hivantoji project home](installer/home-en.png)
 
 - **New workspace** creates a managed directory for conversations, inputs and outputs.
 - **Open folder** authorizes a trusted local folder after confirmation.
 - **Import Git repo** opens a repository root with a commit for coding, worktrees and review.
 - **Recent** lets you open, rename, archive and restore workspaces. Archiving preserves access. Choose **Remove access** to revoke a grant. Select a plain folder and confirm **Enable Git** to initialize it. Choose what to stage and make the first commit yourself.
 
-For a source install, run `node bin/hivanto.mjs setup` from the install directory. The CMD launcher does this automatically. Use `node bin/hivanto.mjs space create` to create a workspace. The legacy `project new` command continues to create a folder project. Use `node bin/hivanto.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md)
+For a source install, run `node bin/hivantoji.mjs setup` from the install directory. The CMD launcher does this automatically. Use `node bin/hivantoji.mjs space create` to create a workspace. The legacy `project new` command continues to create a folder project. Use `node bin/hivantoji.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md)
 
 ## Your first task
 
@@ -74,18 +76,18 @@ For a source install, run `node bin/hivanto.mjs setup` from the install director
 
 For a coding project, import the repository, reopen your client and try this read-only request in a new project chat.
 
-> Use Hivanto to open the workbench and start a native swarm. Ask one agent to find the test entry point. Follow up by asking how to run a single test. Wait for its reply and report the command and supporting evidence. Do not run tests or change files.
+> Use Hivantoji to open the workbench and start a native swarm. Ask one agent to find the test entry point. Follow up by asking how to run a single test. Wait for its reply and report the command and supporting evidence. Do not run tests or change files.
 
 Find the coordinator and agent in **Graph**. Open **Messages** to check the follow-up and reply.
 
 > **Check the scope before starting.** Live tasks use model quota. Code tasks send relevant files within the authorized scope to the selected providers. Test scripts can access local resources. Run them in a trusted environment.
 
-## Where to open Hivanto
+## Where to open Hivantoji
 
 | View | Use it to | Ask in your project chat |
 | --- | --- | --- |
-| **Project Workspace** | Browse chats, batches, delivery and Watch across clients in your default browser or start a collaboration | “Open Hivanto Project Workspace in my browser.” |
-| **Conversation Panel** | Follow work alongside the coordinator within its authorized scope | “Open the Hivanto side panel.” |
+| **Project Workspace** | Browse chats, batches, delivery and Watch across clients in your default browser or start a collaboration | “Open Hivantoji Project Workspace in my browser.” |
+| **Conversation Panel** | Follow work alongside the coordinator within its authorized scope | “Open the Hivantoji side panel.” |
 | **Inline Card** | See the team graph, messages and delivery in a message | “Show this collaboration as an inline card.” Requires an MCP Apps host. |
 
 **Find an earlier chat.** Project Workspace groups old batches by verified launch receipts. In **Settings → Local chats**, enable **Show native chat titles** to search by the original name from Codex, Antigravity or DeepSeek Harness. Filter activity by client and status, then check duration, known tokens and Watch in one row. [How history works](docs/features/workbench.en.md#project-workspace)
@@ -95,14 +97,14 @@ Viewing an existing batch starts no new agents. The panel and card are read-only
 <details>
 <summary>How projects, conversations and batches fit together, with an overview and CLI example</summary>
 
-A **workspace** can use a Hivanto-managed directory, a local folder or a Git repository. Each workspace groups multiple **conversations** and provides the same file, history and monitoring controls. Each new collaboration creates a **batch**. The workspace lists Hivanto activity only. Unbound batches appear separately. Pick a chat to follow the latest activity or choose a specific batch to pin its replay.
+A **workspace** can use a Hivantoji-managed directory, a local folder or a Git repository. Each workspace groups multiple **conversations** and provides the same file, history and monitoring controls. Each new collaboration creates a **batch**. The workspace lists Hivantoji activity only. Unbound batches appear separately. Pick a chat to follow the latest activity or choose a specific batch to pin its replay.
 
 ![Project overview with five batches across three chats and one awaiting a decision](docs/overview-23-en.png)
 
-Run this in the Hivanto installation directory with your project’s Git root.
+Run this in the Hivantoji installation directory with your project’s Git root.
 
 ```powershell
-node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
+node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 ```
 
 Reopening the same project reuses its background service. When there are no connected pages or active jobs, the service exits after about five minutes of inactivity. Closing the browser leaves Watch running. [Workspace commands](docs/features/commands.en.md)
@@ -112,7 +114,7 @@ Reopening the same project reuses its background service. When there are no conn
 <details>
 <summary>View agent messages in an Inline Card</summary>
 
-![Hivanto v2.3.0 Inline Card showing three messages about CSV export with sample data](docs/card-23-en.png)
+![Hivantoji v2.3.0 Inline Card showing three messages about CSV export with sample data](docs/card-23-en.png)
 
 </details>
 
@@ -120,10 +122,10 @@ Reopening the same project reuses its background service. When there are no conn
 
 ## Start in a free workspace
 
-Choose **New workspace** on the home screen or ask your client, “$hivanto, use a free workspace to plan a study.” Hivanto creates a separate directory. You can start there before you have a repository or while working in a project chat.
+Choose **New workspace** on the home screen or ask your client, “$hivantoji, use a free workspace to plan a study.” Hivantoji creates a separate directory. You can start there before you have a repository or while working in a project chat.
 
 1. **Organize discussions.** Create separate chats for a literature review and a results check. Select an existing workspace chat to group another run with it. Grouping runs does not automatically send previous messages to the model.
-2. **Choose what to share.** Open **Files and workspace** to add inputs, preview text and publish a member’s draft. Select `plan.md`, choose an authorized project and confirm **Import outputs**. Hivanto copies the selection into a new subfolder and keeps the originals.
+2. **Choose what to share.** Open **Files and workspace** to add inputs, preview text and publish a member’s draft. Select `plan.md`, choose an authorized project and confirm **Import outputs**. Hivantoji copies the selection into a new subfolder and keeps the originals.
 3. **Create a project.** From Windows home, turn selected outputs into a new project. Git initialization and the first commit each require confirmation. Changing the linked project affects future runs. Active work stays in its original directory.
 
 [![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-23-en.png)](docs/free-spaces.en.md)
@@ -132,13 +134,13 @@ Choose **New workspace** on the home screen or ask your client, “$hivanto, use
 
 ## Work in a Git project
 
-[![Hivanto v2.3.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-23-en.png)](docs/features/workbench.en.md)
+[![Hivantoji v2.3.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-23-en.png)](docs/features/workbench.en.md)
 
 *Project Workspace with sample data. Codex coordinates three agents implementing, testing and reviewing CSV export. Select a member to inspect the workflow or open Delivery to review commits and checks.*
 
 ## Conversations and batches
 
-New batches start independently. To carry work forward, say “Use Hivanto to continue the previous batch and add boundary tests.” Expand the inheritance history to verify which summary was used. [How inheritance works](docs/features/sessions.en.md)
+New batches start independently. To carry work forward, say “Use Hivantoji to continue the previous batch and add boundary tests.” Expand the inheritance history to verify which summary was used. [How inheritance works](docs/features/sessions.en.md)
 
 ## Watch and Dot
 
@@ -158,7 +160,7 @@ Expand Watch to see sprouts when the batch starts, stems during execution, buds 
 
 </details>
 
-**Optional Dot checks.** In the installation directory, run `node bin/hivanto.mjs watch dot-install`. Enable the local summary and share the copied instructions only with your own connected Dot. Verify the first read and saved schedule in Dot. The workbench lets you record what you confirmed. A chat alert alone cannot confirm phone delivery. [Set up and revoke access](docs/features/watch.en.md#dot)
+**Optional Dot checks.** In the installation directory, run `node bin/hivantoji.mjs watch dot-install`. Enable the local summary and share the copied instructions only with your own connected Dot. Verify the first read and saved schedule in Dot. The workbench lets you record what you confirmed. A chat alert alone cannot confirm phone delivery. [Set up and revoke access](docs/features/watch.en.md#dot)
 
 ## Check delivery
 
@@ -169,7 +171,7 @@ Project Workspace, Conversation Panel and Inline Card share a Delivery tab next 
 <details>
 <summary>View the v2.3.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
 
-![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-23-en.png)
+![Delivery in the Hivantoji chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-23-en.png)
 
 </details>
 
@@ -209,15 +211,16 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 | Registration | [Installation](docs/features/install.en.md) · [Clients and permissions](docs/features/settings.en.md) |
 | Maintenance | [CLI reference](docs/features/commands.en.md) · [Updates](docs/features/updates.en.md) |
 | Advanced use | [Orchestration](host/README.md) · [Bridge task trees](bridge/README.md) · [Codex skill](docs/guide.md) |
-| Releases and tests | [Releases](https://github.com/Peacefuldoge/hivanto/releases) · [Test commands and reports](docs/features/verification.en.md) |
+| Releases and tests | [Releases](https://github.com/Peacefuldoge/hivantoji/releases) · [Test commands and reports](docs/features/verification.en.md) |
 
 ## Recent releases
+
+**New in v2.3.2** · Hivantoji is the new name. Use the new installer and the `hivantoji` command. Remove the previous MCP entry after verifying the new connection.
 
 **New in v2.3.1** · A GIF and a 60-second video show how agents across clients coordinate a CSV export, exchange direct messages and check delivery.
 
 **New in v2.3.0** · Start in a [free workspace](docs/free-spaces.en.md), group runs by chat and move selected outputs into an existing or new project. Manage folders and Git repositories from one home, follow Codex project changes and save Watch preferences per chat.
 
-**New in v2.2.0** · Install without a repository, then create a workspace, open a folder or import a Git project from the new home screen.
 
 ## Licensing
 

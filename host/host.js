@@ -6,20 +6,20 @@ function applyTheme(value){
   document.documentElement.dataset.theme=theme.value;
   if(frame.contentDocument?.documentElement)frame.contentDocument.documentElement.dataset.theme=theme.value;
 }
-try{applyTheme(localStorage.getItem('hivanto.theme'));}catch{applyTheme('system');}
+try{applyTheme(localStorage.getItem('hivantoji.theme'));}catch{applyTheme('system');}
 theme.onchange=()=>{
   applyTheme(theme.value);
-  try{localStorage.setItem('hivanto.theme',theme.value);}catch{/* Session-only preference. */}
+  try{localStorage.setItem('hivantoji.theme',theme.value);}catch{/* Session-only preference. */}
 };
 frame.addEventListener('load',()=>applyTheme(theme.value));
-window.addEventListener('storage',e=>{if(e.key==='hivanto.theme')applyTheme(e.newValue);});
+window.addEventListener('storage',e=>{if(e.key==='hivantoji.theme')applyTheme(e.newValue);});
 const rows=[];
 let historyRows=[];
-window.addEventListener('hivanto-language',()=>{
+window.addEventListener('hivantoji-language',()=>{
   if(historyRows.length)historyMenu(historyRows);
   workspace.translate();
   for(const input of document.querySelectorAll('[data-default-role]')){
-    input.value=window.hivantoLanguage.text(input.dataset.defaultRole);
+    input.value=window.hivantojiLanguage.text(input.dataset.defaultRole);
   }
 });
 async function api(path,data){
@@ -33,7 +33,7 @@ function add(list,preferred,role){
   const [client,model,effort]=box.querySelectorAll('select');
   const note=box.querySelector('small'),input=box.querySelector('input');
   box.querySelector('strong').textContent=rows.length?'M'+rows.length:'主控';
-  input.value=window.hivantoLanguage.text(role);
+  input.value=window.hivantojiLanguage.text(role);
   input.dataset.defaultRole=role;
   input.addEventListener('input',()=>delete input.dataset.defaultRole);
   input.readOnly=!rows.length;
@@ -117,7 +117,7 @@ function historyMenu(rows){
         groups.set(key,group);
         picker.append(group);
       }
-      const {text}=window.hivantoLanguage;
+      const {text}=window.hivantojiLanguage;
       const title=row.desktop?text(row.title):row.title;
       const item=new Option((scoped?row.id.slice(0,8)+' · ':'')+new Date(row.start).toLocaleString(locale)+' · '+text(names[row.status])+(scoped?'':' · '+title),row.id);
       item.translate=false;
@@ -346,7 +346,7 @@ async function init(){
       raw([code.providers.join(' / '),...code.files,code.goal,code.change].filter(Boolean).join('\n')),
       '\n使用启动时指定的计划。下方角色配置仅影响文字任务。');
     $('develop').onclick=async()=>{
-      if(!confirm(window.hivantoLanguage.text('允许在列出的范围内探索、发送代码给所选模型、写入独立工作树、运行生成的测试并在审查通过后合并到专用分支吗？')))return;
+      if(!confirm(window.hivantojiLanguage.text('允许在列出的范围内探索、发送代码给所选模型、写入独立工作树、运行生成的测试并在审查通过后合并到专用分支吗？')))return;
       try{await api('code',{watch:watchChoice()});await view('');}catch(e){fail(e);}
     };
   }
@@ -396,7 +396,7 @@ async function init(){
     }catch(e){fail(e);}
   };
   for(const action of ['cancel','pause','resume'])$(action).onclick=async()=>{
-    if(action==='resume'&&!confirm(window.hivantoLanguage.text('将用原模型重新建立会话，可能重新提交中断的请求并产生费用。继续吗？')))return;
+    if(action==='resume'&&!confirm(window.hivantojiLanguage.text('将用原模型重新建立会话，可能重新提交中断的请求并产生费用。继续吗？')))return;
     try{
       $('error').textContent='';
       $(action).disabled=true;

@@ -14,7 +14,7 @@ import {manageProject,projectList} from '../host/projects.mjs';
 import {watchSnapshot} from '../host/watch/service.mjs';
 import {captureDelivery,ensureSpace,manageSpace,changeSpace,layouts,saveArtifact,importFiles,promote,previewFile,filesOf,findSpace} from '../host/spaces.mjs';
 
-const base=process.env.HIVANTO_HOME;
+const base=process.env.HIVANTOJI_HOME;
 const dir=()=>{const d=join(base,randomUUID());mkdirSync(d);return d;};
 async function grant(){
   const d=dir();
@@ -234,7 +234,7 @@ test('new project can explicitly commit selected outputs without staging other m
   // The Git adapter deliberately strips GIT_*; provide a fixture identity via a local home.
   const local=dir();
   writeFileSync(join(local,'.gitconfig'),'[user]\n name = Fixture\n email = test@example.invalid\n[commit]\n gpgsign = false\n');
-  const cli=(...args)=>execFileSync(process.execPath,['bin/hivanto.mjs','space',...args],
+  const cli=(...args)=>execFileSync(process.execPath,['bin/hivantoji.mjs','space',...args],
     {env:{...process.env,HOME:local,USERPROFILE:local},encoding:'utf8',stdio:'pipe'});
   assert.ok(JSON.parse(cli('home')).some(([id])=>id===s.id));
   assert.deepEqual(JSON.parse(cli('outputs',s.id)).sort(),[draft,file]);

@@ -12,9 +12,9 @@ import {validate} from '../host/settings.mjs';
 import {serve} from '../host/server.mjs';
 import {checkout,finishWorktree} from '../bridge/src/workspace.js';
 
-const bin=fileURLToPath(new URL('../bin/hivanto.mjs',import.meta.url));
+const bin=fileURLToPath(new URL('../bin/hivantoji.mjs',import.meta.url));
 function fixture(t){
-  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto home ')));
+  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji home ')));
   t.after(()=>rmSync(dir,{recursive:true,force:true,maxRetries:3}));
   const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.startsWith('GIT_')&&!k.startsWith('SWARM_')));
   env.SWARM_BRIDGE_HOME=join(dir,'removed-v0-checkout');
@@ -24,7 +24,7 @@ function fixture(t){
 
 test('single CLI validates installation scope and does not write during a dry run', t=>{
   const {dir,cli}=fixture(t);
-  assert.equal(cli('--version').trim(),'2.3.1');
+  assert.equal(cli('--version').trim(),'2.3.2');
   const data=JSON.parse(cli('init','--dry-run','--client','deepseek','--client','codex','--max-members','2','--no-open'));
   assert.deepEqual(data.allowDirs,[]);
   assert.equal(data.maxMembers,2);
@@ -44,7 +44,7 @@ test('single CLI validates installation scope and does not write during a dry ru
   const old='# BEGIN swarm-workstation\n- {"insert":[{"id":"mcp-workstation"}]}\n# END swarm-workstation\n';
   const patch=desktopPatch(old,conn);
   assert.ok(patch.startsWith(old));
-  assert.match(patch,/"serverName":"hivanto"/);
+  assert.match(patch,/"serverName":"hivantoji"/);
   assert.equal(desktopPatch(patch,conn),patch);
 });
 
@@ -103,7 +103,7 @@ test('dashboard inventory uses the startup repository, redacts paths and tracks 
   assert.equal(compact.stats.total,2);
   assert.equal(compact.rows[1].name,'第二个 worktree');
   assert.equal(compact.rows[0].head.length,8);
-  assert.ok(!JSON.stringify(compact).includes('hivanto home'));
+  assert.ok(!JSON.stringify(compact).includes('hivantoji home'));
   assert.ok(!JSON.stringify(compact).includes('not for dashboard'));
   git('worktree','unlock',extra);
   assert.equal((await (await fetch(host.url+'worktrees')).json()).stats.locked,0);

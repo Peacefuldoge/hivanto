@@ -52,7 +52,7 @@ try{
         return errors;
       });
       for(const error of failures)issues.add(lang+' '+width+' '+error);
-      if(process.env.HIVANTO_LAYOUT_SHOTS&&width===320&&lang==='en'){
+      if(process.env.HIVANTOJI_LAYOUT_SHOTS&&width===320&&lang==='en'){
         for(const id of ['phoneDrawer','create','settings']){
           await page.evaluate(id=>document.getElementById(id).showModal(),id);
           await page.screenshot({path:'.swarm-local/'+id+'.png'});

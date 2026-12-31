@@ -10,7 +10,7 @@ import {serve} from '../host/server.mjs';
 import {store} from '../host/store.mjs';
 
 const root=realpathSync.native(mkdtempSync(join(tmpdir(),'phone-ui-')));
-process.env.HIVANTO_HOME=root;
+process.env.HIVANTOJI_HOME=root;
 const file=join(root,'test.sqlite'),db=store(file);
 let now=Date.now();
 const id=randomUUID(),run={id,mode:'federated',status:'running',sessions:{},start:now,stages:[],sequence:2,
@@ -72,7 +72,7 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   run.events.push({who:'/root/M1',kind:'done',t:now});save();now+=2500;
   await page.getByText('1 / 3',{exact:false}).waitFor();
-  if(process.env.HIVANTO_DOC_SHOTS)await page.screenshot({path:'docs/phone-21-zh.png'});
+  if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-21-zh.png'});
   await page.emulateMedia({colorScheme:'dark'});
   await page.reload();
   await page.getByText('1 / 3',{exact:false}).waitFor();

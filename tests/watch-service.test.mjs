@@ -16,7 +16,7 @@ import {controls} from '../host/native.mjs';
 
 const noWorker={launch:async()=>{}};
 function fixture(t,lead='codex'){
-  const root=mkdtempSync(join(process.env.HIVANTO_HOME,'repo-'));
+  const root=mkdtempSync(join(process.env.HIVANTOJI_HOME,'repo-'));
   const source=join(root,'chat-'+'0'.repeat(24)+'.sqlite');
   const id=randomUUID(),db=store(source);
   t.after(()=>db.close());
@@ -102,7 +102,7 @@ test('explicit webhook consent, durable queue, mute and stop have no scheduler s
   const {root,source,id,state,db}=fixture(t,'deepseek');
   const watcher=connect(root);
   t.after(()=>watcher.close());
-  const config=join(process.env.HIVANTO_HOME,'watch','webhook.json');
+  const config=join(process.env.HIVANTOJI_HOME,'watch','webhook.json');
   writeFileSync(config,JSON.stringify({url:'https://invalid.example/secret',token:'sensitive'}));
   const count=()=>watcher.prepare("SELECT count(*) n FROM outbox WHERE state='queued'").get().n;
   state.run.needsInput=true;db.save(state);
@@ -154,7 +154,7 @@ test('desktop MCP and independent dashboard see one detached Watch, including af
 });
 
 test('automatic Watch samples the running conversation, respects stop and never enables external delivery', {timeout:15000},async t=>{
-  const root=mkdtempSync(join(process.env.HIVANTO_HOME,'auto-')),file=join(root,'test.sqlite');
+  const root=mkdtempSync(join(process.env.HIVANTOJI_HOME,'auto-')),file=join(root,'test.sqlite');
   const api=await controls({root,file,lead:'codex',max:2,scope:['.'],quiet:true},{list:[],scrub:String,discoverSession:async()=>'verified-auto'});
   t.after(()=>api.close());
   const first=await api.start({...api.context(),mode:'solo',goal:'local only'});

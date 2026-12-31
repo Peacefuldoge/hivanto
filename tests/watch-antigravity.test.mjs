@@ -10,7 +10,7 @@ const planning=(...tool_calls)=>({type:'PLANNER_RESPONSE',source:'MODEL',tool_ca
 const result=content=>({type:'GENERIC',source:'MODEL',content:'Created At: timestamp\nCompleted At: timestamp\n'+content});
 const final={type:'PLANNER_RESPONSE',source:'MODEL',content:'private answer'};
 const start=(id,project)=>[
-  planning({name:'call_mcp_tool',args:{ServerName:'"hivanto"',ToolName:'"swarm_start"'}}),
+  planning({name:'call_mcp_tool',args:{ServerName:'"hivantoji"',ToolName:'"swarm_start"'}}),
   result(JSON.stringify({id,mode:'native',driver:'conversation',status:'running',lead:'antigravity',project}))
 ];
 const spawn=(child,type='self')=>[
@@ -23,7 +23,7 @@ const receipt=child=>({type:'SYSTEM_MESSAGE',source:'SYSTEM',
 const board=text=>[planning({name:'post_message',args:{text:JSON.stringify(text)}}),result('{"status":"posted","seq":2}')];
 
 function fixture(t){
-  const dir=mkdtempSync(join(tmpdir(),'hivanto-agy-'));
+  const dir=mkdtempSync(join(tmpdir(),'hivantoji-agy-'));
   const brain=join(dir,'brain');
   const write=(key,rows)=>{
     const folder=join(brain,key,'.system_generated','logs');
@@ -46,7 +46,7 @@ test('App notices a growing transcript while the last-write time is stale',async
   assert.equal((await watcher.poll()).bound,true);
 });
 
-test('App binds the Hivanto start receipt only, ignores the browser helper and replays nested worker traffic once',async t=>{
+test('App binds the Hivantoji start receipt only, ignores the browser helper and replays nested worker traffic once',async t=>{
   const {opts,main,first,second,events,root,id,write}=fixture(t);
   const watcher=createWatcher(opts);
   write(randomUUID(),[...start(id,join(root,'other')),...spawn(randomUUID())]);

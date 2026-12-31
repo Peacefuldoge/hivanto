@@ -64,7 +64,7 @@ export function mcp(engine, board) {
   });
 }
 
-// The standalone CLI binds one engine. Hivanto resolves it per call, so two
+// The standalone CLI binds one engine. Hivantoji resolves it per call, so two
 // conversations sharing a transport never silently dispatch to the last project.
 export function registerBridgeTools(server, resolveSession, projectSchema = {}) {
   const tool = (name, description, inputSchema, fn, readOnlyHint = false) => {

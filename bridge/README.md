@@ -1,4 +1,4 @@
-# Hivanto Bridge（兼容 Swarm Bridge）
+# Hivantoji Bridge（兼容 Swarm Bridge）
 
 从 Codex 调用本机 Antigravity、Codex CLI 或其他 ACP 智能体。可以让多个子项并行工作，等它们全部交付后，再交给指定的父项模型汇总。一个 Node 进程提供 MCP 工具和中文监控页，无需数据库或常驻服务。
 
@@ -6,9 +6,9 @@
 
 ![模拟数据下的任务树和交付内容](docs/dashboard.png)
 
-## Hivanto 统一入口
+## Hivantoji 统一入口
 
-按 [Hivanto 安装说明](../README.md) 初始化所需的桌面客户端。一个 `hivanto` MCP 服务同时提供 `swarm_*` 与 `bridge_*`。使用统一入口时无需安装另一个服务。以下命令除特别说明外均在仓库的 `bridge/` 目录执行。
+按 [Hivantoji 安装说明](../README.md) 初始化所需的桌面客户端。一个 `hivantoji` MCP 服务同时提供 `swarm_*` 与 `bridge_*`。使用统一入口时无需安装另一个服务。以下命令除特别说明外均在仓库的 `bridge/` 目录执行。
 
 - 要自动探索、分工、创建工作树、测试、审查和集成，请使用 `swarm_explore`、`swarm_start` 等工具。详见[计划与续作](../host/README.md)。
 - 要直接派发任务树，或使用 Antigravity 原生蜂群，请使用 `bridge_status`、`bridge_start`、`bridge_read` 等工具。每个项目按需启动独立的控制台和只读面板，调用时沿用与 `swarm_*` 相同的当前工作区参数。限制目录的 `--scope` 配置下，Bridge 会拒绝打开具有全仓操作权限的控制台，此时请使用 `swarm_*`。并发上限取配置中的 concurrency 与注册的 max-members 两者中较小的值。
@@ -42,8 +42,8 @@ $swarm-bridge 让 Antigravity 原生蜂群检查解析器，让 Codex 检查错�
 **新机器安装**需要 Node.js 22.16+、Git 和 Codex CLI。先安装并登录 Codex 和 Antigravity CLI（`agy`），在可信的长期目录运行以下命令。
 
 ```sh
-git clone https://github.com/Peacefuldoge/hivanto.git
-cd hivanto
+git clone https://github.com/Peacefuldoge/hivantoji.git
+cd hivantoji
 npm ci --omit=dev --ignore-scripts
 npm run install:skill --workspace bridge
 cd bridge
@@ -52,11 +52,11 @@ node bin/bridge.js doctor
 
 已有本仓库时从安装依赖开始。在 Windows PowerShell 中如 npm 脚本受限，使用 `npm.cmd`。完成后在目标项目新开本地 Codex 对话。也可以让另一台机器上的 Codex 执行安装。
 
-> 请从 Hivanto 仓库中的 bridge 目录安装全局 swarm-bridge Skill 和 MCP，按 README 执行 install:skill，检查两个客户端及工作台，保留现有配置，不派发任务。
+> 请从 Hivantoji 仓库中的 bridge 目录安装全局 swarm-bridge Skill 和 MCP，按 README 执行 install:skill，检查两个客户端及工作台，保留现有配置，不派发任务。
 
 - [技能源码](skills/swarm-bridge/SKILL.md)位于 `skills/swarm-bridge`。安装命令复制技能到 `$CODEX_HOME/skills`（默认 `~/.codex/skills`），注册缺失的 stdio MCP，保留匹配的登记。已有其他同名注册或手动编辑的技能时停止并提示。仅使用 Skill Installer 复制技能的方式需要自行准备 MCP 和工作台。
-- 默认直接使用 Hivanto 随附的只读工作台，无需下载额外仓库。
-- **更新**时在 Hivanto 根目录依次运行 `git pull --ff-only`、`npm ci --omit=dev --ignore-scripts`、`npm run install:skill --workspace bridge`。MCP 使用仓库绝对路径，保留该目录。卸载时移走技能目录，若不再使用 MCP，再运行 `codex mcp remove swarm-bridge`。
+- 默认直接使用 Hivantoji 随附的只读工作台，无需下载额外仓库。
+- **更新**时在 Hivantoji 根目录依次运行 `git pull --ff-only`、`npm ci --omit=dev --ignore-scripts`、`npm run install:skill --workspace bridge`。MCP 使用仓库绝对路径，保留该目录。卸载时移走技能目录，若不再使用 MCP，再运行 `codex mcp remove swarm-bridge`。
 
 ### 其他启动方式
 
@@ -93,7 +93,7 @@ node bin/bridge.js demo --open
 |---|---|
 | 自动选择 | Codex 在项目目录只读。并行分支上的 ACP 任务在有提交的 Git 根目录使用独立工作树，否则排队访问项目。 |
 | 项目目录 | 共享当前目录，包含未提交内容。Codex 采用只读沙箱。ACP 按智能体自身权限运行，同一桥接进程把可能写入的访问串行化。 |
-| 独立工作树 | 从提交任务时的 HEAD 在 `~/.hivanto/worktrees/` 下建立独立目录与 `swarm/<任务 ID>` 分支，保留产物。Codex 用可写工作区。未提交的本地修改不在新树里。 |
+| 独立工作树 | 从提交任务时的 HEAD 在 `~/.hivantoji/worktrees/` 下建立独立目录与 `swarm/<任务 ID>` 分支，保留产物。Codex 用可写工作区。未提交的本地修改不在新树里。 |
 | 临时空目录 | 每项单独创建可写的系统临时目录，不复制项目。适合不依赖文件的并行分析，重要产物及时另存。 |
 
 - **单个任务**可选智能体和模型。留空使用客户端默认模型。

@@ -7,7 +7,7 @@ const files = name => readFileSync(new URL('../host/dsh-workstation/' + name, im
 const manifest = JSON.parse(files('package.json'));
 const sideUrl = 'http://127.0.0.1:54321/' + 'abc123'.repeat(6) + '/';
 const text = JSON.stringify({lead:'deepseek', id:'run1', sideUrl, project:'C:\\demo'});
-const name = 'mcp__hivanto__swarm_start';
+const name = 'mcp__hivantoji__swarm_start';
 const call = (tool = name, callId = 'c') => ({type:'tool/call', data:{name:tool, callId}});
 const result = (value = text, isError = false, callId = 'c') => ({
   type:'tool/result',
@@ -65,16 +65,16 @@ test('DSH reveals one browser for start, immediate panel and resume, then reopen
   assert.deepEqual(opened, []);
   append(call(), result(), result());
   feeds.a.set(feeds.a.getSnapshot()); // same window revision published twice
-  append(call('mcp__hivanto__swarm_status'), result());
+  append(call('mcp__hivantoji__swarm_status'), result());
   assert.deepEqual(opened, [['a', 'browser', sideUrl]]);
   assert.equal(revealed.length, 0);
-  append(call('mcp__hivanto__swarm_panel'), result());
-  append(call('mcp__hivanto__swarm_resume'));
+  append(call('mcp__hivantoji__swarm_panel'), result());
+  append(call('mcp__hivantoji__swarm_resume'));
   append(result());
   assert.equal(opened.length, 1);
   assert.deepEqual(revealed, Array(2).fill(['a', 'browser', sideUrl]));
   tabs.clear();
-  append(call('mcp__hivanto__swarm_panel'), result());
+  append(call('mcp__hivantoji__swarm_panel'), result());
   assert.deepEqual(opened, Array(2).fill(['a', 'browser', sideUrl]));
 });
 
@@ -85,7 +85,7 @@ test('DSH separates same-session panel URLs and reuses the original after a sess
   mounted.set('b');
   publish('b', 'append', call(), result());
   mounted.set('a');
-  append(call('mcp__hivanto__swarm_panel'), result());
+  append(call('mcp__hivantoji__swarm_panel'), result());
   assert.deepEqual(opened, [['a', 'browser', sideUrl], ['a', 'browser', otherUrl], ['b', 'browser', sideUrl]]);
   assert.deepEqual(revealed, [['a', 'browser', sideUrl]]);
 });

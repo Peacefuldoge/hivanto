@@ -16,7 +16,7 @@ export function checkId(id) {
 }
 
 export function directory(project, create = false) {
-  let dir = resolve(process.env.HIVANTO_HOME || join(homedir(), '.hivanto'));
+  let dir = resolve(process.env.HIVANTOJI_HOME || join(homedir(), '.hivantoji'));
   if (create) mkdirSync(dir, { recursive: true, mode: 0o700 });
   dir = realpathSync.native(dir);
   for (const part of ['worktrees', projectKey(project)]) {

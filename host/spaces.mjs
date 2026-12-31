@@ -9,7 +9,7 @@ import {execFileSync} from 'node:child_process';
 import {projectList,manageProject,openWorkspace,privateSpacePath,projectEntries,editProjectEntry,repositoryKind} from './projects.mjs';
 import {projectId} from './sessions.mjs';
 
-const home=()=>resolve(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'));
+const home=()=>resolve(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'));
 const real=realpathSync.native;
 const validId=id=>typeof id==='string'&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(id);
 const folders=['inputs','shared','members','outputs','runs'];
@@ -296,7 +296,7 @@ export function importFiles(s,target,files){
   checked(target);
   const rows=selected(s,files);
   // A fresh staging directory keeps the checkout intact even on partial disk failure.
-  const destination=folder(target,'Hivanto-'+randomUUID(),true);
+  const destination=folder(target,'Hivantoji-'+randomUUID(),true);
   for(const {name,path} of rows)put(destination,name,readFileSync(path));
   return {destination,count:rows.length};
 }
@@ -324,7 +324,7 @@ export async function promote(s,target,files,{git=false,commit=false,exportOnly=
       const run=(...args)=>execFileSync('git',['-c','core.hooksPath=','-c','core.fsmonitor=false','--literal-pathspecs',...args],
         {cwd:root,env,windowsHide:true,timeout:20000,stdio:'pipe'});
       run('init','-q');
-      if(commit){run('add','--',...rows.map(r=>r.name));run('commit','-qm','Initial Hivanto delivery');}
+      if(commit){run('add','--',...rows.map(r=>r.name));run('commit','-qm','Initial Hivantoji delivery');}
     }
     await manageProject(['open',root],async()=>({}));
     changeSpace(s.id,'bind',root);

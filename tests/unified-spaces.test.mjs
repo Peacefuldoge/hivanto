@@ -12,7 +12,7 @@ import {projectId} from '../host/sessions.mjs';
 import {binding,router} from '../host/native.mjs';
 import {serve} from '../host/server.mjs';
 
-const home=process.env.HIVANTO_HOME;
+const home=process.env.HIVANTOJI_HOME;
 const dir=()=>{const d=join(home,randomUUID());mkdirSync(d);return d;};
 const open=async root=>({opened:root});
 const grant=async()=>{const root=dir();await manageProject(['open',root],open);return root;};

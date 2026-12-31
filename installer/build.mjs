@@ -24,14 +24,14 @@ try{
     await page.locator('svg').evaluate(svg=>svg.style.cssText='width:100%;height:100%');
     return page.screenshot({omitBackground:true,animations:'disabled'});
   }
-  writeFileSync('dist/hero.png',await render('hivanto-hero.svg',1280,340));
+  writeFileSync('dist/hero.png',await render('hivantoji-hero.svg',1280,340));
   // ICO directory followed by lossless, independently rendered PNG frames.
   const sizes=[128,64,48,32,24,16],directory=Buffer.alloc(6+16*sizes.length),frames=[];
   directory.writeUInt16LE(1,2);
   directory.writeUInt16LE(sizes.length,4);
   let offset=directory.length;
   for(const size of sizes){
-    const frame=await render('hivanto.svg',size,size),i=6+16*frames.length;
+    const frame=await render('hivantoji.svg',size,size),i=6+16*frames.length;
     directory[i]=directory[i+1]=size;
     directory.writeUInt16LE(1,i+4);
     directory.writeUInt16LE(32,i+6);
@@ -40,11 +40,11 @@ try{
     offset+=frame.length;
     frames.push(frame);
   }
-  writeFileSync('dist/hivanto.ico',Buffer.concat([directory,...frames]));
+  writeFileSync('dist/hivantoji.ico',Buffer.concat([directory,...frames]));
 }finally{await browser.close();}
 writeFileSync('dist/Version.cs','[assembly: System.Reflection.AssemblyVersion("'+version+'.0")]\n');
 execFileSync(compiler,['/nologo','/codepage:65001','/target:winexe','/platform:anycpu','/optimize+',
-  '/reference:System.Web.Extensions.dll','/reference:Microsoft.CSharp.dll','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/win32icon:'+resolve('dist/hivanto.ico'),
-  '/resource:'+resolve('dist/hero.png')+',hero.png','/resource:'+resolve('dist/hivanto.ico')+',app.ico',
-  '/out:'+resolve('dist/Hivanto-Setup.exe'),resolve('dist/Version.cs'),resolve('installer/Setup.cs'),resolve('installer/Home.cs')],{stdio:'inherit'});
-console.log('Built dist/Hivanto-Setup.exe v'+version);
+  '/reference:System.Web.Extensions.dll','/reference:Microsoft.CSharp.dll','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/win32icon:'+resolve('dist/hivantoji.ico'),
+  '/resource:'+resolve('dist/hero.png')+',hero.png','/resource:'+resolve('dist/hivantoji.ico')+',app.ico',
+  '/out:'+resolve('dist/Hivantoji-Setup.exe'),resolve('dist/Version.cs'),resolve('installer/Setup.cs'),resolve('installer/Home.cs')],{stdio:'inherit'});
+console.log('Built dist/Hivantoji-Setup.exe v'+version);

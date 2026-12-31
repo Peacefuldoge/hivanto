@@ -10,7 +10,7 @@ export async function openWorkspace(...args){
   return (await import('./workspace-launch.mjs')).workspace(...args);
 }
 
-const home=()=>resolve(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'));
+const home=()=>resolve(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'));
 function catalog(write,callback){
   const file=join(home(),'projects.sqlite');
   if(!write&&!existsSync(file))return [];

@@ -19,7 +19,7 @@ test('Codex binds exact start receipt, ignores inherited transcripts and follows
   const item=(data)=>row('event_msg',{type:'item_completed',turn_id:'t',thread_id:thread,item:data});
   const spawn=item({type:'SubAgentActivity',agent_path:'/root/c',agent_thread_id:child,kind:'started'});
   const msg=(author,recipient,kind)=>row('response_item',{type:'agent_message',id:kind,author,recipient,content:[{text:'Message Type: '+kind+'\nTask name: '+recipient+'\nSender: '+author+'\nPayload: secret'}]});
-  const ticket=item({type:'McpToolCall',server:'hivanto',tool:'swarm_start',status:'completed',result:{content:[{text:JSON.stringify({id})}]}});
+  const ticket=item({type:'McpToolCall',server:'hivantoji',tool:'swarm_start',status:'completed',result:{content:[{text:JSON.stringify({id})}]}});
   writeFileSync(file(thread),row('session_meta',{id:thread,cwd:root})+spawn+ticket.slice(0,-1));
   writeFileSync(file(child),row('session_meta',{id:child,cwd:root,parent_thread_id:thread,agent_path:'/root/c'})+ticket+msg('/root','/root/c','NEW_TASK')+msg('/root','/root/c','MESSAGE'));
   const seen=[],watch=createWatcher({root,id,home,start,emit:e=>seen.push(e)});
@@ -71,7 +71,7 @@ test('Codex foreground totals exclude pre-receipt history, repeats and inherited
   const file=key=>join(dir,'rollout-'+key+'.jsonl');
   const row=(type,payload)=>JSON.stringify({timestamp:now,type,payload})+'\n';
   const item=data=>row('event_msg',{type:'item_completed',turn_id:'t',thread_id:thread,item:data});
-  const receipt=item({type:'McpToolCall',server:'hivanto',tool:'swarm_start',status:'completed',
+  const receipt=item({type:'McpToolCall',server:'hivantoji',tool:'swarm_start',status:'completed',
     result:{structuredContent:{card:{run:{id}}}}});
   const tokens=(n,extra={})=>row('event_msg',{type:'token_count',info:{
     total_token_usage:{total_tokens:100*n,input_tokens:90*n,output_tokens:10*n,cached_input_tokens:50*n,

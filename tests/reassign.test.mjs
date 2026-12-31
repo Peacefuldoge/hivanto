@@ -38,7 +38,7 @@ test('consent is scoped to one pending member, provider, checkpoint and project'
 });
 
 test('M3 can hand off rework to a Codex worker under a Codex lead without replacing M1 or M2',{timeout:90000},async t=>{
-  const parent=await realpath(await mkdtemp(join(tmpdir(),'hivanto-handoff-')));
+  const parent=await realpath(await mkdtemp(join(tmpdir(),'hivantoji-handoff-')));
   const root=join(parent,'repo'),file=join(parent,'chat.sqlite');
   t.after(()=>rm(parent,{recursive:true,force:true,maxRetries:4}));
   const git=(...args)=>execFileSync('git',args,{encoding:'utf8',windowsHide:true}).trim();

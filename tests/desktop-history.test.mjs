@@ -8,7 +8,7 @@ import {serve} from '../host/server.mjs';
 import {store} from '../host/store.mjs';
 
 test('desktop history is read-only, scoped to this project and live without acquiring scheduler locks',async t=>{
-  const dir=mkdtempSync(join(tmpdir(),'hivanto-history-'));
+  const dir=mkdtempSync(join(tmpdir(),'hivantoji-history-'));
   const root=join(dir,'private-project');
   const file=i=>join(dir,'chat-'+String(i).padStart(24,'0')+'.sqlite');
   const db=store(file(1));

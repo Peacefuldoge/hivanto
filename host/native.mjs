@@ -52,7 +52,7 @@ export function binding(args){
     projects:{type:'boolean'},unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
   if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
-  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0','1.10.1','2.0.0','2.0.1','2.1.0','2.1.1','2.1.2','2.2.0','2.3.0'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivanto init');
+  if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0','1.10.1','2.0.0','2.0.1','2.1.0','2.1.1','2.1.2','2.2.0','2.3.0'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivantoji init');
   if(v.root&&(v['allow-dir']||v.projects))throw Error('固定仓库和自动识别不可同时启用');
   const allowed=(v['allow-dir']||(v.projects?[]:undefined))?.map(p=>{
     const dir=realpathSync.native(p);
@@ -68,7 +68,7 @@ export function binding(args){
 
 export function panelAction(lead){
   const open={
-    codex:'Immediately open sideUrl in this conversation’s native browser using open_in_codex (target browser, placement right). A queued reply is not a loaded panel. Check the in-app browser in THIS thread via cua_repl. If absent, create a visible tab with cua.createBrowserTab("iab",sideUrl,{visible:true}). Verify Hivanto and 已连接 during work, including the 工作树 tab and 交付 when finished. Keep the tab visible.',
+    codex:'Immediately open sideUrl in this conversation’s native browser using open_in_codex (target browser, placement right). A queued reply is not a loaded panel. Check the in-app browser in THIS thread via cua_repl. If absent, create a visible tab with cua.createBrowserTab("iab",sideUrl,{visible:true}). Verify Hivantoji and 已连接 during work, including the 工作树 tab and 交付 when finished. Keep the tab visible.',
     antigravity:'Immediately open sideUrl in this conversation’s Antigravity native browser panel using your built-in browser tool. Keep it open during work and confirm the dashboard loads.',
     deepseek:'The Workstation sidebar plugin opens sideUrl automatically in this DeepSeek conversation. Leave the built-in tab open. No browser action is required.'
   };
@@ -445,7 +445,7 @@ const within=(parent,path)=>{
   return rel!=='..'&&!rel.startsWith('..'+sep)&&!isAbsolute(rel);
 };
 export function projectRoot(allowed,project,roots=[],projects=[]){
-  if(!allowed.length&&!projects.length)throw Error('尚未授权任何项目，请从 Hivanto 首页打开文件夹或导入仓库');
+  if(!allowed.length&&!projects.length)throw Error('尚未授权任何项目，请从 Hivantoji 首页打开文件夹或导入仓库');
   const permitted=p=>!privateSpacePath(p)&&(projects.includes(p)||allowed.some(a=>within(a,p)));
   function local(path){
     if(!isAbsolute(path)||/^[/\\]{2}/.test(path))throw Error('需要本地绝对路径');

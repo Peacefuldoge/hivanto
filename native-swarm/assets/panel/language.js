@@ -2,8 +2,8 @@
 // events, wire values and replay cursors. No network or storage is required.
 (()=>{
   'use strict';
-  const labels=window.hivantoLabels;
-  const key='hivanto.language';
+  const labels=window.hivantojiLabels;
+  const key='hivantoji.language';
   const root=document.documentElement;
   const locales={'zh-CN':'简体中文','zh-TW':'繁體中文',en:'English'};
   const attributes=['aria-label','placeholder','title','label'];
@@ -85,7 +85,7 @@
     }
   });
   const frame=document.querySelector('iframe');
-  function sync(){frame?.contentWindow?.hivantoLanguage?.apply(language);}
+  function sync(){frame?.contentWindow?.hivantojiLanguage?.apply(language);}
   if(frame){
     // Keep the workspace switcher reachable even with no active batch.
     frame.addEventListener('load',()=>{
@@ -102,13 +102,13 @@
     scan(root);
     if(language!=='zh-CN')observer.observe(root,{subtree:true,childList:true,characterData:true,attributeFilter:attributes});
     sync();
-    window.dispatchEvent(new Event('hivanto-language'));
+    window.dispatchEvent(new Event('hivantoji-language'));
   }
-  window.hivantoLanguage={apply,text};
+  window.hivantojiLanguage={apply,text};
   frame?.addEventListener('load',sync);
   select.onchange=()=>{
     const id=select.value;
-    if(root.hasAttribute('data-federated')&&window!==parent&&parent.hivantoLanguage)parent.hivantoLanguage.apply(id);
+    if(root.hasAttribute('data-federated')&&window!==parent&&parent.hivantojiLanguage)parent.hivantojiLanguage.apply(id);
     else apply(id);
     try{localStorage.setItem(key,id);}catch{/* In-memory preference in restricted hosts. */}
   };

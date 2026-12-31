@@ -6,14 +6,14 @@ import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const root=process.env.HIVANTO_HOME=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-space-ui-')));
+const root=process.env.HIVANTOJI_HOME=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji-space-ui-')));
 const {serve}=await import('../host/server.mjs');
 const {ensureSpace,layouts,saveArtifact,findSpace}=await import('../host/spaces.mjs');
 const {manageProject}=await import('../host/projects.mjs');
 const target=join(root,'ResearchHub');
 mkdirSync(target);
 await manageProject(['open',target],async()=>({}));
-const english=process.env.HIVANTO_DOC_SHOTS==='en';
+const english=process.env.HIVANTOJI_DOC_SHOTS==='en';
 const space=ensureSpace(null,'数据分析方案'),run=randomUUID();
 layouts(space,run,2);
 saveArtifact(space,{run,member:'M1',file:'outline.md',text:'proposal'});
@@ -112,7 +112,7 @@ try{
   assert.match(await page.locator('#sessions').innerText(),/4 个批次/);
   assert.match(await page.locator('#activityList').innerText(),english?/Revise study plan/:/补充研究计划/);
   await page.screenshot({path:'dist/space-overview-23.png'});
-  if(process.env.HIVANTO_DOC_SHOTS==='1'||english){
+  if(process.env.HIVANTOJI_DOC_SHOTS==='1'||english){
     const suffix=english?'en':'zh';
     await page.selectOption('#language',english?'en':'zh-CN');
     const shot=name=>page.screenshot({path:'docs/'+name+'-23-'+suffix+'.png',animations:'disabled'});

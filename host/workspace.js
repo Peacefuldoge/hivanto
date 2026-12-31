@@ -4,11 +4,11 @@
 const workspace=(()=>{
   const health={normal:'巡检正常',decision:'等待决策',attention:'需要关注',offline:'监控连接中断',paused:'已暂停',done:'批次完成'};
   const vendors={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek'};
-  const text=s=>window.hivantoLanguage.text(s);
+  const text=s=>window.hivantojiLanguage.text(s);
   const key=r=>r.sessionId||r.id;
   const chosen=r=>r.id===(selected||currentId);
   const short=r=>r.id.slice(0,8);
-  const src=r=>vendors[r.lead]||r.lead||'Hivanto';
+  const src=r=>vendors[r.lead]||r.lead||'Hivantoji';
   const aliases=new Map();
   let indexed=false,source='',indexState;
   const modes={native:'原生',solo:'独立',homogeneous:'同厂商',federated:'跨厂商'};
@@ -343,7 +343,7 @@ const workspace=(()=>{
   }
   function boot(project){
     describe(project);
-    storageKey='hivanto.workspace.'+(project.projectId||'local');
+    storageKey='hivantoji.workspace.'+(project.projectId||'local');
     $('navigation').onclick=()=>nav(document.body.classList.contains('navClosed'));
     $('shade').onclick=()=>nav(false);
     nav(!narrow.matches);

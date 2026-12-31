@@ -14,8 +14,8 @@ import {readLocal,readFeed} from '../host/watch/dot.mjs';
 import {serve} from '../host/server.mjs';
 import {router} from '../host/native.mjs';
 
-const home=process.env.HIVANTO_HOME;
-const bin=fileURLToPath(new URL('../bin/hivanto.mjs',import.meta.url));
+const home=process.env.HIVANTOJI_HOME;
+const bin=fileURLToPath(new URL('../bin/hivantoji.mjs',import.meta.url));
 const local={launch:async()=>{}};
 async function start(t){
   const root=mkdtempSync(join(home,'private-'));
@@ -42,8 +42,8 @@ async function start(t){
 test('Dot local skill and Codex MCP read the same cross-client projection without a scheduler',async t=>{
   const {run,id,feed,root,source,action}=await start(t);
   assert.equal(run('dot-enable','--run',id).dot.feed,feed);
-  assert.equal(run('dot-install').installed,'hivanto-watch-dot');
-  const file=join(root,'skills','hivanto-watch-dot','SKILL.md');
+  assert.equal(run('dot-install').installed,'hivantoji-watch-dot');
+  const file=join(root,'skills','hivantoji-watch-dot','SKILL.md');
   const skill=readFileSync(file,'utf8');
   const [exe,...argv]=JSON.parse(skill.split('```json')[1].split('```')[0].trim());
   const fromSkill=JSON.parse(execFileSync(exe,[...argv,feed],{encoding:'utf8',windowsHide:true}));
@@ -70,7 +70,7 @@ test('Dot local skill and Codex MCP read the same cross-client projection withou
 test('registered Codex stdio reads an Antigravity grant without returning a path, card or console activity', {timeout:20000},async t=>{
   const {feed,root,action}=await start(t);
   const child=spawn(process.execPath,[bin,'mcp','codex','--root',root,'--registered','--no-open'],{
-    windowsHide:true,env:{...process.env,HIVANTO_HOME:home}});
+    windowsHide:true,env:{...process.env,HIVANTOJI_HOME:home}});
   t.after(()=>child.kill());
   const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
   let seq=0;

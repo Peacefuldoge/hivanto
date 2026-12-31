@@ -10,7 +10,7 @@ import {parseArgs} from 'node:util';
 import {projectId} from './sessions.mjs';
 import {installation,lease} from './update-install.mjs';
 
-const directory=()=>join(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'),'workspaces');
+const directory=()=>join(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'),'workspaces');
 const prefix=root=>join(directory(),projectId([installation,root,process.env.SWARM_DB?resolve(process.env.SWARM_DB):''].join('\0')));
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const loopback=/^http:\/\/127\.0\.0\.1:\d{1,5}\/[a-f0-9]{48}\/$/;
@@ -51,7 +51,7 @@ async function request(root,action){
     if(!Number.isInteger(port)||port<1||port>65535||!/^[a-f0-9]{64}$/.test(key))return;
     const origin='http://127.0.0.1:'+port;
     const response=await fetch(origin+'/admin/'+action,{method:'POST',redirect:'error',
-      signal:AbortSignal.timeout(1800),headers:{Authorization:'Bearer '+key,'X-Hivanto-Admin':'1'}});
+      signal:AbortSignal.timeout(1800),headers:{Authorization:'Bearer '+key,'X-Hivantoji-Admin':'1'}});
     if(action==='stop'&&response.status===409)return {busy:true};
     if(!response.ok)return;
     const result=await response.json();

@@ -11,18 +11,18 @@ import {store} from '../host/store.mjs';
 
 const release={tag_name:'v1.2.0',draft:false,prerelease:false};
 function fixture(t){
-  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto update ')));
+  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji update ')));
   t.after(()=>rmSync(dir,{recursive:true,force:true,maxRetries:4}));
   const root=join(dir,'app'),home=join(dir,'user');
   mkdirSync(root);
   mkdirSync(home);
   writeFileSync(join(home,'config.json'),'{"autoOpen":false}');
   const pkg=join(root,'package.json');
-  writeFileSync(pkg,'{"name":"hivanto","version":"1.1.0"}');
+  writeFileSync(pkg,'{"name":"hivantoji","version":"1.1.0"}');
   const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^GIT_/i.test(k)));
   const run=(cmd,...args)=>execFileSync(cmd,args,{encoding:'utf8',stdio:'pipe',windowsHide:true,cwd:root,
-    env:{...env,HIVANTO_HOME:home}}).trim();
-  const cli=(...args)=>run(process.execPath,join(installation,'bin/hivanto.mjs'),...args);
+    env:{...env,HIVANTOJI_HOME:home}}).trim();
+  const cli=(...args)=>run(process.execPath,join(installation,'bin/hivantoji.mjs'),...args);
   const git=(...args)=>run('git','-c','core.hooksPath=','-c','user.name=Test','-c','commit.gpgSign=false',
     '-c','user.email=update@example.invalid',...args);
   return {root,home,pkg,git,cli};
@@ -102,7 +102,7 @@ function checkout(t){
   git('commit','-qm','original');
   git('switch','-qc','release');
   mkdirSync(join(root,'bridge'));
-  const name='hivanto',version='1.2.0',workspaces=['bridge'];
+  const name='hivantoji',version='1.2.0',workspaces=['bridge'];
   const bridge={name:'swarm-bridge',version};
   put('package.json',JSON.stringify({name,version,workspaces,scripts:{postinstall:'exit 42'}}));
   put('bridge/package.json',JSON.stringify(bridge));
@@ -165,7 +165,7 @@ test('dirty files, forks, wrong branches, local divergence and mismatched commit
   await assert.rejects(service.update(),/本地改动/);
   assert.equal(readFileSync(marker,'utf8'),'user edits');
   writeFileSync(marker,'old');
-  git('remote','set-url','origin','https://example.invalid/hivanto.git');
+  git('remote','set-url','origin','https://example.invalid/hivantoji.git');
   await assert.rejects(service.update(),/官方/);
   git('remote','set-url','origin',upstream+'.git');
   git('switch','-qc','work');

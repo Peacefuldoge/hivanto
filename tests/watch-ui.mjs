@@ -119,7 +119,7 @@ try{
   assert.equal(await page.inputValue('#dotPrompt'),prompt);
   assert.match(await page.innerText('#dotExpiry'),/Access expires/);
   assert.match(await page.innerText('#watchImportant'),/heartbeats/);
-  assert.match(await page.innerText('#watchDot'),/hivanto watch dot-install/);
+  assert.match(await page.innerText('#watchDot'),/hivantoji watch dot-install/);
   assert.doesNotMatch(await page.innerText('#watchDot'),/[一-鿿]/);
   await panel.locator('#watchMeta:text("Dot summary available")').waitFor({state:'attached'});
   assert.doesNotMatch(await panel.locator('#watch').innerText(),/demo-A/);

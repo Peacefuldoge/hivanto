@@ -8,10 +8,10 @@ description: 从 Codex 通过本机 Swarm Bridge MCP 调用 Antigravity 和 Code
 ## 接通本次会话
 
 - 单独输入 `$swarm-bridge` 就检查连接并打开工作台，报告当前项目、两端可用性和已有任务，等待具体分工。不要为点亮视图发起示例、重复派发或创建工作树。若用户已给出要执行的任务，接通后直接组织协作。单纯咨询用法时只回答问题。
-- 优先查找 `hivanto` MCP 的 `bridge_status` 和 `bridge_panel`，工具名可能带宿主前缀。如使用统一服务，每次调用都传入本对话工作区绝对路径 project，按服务授权范围执行。旧版独立 `swarm-bridge` MCP 保留原参数，不传 project。先调用 `bridge_status`，核对 `project`、`providers`、`roots`。可用仅表示找到程序。项目与目标不符时不要向错误目录派活。
+- 优先查找 `hivantoji` MCP 的 `bridge_status` 和 `bridge_panel`，工具名可能带宿主前缀。如使用统一服务，每次调用都传入本对话工作区绝对路径 project，按服务授权范围执行。旧版独立 `swarm-bridge` MCP 保留原参数，不传 project。先调用 `bridge_status`，核对 `project`、`providers`、`roots`。可用仅表示找到程序。项目与目标不符时不要向错误目录派活。
 - 在 Codex 桌面使用 `open_in_codex`，以 `target: {type: "browser", url: ...}` 打开 `dashboard` 作为控制台，再调用 `bridge_panel` 并将返回的 `url` 在右侧展示，保持工作台在前。尽量复用对应标签。服从用户对界面和浏览器的指定。仅打开本次 MCP 返回的本机回环地址，地址含凭据，不发到聊天、外部服务或任务提示。没有内嵌面板时只报告状态，不自动启动外部浏览器。
 - 若 `panelAvailable` 为假，保留控制台并说明缺少工作台资源。旧版工具缺少 `bridge_panel` 时从同一控制台点击「蜂群工作台」。不要另起 serve、demo 或原生会话查看器，它们看不到本次任务。
-- 找不到 MCP 时检查 `codex mcp get hivanto` 或 `codex mcp get swarm-bridge`（不要输出环境变量值），已有注册先重新打开本地项目会话。未安装时参照[仓库安装说明](https://github.com/Peacefuldoge/hivanto)。不要擅自重配、切换厂商或声称已连接。
+- 找不到 MCP 时检查 `codex mcp get hivantoji` 或 `codex mcp get swarm-bridge`（不要输出环境变量值），已有注册先重新打开本地项目会话。未安装时参照[仓库安装说明](https://github.com/Peacefuldoge/hivantoji)。不要擅自重配、切换厂商或声称已连接。
 
 ## 派发与验收
 

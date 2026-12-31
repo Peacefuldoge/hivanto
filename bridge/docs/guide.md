@@ -73,7 +73,7 @@ node bin/bridge.js run --root "D:\Projects\example" --plan examples/review.json
 {
   "concurrency": 3,
   "timeoutSec": 1800,
-  "panelDirectory": "D:\\Work\\hivanto",
+  "panelDirectory": "D:\\Work\\hivantoji",
   "agents": {
     "other": {
       "name": "其他智能体",
@@ -94,7 +94,7 @@ node bin/bridge.js setup --config "D:\Settings\agents.local.json"
 - 可选环境变量 `SWARM_CODEX` 和 `SWARM_AGY` 接受可信的绝对可执行文件路径。Windows 使用原生 `.exe`。JavaScript 入口可以显式指定 `node.exe`，将 JS 文件绝对路径和其他参数放入 `args`。不通过命令解释器执行任意字符串。
 - 定义新 provider 后，先完成对应客户端的登录。支持通过 stdio 使用 ACP v1 的智能体。桥接程序不提供文件系统、终端代理或自动 OAuth 流程。智能体必须能自行使用需要的工具。
 - 并发可设为 1–12，每次执行的超时可设为 5–86400 秒，包括同一执行中的审批和蜂群确认。等待子任务的父项不占槽位。
-- 工作台默认依次寻找 Hivanto 的 `native-swarm/assets/panel`、Codex 的 `skills/native-swarm` 和本机旧版 `.runtime/workstation`。可用 panelDirectory 指定仓库、技能目录或 `assets/panel`。缺少资源时只关闭只读视图入口。
+- 工作台默认依次寻找 Hivantoji 的 `native-swarm/assets/panel`、Codex 的 `skills/native-swarm` 和本机旧版 `.runtime/workstation`。可用 panelDirectory 指定仓库、技能目录或 `assets/panel`。缺少资源时只关闭只读视图入口。
 - 只读工作台使用独立端口，连续十分钟无访问后停止，点入口可重开。关闭只读视图不会停止任务。
 
 ## 任务结构和工作树
@@ -105,7 +105,7 @@ node bin/bridge.js setup --config "D:\Settings\agents.local.json"
 
 界面可建立两层任务，MCP 和 JSON 最多四层、同级 12 项、单批 24 个节点。一个进程保留最多 256 个节点。任务树由桥接程序维护。Google 协调器内部的成员不等同于 Codex 原生子会话。工作台从本轮 Antigravity 的 ACP 工具事件读取已完成的 `swarm add` 和 `swarm kill`，将成员挂在协调器下。成员不占 Bridge 槽位，无法通过 Bridge 单独控制。仅记录名称、加入与关闭时间，不传递任务简报、消息正文或原始工具参数。请使用无敏感信息的成员名。每个协调器最多展示 64 次加入记录，重试会保留历史。没有收到关闭事件就结束会话时，显示“结束跟踪”。如果客户端未发送这些事件，工作台只展示已知信息。
 
-工作树集中存放在 `~/.hivanto/worktrees/<项目名-路径摘要>/<任务 ID>`，可通过 `HIVANTO_HOME` 指定主目录。基准是提交时的 HEAD。普通 Bridge 任务保留工作树，不自动合并或提交。整组任务结束后，可以[手动检查、清理或恢复](../../docs/features/worktrees.md#管理和恢复工作树)。用 `git worktree list` 定位目录，在对应目录用 `git status --short` 检查新增与改动的文件，用 `git diff` 查看跟踪文件的修改。新文件、未暂存修改不会随着合并空分支转移。请先在对应工作树中审查并提交要保留的内容。
+工作树集中存放在 `~/.hivantoji/worktrees/<项目名-路径摘要>/<任务 ID>`，可通过 `HIVANTOJI_HOME` 指定主目录。基准是提交时的 HEAD。普通 Bridge 任务保留工作树，不自动合并或提交。整组任务结束后，可以[手动检查、清理或恢复](../../docs/features/worktrees.md#管理和恢复工作树)。用 `git worktree list` 定位目录，在对应目录用 `git status --short` 检查新增与改动的文件，用 `git diff` 查看跟踪文件的修改。新文件、未暂存修改不会随着合并空分支转移。请先在对应工作树中审查并提交要保留的内容。
 
 ## 常见问题
 

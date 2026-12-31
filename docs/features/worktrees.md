@@ -1,10 +1,10 @@
-[Hivanto 首页](../../README.md) / [功能指南](../../README.md#功能指南)
+[Hivantoji 首页](../../README.md) / [功能指南](../../README.md#功能指南)
 
 # 查看 Git 工作树
 
 **简体中文** · [English](worktrees.en.md)
 
-![工作树标签显示 Codex 主控下 DeepSeek 和 Antigravity 的分支及合并提交](../hivanto-worktrees.png)
+![工作树标签显示 Codex 主控下 DeepSeek 和 Antigravity 的分支及合并提交](../hivantoji-worktrees.png)
 
 四种模式都保留「工作树」，即使没有独立成员也可以打开。选择「当前仓库」查看实时清单，展示匿名编号、短 HEAD、当前目录、分离、锁定和可清理状态。侧栏按约五秒的间隔更新清单，隐藏其他分支名和绝对路径。选择「本次任务」查看该批的交付快照。没有分配树的任务会说明原因。历史回放中的仓库清单反映当前登记状态。
 
@@ -14,9 +14,9 @@
 
 ```powershell
 $repo = (Get-Location).Path
-node bin/hivanto.mjs worktrees --root "$repo"
-node bin/hivanto.mjs worktrees --root "$repo" --format tsv
-node bin/hivanto.mjs start --root "$repo"
+node bin/hivantoji.mjs worktrees --root "$repo"
+node bin/hivantoji.mjs worktrees --root "$repo" --format tsv
+node bin/hivantoji.mjs start --root "$repo"
 ```
 
 在浏览器打开终端输出的私有本机地址。点击左侧「项目工作树」按分支、目录名或短提交筛选，查看分离 HEAD、锁定、可清理和裸仓库标志。展开时每 5 秒重新读取 Git，也可手动刷新。界面不执行清理。CLI 的 JSON 和 TSV 包含完整路径，分享前自行检查。Ctrl+C 停止服务。
@@ -25,7 +25,7 @@ node bin/hivanto.mjs start --root "$repo"
 
 ## 管理和恢复工作树
 
-从 v1.4.0 起，代码交付和 Bridge 任务在 `~/.hivanto/worktrees/<项目名-路径摘要>/<工作树 ID>` 创建目录。设置了 `HIVANTO_HOME` 时，从该目录下的 `worktrees` 读取。同名仓库按真实路径区分。工作树登记保存在项目对应的 `worktrees.sqlite` 中，请保留它和 Git 分支。
+从 v1.4.0 起，代码交付和 Bridge 任务在 `~/.hivantoji/worktrees/<项目名-路径摘要>/<工作树 ID>` 创建目录。设置了 `HIVANTOJI_HOME` 时，从该目录下的 `worktrees` 读取。同名仓库按真实路径区分。工作树登记保存在项目对应的 `worktrees.sqlite` 中，请保留它和 Git 分支。
 
 | 任务状态 | 目录如何处理 |
 |---|---|
@@ -37,13 +37,13 @@ node bin/hivanto.mjs start --root "$repo"
 
 清理前会核对路径、Git 登记、仓库和分支。遇到锁定、未完成的 Git 操作、暂存或未暂存修改、未跟踪或被忽略的文件等情况会跳过。清理只调用非强制的 `git worktree remove`。请勿在清理时同时往工作树写文件。
 
-在 Hivanto 安装目录执行下列命令。将 `$repo` 指向目标仓库根目录，将示例 ID 换成 `managed` 列出的 12 位编号。
+在 Hivantoji 安装目录执行下列命令。将 `$repo` 指向目标仓库根目录，将示例 ID 换成 `managed` 列出的 12 位编号。
 
 ```powershell
-node bin/hivanto.mjs worktrees managed --root "$repo"
-node bin/hivanto.mjs worktrees clean --root "$repo" --dry-run
-node bin/hivanto.mjs worktrees clean --root "$repo" --id 0123456789ab
-node bin/hivanto.mjs worktrees restore 0123456789ab --root "$repo"
+node bin/hivantoji.mjs worktrees managed --root "$repo"
+node bin/hivantoji.mjs worktrees clean --root "$repo" --dry-run
+node bin/hivantoji.mjs worktrees clean --root "$repo" --id 0123456789ab
+node bin/hivantoji.mjs worktrees restore 0123456789ab --root "$repo"
 ```
 
 省略 `--id` 的手动清理会检查所有非运行、非暂停的受管树，包括未满 7 天的失败任务。预演返回 `would-remove` 或 `skipped`。实际清理后，`managed` 中的 `removed` 表示目录已回收。手动恢复使用该分支当前指向的提交。任务续作会自动重建已回收的目录，并要求分支仍指向检查点记录的提交。分支已移动、目录被占用或校验未通过时，先检查 `git worktree list` 和 `git log`。

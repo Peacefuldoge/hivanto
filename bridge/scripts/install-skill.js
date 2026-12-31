@@ -58,7 +58,7 @@ export function prepareSkill(skills) {
 }
 
 function installPanel() {
-  if (!createPanel({}).available) throw Error('缺少工作台资源，请从完整 Hivanto 仓库运行安装程序');
+  if (!createPanel({}).available) throw Error('缺少工作台资源，请从完整 Hivantoji 仓库运行安装程序');
 }
 
 export function register(providers, run) {

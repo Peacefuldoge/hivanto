@@ -4,7 +4,7 @@ import {homedir} from 'node:os';
 import {lstat,utimes} from 'node:fs/promises';
 
 const key=value=>createHash('sha256').update(value).digest('hex');
-const base=()=>join(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'),'watch');
+const base=()=>join(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'),'watch');
 export const watchDirectory=root=>join(base(),key(root));
 export const marker=(root,execution)=>join(watchDirectory(root),key(execution)+'.pulse');
 

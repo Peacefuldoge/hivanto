@@ -159,7 +159,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     // Separate process capability for the local launcher. Never exposed to
     // the browser, never accepted with an Origin, never part of the page URL.
     if(adminKey&&req.method==='POST'&&req.url.startsWith('/admin/')){
-      if(req.headers.origin!==undefined||req.headers['x-hivanto-admin']!=='1'||
+      if(req.headers.origin!==undefined||req.headers['x-hivantoji-admin']!=='1'||
         req.headers.authorization!=='Bearer '+adminKey)return json({},403);
       if(req.url==='/admin/status')return json({active:active()||publishing||mobile.enabled,clients:clients.size,url:origin+prefix});
       if(req.url==='/admin/stop'){

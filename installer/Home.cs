@@ -8,22 +8,22 @@ using System.Windows.Forms;
 
 internal sealed partial class Setup {
     static bool CreateLauncher(bool includeDesktop) {
-        string launcher = Path.Combine(Home,"Hivanto","Hivanto-" + ReleaseTag + ".exe");
+        string launcher = Path.Combine(Home,"Hivantoji","Hivantoji-" + ReleaseTag + ".exe");
         if (!String.Equals(Self.Location,launcher,StringComparison.OrdinalIgnoreCase))
             File.Copy(Self.Location,launcher,true);
-        string menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Hivanto");
+        string menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Hivantoji");
         return CreateShortcuts(launcher,menu,includeDesktop ?
             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) : null);
     }
 
     static bool CreateShortcuts(string launcher,string menu,string desktop) {
         Directory.CreateDirectory(menu);
-        SaveShortcut(launcher,Path.Combine(menu,"Hivanto.lnk"),false);
+        SaveShortcut(launcher,Path.Combine(menu,"Hivantoji.lnk"),false);
         if (desktop == null) return true;
         // An optional shortcut must not prevent opening the installed home.
         try {
             if (!Directory.Exists(desktop)) return false;
-            SaveShortcut(launcher,Path.Combine(desktop,"Hivanto.lnk"),true);
+            SaveShortcut(launcher,Path.Combine(desktop,"Hivantoji.lnk"),true);
             return true;
         } catch (Exception) { return false; }
     }
@@ -35,7 +35,7 @@ internal sealed partial class Setup {
             string prior = shortcut.TargetPath;
             if (shortcut.Arguments != "--home" ||
                 !String.Equals(Path.GetDirectoryName(prior),Path.GetDirectoryName(launcher),StringComparison.OrdinalIgnoreCase) ||
-                !System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(prior),@"^Hivanto-v[0-9]+\.[0-9]+\.[0-9]+\.exe$"))
+                !System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(prior),@"^Hivantoji-v[0-9]+\.[0-9]+\.[0-9]+\.exe$"))
                 throw new IOException("A different desktop shortcut already exists.");
         }
         shortcut.TargetPath = launcher;
@@ -57,7 +57,7 @@ internal sealed partial class Setup {
     CheckBox showArchived;
     Label empty;
     void ProjectHome(bool preview) {
-        Text = T("Hivanto · 工作空间","Hivanto · Workspaces");
+        Text = T("Hivantoji · 工作空间","Hivantoji · Workspaces");
         Line(T("工作空间","Workspaces"),30,184,500,36,15,ink,true);
         Line(ReleaseTag,544,184,78,36,11,purple,true);
         Line(T("在空间中管理对话、文件和交付成果。也可以直接打开已有项目。",
@@ -193,7 +193,7 @@ internal sealed partial class Setup {
                 if (!showArchived.Checked && archived) continue;
                 string kind = row[3] == "free" ? T("自由空间","Free workspace") :
                     row[3] == "folder" ? T("文件夹","Folder") : T("Git 项目","Git project");
-                string location = row[3] == "free" ? T("由 Hivanto 管理","Managed by Hivanto") : row[2];
+                string location = row[3] == "free" ? T("由 Hivantoji 管理","Managed by Hivantoji") : row[2];
                 if (row[3] == "unborn") location = T("等待首次提交","No commits yet");
                 var item = new ListViewItem(new string[] { row[1],kind,archived ? T("已归档","Archived") : location });
                 item.Tag = row;
@@ -245,14 +245,14 @@ internal sealed partial class Setup {
             Description = repo ? T("选择已有提交的 Git 根目录","Select a repository root with a commit") :
                                  T("选择可信的项目文件夹","Select a trusted project folder") }) {
             if (picker.ShowDialog(this) != DialogResult.OK) return;
-            if (Confirm(T("允许已注册的 Hivanto 客户端访问此项目并打开协作空间？",
-                          "Allow registered Hivanto clients to access this project and open its workspace?"),picker.SelectedPath))
+            if (Confirm(T("允许已注册的 Hivantoji 客户端访问此项目并打开协作空间？",
+                          "Allow registered Hivantoji clients to access this project and open its workspace?"),picker.SelectedPath))
                 Execute(repo ? "import" : "open",picker.SelectedPath);
         }
     }
 
     string PickOutputs() {
-        string json = Run(Find("node.exe"),"bin/hivanto.mjs space outputs " + Guid.Parse(Selected[0]),App);
+        string json = Run(Find("node.exe"),"bin/hivantoji.mjs space outputs " + Guid.Parse(Selected[0]),App);
         var outputs = new JavaScriptSerializer().Deserialize<string[]>(json);
         if (outputs.Length == 0) return "";
         using (var dialog = new Form { Text = T("选择要导入的成果","Select project outputs"), Font = Font,
@@ -292,7 +292,7 @@ internal sealed partial class Setup {
         }
         if (files == null) return;
         using (var picker = new SaveFileDialog { AddExtension = false, OverwritePrompt = false,
-                Title = T("指定一个尚不存在的新项目目录","Choose a new project folder name"), FileName = "Hivanto-Project" }) {
+                Title = T("指定一个尚不存在的新项目目录","Choose a new project folder name"), FileName = "Hivantoji-Project" }) {
             if (picker.ShowDialog(this) != DialogResult.OK) return;
             string target = picker.FileName;
             if (!Confirm(T("将所选成果复制到新目录，授权该项目并绑定后续批次？",
@@ -317,7 +317,7 @@ internal sealed partial class Setup {
         status.Text = T("正在处理…","Working…");
         try {
             var node = Find("node.exe");
-            string prefix = "bin/hivanto.mjs ";
+            string prefix = "bin/hivantoji.mjs ";
             if (action != "list") {
                 string args;
                 if (action == "create") args = "space create";

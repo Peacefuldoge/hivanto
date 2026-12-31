@@ -9,7 +9,7 @@ import {serve} from '../host/server.mjs';
 import {store} from '../host/store.mjs';
 
 const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'review-ui-')));
-process.env.HIVANTO_HOME=dir;
+process.env.HIVANTOJI_HOME=dir;
 const root=join(dir,'Orchard');
 mkdirSync(root);
 const git=(...args)=>execFileSync('git',['-c','core.hooksPath=','-c','commit.gpgSign=false',
@@ -41,7 +41,7 @@ try{
   await page.locator('#diff .add').nth(1).click();
   await page.locator('#comments p').waitFor();
   assert.match(await page.innerText('#comments'),/csv.mjs:2/);
-  if(process.env.HIVANTO_DOC_SHOTS)await page.locator('#reviewDrawer').screenshot({path:'docs/review-21-zh.png'});
+  if(process.env.HIVANTOJI_DOC_SHOTS)await page.locator('#reviewDrawer').screenshot({path:'docs/review-21-zh.png'});
   page.once('dialog',d=>d.dismiss());
   await page.locator('#deliveryActions button').first().click();
   assert.equal(git('rev-parse','HEAD'),base);

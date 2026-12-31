@@ -9,7 +9,7 @@ import {review,reviewable} from '../host/review.mjs';
 import {setupRoots,needsRepair} from '../host/setup.mjs';
 import {sameNetwork,phoneView,sharing} from '../host/mobile.mjs';
 function fixture(t){
-  const root=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-review-')));
+  const root=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji-review-')));
   t.after(()=>rmSync(root,{recursive:true,force:true,maxRetries:5}));
   const git=(...args)=>execFileSync('git',['-c','core.hooksPath=','-c','commit.gpgSign=false',
     '-c','user.name=Test','-c','user.email=t@example.invalid',...args],{cwd:root,encoding:'utf8',stdio:'pipe'}).trim();

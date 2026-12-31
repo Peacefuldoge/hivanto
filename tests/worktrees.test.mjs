@@ -27,7 +27,7 @@ test('worktrees project only generated identities and whitelisted hashes',()=>{
 });
 
 test('desktop and host show the same real Git refs through rework and approval',{timeout:90000},async t=>{
-  const folder=await realpath(await mkdtemp(join(tmpdir(),'hivanto-trees-')));
+  const folder=await realpath(await mkdtemp(join(tmpdir(),'hivantoji-trees-')));
   t.after(()=>rm(folder,{recursive:true,force:true,maxRetries:3}));
   const root=join(folder,'example');
   execFileSync('git',['init','-q','-b','private-name',root]);

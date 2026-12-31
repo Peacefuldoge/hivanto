@@ -1,10 +1,10 @@
-[Hivanto home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
+[Hivantoji home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
 
 # Git worktrees
 
 [简体中文](worktrees.md) · **English**
 
-![DeepSeek and Antigravity branches and integration commits under Codex](../hivanto-worktrees.png)
+![DeepSeek and Antigravity branches and integration commits under Codex](../hivantoji-worktrees.png)
 
 Every run mode includes **工作树** (Worktrees), even without separate agents. Choose **当前仓库** (Current repository) for the live inventory. The sidebar refreshes roughly every five seconds and shows anonymous IDs, short HEADs, current checkout, detached, locked, and prunable states. It hides absolute paths and unrelated branches. Even during replay, this inventory reflects current Git registrations.
 
@@ -12,13 +12,13 @@ Choose **本次任务** (This task) for the delivery snapshot or an explanation 
 
 ## Inspect a repository
 
-Run these examples from the Hivanto installation. Set `$repo` to another local repository to inspect it instead. The first two commands read Git. The last starts Project Workspace.
+Run these examples from the Hivantoji installation. Set `$repo` to another local repository to inspect it instead. The first two commands read Git. The last starts Project Workspace.
 
 ```powershell
 $repo = (Get-Location).Path
-node bin/hivanto.mjs worktrees --root "$repo"
-node bin/hivanto.mjs worktrees --root "$repo" --format tsv
-node bin/hivanto.mjs start --root "$repo"
+node bin/hivantoji.mjs worktrees --root "$repo"
+node bin/hivantoji.mjs worktrees --root "$repo" --format tsv
+node bin/hivantoji.mjs start --root "$repo"
 ```
 
 Open the private local URL printed in the terminal. Click **Project worktrees** to filter by branch, directory name, or short commit and check detached HEAD, locked, prunable, and bare flags. The expanded view reads Git every five seconds and supports manual refresh. Cleanup is CLI-only. JSON and TSV contain full paths, so inspect them before sharing. Press Ctrl+C to stop the server.
@@ -27,7 +27,7 @@ In **Project overview**, choose a native chat batch to replay project activity a
 
 ## Cleanup and recovery
 
-Since v1.4.0, code delivery and Bridge tasks create directories under `~/.hivanto/worktrees/<project-path-hash>/<worktree-ID>`. With `HIVANTO_HOME` set, use its `worktrees` directory. Real paths distinguish repositories with identical names. Keep each project's `worktrees.sqlite` registry and Git branches.
+Since v1.4.0, code delivery and Bridge tasks create directories under `~/.hivantoji/worktrees/<project-path-hash>/<worktree-ID>`. With `HIVANTOJI_HOME` set, use its `worktrees` directory. Real paths distinguish repositories with identical names. Keep each project's `worktrees.sqlite` registry and Git branches.
 
 | State | Retention |
 | --- | --- |
@@ -42,10 +42,10 @@ Cleanup checks the path, Git registration, repository, and branch. It skips lock
 From the installation directory, set `$repo` to the target Git root. Replace the example ID with a 12-character ID from `managed`. Review the dry run before removing anything. Use the final command only when you want to restore a removed tree.
 
 ```powershell
-node bin/hivanto.mjs worktrees managed --root "$repo"
-node bin/hivanto.mjs worktrees clean --root "$repo" --dry-run
-node bin/hivanto.mjs worktrees clean --root "$repo" --id 0123456789ab
-node bin/hivanto.mjs worktrees restore 0123456789ab --root "$repo"
+node bin/hivantoji.mjs worktrees managed --root "$repo"
+node bin/hivantoji.mjs worktrees clean --root "$repo" --dry-run
+node bin/hivantoji.mjs worktrees clean --root "$repo" --id 0123456789ab
+node bin/hivantoji.mjs worktrees restore 0123456789ab --root "$repo"
 ```
 
 **Without an ID**, manual cleanup checks every managed tree except running and paused ones, including failures less than seven days old. Preview results are `would-remove` or `skipped`. After cleanup, `removed` indicates that the directory is gone.

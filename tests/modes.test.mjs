@@ -80,9 +80,9 @@ test('ACP partial notifications require success and addressable recipients',()=>
 });
 test('a coordinator progress note or a failed native worker cannot certify successful delivery',()=>{
   assert.equal(nativeAnswer('成员仍在处理'), '');
-  assert.equal(nativeAnswer('稍后我将用 HIVANTO_FINAL 报告'), '');
-  assert.equal(nativeAnswer('HIVANTO_FINAL：  '), '');
-  assert.equal(nativeAnswer('正在核对\n**HIVANTO_FINAL**： 一致'), '一致');
+  assert.equal(nativeAnswer('稍后我将用 HIVANTOJI_FINAL 报告'), '');
+  assert.equal(nativeAnswer('HIVANTOJI_FINAL：  '), '');
+  assert.equal(nativeAnswer('正在核对\n**HIVANTOJI_FINAL**： 一致'), '一致');
   const e=nativeEvents({provider:'codex',limit:1,emit(){}});
   e.item({type:'subAgentActivity',agentThreadId:'x',kind:'started'},'main','main');
   e.item({type:'subAgentActivity',agentThreadId:'x',kind:'failed'},'main','main');
@@ -105,7 +105,7 @@ test('ACP board posts are separate from direct routes and ambiguous agent names 
   assert.doesNotMatch(JSON.stringify(seen),/private|reviewer|duplicate/i);
 });
 async function fixture(t,rt=only){
-  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-modes-')));
+  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji-modes-')));
   const cfg={...binding(['codex','--root',dir]),file:join(dir,'db.sqlite')};
   rt={...rt,discoverSession:async()=>'modes-fixture'};
   const api=await controls(cfg,rt);

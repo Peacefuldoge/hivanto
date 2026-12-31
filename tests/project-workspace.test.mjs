@@ -13,15 +13,15 @@ import {archive} from '../bridge/src/archive.js';
 
 const solo={mode:'solo',goal:'Implement search',team:[{id:'codex'}]};
 function fixture(t){
-  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-workspace-')));
+  const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji-workspace-')));
   const root=join(dir,'app'),other=join(dir,'unrelated'),file=join(dir,'tasks.sqlite');
   mkdirSync(root);mkdirSync(other);
-  const home=process.env.HIVANTO_HOME;
-  process.env.HIVANTO_HOME=dir;
+  const home=process.env.HIVANTOJI_HOME;
+  process.env.HIVANTOJI_HOME=dir;
   const hosts=[];
   t.after(async()=>{
     for(const host of hosts)await host.close();
-    if(home===undefined)delete process.env.HIVANTO_HOME;else process.env.HIVANTO_HOME=home;
+    if(home===undefined)delete process.env.HIVANTOJI_HOME;else process.env.HIVANTOJI_HOME=home;
     rmSync(dir,{recursive:true,force:true,maxRetries:5});
   });
   async function open(project=root,rt={},config){
@@ -149,7 +149,7 @@ test('admin capability stays separate, cannot stop an active team, and releases 
   }},{adminKey,onClose:closed.resolve});
   const origin=new URL(host.url).origin;
   const admin=(action,headers={})=>fetch(origin+'/admin/'+action,{method:'POST',headers:{
-    'X-Hivanto-Admin':'1',Authorization:'Bearer '+adminKey,...headers}});
+    'X-Hivantoji-Admin':'1',Authorization:'Bearer '+adminKey,...headers}});
   assert.equal((await admin('status',{origin})).status,403);
   assert.equal((await admin('status',{Authorization:'Bearer '+randomUUID()})).status,403);
   assert.equal((await (await admin('status')).json()).url,host.url);

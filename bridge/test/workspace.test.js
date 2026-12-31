@@ -9,12 +9,12 @@ import { beginDelivery, checkout, cleanWorktrees, managedWorktrees, restoreWorkt
 import { registry } from '../src/worktree-store.js';
 
 function fixture(t) {
-  const parent = realpathSync.native(mkdtempSync(join(tmpdir(), 'hivanto-tree-')));
-  const prev = process.env.HIVANTO_HOME;
-  process.env.HIVANTO_HOME = join(parent, 'private home');
+  const parent = realpathSync.native(mkdtempSync(join(tmpdir(), 'hivantoji-tree-')));
+  const prev = process.env.HIVANTOJI_HOME;
+  process.env.HIVANTOJI_HOME = join(parent, 'private home');
   t.after(() => {
-    if (prev === undefined) delete process.env.HIVANTO_HOME;
-    else process.env.HIVANTO_HOME = prev;
+    if (prev === undefined) delete process.env.HIVANTOJI_HOME;
+    else process.env.HIVANTOJI_HOME = prev;
     rmSync(parent, { recursive: true, force: true, maxRetries: 4 });
   });
   return function init(group = 'first') {

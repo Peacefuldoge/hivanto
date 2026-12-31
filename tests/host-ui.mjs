@@ -7,7 +7,7 @@ import {strict as assert} from 'node:assert';
 import {serve} from '../host/server.mjs';
 import {cardPage,documentCard,sidePanel} from '../host/card.mjs';
 import {progress,visual,cardData} from '../host/progress.mjs';
-const isolated=process.env.HIVANTO_HOME=await mkdtemp(join(tmpdir(),'hivanto-ui-'));
+const isolated=process.env.HIVANTOJI_HOME=await mkdtemp(join(tmpdir(),'hivantoji-ui-'));
 const errors=[];
 const host=await serve({
   list:['deepseek','antigravity','codex','local'].map(id=>({id,name:id})),

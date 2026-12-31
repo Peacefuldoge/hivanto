@@ -19,8 +19,8 @@ const run={id:'test',title:'原生蜂群',kind:'observation',mode:'native',statu
     {t:5000,kind:'done',who:'/root',text:'已完成'}]};
 const card={run,lead:'codex',commits:1,nodes:[],checks:[],status:'done',phase:'done'};
 const shape=svg=>svg.match(/<path [^>]+>/g);
-const logo=shape(await readFile(new URL('../docs/hivanto.svg',import.meta.url),'utf8'));
-const hero=await readFile(new URL('../docs/hivanto-hero.svg',import.meta.url),'utf8');
+const logo=shape(await readFile(new URL('../docs/hivantoji.svg',import.meta.url),'utf8'));
+const hero=await readFile(new URL('../docs/hivantoji-hero.svg',import.meta.url),'utf8');
 const errors=[];
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
 const host=await serve({list:[{id:'codex',name:'Codex'}],scrub:String},':memory:');
@@ -143,7 +143,7 @@ try{
   assert.equal(await bg(frame),dark);
   // Exercise an already-visible webview across a version change, without
   // modifying the active installation or restarting its HTTP endpoint.
-  const dir=await mkdtemp(join(tmpdir(),'hivanto-reload-'));
+  const dir=await mkdtemp(join(tmpdir(),'hivantoji-reload-'));
   let panel;
   try{
     for(const file of ['host','native-swarm/assets/panel'])

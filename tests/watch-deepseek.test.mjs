@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {zstdCompressSync} from 'node:zlib';
 import {createWatcher} from '../host/watch-deepseek.mjs';
 
-const launch='mcp__hivanto__swarm_start';
+const launch='mcp__hivantoji__swarm_start';
 const id='fef26b77-86fe-4912-8b01-3727dc77220a';
 const result={type:'text',text:JSON.stringify({id,lead:'deepseek',sideUrl:'private-token'})};
 const start=[
@@ -60,7 +60,7 @@ test('DeepSeek binds the actual MCP result only, then tracks nested delivery and
   save('b',[...start,create(4,'unrelated')],'other');
   save('c',[...start,[4,'session/end-seed',{}],create(5,'inherited')],undefined,{isSeeded:true});
   save('d',[[1,'user/message',{content:[result]}],start[2]]);
-  save('e',[start[0],[2,'tool/call',{callId:'abc',name:'mcp__hivanto__swarm_status'}],start[2]]);
+  save('e',[start[0],[2,'tool/call',{callId:'abc',name:'mcp__hivantoji__swarm_status'}],start[2]]);
   assert.deepEqual(await watcher.poll(),{bound:false});
   const parent=[create(0,'old-child'),...start,create(6,'child')];
   const child=[...delivery(4,'main','assigned'),begin(5),create(7,'grandchild')];

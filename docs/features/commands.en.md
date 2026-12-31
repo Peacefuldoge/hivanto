@@ -1,10 +1,10 @@
-[Hivanto home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
+[Hivantoji home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
 
 # CLI reference
 
 [简体中文](commands.md) · **English**
 
-Run commands from the Hivanto installation directory. Prefix each entry with `node bin/hivanto.mjs`, for example `node bin/hivanto.mjs doctor`.
+Run commands from the Hivantoji installation directory. Prefix each entry with `node bin/hivantoji.mjs`, for example `node bin/hivantoji.mjs doctor`.
 
 | Command | Purpose |
 | --- | --- |

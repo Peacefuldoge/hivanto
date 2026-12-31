@@ -1,6 +1,6 @@
-# Hivanto v1.8.0 对话与批次继承验收
+# Hivantoji v1.8.0 对话与批次继承验收
 
-从 v1.7.0 提交 `53197c5` 升级。测试使用 Windows 上已登录的 Codex CLI、Antigravity CLI 与 DeepSeek Harness，后两者通过 ACP 连接。客户端调用本次检出的 Hivanto MCP 服务，使用临时 Git 仓库和简短算术任务。浏览器单独加载这些真实记录，核对侧栏与独立工作台。测试没有逐一操作三款桌面应用的原生窗口。
+从 v1.7.0 提交 `53197c5` 升级。测试使用 Windows 上已登录的 Codex CLI、Antigravity CLI 与 DeepSeek Harness，后两者通过 ACP 连接。客户端调用本次检出的 Hivantoji MCP 服务，使用临时 Git 仓库和简短算术任务。浏览器单独加载这些真实记录，核对侧栏与独立工作台。测试没有逐一操作三款桌面应用的原生窗口。
 
 ## 四轮对照
 

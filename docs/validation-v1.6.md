@@ -34,7 +34,7 @@
 
 ```powershell
 node --test --test-concurrency=2 tests/handoff-plan.test.mjs tests/handoff-race.test.mjs tests/live-handoff.test.mjs
-node --test --test-concurrency=2 bridge/test/resident.test.js bridge/test/hivanto.test.js
+node --test --test-concurrency=2 bridge/test/resident.test.js bridge/test/hivantoji.test.js
 npm.cmd test
 ```
 

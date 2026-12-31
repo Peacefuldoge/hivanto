@@ -108,8 +108,8 @@ function records(rows){
 }
 function resultFor(e,tool){
   if(e.kind!=='tool')return false;
-  const lazy=e.name==='call_mcp_tool'&&unpack(e.args.ServerName)==='hivanto'&&unpack(e.args.ToolName)===tool;
-  if(!lazy&&e.name!=='mcp_hivanto_'+tool)return false;
+  const lazy=e.name==='call_mcp_tool'&&unpack(e.args.ServerName)==='hivantoji'&&unpack(e.args.ToolName)===tool;
+  if(!lazy&&e.name!=='mcp_hivantoji_'+tool)return false;
   return parse(e.result);
 }
 export async function historicalReceipts(brain,key){

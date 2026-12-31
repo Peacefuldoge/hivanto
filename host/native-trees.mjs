@@ -46,15 +46,15 @@ async function location(root,allowed){
   catch(e){if(e.code!==1)throw e;ignored=false;}
   if(ignored)return prepare(root,join(root,'.swarm-local'));
   const {projectKey}=await load('worktree-store');
-  const home=process.env.HIVANTO_HOME||join(homedir(),'.hivanto');
-  for(const base of [home,join(dirname(root),'.hivanto')]){
+  const home=process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji');
+  for(const base of [home,join(dirname(root),'.hivantoji')]){
     if(!isAbsolute(base))continue;
     const dir=join(base,'worktrees',projectKey(root));
     if(within(root,dir))continue;
     const anchor=allowed?.find(parent=>within(parent,dir));
     if(anchor)return prepare(anchor,dir);
   }
-  throw Error('请先在项目 .git/info/exclude 中忽略 /.swarm-local/、授权 Hivanto 工作树目录或授权项目上级目录，再启用原生工作树');
+  throw Error('请先在项目 .git/info/exclude 中忽略 /.swarm-local/、授权 Hivantoji 工作树目录或授权项目上级目录，再启用原生工作树');
 }
 
 const status=cwd=>git(cwd,'status','--porcelain=v2','--branch','-z','--no-renames',

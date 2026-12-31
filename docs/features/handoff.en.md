@@ -1,4 +1,4 @@
-[Hivanto home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
+[Hivantoji home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
 
 # Hand off work in progress
 
@@ -10,7 +10,7 @@ If several qualify, specify the member, for example “Hand M2 over to Codex.”
 
 ## What changes
 
-1. Hivanto checks the receiving provider first. If the check fails, the original agent continues. An expired request cannot interrupt the next turn.
+1. Hivantoji checks the receiving provider first. If the check fails, the original agent continues. An expired request cannot interrupt the next turn.
 2. Only the selected agent's old session closes. Its ID, worktree, commits, dependencies, and downstream tasks stay intact. The new session uses the provider's default model and receives the assignment, relevant code, supervisor requirements, and available review and rejection feedback.
 3. The new agent evaluates the files and rework evidence, then plans one to eight steps. It **keeps** correct files, **edits** localized problems, and **rewrites** missing or fundamentally incorrect implementations. Unverified drafts are reference material only.
 4. With spare capacity, it may delegate independent steps to same-provider children such as H1. Each uses a separate session and returns only assigned files. Steps run in order. The receiving agent commits their combined results in the original worktree. Other agents, integration tests, independent review, and rework continue.
@@ -21,7 +21,7 @@ If several qualify, specify the member, for example “Hand M2 over to Codex.”
 
 Already returned fragments can be included as unverified drafts if space permits. Unsent content and private reasoning cannot be recovered. Old replies never go straight to disk. If transfer fails, completed steps remain in a local checkpoint for recovery in the same batch.
 
-Handoffs apply only to Hivanto-managed code generation and rework. Planning, native consultation, waiting on dependencies, Git commits, integration, review, solo tasks, native swarms, text discussions, and Bridge task trees are excluded. For paused or failed batches use [checkpoint recovery and reassignment](../validation-v1.5.md). [API and verification](../validation-v1.6.md)
+Handoffs apply only to Hivantoji-managed code generation and rework. Planning, native consultation, waiting on dependencies, Git commits, integration, review, solo tasks, native swarms, text discussions, and Bridge task trees are excluded. For paused or failed batches use [checkpoint recovery and reassignment](../validation-v1.5.md). [API and verification](../validation-v1.6.md)
 
 ## Two live handoffs and the creation of H1
 

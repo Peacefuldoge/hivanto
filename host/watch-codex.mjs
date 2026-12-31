@@ -83,7 +83,7 @@ function read(file,feed,accept,needle){
 export function completedTool(row,thread,tool){
   const p=row?.payload,x=p?.item;
   if(row?.type==='event_msg'&&p?.type==='item_completed'&&x?.type==='McpToolCall'&&
-    x.server==='hivanto'&&x.tool===tool&&x.status==='completed'&&!x.result?.isError&&
+    x.server==='hivantoji'&&x.tool===tool&&x.status==='completed'&&!x.result?.isError&&
     (!p.thread_id||p.thread_id===thread))return x;
 }
 

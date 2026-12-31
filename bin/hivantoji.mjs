@@ -5,7 +5,7 @@ import {parseArgs} from 'node:util';
 
 const [command='help',...args]=process.argv.slice(2);
 const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version;
-const help=`Hivanto ${version}
+const help=`Hivantoji ${version}
   setup [--root DIR] [--repair] [--dry-run]   Discover clients, install dependencies and register
   space new [NAME] | create [NAME] | list | show ID | open ID
   space outputs ID                      List workspace deliveries
@@ -78,8 +78,8 @@ async function main(){
     if(!import.meta.url.includes('?updated')&&['start','chat','init'].includes(command)){
       const result=await autoUpdate();
       if(result?.updated){
-        console.error('Hivanto · 已自动升级到 '+result.current+'，请在工作台查看注册状态。');
-        return import('./hivanto.mjs?updated');
+        console.error('Hivantoji · 已自动升级到 '+result.current+'，请在工作台查看注册状态。');
+        return import('./hivantoji.mjs?updated');
       }
     }
     if(command==='mcp'&&args.includes('--registered'))
@@ -116,6 +116,6 @@ async function main(){
   await import(entry.href);
 }
 main().catch(error=>{
-  console.error('Hivanto · '+error.message);
+  console.error('Hivantoji · '+error.message);
   process.exitCode=1;
 });

@@ -46,7 +46,7 @@ test('empty registration, new space, exact folder access and revocation without 
 });
 
 test('Git opt-in creates no commit or staged files, and import requires a committed root',async()=>{
-  const dir=join(process.env.HIVANTO_HOME,'project');
+  const dir=join(process.env.HIVANTOJI_HOME,'project');
   mkdirSync(dir);
   const root=realpathSync.native(dir),open=async()=>({});
   const git=(...args)=>execFileSync('git',['-c','core.hooksPath=','-c','commit.gpgSign=false',

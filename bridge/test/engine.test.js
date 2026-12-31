@@ -390,11 +390,11 @@ function temporaryProject(t) {
   const dir = mkdtempSync(join(temp, 'verify-swarm-'));
   const project = join(dir, 'sample project');
   mkdirSync(project);
-  const previous = process.env.HIVANTO_HOME;
-  process.env.HIVANTO_HOME = join(dir, 'home');
+  const previous = process.env.HIVANTOJI_HOME;
+  process.env.HIVANTOJI_HOME = join(dir, 'home');
   t.after(() => {
-    if (previous === undefined) delete process.env.HIVANTO_HOME;
-    else process.env.HIVANTO_HOME = previous;
+    if (previous === undefined) delete process.env.HIVANTOJI_HOME;
+    else process.env.HIVANTOJI_HOME = previous;
     const target = realpathSync(dir);
     assert.equal(dirname(target), temp);
     assert.match(basename(target), /^verify-swarm-[a-zA-Z0-9]{6}$/);
@@ -471,7 +471,7 @@ test(
       t,
       async (ctx) => {
         const cwd = realpathSync(ctx.cwd);
-        assert.equal(dirname(dirname(cwd)), realpathSync(join(process.env.HIVANTO_HOME, 'worktrees')));
+        assert.equal(dirname(dirname(cwd)), realpathSync(join(process.env.HIVANTOJI_HOME, 'worktrees')));
         assert.notEqual(cwd, project);
         assert.equal(readFileSync(seed(cwd), 'utf8'), 'base');
         writeFileSync(seed(cwd), ctx.prompt);

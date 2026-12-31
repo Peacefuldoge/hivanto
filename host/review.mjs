@@ -71,7 +71,7 @@ export async function review(root,entry,input,run=command){
     if(existing&&existing.split(/\s/)[0]!==head)throw Error('远程已有同名分支');
     if(!existing)await git('push','--no-follow-tags','--recurse-submodules=no','--force-with-lease=refs/heads/'+target+':','origin',head+':refs/heads/'+target);
     await gh('pr','create','--repo','github.com/'+repo,'--head',target,'--base',defaultBranchRef.name,
-      '--title','Hivanto · '+target,'--body','Hivanto delivery '+head);
+      '--title','Hivantoji · '+target,'--body','Hivantoji delivery '+head);
     return {created:true};
   }
   if(!pr||pr.state!=='OPEN'||pr.number!==input.number||pr.baseRefName!==input.base)throw Error('请刷新 PR');

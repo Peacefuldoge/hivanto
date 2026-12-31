@@ -1,19 +1,19 @@
-[Hivanto home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
+[Hivantoji home](../../README.en.md) / [Feature guides](../../README.en.md#feature-guides)
 
 # Conversations and batch inheritance
 
 [简体中文](sessions.md) · **English**
 
-A Git project can have many conversations in Codex, Antigravity, and DeepSeek Harness. Each new task starts a batch. Hivanto records the order of batches in a conversation, but only passes a summary when you explicitly ask to continue.
+A Git project can have many conversations in Codex, Antigravity, and DeepSeek Harness. Each new task starts a batch. Hivantoji records the order of batches in a conversation, but only passes a summary when you explicitly ask to continue.
 
-> Use Hivanto to continue the previous batch and add boundary tests for its implementation.
+> Use Hivantoji to continue the previous batch and add boundary tests for its implementation.
 
-| Situation | Workbench label | What Hivanto passes to the new batch |
+| Situation | Workbench label | What Hivantoji passes to the new batch |
 | --- | --- | --- |
 | First batch in a conversation | 首批 | No previous summary |
 | You ask to continue and the previous batch succeeded | 已继承 | The previous goal and handover summary. Code tasks may include the branch, commits, test results, and review outcome. |
 | New task, topic change, or independent review | 未继承 · 独立批次 | No previous summary |
-| You ask to continue after a failed or interrupted batch | 未继承 · 无可用摘要 | No summary. Hivanto never skips back to an earlier success. |
+| You ask to continue after a failed or interrupted batch | 未继承 · 无可用摘要 | No summary. Hivantoji never skips back to an earlier success. |
 | The native conversation cannot be verified | 未绑定 · 未继承 | No summary. A directory or timestamp alone cannot identify a conversation. |
 
 ![Three real batches in Antigravity](../sessions-v1.8.png)

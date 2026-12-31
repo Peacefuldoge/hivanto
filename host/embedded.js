@@ -32,7 +32,7 @@
       first.resolve();
       poll?.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivanto',version:'2.3.1'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivantoji',version:'2.3.2'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   const cards=new WeakMap();
@@ -66,7 +66,7 @@
       if(Date.now()-lastUpdate>20000)throw Error('状态更新超时');
     }else{
       frame=null;
-      const response=await fetch('snapshot',{signal,cache:'no-store',headers:{'X-Hivanto-History':'1'}});
+      const response=await fetch('snapshot',{signal,cache:'no-store',headers:{'X-Hivantoji-History':'1'}});
       if(!response.ok)throw Error('连接失败');
       current=await response.json();
       lastUpdate=Date.now();

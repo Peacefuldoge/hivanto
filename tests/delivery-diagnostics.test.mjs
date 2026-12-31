@@ -9,7 +9,7 @@ import {develop} from '../host/code.mjs';
 import {store} from '../host/store.mjs';
 
 async function fixture(t,respond,{parallel=false,...options}={}){
-  const parent=await realpath(await mkdtemp(join(tmpdir(),'hivanto-delivery-')));
+  const parent=await realpath(await mkdtemp(join(tmpdir(),'hivantoji-delivery-')));
   t.after(()=>rm(parent,{recursive:true,force:true,maxRetries:4}));
   const root=join(parent,'repo');
   const git=(...args)=>execFileSync('git',['-C',root,'-c','core.hooksPath=',...args],

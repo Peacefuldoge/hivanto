@@ -10,7 +10,7 @@ import {lease} from '../host/update-install.mjs';
 import {updater} from '../host/update.mjs';
 
 function setup(t){
-  const root=mkdtempSync(join(tmpdir(),'hivanto-desktop-'));
+  const root=mkdtempSync(join(tmpdir(),'hivantoji-desktop-'));
   t.after(()=>rmSync(root,{recursive:true,force:true,maxRetries:3}));
   const pkg=join(root,'package.json');
   writeFileSync(pkg,'{"version":"1.3.1"}');

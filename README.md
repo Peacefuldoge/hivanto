@@ -1,12 +1,12 @@
-<a name="hivanto"></a>
+<a name="hivantoji"></a>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 <p align="center">
-  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto 万朵叽 · 落日下的暮色花园，Watch 小兔抱着兔耳花坐在雏菊和风铃草之间"></a>
+  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji 万朵叽 · 落日下的暮色花园，Watch 小兔抱着兔耳花坐在雏菊和风铃草之间"></a>
 </p>
 
 <p align="center">
   <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.3.1"><img alt="Hivanto v2.3.1" src="https://img.shields.io/badge/Hivanto-v2.3.1-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.3.2"><img alt="Hivantoji v2.3.2" src="https://img.shields.io/badge/Hivantoji-v2.3.2-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,8 +17,8 @@
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-zh.mp4"><img src="docs/hivanto-demo-zh.gif" width="768" alt="CSV 导出演示回放（示例数据）· 协作图、成员直达消息与交付验收"></a><br>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-zh.mp4">观看 60 秒演示视频（MP4，示例数据）</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Hivantoji-demo-zh.mp4"><img src="docs/hivantoji-demo-zh.gif" width="768" alt="CSV 导出演示回放（示例数据）· 协作图、成员直达消息与交付验收"></a><br>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Hivantoji-demo-zh.mp4">观看 60 秒演示视频（MP4，示例数据）</a>
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
   <a href="#用-ai-对话安装">AI 对话安装</a> ·
   <a href="docs/features/install.md#1-准备环境">手动安装</a> ·
   <a href="#第一次协作">第一次协作</a> ·
-  <a href="#从哪里打开-hivanto">选择入口</a> ·
+  <a href="#从哪里打开-hivantoji">选择入口</a> ·
   <a href="#free-workspace">自由空间</a> ·
   <a href="#watch-与-dot">Watch 与 Dot</a> ·
   <a href="#功能指南">功能指南</a>
@@ -39,35 +39,37 @@
 把下面这段话复制到能在本机执行命令的 AI 助手中，例如 Codex、Antigravity 或 DeepSeek Harness。已通过对话安装的用户可直接[启动万朵叽](#启动万朵叽)。
 
 ```text
-请帮我安装 Hivanto（万朵叽）。先检查 Git、Node.js 22.16+ 和 npm 是否可用。
-首次安装请将 https://github.com/Peacefuldoge/hivanto.git 克隆到用户主目录下独立的 Hivanto 文件夹。
+请帮我安装 Hivantoji（万朵叽）。先检查 Git、Node.js 22.16+ 和 npm 是否可用。
+首次安装请将 https://github.com/Peacefuldoge/hivantoji.git 克隆到用户主目录下独立的 Hivantoji 文件夹。
 如果已安装，请先核对仓库来源，保留本地改动、配置和授权，不要重复克隆。
-在安装目录先运行 node bin/hivanto.mjs setup --dry-run，确认无误后再运行 node bin/hivanto.mjs setup。
+在安装目录先运行 node bin/hivantoji.mjs setup --dry-run，确认无误后再运行 node bin/hivantoji.mjs setup。
 不要新增任何项目或目录授权。完成后请告诉我版本、已注册的客户端，以及是否需要登录或重启。
 ```
 
 ### Windows 安装器
 
 1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
-2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Install-Hivanto.cmd) 使用命令行安装。
+2. Windows 双击 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Hivantoji-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivantoji\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.3.2/Install-Hivantoji.cmd) 使用命令行安装。
 3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
 
 ### 升级已有安装
 
-打开项目协作空间的「设置 → 版本与更新」，或在安装目录运行 `node bin/hivanto.mjs update`。[查看升级指南](docs/features/updates.md)
+> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.3.2)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
+
+打开项目协作空间的「设置 → 版本与更新」，或在安装目录运行 `node bin/hivantoji.mjs update`。[查看升级指南](docs/features/updates.md)
 
 ### 启动万朵叽
 
-安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivanto。v2.3.0 的安装器还可勾选 **创建桌面快捷方式**，默认不勾选。
+安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivantoji。v2.3.0 的安装器还可勾选 **创建桌面快捷方式**，默认不勾选。
 
-![Hivanto 工作空间首页，演示数据](installer/home-zh.png)
+![Hivantoji 工作空间首页，演示数据](installer/home-zh.png)
 
 - **新建空间** 使用独立目录，支持多个对话、资料和交付成果。
 - **打开文件夹** 选择可信的普通目录，确认授权后即可协作。
 - **导入 Git 仓库** 选择已有提交的仓库根目录，使用代码协作、工作树和交付审阅。
-- **最近使用** 集中管理打开、重命名、归档和恢复。归档保留项目授权，撤销访问请选择「移除授权」。选中普通文件夹后可确认 **启用 Git**。Hivanto 只初始化仓库，请自行选择文件并创建首次提交。
+- **最近使用** 集中管理打开、重命名、归档和恢复。归档保留项目授权，撤销访问请选择「移除授权」。选中普通文件夹后可确认 **启用 Git**。Hivantoji 只初始化仓库，请自行选择文件并创建首次提交。
 
-源码安装时，在安装目录运行 `node bin/hivanto.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。运行 `node bin/hivanto.mjs space create` 新建空间。旧版 `project new` 仍可创建普通文件夹项目。如需指定客户端，请参考 `node bin/hivanto.mjs init --client codex`。[安装与项目管理](docs/features/install.md)
+源码安装时，在安装目录运行 `node bin/hivantoji.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。运行 `node bin/hivantoji.mjs space create` 新建空间。旧版 `project new` 仍可创建普通文件夹项目。如需指定客户端，请参考 `node bin/hivantoji.mjs init --client codex`。[安装与项目管理](docs/features/install.md)
 
 ## 第一次协作
 
@@ -78,18 +80,18 @@
 1. 导入 Git 仓库，然后在已注册的客户端中打开该项目并新建对话。
 2. 发送下面这段只读任务。
 
-   > 用 Hivanto 启动原生蜂群，打开工作台。请一名子智能体找出仓库的测试入口，再给它发消息，确认如何单独运行一个测试。等它回复后，列出命令和依据。只读，不运行测试，不修改文件。
+   > 用 Hivantoji 启动原生蜂群，打开工作台。请一名子智能体找出仓库的测试入口，再给它发消息，确认如何单独运行一个测试。等它回复后，列出命令和依据。只读，不运行测试，不修改文件。
 
 3. 在「协作图」找到主控和成员，在「消息」核对追问与回复。准备开始开发时，参考[分工、测试与交付示例](docs/features/first-task.md)。
 
 > **使用前请确认授权范围。** 真实任务会消耗模型额度，代码编排会把授权范围内的相关代码发给所选厂商。测试脚本可能访问本机资源，请在可信环境中运行。[使用边界与验证](docs/features/verification.md)
 
-## 从哪里打开 Hivanto
+## 从哪里打开 Hivantoji
 
 | 入口 | 适合做什么 | 如何打开 |
 | --- | --- | --- |
-| **项目协作空间** · Project Workspace | 在系统浏览器查看本项目的多个对话、批次、交付和监控，或新建协作 | 在项目对话里说「在外部浏览器打开 Hivanto 项目协作空间」 |
-| **对话侧栏** · Conversation Panel | 边和主控交流，边跟踪当前授权范围内的协作 | 在原对话里说「打开 Hivanto 对话侧栏」 |
+| **项目协作空间** · Project Workspace | 在系统浏览器查看本项目的多个对话、批次、交付和监控，或新建协作 | 在项目对话里说「在外部浏览器打开 Hivantoji 项目协作空间」 |
+| **对话侧栏** · Conversation Panel | 边和主控交流，边跟踪当前授权范围内的协作 | 在原对话里说「打开 Hivantoji 对话侧栏」 |
 | **嵌入卡片** · Inline Card | 在消息中查看协作图、消息和交付摘要 | 在支持 MCP Apps 的客户端说「用嵌入卡片显示这次协作」 |
 
 **找回之前的对话**　项目协作空间按启动回执恢复历史归属。在「设置 → 本机对话」开启「显示原生对话标题」，即可用三端原来的名称搜索。项目总览支持按来源和状态组合筛选，并列显示耗时、已知 Token 和巡检状态。[了解历史恢复](docs/features/workbench.md#项目协作空间)
@@ -99,14 +101,14 @@
 <details>
 <summary>项目、对话、批次有什么关系？展开查看项目总览与启动命令</summary>
 
-一个 **空间** 可由 Hivanto 管理，也可以关联本地文件夹或 Git 仓库。每个空间可包含多个 **对话**。每次协作产生一个 **批次**。各类空间共用总览、文件和监控，已有提交的 Git 根目录还支持工作树和代码交付。[了解工作空间](docs/free-spaces.md)。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
+一个 **空间** 可由 Hivantoji 管理，也可以关联本地文件夹或 Git 仓库。每个空间可包含多个 **对话**。每次协作产生一个 **批次**。各类空间共用总览、文件和监控，已有提交的 Git 根目录还支持工作树和代码交付。[了解工作空间](docs/free-spaces.md)。空间只汇总已有的 Hivantoji 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
 
 ![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-23-zh.png)
 
-在 Hivanto 安装目录运行下列命令，将路径换成当前项目的 Git 根目录。
+在 Hivantoji 安装目录运行下列命令，将路径换成当前项目的 Git 根目录。
 
 ```powershell
-node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
+node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 ```
 
 重复打开同一项目会复用后台服务。没有活动任务和页面连接，且约五分钟无人访问时，服务自动退出。关闭网页不会停止独立的 Watch 巡检。[启动方式与服务管理](host/README.md#打开项目协作空间)
@@ -116,7 +118,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开查看嵌入卡片中的成员消息</summary>
 
-![Hivanto v2.3.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-23-zh.png)
+![Hivantoji v2.3.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-23-zh.png)
 
 </details>
 
@@ -124,7 +126,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## 自由空间 · 先讨论，再决定哪些成果进入项目
 
-还没有仓库？在首页点 **新建空间**，或在客户端说「$hivanto，这次用自由模式，帮我讨论研究方案」。Hivanto 为这次工作准备独立目录。即使当前对话在项目里，也可以单独开一个自由空间。
+还没有仓库？在首页点 **新建空间**，或在客户端说「$hivantoji，这次用自由模式，帮我讨论研究方案」。Hivantoji 为这次工作准备独立目录。即使当前对话在项目里，也可以单独开一个自由空间。
 
 1. **分开讨论。** 在一个空间里新建「文献评审」和「结果复核」两个对话。下次协作选回原对话，就能把多个批次放在一起查看。选择历史对话只整理记录，不会自动把旧消息发给模型。
 2. **挑选成果。** 打开 **文件与空间**，添加资料、预览文本，把成员的候选文件发布为成果。勾选 `plan.md`，选择已授权的项目并确认 **导入成果**。文件会复制到独立子目录，原件保留，项目里已有的文件不会被覆盖。
@@ -136,17 +138,17 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## 在 Git 项目中协作
 
-[![Hivanto v2.3.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-23-zh.png)](docs/features/workbench.md)
+[![Hivantoji v2.3.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-23-zh.png)](docs/features/workbench.md)
 
 *项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
 
 ## 对话与批次继承
 
-同一对话里的新批次默认独立。想沿用已有成果，可以说「用 Hivanto 接着上一批的实现，补上边界测试」。展开「继承记录」即可核对摘要来源。[了解继承条件和范围](docs/features/sessions.md)
+同一对话里的新批次默认独立。想沿用已有成果，可以说「用 Hivantoji 接着上一批的实现，补上边界测试」。展开「继承记录」即可核对摘要来源。[了解继承条件和范围](docs/features/sessions.md)
 
 ## Watch 与 Dot
 
-新对话默认开启本机监控。可在「新建协作」调整「自动开启监控」，或在运行中点小兔切换。Hivanto 会记住每个对话的选择，关闭后再次启动仍保持关闭，直到你主动开启。Dot 共享和外发通知需要单独开启。同一空间中同时监控的对话用不同颜色的小兔区分，动作表示巡检状态。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
+新对话默认开启本机监控。可在「新建协作」调整「自动开启监控」，或在运行中点小兔切换。Hivantoji 会记住每个对话的选择，关闭后再次启动仍保持关闭，直到你主动开启。Dot 共享和外发通知需要单独开启。同一空间中同时监控的对话用不同颜色的小兔区分，动作表示巡检状态。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
 
 <p align="center">
   <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch 小兔用动画展示正常巡检、发现异常、等待决策、任务完成、暂停监控和连接中断"></a>
@@ -164,7 +166,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 </details>
 
-**可选的 Dot 巡检**　首次使用时，在安装目录运行 `node bin/hivanto.mjs watch dot-install`。开启本地摘要后，将复制的指令只发给自己已连接这台电脑的 Dot，核对首次读数和保存的巡检计划。工作台可手动记录确认进度，看到对话提醒后仍需另行核对手机通知。[设置与撤销授权](docs/features/watch.md#dot)
+**可选的 Dot 巡检**　首次使用时，在安装目录运行 `node bin/hivantoji.mjs watch dot-install`。开启本地摘要后，将复制的指令只发给自己已连接这台电脑的 Dot，核对首次读数和保存的巡检计划。工作台可手动记录确认进度，看到对话提醒后仍需另行核对手机通知。[设置与撤销授权](docs/features/watch.md#dot)
 
 ## 查看交付
 
@@ -175,7 +177,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开 v2.3.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
-![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-23-zh.png)
+![Hivantoji 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-23-zh.png)
 
 </details>
 
@@ -215,15 +217,16 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 | 安装与注册 | [安装指南](docs/features/install.md) · [配置客户端与授权范围](docs/features/settings.md) |
 | 日常维护 | [命令速查](docs/features/commands.md) · [检查更新与自动更新](docs/features/updates.md) |
 | 高级用法 | [主控与代码编排](host/README.md) · [Bridge 任务树](bridge/README.md) · [Codex 原生技能](docs/guide.md) |
-| 发布与测试 | [版本记录](https://github.com/Peacefuldoge/hivanto/releases) · [测试命令与历次验收](docs/features/verification.md) |
+| 发布与测试 | [版本记录](https://github.com/Peacefuldoge/hivantoji/releases) · [测试命令与历次验收](docs/features/verification.md) |
 
 ## 最近更新
+
+**v2.3.2 新增** · 万朵叽正式更名为 Hivantoji。请使用新版安装器和 `hivantoji` 命令，确认连接成功后移除旧的 MCP 配置。
 
 **v2.3.1 新增** · 通过 GIF 和 60 秒视频回放一次 CSV 导出任务，查看跨客户端分工、成员直达消息和交付验收。
 
 **v2.3.0 新增** · 在[自由空间](docs/free-spaces.md)组织多个对话，选择成果导入已有项目或创建新项目。首页统一管理空间、文件夹和 Git 仓库。支持跟随 Codex 项目变化，按对话记住监控开关。
 
-**v2.2.0 新增** · 安装不再选择仓库。可在首页新建空间、授权普通文件夹、导入 Git 仓库和管理最近项目。
 
 ## 授权说明
 

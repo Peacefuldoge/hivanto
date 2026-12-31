@@ -16,11 +16,11 @@ test('both release READMEs keep the current and two previous summaries',()=>{
     const body=read(file);
     const headings=[...body.matchAll(/^## (.+)$/gm)].map(m=>m[1]);
     assert.deepEqual(headings.slice(0,3),language==='zh'?
-      ['安装与升级','第一次协作','从哪里打开 Hivanto']:
-      ['Install and upgrade','Your first task','Where to open Hivanto']);
+      ['安装与升级','第一次协作','从哪里打开 Hivantoji']:
+      ['Install and upgrade','Your first task','Where to open Hivantoji']);
     assert.ok(body.includes('/releases/tag/v'+version+'"'));
     assert.ok(body.includes('start --open --root'));
-    assert.ok(body.includes('node bin/hivanto.mjs init'));
+    assert.ok(body.includes('node bin/hivantoji.mjs init'));
     for(const name of ['Project Workspace','Conversation Panel','Inline Card'])assert.ok(body.includes(name));
     for(const kind of ['workspace','overview','delivery','card']){
       const path='docs/'+kind+'-'+version.split('.').slice(0,2).join('')+'-'+language+'.png';

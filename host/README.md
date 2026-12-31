@@ -12,15 +12,15 @@
 
 ## 安装与授权
 
-运行 `node bin/hivanto.mjs setup` 完成安装和客户端注册。首次不授权项目。Windows EXE 安装后可通过开始菜单进入首页。也可运行 `node bin/hivanto.mjs project new` 或 `project open <绝对路径>` 进入独立空间或普通文件夹。项目管理中添加的授权精确匹配真实根目录，每次 MCP 调用重新检查。旧版 `--allow-dir` 仍支持开发目录中的 Git 仓库。详见[安装说明](../docs/features/install.md)。
+运行 `node bin/hivantoji.mjs setup` 完成安装和客户端注册。首次不授权项目。Windows EXE 安装后可通过开始菜单进入首页。也可运行 `node bin/hivantoji.mjs project new` 或 `project open <绝对路径>` 进入独立空间或普通文件夹。项目管理中添加的授权精确匹配真实根目录，每次 MCP 调用重新检查。旧版 `--allow-dir` 仍支持开发目录中的 Git 仓库。详见[安装说明](../docs/features/install.md)。
 
 ## 打开项目协作空间
 
-**项目协作空间（Project Workspace）** 在系统默认浏览器中展示同一项目下的 Hivanto 协作记录。左侧切换对话，在对话中跟随最新活动或固定历史批次。打开「交付」可查看该批次的提交、测试与审查结果。原生客户端仍负责调度自己创建的任务。没有 Hivanto 记录的聊天不会出现在列表中。
+**项目协作空间（Project Workspace）** 在系统默认浏览器中展示同一项目下的 Hivantoji 协作记录。左侧切换对话，在对话中跟随最新活动或固定历史批次。打开「交付」可查看该批次的提交、测试与审查结果。原生客户端仍负责调度自己创建的任务。没有 Hivantoji 记录的聊天不会出现在列表中。
 
 ### 从对话打开
 
-注册后，在已授权的项目里说「用 Hivanto 打开项目协作空间」，或「在外部浏览器中查看当前批次的交付」。如果只想在客户端内查看，直接要求打开**对话侧栏（Conversation Panel）**，也可以在支持 MCP Apps 的客户端要求显示**嵌入卡片（Inline Card）**。
+注册后，在已授权的项目里说「用 Hivantoji 打开项目协作空间」，或「在外部浏览器中查看当前批次的交付」。如果只想在客户端内查看，直接要求打开**对话侧栏（Conversation Panel）**，也可以在支持 MCP Apps 的客户端要求显示**嵌入卡片（Inline Card）**。
 
 | 需求 | MCP 调用 |
 | --- | --- |
@@ -34,19 +34,19 @@
 
 ### 从命令行打开
 
-在 Hivanto 根目录按[安装说明](../docs/features/install.md#新机器安装)执行一次 npm ci。Node.js 至少 22.16，建议 26。内置 Bridge 位于 bridge/，无需克隆其他仓库。使用统一命令加载 ~/.hivanto/config.json。
+在 Hivantoji 根目录按[安装说明](../docs/features/install.md#新机器安装)执行一次 npm ci。Node.js 至少 22.16，建议 26。内置 Bridge 位于 bridge/，无需克隆其他仓库。使用统一命令加载 ~/.hivantoji/config.json。
 
 ```powershell
 $project = "D:\Projects\MyProject"
-node bin/hivanto.mjs start --open --root "$project"
-node bin/hivanto.mjs workspace status --root "$project"
+node bin/hivantoji.mjs start --open --root "$project"
+node bin/hivantoji.mjs workspace status --root "$project"
 ```
 
 将 `$project` 替换为目标项目的 Git 根目录。省略 `--root` 时使用终端当前目录。可在 `start --open` 后追加 `--run <批次 UUID> --view delivery`。CLI 和 MCP 在同一安装、配置及项目下复用后台服务，无需保持发起请求的对话或终端打开。查询结果中 `running` 表示服务正在运行，`active` 仅表示这个服务是否正在处理自己的任务。
 
-关闭页面后，没有连接、请求和执行中任务的后台服务约 5 分钟后退出。要提前停止它，运行 `node bin/hivanto.mjs workspace stop --root "$project"`。服务自身仍有任务运行时会拒绝停止。查看项目无需启动蜂群，也不会取得原生对话的调度权。
+关闭页面后，没有连接、请求和执行中任务的后台服务约 5 分钟后退出。要提前停止它，运行 `node bin/hivantoji.mjs workspace stop --root "$project"`。服务自身仍有任务运行时会拒绝停止。查看项目无需启动蜂群，也不会取得原生对话的调度权。
 
-需要前台运行时，使用 `node bin/hivanto.mjs start --root "$project"`，在本机打开终端打印的私有地址，按 Ctrl+C 退出。此前台实例单独运行，`workspace status` 与 `workspace stop` 只管理后台服务。
+需要前台运行时，使用 `node bin/hivantoji.mjs start --root "$project"`，在本机打开终端打印的私有地址，按 Ctrl+C 退出。此前台实例单独运行，`workspace status` 与 `workspace stop` 只管理后台服务。
 
 ### 新建协作
 
@@ -54,22 +54,22 @@ node bin/hivanto.mjs workspace status --root "$project"
 
 ## 原生对话
 
-启动并登录各桌面客户端一次，完全退出后在 Hivanto 根目录执行以下命令。将路径换成自己的可信项目目录。可用多个 --client 指定组合，省略时首次自动选择检测到的客户端。
+启动并登录各桌面客户端一次，完全退出后在 Hivantoji 根目录执行以下命令。将路径换成自己的可信项目目录。可用多个 --client 指定组合，省略时首次自动选择检测到的客户端。
 
 ```powershell
-node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
+node bin/hivantoji.mjs init --allow-dir D:\Projects --scope src --scope tests
 ```
 
-- DeepSeek 桌面版需先启动并登录一次。命令用自带的插件管理器将 `host/dsh-workstation` 作为本地链接安装到 desktop 配置，并在 `~/.dsh/profiles/desktop/cordis.patch.yml` 写入带标记的 MCP 配置。修改 YAML 前会保留 .bak 备份，支持 DSH_HOME。重启时请通过「应用 → 退出」完全退出。若使用自定义 CLI，需支持 `plugin --profile desktop add`。临时 Web 对话 `node bin/hivanto.mjs chat deepseek` 不会安装桌面插件。
-- 卸载 DeepSeek 集成时，先退出客户端，执行 `dsh plugin --profile desktop remove dsh-hivanto`，再从上述 YAML 删除 BEGIN 和 END hivanto 之间的整个配置块（包括标记）。移动工作台目录后重新注册。
-- Antigravity 使用 `agy mcp add` 注册，之后可打开原生客户端或运行 `node bin/hivanto.mjs chat antigravity` 启动已注册的 CLI。用 `agy mcp remove hivanto` 解除绑定。
-- Codex 使用 `codex mcp add` 注册。用 `codex mcp remove hivanto` 解除，按需移走 `$CODEX_HOME/skills/hivanto`（默认在 `~/.codex/skills/hivanto`）。只希望当前终端会话启用时，改用 `node bin/hivanto.mjs chat codex`。
+- DeepSeek 桌面版需先启动并登录一次。命令用自带的插件管理器将 `host/dsh-workstation` 作为本地链接安装到 desktop 配置，并在 `~/.dsh/profiles/desktop/cordis.patch.yml` 写入带标记的 MCP 配置。修改 YAML 前会保留 .bak 备份，支持 DSH_HOME。重启时请通过「应用 → 退出」完全退出。若使用自定义 CLI，需支持 `plugin --profile desktop add`。临时 Web 对话 `node bin/hivantoji.mjs chat deepseek` 不会安装桌面插件。
+- 卸载 DeepSeek 集成时，先退出客户端，执行 `dsh plugin --profile desktop remove dsh-hivantoji`，再从上述 YAML 删除 BEGIN 和 END hivantoji 之间的整个配置块（包括标记）。移动工作台目录后重新注册。
+- Antigravity 使用 `agy mcp add` 注册，之后可打开原生客户端或运行 `node bin/hivantoji.mjs chat antigravity` 启动已注册的 CLI。用 `agy mcp remove hivantoji` 解除绑定。
+- Codex 使用 `codex mcp add` 注册。用 `codex mcp remove hivantoji` 解除，按需移走 `$CODEX_HOME/skills/hivantoji`（默认在 `~/.codex/skills/hivantoji`）。只希望当前终端会话启用时，改用 `node bin/hivantoji.mjs chat codex`。
 - 注册会更新用户级同名条目。`--allow-dir` 可重复传入多个开发目录，不能授权整个盘符。仅希望固定单一仓库时可以用 `node host/chat.mjs 客户端 --register --root 项目目录`。用 `init --dry-run` 检查新配置，或用 `config` 查看当前配置。Node 或安装路径变更后需要重新注册。
 - `--scope` 可重复指定目录或文件，省略时默认 `.`。注册默认上限 4 名下级，可用 `--max-members 1` 到 `--max-members 8` 限制。对话可以再降低上限。只有跨厂商编排要求至少一个其他客户端。DeepSeek 后台会话默认使用账户模型，可在启动前设置 `SWARM_DSH_MODEL` 为 ACP 公布的完整模型标识。客户端必须能继承这些环境变量。
 
 ### 在原生对话中使用
 
-> 用 Hivanto 启动蜂群，探索当前项目，给解析器增加空输入处理并写回归测试。两家厂商分别实现和测试。等测试、审查和合并都结束后报告提交。
+> 用 Hivantoji 启动蜂群，探索当前项目，给解析器增加空输入处理并写回归测试。两家厂商分别实现和测试。等测试、审查和合并都结束后报告提交。
 
 ### 对话绑定与交接
 
@@ -126,7 +126,7 @@ node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 
 启动时传 `{"mode":"native","driver":"conversation","isolate":true,"maxMembers":2,"goal":"两名成员各自独立完成模块和测试"}`。在同一对话内获取 `assignments`，按 M1、M2 顺序分配，核对各条目的 `cwd`、`branch`、`head`。仅在对应的工作树内保存文件和运行测试。缺少分配表时停止派发。不能对 `solo`、`reported`、`session` 或文字讨论使用该选项。成员数包含嵌套成员，未派发的预留目录仍会保留。
 
-需要 `scope=["."]`。优先选择 Git 已忽略的 `.swarm-local/native-…`，否则在授权范围内依次尝试 Hivanto 主目录的 `worktrees/` 和项目上级目录的 `.hivanto/worktrees/`。采集器约每 2.5 秒更新变更、未提交文件和提交数，正常结束时核对原目录的 Git 状态与成员分支。原目录状态变化、分支错位或无法核验时报告失败。状态对照无法检测所有已有脏文件的内容变更。Git 工作树不限制客户端进程可以访问的路径。未提交成果应在分配目录中查看和保存。
+需要 `scope=["."]`。优先选择 Git 已忽略的 `.swarm-local/native-…`，否则在授权范围内依次尝试 Hivantoji 主目录的 `worktrees/` 和项目上级目录的 `.hivantoji/worktrees/`。采集器约每 2.5 秒更新变更、未提交文件和提交数，正常结束时核对原目录的 Git 状态与成员分支。原目录状态变化、分支错位或无法核验时报告失败。状态对照无法检测所有已有脏文件的内容变更。Git 工作树不限制客户端进程可以访问的路径。未提交成果应在分配目录中查看和保存。
 
 ### 手动回报兼容接口
 
@@ -163,18 +163,18 @@ Bridge 每次调用时查询客户端声明的 MCP roots。只提供一个已授
 
 `swarm_status.panel` 记录本进程最近收到的可见渲染回执，其中 `runId` 为批次，`phase` 和 `status` 为该帧状态，`events` 为事件数，`at` 为接收时间（Unix 毫秒）。页面经过绘制后才回报，浏览器隐藏或处于历史回放时不更新。刚收到的状态可能领先一帧。返回地址、请求排队或读取快照都不能证明页面可见。
 
-从 v0.8 开始，已注册的进程在探索、续作和请求侧栏时检查 Workstation 与 Bridge 的本地源码和界面资源。存在活动批次或其他调用时延后切换。空闲时先加载新实现，再关闭旧服务并释放数据库锁。客户端连接本身、MCP 工具声明和 npm 依赖仍在进程启动时加载，更新这些内容需要重启 MCP 连接。只想迁移旧客户端时可使用 `node bin/hivanto.mjs preview codex --root DIR --watch`。
+从 v0.8 开始，已注册的进程在探索、续作和请求侧栏时检查 Workstation 与 Bridge 的本地源码和界面资源。存在活动批次或其他调用时延后切换。空闲时先加载新实现，再关闭旧服务并释放数据库锁。客户端连接本身、MCP 工具声明和 npm 依赖仍在进程启动时加载，更新这些内容需要重启 MCP 连接。只想迁移旧客户端时可使用 `node bin/hivantoji.mjs preview codex --root DIR --watch`。
 
 `swarm_status` 返回当前批次及检查结果。断开对话后，本地服务可能停止。重新打开同一项目，请原主控查询状态并用 `swarm_resume` 继续已暂停或失败的代码批次。已确认的委派、原生建议和交接随检查点保留。若原生子会话在提供结果前中断，系统拒绝自动重发，需要重新规划。桌面独立、原生观察和文字讨论仅保留回放。
 
-原生会话使用工作台目录中的 `.swarm-local/chat-*.sqlite`，按仓库、主控、范围和人数上限隔离，与项目协作空间的 tasks.sqlite 分开保存。同一绑定一次只运行一个调度器。`hivanto start --root DIR` 会在任务记录中按项目根目录只读汇总 v1.1 及后续版本的桌面批次，使用自定义 `SWARM_DB` 时仅展示指定数据库中项目匹配的记录，无法通过 MCP 定位原生对话。只读取本次安装内的匹配记录，不接管调度器或复制原文。数据库含明文数据，不应上传。请对可信项目使用最小授权路径，仅在隔离环境执行生成的代码。更多限制见[代码交付](#代码交付)。
+原生会话使用工作台目录中的 `.swarm-local/chat-*.sqlite`，按仓库、主控、范围和人数上限隔离，与项目协作空间的 tasks.sqlite 分开保存。同一绑定一次只运行一个调度器。`hivantoji start --root DIR` 会在任务记录中按项目根目录只读汇总 v1.1 及后续版本的桌面批次，使用自定义 `SWARM_DB` 时仅展示指定数据库中项目匹配的记录，无法通过 MCP 定位原生对话。只读取本次安装内的匹配记录，不接管调度器或复制原文。数据库含明文数据，不应上传。请对可信项目使用最小授权路径，仅在隔离环境执行生成的代码。更多限制见[代码交付](#代码交付)。
 
 ## 客户端
 
 | 来源 | 发现方式与限制 |
 | --- | --- |
 | DeepSeek Harness | Windows 优先使用已安装桌面版的 CLI，其次检查用户目录下 Work/deepseek-harness 构建产物。可用 `SWARM_DSH_BIN` 指向已安装的 CLI 的 lib/bin.js。通过 ACP 列举模型和强度。 |
-| Antigravity | 优先使用 `SWARM_AGY`，也在 `HIVANTO_HOME/bin`、`~/.hivanto/bin`、Bridge 的 `.runtime`、常规安装目录和 PATH 查找 agy。通过 ACP 获取选项。 |
+| Antigravity | 优先使用 `SWARM_AGY`，也在 `HIVANTOJI_HOME/bin`、`~/.hivantoji/bin`、Bridge 的 `.runtime`、常规安装目录和 PATH 查找 agy。通过 ACP 获取选项。 |
 | Codex | 读取 CODEX_HOME 或 ~/.codex 下的 models_cache.json，缓存不能保证实时权限或额度。 |
 | Qwen 等本机模型 | 默认使用 http://127.0.0.1:11434/v1。要求无需认证的 GET /models 和 POST /chat/completions，支持非流式文本及 JSON 格式指令。 |
 | 其他 ACP | 将 `SWARM_BRIDGE_CONFIG` 指向 Bridge 配置文件，使用 agents 登记可信程序。客户端需通过 configOptions 公布模型。 |
@@ -191,7 +191,7 @@ $env:SWARM_LOCAL_URL = 'http://127.0.0.1:8000/v1'
 
 ## 代码交付
 
-先阅读[动态计划](../examples/validate-metrics.json)。在 Hivanto 根目录使用 `node bin/hivanto.mjs start --code 计划.json 仓库根目录 --lead deepseek --max-members 3` 浏览并确认，或用 `node bin/hivanto.mjs code --apply 计划.json 仓库根目录` 直接执行。省略仓库时使用当前目录。请确认目标 Git 仓库及 Hivanto 主目录可写、已配置提交身份。建议 Node.js 26。
+先阅读[动态计划](../examples/validate-metrics.json)。在 Hivantoji 根目录使用 `node bin/hivantoji.mjs start --code 计划.json 仓库根目录 --lead deepseek --max-members 3` 浏览并确认，或用 `node bin/hivantoji.mjs code --apply 计划.json 仓库根目录` 直接执行。省略仓库时使用当前目录。请确认目标 Git 仓库及 Hivantoji 主目录可写、已配置提交身份。建议 Node.js 26。
 
 ### 主控与依赖图
 
@@ -219,7 +219,7 @@ $env:SWARM_LOCAL_URL = 'http://127.0.0.1:8000/v1'
 - 新方案重新校验所有权、厂商、模型、人数、嵌套、依赖、路径和测试。保留所有已计划文件和测试。显式 jobs 不允许扩展文件范围。自动规划可在授权范围内追加文件。主管关系与依赖分别验证。
 - 只能删除尚未分配的成员。已提交任务保持原成员、原分支及文件归属，返工时允许细化任务和调整依赖。保留成员不会为了填补空缺重新编号。指定了原生咨询名额的计划保持成员数，避免占用保留编号。
 - `swarm_status` 返回 `adaptive`、`assessments` 和 `revisions`。每次变更保留 `added`、`removed`、`changed`、`previousEdges` 和 `edges`。旧图和当前图随检查点保存。工作树页支持切换依赖版本，交付页显示每次实际调整。
-- 桌面客户端仍缓存旧工具清单时，先运行 `hivanto init` 并重启客户端。兼容旧连接时，可将单独一句「启用独立工作树隔离。」或「启用动态重规划。」放入 `goal`。显式布尔参数优先。
+- 桌面客户端仍缓存旧工具清单时，先运行 `hivantoji init` 并重启客户端。兼容旧连接时，可将单独一句「启用独立工作树隔离。」或「启用动态重规划。」放入 `goal`。显式布尔参数优先。
 
 ### 自动测试与审查
 
@@ -238,8 +238,8 @@ Python 和 Rust 在临时副本运行。使用隔离环境和可信仓库，生�
 ### 代码断点
 
 ```sh
-node bin/hivanto.mjs code --apply examples/validate-metrics.json ../validator-demo --plan-only
-node bin/hivanto.mjs code --resume TASK_ID
+node bin/hivantoji.mjs code --apply examples/validate-metrics.json ../validator-demo --plan-only
+node bin/hivantoji.mjs code --resume TASK_ID
 ```
 
 `--plan-only` 仍会调用主控，保存计划后暂停，尚未创建成员工作树。也可以选用 `--pause-after plan`、`replan`（实际变更后）、`work`、`test` 或 `review`，或在网页暂停。将 TASK_ID 换成实际批次 ID。网页续作需用相同的 `--code` 计划、主控、人数限制和仓库重新启动，选中历史任务后继续。命令行续作用数据库中的原计划。两者不能同时调度同一数据库。
@@ -248,7 +248,7 @@ node bin/hivanto.mjs code --resume TASK_ID
 
 桌面跨厂商代码批次可在执行阶段暂停或失败后[预览并确认单成员换人](../docs/validation-v1.5.md)。换人后保留原批次、已确认提交和其他成员，后续分工固定。旧版已移除的同级目录仅在明确续作、原分支和检查点提交一致且检查通过时重建到受管目录。
 
-保留同一个数据库、仓库路径、基线提交、Hivanto 主目录及交付分支。暂停时保留工作树。失败后默认保留 7 天，过期并由 Hivanto 回收的目录可在续作时从匹配检查点的分支恢复。重启后从最近已保存的分工、成员提交、测试或审查结果继续。未完成的请求可能重发和计费。进程在 Git 写入中途退出，或工作树变脏、移动、被删除时，校验可能拒绝恢复，需要检查现场。取消、已完成及旧版代码任务仅供回看。离线测试可运行 `node --test tests/code.test.mjs tests/planner.test.mjs`。
+保留同一个数据库、仓库路径、基线提交、Hivantoji 主目录及交付分支。暂停时保留工作树。失败后默认保留 7 天，过期并由 Hivantoji 回收的目录可在续作时从匹配检查点的分支恢复。重启后从最近已保存的分工、成员提交、测试或审查结果继续。未完成的请求可能重发和计费。进程在 Git 写入中途退出，或工作树变脏、移动、被删除时，校验可能拒绝恢复，需要检查现场。取消、已完成及旧版代码任务仅供回看。离线测试可运行 `node --test tests/code.test.mjs tests/planner.test.mjs`。
 
 ## 文字协作的消息、成本与边界
 
@@ -258,7 +258,7 @@ node bin/hivanto.mjs code --resume TASK_ID
 
 ## 持久化与恢复
 
-项目协作空间默认在 Hivanto 安装目录的 `.swarm-local/tasks.sqlite` 保存目标、模型配置、收件箱、报告、消息事件和最终结果。记录明文保存，不自动过期。请保护好文件和访问地址。一个数据库只允许一个工作台负责调度，旁边的 owner.sqlite 文件用于加锁。
+项目协作空间默认在 Hivantoji 安装目录的 `.swarm-local/tasks.sqlite` 保存目标、模型配置、收件箱、报告、消息事件和最终结果。记录明文保存，不自动过期。请保护好文件和访问地址。一个数据库只允许一个工作台负责调度，旁边的 owner.sqlite 文件用于加锁。
 
 「暂停并保存」或 Ctrl+C 后，可在任务记录里继续。如果后台进程异常退出，打开项目总览只会读取记录。选择中断的空间任务，核对原调度器已退出，再按界面提示恢复。恢复时重新检测原模型并建立新会话，按原分工、上一份报告和未确认消息继续。已经确认的报告不会重新执行。中断的外部请求可能重复执行或计费，厂商内部上下文不会跨进程恢复。「取消」保留回放并终止任务。
 

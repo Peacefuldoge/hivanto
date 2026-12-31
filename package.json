@@ -1,6 +1,6 @@
 {
-  "name": "hivanto",
-  "version": "2.3.1",
+  "name": "hivantoji",
+  "version": "2.3.2",
   "license": "MPL-2.0",
   "private": true,
   "description": "Cross-harness orchestration, isolated Git worktrees and a live team dashboard",
@@ -12,14 +12,14 @@
     "bridge"
   ],
   "bin": {
-    "hivanto": "bin/hivanto.mjs"
+    "hivantoji": "bin/hivantoji.mjs"
   },
   "scripts": {
-    "hivanto": "node bin/hivanto.mjs",
-    "init": "node bin/hivanto.mjs init",
-    "doctor": "node bin/hivanto.mjs doctor",
-    "start": "node bin/hivanto.mjs start",
-    "home:local": "dist\\Hivanto-Setup.exe --local-home",
+    "hivantoji": "node bin/hivantoji.mjs",
+    "init": "node bin/hivantoji.mjs init",
+    "doctor": "node bin/hivantoji.mjs doctor",
+    "start": "node bin/hivantoji.mjs start",
+    "home:local": "dist\\Hivantoji-Setup.exe --local-home",
     "build:installer": "node installer/build.mjs",
     "test:soak": "node tools/soak.mjs",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs && npm test --workspace=bridge",

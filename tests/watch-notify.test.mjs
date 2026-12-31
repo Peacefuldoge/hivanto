@@ -57,7 +57,7 @@ test('Watch rejects unsafe webhook settings and skips unexpected alert fields',a
 });
 
 test('Watch retries after restart with stable event identity and bounded backoff',async t=>{
-  const dir=mkdtempSync(join(tmpdir(),'hivanto-watch-')),path=join(dir,'watch.sqlite');
+  const dir=mkdtempSync(join(tmpdir(),'hivantoji-watch-')),path=join(dir,'watch.sqlite');
   let db=new DatabaseSync(path);
   t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
   setup(db);enqueue(db,event,10);

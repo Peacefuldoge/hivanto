@@ -14,7 +14,7 @@ import {existsSync} from 'node:fs';
 import {scrub} from '../bridge/src/process.js';
 
 async function fixture(t,lookup){
-  const root=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-session-')));
+  const root=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji-session-')));
   const config={...binding(['codex','--root',root]),file:join(root,'chat-'+'0'.repeat(24)+'.sqlite')};
   let native='private-thread';
   const api=await router(config,{list:[{id:'codex'}],scrub,discoverSession:lookup|| (async()=>native)});
@@ -169,7 +169,7 @@ test('explicit continuation is bounded, redacted and scoped to a verified conver
   assert.notEqual(d.sessionId,c.sessionId);
   assert.equal(d.projectId,c.projectId);
   assert.ok(!d.inheritedContext&&!d.previousRunId);
-  const panel=await (await fetch(a.sideUrl+'snapshot',{headers:{'X-Hivanto-History':'1'}})).json();
+  const panel=await (await fetch(a.sideUrl+'snapshot',{headers:{'X-Hivantoji-History':'1'}})).json();
   assert.equal(panel.currentId,c.id);
   assert.equal(panel.run.sessionStats.batches,3);
   assert.equal(panel.history.find(r=>r.run.id===b.id).run.inheritedFrom,a.id);

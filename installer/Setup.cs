@@ -8,15 +8,15 @@ using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Hivanto Setup")]
-[assembly: AssemblyProduct("Hivanto")]
+[assembly: AssemblyTitle("Hivantoji Setup")]
+[assembly: AssemblyProduct("Hivantoji")]
 
 internal sealed partial class Setup : Form {
-    const string Source = "https://github.com/Peacefuldoge/hivanto.git";
+    const string Source = "https://github.com/Peacefuldoge/hivantoji.git";
     static readonly Assembly Self = typeof(Setup).Assembly;
     static readonly string ReleaseTag = "v" + Self.GetName().Version.ToString(3);
     static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-    static string App = Path.Combine(Home, "Hivanto", "app");
+    static string App = Path.Combine(Home, "Hivantoji", "app");
     static bool chinese = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
     static string T(string zh, string en) { return chinese ? zh : en; }
 
@@ -49,7 +49,7 @@ internal sealed partial class Setup : Form {
 
     Setup(bool home = false, bool preview = false) {
         SuspendLayout();
-        Text = T("安装 Hivanto", "Hivanto Setup") + "  ·  " + ReleaseTag;
+        Text = T("安装 Hivantoji", "Hivantoji Setup") + "  ·  " + ReleaseTag;
         Icon = new Icon(Self.GetManifestResourceStream("app.ico"), 32, 32);
         Font = new Font(chinese ? "Microsoft YaHei UI" : "Segoe UI", 10f);
         BackColor = Color.White;
@@ -66,13 +66,13 @@ internal sealed partial class Setup : Form {
             ResumeLayout();
             return;
         }
-        Line(T("安装 Hivanto", "Install Hivanto"), 30,188,470,36,15,ink,true);
+        Line(T("安装 Hivantoji", "Install Hivantoji"), 30,188,470,36,15,ink,true);
         Line(ReleaseTag, 544,188,78,36,11,purple,true);
-        Line(T("Hivanto 让 Codex、Antigravity 和 DeepSeek 分工协作。\n你可以在同一个工作台跟踪任务进度，查看成员消息和交付成果。\n请先安装 Git、Node.js 22.16+ 和 npm，并保持联网。",
-               "Hivanto lets Codex, Antigravity and DeepSeek work together.\nTrack tasks, read team messages and review results in one place.\nInstall Git, Node.js 22.16+ and npm first, and stay online."),
+        Line(T("Hivantoji 让 Codex、Antigravity 和 DeepSeek 分工协作。\n你可以在同一个工作台跟踪任务进度，查看成员消息和交付成果。\n请先安装 Git、Node.js 22.16+ 和 npm，并保持联网。",
+               "Hivantoji lets Codex, Antigravity and DeepSeek work together.\nTrack tasks, read team messages and review results in one place.\nInstall Git, Node.js 22.16+ and npm first, and stay online."),
              31,224,580,68,10,ink);
         Controls.Add(new Panel { BackColor = Color.FromArgb(236,230,246), Bounds = new Rectangle(32,300,576,1) });
-        status = Line(T("安装位置  ", "Install to ") + @"%LOCALAPPDATA%\Hivanto\app",31,303,425,54,9,ink);
+        status = Line(T("安装位置  ", "Install to ") + @"%LOCALAPPDATA%\Hivantoji\app",31,303,425,54,9,ink);
         desktopShortcut = new CheckBox {
             Text = T("创建桌面快捷方式","Create a desktop shortcut"), Checked = false,
             AutoSize = true, ForeColor = ink, Location = new Point(34,356)
@@ -137,7 +137,7 @@ internal sealed partial class Setup : Form {
                 Run(git, "--version", Home);
                 Run(node, "-e \"const [m,n]=process.versions.node.split('.').map(Number);process.exit(m>22||m===22&&n>=16?0:1)\"", Home);
             });
-            status.Text = T("正在准备 Hivanto…", "Preparing Hivanto…");
+            status.Text = T("正在准备 Hivantoji…", "Preparing Hivantoji…");
             error = T("请检查 GitHub 连接和安装目录。已有安装须为官方 main 分支且没有本地改动。",
                       "Check GitHub connectivity and the install folder. Existing installs must use a clean official main branch.");
             await Task.Run(() => {
@@ -151,15 +151,15 @@ internal sealed partial class Setup : Form {
                     Run(git,"branch --show-current",App) != "main" || Run(git,"status --porcelain",App) != "")
                     throw new InvalidOperationException();
             });
-            if (await Task.Run(() => Run(node,"bin/hivanto.mjs --version",App)) != ReleaseTag.Substring(1)) {
+            if (await Task.Run(() => Run(node,"bin/hivantoji.mjs --version",App)) != ReleaseTag.Substring(1)) {
                 status.Text = T("正在检查已有安装…", "Checking existing installation…");
                 error = T("更新未完成。请在任务结束后退出工作台和客户端，再重试。", "Close idle workspaces and clients before retrying the update.");
-                await Task.Run(() => Run(node,"bin/hivanto.mjs update",App));
+                await Task.Run(() => Run(node,"bin/hivantoji.mjs update",App));
             }
             status.Text = T("正在安装依赖、注册客户端并运行诊断…", "Installing dependencies and registering clients…");
             error = T("安装未完成。请检查 npm 网络和已安装的 AI 客户端，在安装目录运行 setup 查看详情。",
                       "Check npm connectivity and installed AI clients. Run setup in the install folder for details.");
-            string result = await Task.Run(() => Run(node,"bin/hivanto.mjs setup",App));
+            string result = await Task.Run(() => Run(node,"bin/hivantoji.mjs setup",App));
             error = T("已安装，但创建开始菜单快捷方式失败。请检查写入权限。", "Installed, but the Start menu shortcut could not be created. Check folder permissions.");
             bool shortcutReady = CreateLauncher(desktopShortcut.Checked);
             done = true;
@@ -170,7 +170,7 @@ internal sealed partial class Setup : Form {
                       "Check for a conflicting desktop shortcut or missing write access."),
                     31,352,425,44,9,shortcutReady ? purple : ink);
             }
-            status.Text = result.Contains("HIVANTO_NO_CLIENTS")
+            status.Text = result.Contains("HIVANTOJI_NO_CLIENTS")
                 ? T("已安装。未发现客户端，安装客户端后请再次运行安装器。", "Installed. No client detected. Install a client and run setup again.")
                 : T("安装完成。请在空闲时重启已注册的客户端。", "Installed. Restart registered clients when idle.");
             install.Text = T("打开首页","Open home");
@@ -219,8 +219,8 @@ internal sealed partial class Setup : Form {
         bool home = (args.Length == 1 && args[0] == "--home") || (preview && args[0] == "--preview-home");
         if (args.Length == 1 && args[0] == "--local-home") {
             App = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Self.Location), ".."));
-            if (!File.Exists(Path.Combine(App, "bin", "hivanto.mjs"))) {
-                MessageBox.Show(T("请从 Hivanto 源码目录的 dist 文件夹启动。","Run from the dist folder in your Hivanto checkout."));
+            if (!File.Exists(Path.Combine(App, "bin", "hivantoji.mjs"))) {
+                MessageBox.Show(T("请从 Hivantoji 源码目录的 dist 文件夹启动。","Run from the dist folder in your Hivantoji checkout."));
                 return;
             }
             home = true;

@@ -6,7 +6,7 @@ import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {existsSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 
-export const settingsPath=join(process.env.HIVANTO_HOME||join(homedir(),'.hivanto'),'config.json');
+export const settingsPath=join(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'),'config.json');
 const clients=['codex','antigravity','deepseek'];
 const envKeys=new Set(['SWARM_AGY','SWARM_CODEX','SWARM_DSH_BIN','SWARM_DSH_MODEL','SWARM_LOCAL_URL',
   'SWARM_LOCAL_EFFORTS','SWARM_BRIDGE_CONFIG','SWARM_PYTHON','SWARM_CARGO','SWARM_TEST_TMPDIR','SWARM_DB']);
@@ -44,18 +44,18 @@ function save(file,text){
 }
 
 export function installDotSkill(){
-  installSkill('hivanto-watch-dot');
+  installSkill('hivantoji-watch-dot');
 }
 
-function installSkill(name='hivanto'){
+function installSkill(name='hivantoji'){
   const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills',name,'SKILL.md');
   const template=readFileSync(new URL('../skills/'+name+'/SKILL.md',import.meta.url),'utf8');
   const body=template.replace('{{LOCAL_READER}}',()=>JSON.stringify([realpathSync.native(process.execPath),
-    fileURLToPath(new URL('../bin/hivanto.mjs',import.meta.url)),'watch','dot-read','--feed']));
+    fileURLToPath(new URL('../bin/hivantoji.mjs',import.meta.url)),'watch','dot-read','--feed']));
   if(existsSync(file)){
     const previous=readFileSync(file,'utf8');
     if(previous===body)return;
-    if(!previous.includes('<!-- managed by hivanto init -->'))throw Error('已有同名自定义技能，未覆盖 '+file);
+    if(!previous.includes('<!-- managed by hivantoji init -->'))throw Error('已有同名自定义技能，未覆盖 '+file);
     writeFileSync(file+'.'+randomUUID()+'.bak',previous,{flag:'wx',mode:0o600});
   }
   save(file,body);
@@ -73,7 +73,7 @@ export async function configure(prev,args,refresh=false,failures){
   const {launch}=await import('./chat.mjs');
   const rt=await providers();
   const selected=v.client||prev.clients||clients.filter(id=>rt.client(id)?.available);
-  if(!selected.length)throw Error('未检测到客户端。请先运行 hivanto doctor');
+  if(!selected.length)throw Error('未检测到客户端。请先运行 hivantoji doctor');
   const config=validate({
     clients:[...new Set(selected)],
     allowDirs:[...new Set((v['allow-dir']||prev.allowDirs||[]).map(p=>realpathSync.native(resolve(p))))],
@@ -89,16 +89,16 @@ export async function configure(prev,args,refresh=false,failures){
   }
   if(v['dry-run'])return console.log(JSON.stringify({file:settingsPath,...config},null,2));
   if(!refresh)save(settingsPath,JSON.stringify(config,null,2)+'\n');
-  console.log('Hivanto · '+settingsPath);
+  console.log('Hivantoji · '+settingsPath);
   for(const id of config.clients){
     try{
       await launch([id,'--register',...flags]);
       if(id==='codex'){
         installSkill();
-        const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','hivanto-watch-dot','SKILL.md');
-        if(existsSync(file)&&readFileSync(file,'utf8').includes('<!-- managed by hivanto init -->'))installDotSkill();
+        const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','hivantoji-watch-dot','SKILL.md');
+        if(existsSync(file)&&readFileSync(file,'utf8').includes('<!-- managed by hivantoji init -->'))installDotSkill();
       }
-      console.log(id+' · 已注册 hivanto');
+      console.log(id+' · 已注册 hivantoji');
     }catch(e){
       if(!failures)throw e;
       failures.push(id);
@@ -111,7 +111,7 @@ export async function doctor(config,version){
   const {providers}=await import('./providers.mjs');
   const rt=await providers();
   const git=execFileSync('git',['--version'],{encoding:'utf8',windowsHide:true}).trim();
-  console.log('Hivanto '+version+' · Node '+process.version+' · '+git);
+  console.log('Hivantoji '+version+' · Node '+process.version+' · '+git);
   console.log('配置 '+settingsPath+(existsSync(settingsPath)?'':'（未初始化）'));
   for(const id of clients){
     const client=rt.client(id);

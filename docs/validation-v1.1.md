@@ -1,10 +1,10 @@
-# Hivanto v1.1.0 桌面验收
+# Hivantoji v1.1.0 桌面验收
 
 2026-12-30 · Windows · Node.js 26.14.0 · Git 2.56.1
 
 ## 12 个实际完成的批次
 
-DeepSeek Harness、Antigravity 和 Codex 各用四个全新项目对话启动四种模式。DeepSeek 与 Antigravity 在桌面输入框中输入中文指令，Codex 通过桌面应用新建项目对话并切到前台。每批由对话主控调用 Hivanto，未向客户端提供任务文件。以下只列完成的批次，另有升级及参数校验期间的重试，见下文。
+DeepSeek Harness、Antigravity 和 Codex 各用四个全新项目对话启动四种模式。DeepSeek 与 Antigravity 在桌面输入框中输入中文指令，Codex 通过桌面应用新建项目对话并切到前台。每批由对话主控调用 Hivantoji，未向客户端提供任务文件。以下只列完成的批次，另有升级及参数校验期间的重试，见下文。
 
 “可见事件”列是工作台首个和最后一个可见渲染回执中的事件数。每批均记录到 `done` 回执且末帧事件数等于数据库终态。回执由页面在可见、跟随最新状态并完成绘制后发送。它不能证明每次中间刷新都被人眼看到。成员数不含主控。消息数包括委派、已观测到的定向通信和交付，省略内部推理与未公开通信。
 
@@ -38,11 +38,11 @@ DeepSeek Harness、Antigravity 和 Codex 各用四个全新项目对话启动四
 | Codex | `isSingleVendor` | `swarm/3ee7e4670eca` | `22773951` |
 | Codex | `countNested` | `swarm/8df59d841a2f` | `3195b048` |
 
-逐批核对 Git 目标分支、测试与审查记录。每个分支都有两个成员提交，最终指针等于测试通过且审查批准的候选提交，差异仅包含计划内的两个文件。验收代码保留在上述本地分支，不合入验收工程主分支，也不随 Hivanto 发布。
+逐批核对 Git 目标分支、测试与审查记录。每个分支都有两个成员提交，最终指针等于测试通过且审查批准的候选提交，差异仅包含计划内的两个文件。验收代码保留在上述本地分支，不合入验收工程主分支，也不随 Hivantoji 发布。
 
 ## 可见范围与重试
 
-- DeepSeek 桌面侧栏插件自动打开。Antigravity 和 Codex 使用原生浏览器面板。客户端仍可要求批准工具或本机地址，Antigravity 的一次验证确认了本机地址的单次访问权限。宿主可能使用浏览器助手显示页面，此类界面操作不计入 Hivanto 任务成员。
+- DeepSeek 桌面侧栏插件自动打开。Antigravity 和 Codex 使用原生浏览器面板。客户端仍可要求批准工具或本机地址，Antigravity 的一次验证确认了本机地址的单次访问权限。宿主可能使用浏览器助手显示页面，此类界面操作不计入 Hivantoji 任务成员。
 - DeepSeek 和 Antigravity 的 ACP 在这些批次中没有逐个公开子成员结束状态。主控确认任务完成后，面板仍保留成员的「未确认」状态。未观察到的后续通信不计数。不能据此推断厂商全部内部活动。
 - 初次 Codex 对话复用了旧工具声明。加入注册版本 `--schema 1.1` 后在新对话复验。一次计划把测试命令填入 `tests`，校验拒绝派发，已在工具说明和错误提示中明确要求相对文件路径。DeepSeek 的一次目标含测试字符串 `'solo'`，修复误判后重新用新对话完成。
 - 独立工作台按项目读取同一安装的 12 个批次，逐一用 Chromium 核对下级数量、消息计数、结束位置、只读状态及跨厂商工作树。另用临时数据库验证跨项目隔离和只读访问不干扰运行中的调度器。
@@ -53,7 +53,7 @@ DeepSeek Harness、Antigravity 和 Codex 各用四个全新项目对话启动四
 
 本机回归覆盖 93 项工作台和 CLI 测试、67 项 Bridge 测试及 306 项 Python 测试，均通过。Bridge 启用真实 Python 与 Rust 运行器。两套 Chromium 检查通过，覆盖模式切换、嵌套委派、单向筛选、双方通信、公告板、工作树、断点控件和嵌入式面板。
 
-在不加载原用户配置的环境下，首次检查漏掉了安装在 `~/.hivanto/bin` 的 Antigravity CLI。补充查找路径后，`doctor` 能识别三端。单测另行验证自定义安装目录和 `SWARM_AGY` 优先级。
+在不加载原用户配置的环境下，首次检查漏掉了安装在 `~/.hivantoji/bin` 的 Antigravity CLI。补充查找路径后，`doctor` 能识别三端。单测另行验证自定义安装目录和 `SWARM_AGY` 优先级。
 
 ## 工作台截图
 
@@ -61,8 +61,8 @@ DeepSeek Harness、Antigravity 和 Codex 各用四个全新项目对话启动四
 
 > 本文的工作台截图于 v1.3.1 使用原批次的脱敏记录重新生成。验收数据和结论仍对应原版本。
 
-![Codex 原生两级子智能体](hivanto-native.png)
+![Codex 原生两级子智能体](hivantoji-native.png)
 
-![Antigravity 主控的跨厂商嵌套委派和消息方向](hivanto-nested.png)
+![Antigravity 主控的跨厂商嵌套委派和消息方向](hivantoji-nested.png)
 
 [安装、使用与复测命令](../README.md) · [模式与嵌套参数](../host/README.md#模式与嵌套参数)

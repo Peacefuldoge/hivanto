@@ -12,7 +12,7 @@ import {providers,load} from './providers.mjs';
 export function connection(config){
   const {lead,root,scope,max,quiet,allowed}=config;
   const location=allowed?allowed.flatMap(path=>['--allow-dir',path]):['--root',root];
-  const entry=config.unified?[fileURLToPath(new URL('../bin/hivanto.mjs',import.meta.url)),'mcp']:
+  const entry=config.unified?[fileURLToPath(new URL('../bin/hivantoji.mjs',import.meta.url)),'mcp']:
     [fileURLToPath(new URL('./native.mjs',import.meta.url))];
   // Some clients cache tool schemas by the exact command line across chats.
   const args=[...entry,lead,...(config.unified?['--schema','2.3.0']:[]),...(config.projects?['--projects']:[]),...location,
@@ -20,27 +20,27 @@ export function connection(config){
   return {command:realpathSync(process.execPath),args};
 }
 export function codexFlags({command,args}){
-  const key=args[1]==='mcp'?'hivanto':'workstation';
+  const key=args[1]==='mcp'?'hivantoji':'workstation';
   return ['-c','mcp_servers.'+key+'.command='+JSON.stringify(command),
     '-c','mcp_servers.'+key+'.args='+JSON.stringify(args)];
 }
 export function deepseekPatch(conn){
   const [provider,model]=JSON.parse(process.env.SWARM_DSH_MODEL||'["deepseek-account","deepseek-flash"]');
   return [{id:'agent-default-model',config:{provider,model}},
-    {insert:[{id:'mcp-hivanto',name:'@deepseek-ai/dsh-mcp-client',
-      config:{serverName:'hivanto',transport:'stdio',...conn}}]}];
+    {insert:[{id:'mcp-hivantoji',name:'@deepseek-ai/dsh-mcp-client',
+      config:{serverName:'hivantoji',transport:'stdio',...conn}}]}];
 }
 export function desktopPatch(text,conn){
-  const start='# BEGIN hivanto',end='# END hivanto';
+  const start='# BEGIN hivantoji',end='# END hivantoji';
   const a=text.indexOf(start),b=text.indexOf(end);
   if((a===-1)!==(b===-1)||a>b||a!==text.lastIndexOf(start)||b!==text.lastIndexOf(end))
     throw Error('工作台配置标记有冲突');
   if(a>=0){
     const block=text.slice(a+start.length,b).trim();
-    if(!/^- \{.*\}$/.test(block)||!block.includes('"mcp-hivanto"'))throw Error('配置块已被手动修改');
+    if(!/^- \{.*\}$/.test(block)||!block.includes('"mcp-hivantoji"'))throw Error('配置块已被手动修改');
     text=text.slice(0,a)+text.slice(b+end.length);
   }
-  if(text.includes('mcp-hivanto'))throw Error('已有手动配置，请检查同名插件');
+  if(text.includes('mcp-hivantoji'))throw Error('已有手动配置，请检查同名插件');
   const rows=text.split(/\r?\n/).filter(l=>l.trim()&&!l.trim().startsWith('#'));
   if(rows.length===1&&rows[0].trim()==='[]')text=text.replace(/^\[\][ \t]*\r?$/m,'');
   else if(rows.length&&!rows[0].startsWith('- '))throw Error('仅支持标准的 DeepSeek YAML 列表配置');
@@ -57,8 +57,8 @@ async function registerDesktop(conn,install){
     const manifest=JSON.parse(await readFile(join(profile,'package.json'),'utf8'));
     let linked=false;
     try{
-      linked=manifest.dsh?.profile?.bundles?.includes('dsh-hivanto')&&
-        realpathSync.native(join(profile,'node_modules','dsh-hivanto'))===realpathSync.native(plugin);
+      linked=manifest.dsh?.profile?.bundles?.includes('dsh-hivantoji')&&
+        realpathSync.native(join(profile,'node_modules','dsh-hivantoji'))===realpathSync.native(plugin);
     }catch(e){if(e.code!=='ENOENT')throw e;}
     if(!linked)await install(plugin);
   }
@@ -81,7 +81,7 @@ export async function launch(args){
   const conn=connection(config);
   if(print||register)conn.args.push('--registered');
   if(print){
-    console.log(JSON.stringify(lead==='deepseek'?deepseekPatch(conn).slice(1):{mcpServers:{hivanto:conn}},null,2));
+    console.log(JSON.stringify(lead==='deepseek'?deepseekPatch(conn).slice(1):{mcpServers:{hivantoji:conn}},null,2));
     return;
   }
   const {gitBase}=await load('workspace');
@@ -93,10 +93,10 @@ export async function launch(args){
     const child=spawn(client.command,argv,{cwd:root,env,stdio:'inherit',shell:false});
     child.once('error',fail).once('exit',code=>code===0?ok():fail(Error('客户端退出 · '+code)));
   });
-  if(lead==='codex')return run(register?['mcp','add','hivanto','--',conn.command,...conn.args]:codexFlags(conn));
+  if(lead==='codex')return run(register?['mcp','add','hivantoji','--',conn.command,...conn.args]:codexFlags(conn));
   if(lead==='antigravity'){
     if(!register)return run([]);
-    return run(['mcp','add','hivanto','--',conn.command,...conn.args]);
+    return run(['mcp','add','hivantoji','--',conn.command,...conn.args]);
   }
   const dshEnv=client.electronNode?{...process.env,ELECTRON_RUN_AS_NODE:'1'}:process.env;
   if(register){
