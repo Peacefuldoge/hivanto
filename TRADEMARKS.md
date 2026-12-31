@@ -1,8 +1,8 @@
 # 名称与标志 / Names and marks
 
-Hivanto 是产品名，「万朵集」为暂定中文名。本指南不表示任何名称或图形已注册，也不主张对普通词语、兔子或花朵题材的独占权。
+Hivanto 是产品名，「万朵叽」为中文名。本指南不表示任何名称或图形已注册，也不主张对普通词语、兔子或花朵题材的独占权。
 
-Hivanto is the product name. 万朵集 is a provisional Chinese name. This policy does not assert registration or exclusive rights in ordinary words, rabbits or flowers as subjects.
+Hivanto is the product name. 万朵叽 is its Chinese name. This policy does not assert registration or exclusive rights in ordinary words, rabbits or flowers as subjects.
 
 | 场景 / Context | 做法 / Guidance |
 | --- | --- |

@@ -1,7 +1,7 @@
 <a name="hivanto"></a>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 <p align="center">
-  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto 万朵集 · 落日下的暮色花园，Watch 小兔抱着兔耳花坐在雏菊和风铃草之间"></a>
+  <a href="docs/hivanto.svg"><img src="docs/hivanto-hero.svg" width="100%" alt="Hivanto 万朵叽 · 落日下的暮色花园，Watch 小兔抱着兔耳花坐在雏菊和风铃草之间"></a>
 </p>
 
 <p align="center">
@@ -12,49 +12,55 @@
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
 </p>
 
-<p align="center"><strong>万朵集 · 从自由讨论到项目交付的多智能体协作</strong></p>
+<p align="center"><strong>万朵叽 · 从自由讨论到项目交付的多智能体协作</strong></p>
 
 <p align="center">
-  <a href="#安装与升级"><strong>一键安装</strong></a> ·
+  <a href="#安装与升级"><strong>安装与升级</strong></a> ·
   <a href="docs/features/install.md#1-准备环境">手动安装</a> ·
-  <a href="#从哪里打开-hivanto">选择入口</a> ·
   <a href="#第一次协作">第一次协作</a> ·
+  <a href="#从哪里打开-hivanto">选择入口</a> ·
+  <a href="#free-workspace">自由空间</a> ·
   <a href="#watch-与-dot">Watch 与 Dot</a> ·
-  <a href="#功能指南">功能指南</a> ·
-  <a href="docs/features/updates.md">升级已有安装</a>
+  <a href="#功能指南">功能指南</a>
 </p>
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
-## 自由空间 · 先讨论，再决定哪些成果进入项目
+## 安装与升级
 
-还没有仓库？在首页点 **新建空间**，或在客户端说「$hivanto，这次用自由模式，帮我讨论研究方案」。Hivanto 为这次工作准备独立目录。即使当前对话在项目里，也可以单独开一个自由空间。
+1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
+2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd) 使用命令行安装。
+3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
 
-1. **分开讨论。** 在一个空间里新建「文献评审」和「结果复核」两个对话。下次协作选回原对话，就能把多个批次放在一起查看。选择历史对话只整理记录，不会自动把旧消息发给模型。
-2. **挑选成果。** 打开 **文件与空间**，添加资料、预览文本，把成员的候选文件发布为成果。勾选 `plan.md`，选择已授权的项目并确认 **导入成果**。文件会复制到独立子目录，原件保留，项目里已有的文件不会被覆盖。
-3. **继续做成项目。** 也可以从 Windows 首页选择 **转为项目**，把选中的成果放到新目录。初始化 Git 和首次提交分别确认。切换对话关联只影响后续批次，运行中的任务留在原目录。
+**升级已有安装**　打开项目协作空间的「设置 → 版本与更新」，或在安装目录运行 `node bin/hivanto.mjs update`。[查看升级指南](docs/features/updates.md)
 
-[![自由空间演示，两个对话共五个批次，勾选 plan.md 导入 ResearchHub](docs/free-space-23-zh.png)](docs/free-spaces.md)
+### 启动万朵叽
 
-[查看多对话总览](docs/space-overview-23-zh.png) · [空间管理、项目绑定与文件交付](docs/free-spaces.md)
+安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivanto。v2.3.0 的安装器还可勾选 **创建桌面快捷方式**，默认不勾选。
 
-## 在 Git 项目中协作
+![Hivanto 工作空间首页，演示数据](installer/home-zh.png)
 
-[![Hivanto v2.3.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-23-zh.png)](docs/features/workbench.md)
+- **新建空间** 使用独立目录，支持多个对话、资料和交付成果。
+- **打开文件夹** 选择可信的普通目录，确认授权后即可协作。
+- **导入 Git 仓库** 选择已有提交的仓库根目录，使用代码协作、工作树和交付审阅。
+- **最近使用** 集中管理打开、重命名、归档和恢复。归档保留项目授权，撤销访问请选择「移除授权」。选中普通文件夹后可确认 **启用 Git**。Hivanto 只初始化仓库，请自行选择文件并创建首次提交。
 
-*项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
+源码安装时，在安装目录运行 `node bin/hivanto.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。运行 `node bin/hivanto.mjs space create` 新建空间。旧版 `project new` 仍可创建普通文件夹项目。如需指定客户端，请参考 `node bin/hivanto.mjs init --client codex`。[安装与项目管理](docs/features/install.md)
 
-## 手机查看 · 无需安装 App
+## 第一次协作
 
-在电脑的项目协作空间选择一个批次，点 **手机查看**，选择与手机同网段的私有 IPv4 地址，选择 15、30、60、120 分钟或「无限制」，手动开启只读共享。默认 15 分钟。选择「无限制」后，请在用完时手动断开或停止工作台服务。用手机相机扫码，每 2 秒同步成员、进度、测试状态和最近 60 条协作消息。扫码后二维码失效。可随时点 **立即断开** 或顶部 **断开手机**，电脑上的任务继续运行。
+**没有仓库也能开始。** 从首页点「新建空间」，在浏览器点「新建协作」，选择客户端和模型，输入讨论目标，例如「请从开发和测试两个角度列出首版发布清单」。运行真实任务会消耗模型额度。
 
-**[v2.1.2 真机复测](docs/v2.1.md#live-zh)**　选择 120 分钟共享，手机扫码后可查看新版竖屏布局。测试完成后已断开共享。
+已有代码项目时，可以这样试用仓库分析。
 
-**[v2.1.0 真机实测](docs/v2.1.md#live-zh)**　手机扫码后正常显示协作面板。测试者在电脑上断开共享后，Codex、DeepSeek 和 Antigravity 继续协作并完成讨论。全程共 8 条消息，其中 4 条由两位成员直接互发。
+1. 导入 Git 仓库，然后在已注册的客户端中打开该项目并新建对话。
+2. 发送下面这段只读任务。
 
-<img src="docs/phone-21-zh.png" width="270" alt="手机竖屏只读视图，展示三位成员和一条演示讨论消息">
+   > 用 Hivanto 启动原生蜂群，打开工作台。请一名子智能体找出仓库的测试入口，再给它发消息，确认如何单独运行一个测试。等它回复后，列出命令和依据。只读，不运行测试，不修改文件。
 
-仅在可信局域网使用，HTTP 未加密。默认共享消息摘要，可单独勾选空间讨论正文，内容可能敏感。原生对话和代码任务始终只发摘要。关闭抽屉不会停止共享。详见[连接和故障排查](docs/v2.1.md)。
+3. 在「协作图」找到主控和成员，在「消息」核对追问与回复。准备开始开发时，参考[分工、测试与交付示例](docs/features/first-task.md)。
+
+> **使用前请确认授权范围。** 真实任务会消耗模型额度，代码编排会把授权范围内的相关代码发给所选厂商。测试脚本可能访问本机资源，请在可信环境中运行。[使用边界与验证](docs/features/verification.md)
 
 ## 从哪里打开 Hivanto
 
@@ -92,52 +98,25 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 </details>
 
-## 安装与升级
+<a name="free-workspace"></a>
 
-1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
-2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd) 使用命令行安装。
-3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
+## 自由空间 · 先讨论，再决定哪些成果进入项目
 
-### 从首页开始
+还没有仓库？在首页点 **新建空间**，或在客户端说「$hivanto，这次用自由模式，帮我讨论研究方案」。Hivanto 为这次工作准备独立目录。即使当前对话在项目里，也可以单独开一个自由空间。
 
-安装完成后点击 **打开首页**，以后可从 Windows 开始菜单打开 Hivanto。v2.3.0 的安装器还可勾选 **创建桌面快捷方式**，默认不勾选。
+1. **分开讨论。** 在一个空间里新建「文献评审」和「结果复核」两个对话。下次协作选回原对话，就能把多个批次放在一起查看。选择历史对话只整理记录，不会自动把旧消息发给模型。
+2. **挑选成果。** 打开 **文件与空间**，添加资料、预览文本，把成员的候选文件发布为成果。勾选 `plan.md`，选择已授权的项目并确认 **导入成果**。文件会复制到独立子目录，原件保留，项目里已有的文件不会被覆盖。
+3. **继续做成项目。** 也可以从 Windows 首页选择 **转为项目**，把选中的成果放到新目录。初始化 Git 和首次提交分别确认。切换对话关联只影响后续批次，运行中的任务留在原目录。
 
-![Hivanto 工作空间首页，演示数据](installer/home-zh.png)
+[![自由空间演示，两个对话共五个批次，勾选 plan.md 导入 ResearchHub](docs/free-space-23-zh.png)](docs/free-spaces.md)
 
-- **新建空间** 使用独立目录，支持多个对话、资料和交付成果。
-- **打开文件夹** 选择可信的普通目录，确认授权后即可协作。
-- **导入 Git 仓库** 选择已有提交的仓库根目录，使用代码协作、工作树和交付审阅。
-- **最近使用** 集中管理打开、重命名、归档和恢复。归档保留项目授权，撤销访问请选择「移除授权」。选中普通文件夹后可确认 **启用 Git**。Hivanto 只初始化仓库，请自行选择文件并创建首次提交。
+[查看多对话总览](docs/space-overview-23-zh.png) · [空间管理、项目绑定与文件交付](docs/free-spaces.md)
 
-源码安装时，在安装目录运行 `node bin/hivanto.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。运行 `node bin/hivanto.mjs space create` 新建空间。旧版 `project new` 仍可创建普通文件夹项目。如需指定客户端，请参考 `node bin/hivanto.mjs init --client codex`。[安装与项目管理](docs/features/install.md) · [升级已有安装](docs/features/updates.md)
+## 在 Git 项目中协作
 
-## 第一次协作
+[![Hivanto v2.3.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-23-zh.png)](docs/features/workbench.md)
 
-**没有仓库也能开始。** 从首页点「新建协作空间」，在浏览器点「新建协作」，选择客户端和模型，输入讨论目标，例如「请从开发和测试两个角度列出首版发布清单」。运行真实任务会消耗模型额度。
-
-已有代码项目时，可以这样试用仓库分析。
-
-1. 导入 Git 仓库，然后在已注册的客户端中打开该项目并新建对话。
-2. 发送下面这段只读任务。
-
-   > 用 Hivanto 启动原生蜂群，打开工作台。请一名子智能体找出仓库的测试入口，再给它发消息，确认如何单独运行一个测试。等它回复后，列出命令和依据。只读，不运行测试，不修改文件。
-
-3. 在「协作图」找到主控和成员，在「消息」核对追问与回复。准备开始开发时，参考[分工、测试与交付示例](docs/features/first-task.md)。
-
-> **使用前请确认授权范围。** 真实任务会消耗模型额度，代码编排会把授权范围内的相关代码发给所选厂商。测试脚本可能访问本机资源，请在可信环境中运行。[使用边界与验证](docs/features/verification.md)
-
-## 查看交付
-
-通过验收的代码批次可以在电脑项目协作空间点 **审阅交付**，逐行查看 Diff，点变更行写批注，复制到原对话返工。当前分支干净且仍在基线时可确认快进合并。安装并登录 GitHub CLI 后可查询 PR、推送并建 PR、跟踪 CI、重跑失败的 Actions 和确认合并。详见[使用范围与耐久测试](docs/v2.1.md)。
-
-项目协作空间、对话侧栏和嵌入卡片共用「交付」页。选择代码批次，点「资源」右侧的「交付」，查看各成员的依赖与提交、集成测试和审查结果。回放时，交付页仍展示该批次最新的验收状态。
-
-<details>
-<summary>展开 v2.0.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
-
-![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-23-zh.png)
-
-</details>
+*项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
 
 ## 对话与批次继承
 
@@ -165,6 +144,31 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 **可选的 Dot 巡检**　首次使用时，在安装目录运行 `node bin/hivanto.mjs watch dot-install`。开启本地摘要后，将复制的指令只发给自己已连接这台电脑的 Dot，核对首次读数和保存的巡检计划。工作台可手动记录确认进度，看到对话提醒后仍需另行核对手机通知。[设置与撤销授权](docs/features/watch.md#dot)
 
+## 查看交付
+
+通过验收的代码批次可以在电脑项目协作空间点 **审阅交付**，逐行查看 Diff，点变更行写批注，复制到原对话返工。当前分支干净且仍在基线时可确认快进合并。安装并登录 GitHub CLI 后可查询 PR、推送并建 PR、跟踪 CI、重跑失败的 Actions 和确认合并。详见[使用范围与耐久测试](docs/v2.1.md)。
+
+项目协作空间、对话侧栏和嵌入卡片共用「交付」页。选择代码批次，点「资源」右侧的「交付」，查看各成员的依赖与提交、集成测试和审查结果。回放时，交付页仍展示该批次最新的验收状态。
+
+<details>
+<summary>展开 v2.3.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
+
+![Hivanto 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-23-zh.png)
+
+</details>
+
+## 手机查看 · 无需安装 App
+
+在电脑的项目协作空间选择一个批次，点 **手机查看**，选择与手机同网段的私有 IPv4 地址，选择 15、30、60、120 分钟或「无限制」，手动开启只读共享。默认 15 分钟。选择「无限制」后，请在用完时手动断开或停止工作台服务。用手机相机扫码，每 2 秒同步成员、进度、测试状态和最近 60 条协作消息。扫码后二维码失效。可随时点 **立即断开** 或顶部 **断开手机**，电脑上的任务继续运行。
+
+**[v2.1.2 真机复测](docs/v2.1.md#live-zh)**　选择 120 分钟共享，手机扫码后可查看新版竖屏布局。测试完成后已断开共享。
+
+**[v2.1.0 真机实测](docs/v2.1.md#live-zh)**　手机扫码后正常显示协作面板。测试者在电脑上断开共享后，Codex、DeepSeek 和 Antigravity 继续协作并完成讨论。全程共 8 条消息，其中 4 条由两位成员直接互发。
+
+<img src="docs/phone-21-zh.png" width="270" alt="手机竖屏只读视图，展示三位成员和一条演示讨论消息">
+
+仅在可信局域网使用，HTTP 未加密。默认共享消息摘要，可单独勾选空间讨论正文，内容可能敏感。原生对话和代码任务始终只发摘要。关闭抽屉不会停止共享。详见[连接和故障排查](docs/v2.1.md)。
+
 ## 功能指南
 
 | 组织协作 | 你可以做什么 |
@@ -191,6 +195,14 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 | 高级用法 | [主控与代码编排](host/README.md) · [Bridge 任务树](bridge/README.md) · [Codex 原生技能](docs/guide.md) |
 | 发布与测试 | [版本记录](https://github.com/Peacefuldoge/hivanto/releases) · [测试命令与历次验收](docs/features/verification.md) |
 
+## 最近更新
+
+**v2.3.0 新增** · 在[自由空间](docs/free-spaces.md)组织多个对话，选择成果导入已有项目或创建新项目。首页统一管理空间、文件夹和 Git 仓库。支持跟随 Codex 项目变化，按对话记住监控开关。
+
+**v2.2.0 新增** · 安装不再选择仓库。可在首页新建空间、授权普通文件夹、导入 Git 仓库和管理最近项目。
+
+**v2.1.2 新增** · 手机查看新增 120 分钟和无限制选项，Windows 提供带 Watch 小兔的图形安装器。
+
 ## 授权说明
 
 | 内容 | 适用条款 |
@@ -200,11 +212,3 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 | 标志、Watch 角色美术、动画画面和截图 | [品牌资产许可](BRAND_LICENSE.md)及[名称使用指南](TRADEMARKS.md) |
 
 代码可商用。对外分发修改后的受覆盖文件时，需按 MPL 提供对应源码。独立发布衍生产品时请更换品牌图形并保留来源说明。详见[授权范围与署名示例](LICENSING.md)、[第三方声明](THIRD_PARTY_NOTICES.md)和[贡献说明](CONTRIBUTING.md)。
-
-## 最近更新
-
-**v2.3.0 新增** · 在[自由空间](docs/free-spaces.md)组织多个对话，选择成果导入已有项目或创建新项目。首页统一管理空间、文件夹和 Git 仓库。支持跟随 Codex 项目变化，按对话记住监控开关。
-
-**v2.2.0 新增** · 安装不再选择仓库。可在首页新建空间、授权普通文件夹、导入 Git 仓库和管理最近项目。
-
-**v2.1.2 新增** · 手机查看新增 120 分钟和无限制选项，Windows 提供带 Watch 小兔的图形安装器。

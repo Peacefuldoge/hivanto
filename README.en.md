@@ -7,7 +7,7 @@
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
   <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.3.0"><img alt="Hivanto v2.3.0" src="https://img.shields.io/badge/Hivanto-v2.3.0-6944c8?style=flat-square"></a>
-  <a href="#install"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
+  <a href="#install-and-upgrade"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
 </p>
@@ -15,43 +15,48 @@
 <p align="center"><strong>Coordinate agents from the first discussion to project delivery</strong></p>
 
 <p align="center">
-  <a href="#install"><strong>Install</strong></a> ·
-  <a href="#where-to-open-hivanto">Choose a view</a> ·
+  <a href="#install-and-upgrade"><strong>Install and upgrade</strong></a> ·
   <a href="#your-first-task">Your first task</a> ·
+  <a href="#where-to-open-hivanto">Choose a view</a> ·
+  <a href="#free-workspace">Free workspace</a> ·
   <a href="#watch-and-dot">Watch and Dot</a> ·
-  <a href="docs/features/updates.en.md">Upgrade</a> ·
   <a href="#feature-guides">Feature guides</a>
 </p>
 
 Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
-## Start in a free workspace
+## Install and upgrade
 
-Choose **New workspace** on the home screen or ask your client, “$hivanto, use a free workspace to plan a study.” Hivanto creates a separate directory. You can start there before you have a repository or while working in a project chat.
+1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
+2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd).
+3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
-1. **Organize discussions.** Create separate chats for a literature review and a results check. Select an existing workspace chat to group another run with it. Grouping runs does not automatically send previous messages to the model.
-2. **Choose what to share.** Open **Files and workspace** to add inputs, preview text and publish a member’s draft. Select `plan.md`, choose an authorized project and confirm **Import outputs**. Hivanto copies the selection into a new subfolder and keeps the originals.
-3. **Create a project.** From Windows home, turn selected outputs into a new project. Git initialization and the first commit each require confirmation. Changing the linked project affects future runs. Active work stays in its original directory.
+**Already installed?** Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivanto.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
 
-[![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-23-en.png)](docs/free-spaces.en.md)
+### Launch Hivanto
 
-[View the conversation overview](docs/space-overview-23-en.png) · [Manage workspaces, project links and files](docs/free-spaces.en.md)
+Click **Open home** after installation or launch Hivanto from the Windows Start menu. The v2.3.0 installer also offers **Create a desktop shortcut**, unchecked by default.
 
-## Work in a Git project
+![Hivanto project home](installer/home-en.png)
 
-[![Hivanto v2.3.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-23-en.png)](docs/features/workbench.en.md)
+- **New workspace** creates a managed directory for conversations, inputs and outputs.
+- **Open folder** authorizes a trusted local folder after confirmation.
+- **Import Git repo** opens a repository root with a commit for coding, worktrees and review.
+- **Recent** lets you open, rename, archive and restore workspaces. Archiving preserves access. Choose **Remove access** to revoke a grant. Select a plain folder and confirm **Enable Git** to initialize it. Choose what to stage and make the first commit yourself.
 
-*Project Workspace with sample data. Codex coordinates three agents implementing, testing and reviewing CSV export. Select a member to inspect the workflow or open Delivery to review commits and checks.*
+For a source install, run `node bin/hivanto.mjs setup` from the install directory. The CMD launcher does this automatically. Use `node bin/hivanto.mjs space create` to create a workspace. The legacy `project new` command continues to create a folder project. Use `node bin/hivanto.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md)
 
-## Phone view
+## Your first task
 
-Open a batch in Project Workspace, choose **Phone view**, select a private IPv4 interface on the phone’s subnet and enable sharing for 15 (default), 30, 60 or 120 minutes, or choose **No time limit** to share until you disconnect or stop the workspace service. Scan the one-use QR in the phone camera. The browser shows agents, progress, tests and the latest 60 messages every two seconds. Disconnect from the desktop at any time without cancelling the job.
+**Start without a repository.** Choose **New workspace** on the home screen, create a collaboration in the browser, select clients and models, and enter a goal such as “Draft a release checklist from the development and testing perspectives.” Live tasks use model credits.
 
-**[v2.1.2 phone check](docs/v2.1.md#live-en)** The tester confirmed the revised layout on a physical phone after selecting 120 minutes, then stopped sharing.
+For a coding project, import the repository, reopen your client and try this read-only request in a new project chat.
 
-**[v2.1.0 live test](docs/v2.1.md#live-en)** A tester scanned the QR code and confirmed the dashboard displayed on a physical phone. After the tester stopped sharing on the desktop, Codex, DeepSeek and Antigravity finished the discussion. Four of the eight messages went directly between the two workers.
+> Use Hivanto to open the workbench and start a native swarm. Ask one agent to find the test entry point. Follow up by asking how to run a single test. Wait for its reply and report the command and supporting evidence. Do not run tests or change files.
 
-Use a trusted LAN only. HTTP is unencrypted. Messages are summarized by default. Workspace discussion text requires explicit opt-in and may be sensitive. Native chats and code always use summaries. Closing the drawer leaves sharing active. [Details and offline soak tests](docs/v2.1.md#english)
+Find the coordinator and agent in **Graph**. Open **Messages** to check the follow-up and reply.
+
+> **Check the scope before starting.** Live tasks use model quota. Code tasks send relevant files within the authorized scope to the selected providers. Test scripts can access local resources. Run them in a trusted environment.
 
 ## Where to open Hivanto
 
@@ -89,49 +94,25 @@ Reopening the same project reuses its background service. When there are no conn
 
 </details>
 
-## Install
+<a name="free-workspace"></a>
 
-1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd).
-3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
+## Start in a free workspace
 
-### Project home
+Choose **New workspace** on the home screen or ask your client, “$hivanto, use a free workspace to plan a study.” Hivanto creates a separate directory. You can start there before you have a repository or while working in a project chat.
 
-Click **Open home** after installation or launch Hivanto from the Windows Start menu. The v2.3.0 installer also offers **Create a desktop shortcut**, unchecked by default.
+1. **Organize discussions.** Create separate chats for a literature review and a results check. Select an existing workspace chat to group another run with it. Grouping runs does not automatically send previous messages to the model.
+2. **Choose what to share.** Open **Files and workspace** to add inputs, preview text and publish a member’s draft. Select `plan.md`, choose an authorized project and confirm **Import outputs**. Hivanto copies the selection into a new subfolder and keeps the originals.
+3. **Create a project.** From Windows home, turn selected outputs into a new project. Git initialization and the first commit each require confirmation. Changing the linked project affects future runs. Active work stays in its original directory.
 
-![Hivanto project home](installer/home-en.png)
+[![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-23-en.png)](docs/free-spaces.en.md)
 
-- **New workspace** creates a managed directory for conversations, inputs and outputs.
-- **Open folder** authorizes a trusted local folder after confirmation.
-- **Import Git repo** opens a repository root with a commit for coding, worktrees and review.
-- **Recent** lets you open, rename, archive and restore workspaces. Archiving preserves access. Choose **Remove access** to revoke a grant. Select a plain folder and confirm **Enable Git** to initialize it. Choose what to stage and make the first commit yourself.
+[View the conversation overview](docs/space-overview-23-en.png) · [Manage workspaces, project links and files](docs/free-spaces.en.md)
 
-For a source install, run `node bin/hivanto.mjs setup` from the install directory. The CMD launcher does this automatically. Use `node bin/hivanto.mjs space create` to create a workspace. The legacy `project new` command continues to create a folder project. Use `node bin/hivanto.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md) · [Updates](docs/features/updates.en.md)
+## Work in a Git project
 
-## Your first task
+[![Hivanto v2.3.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-23-en.png)](docs/features/workbench.en.md)
 
-**Start without a repository.** Choose **New workspace** on the home screen, create a collaboration in the browser, select clients and models, and enter a goal such as “Draft a release checklist from the development and testing perspectives.” Live tasks use model credits.
-
-For a coding project, import the repository, reopen your client and try this read-only request in a new project chat.
-
-> Use Hivanto to open the workbench and start a native swarm. Ask one agent to find the test entry point. Follow up by asking how to run a single test. Wait for its reply and report the command and supporting evidence. Do not run tests or change files.
-
-Find the coordinator and agent in **Graph**. Open **Messages** to check the follow-up and reply.
-
-> **Check the scope before starting.** Live tasks use model quota. Code tasks send relevant files within the authorized scope to the selected providers. Test scripts can access local resources. Run them in a trusted environment.
-
-## Check delivery
-
-Open **Review changes** on an accepted code batch to inspect the diff, annotate changed lines locally and copy feedback into the original chat. Confirm a fast-forward from a clean checkout at the original base. With authenticated GitHub CLI, check PRs, push and create a PR, monitor checks, rerun failed Actions and confirm a merge.
-
-Project Workspace, Conversation Panel and Inline Card share a Delivery tab next to Resources. Select a coding batch to review dependencies, commits, integration tests and approval. During replay, Delivery still shows the latest checks for that batch.
-
-<details>
-<summary>View the v2.0.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
-
-![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-23-en.png)
-
-</details>
+*Project Workspace with sample data. Codex coordinates three agents implementing, testing and reviewing CSV export. Select a member to inspect the workflow or open Delivery to review commits and checks.*
 
 ## Conversations and batches
 
@@ -156,6 +137,29 @@ Expand Watch to see sprouts when the batch starts, stems during execution, buds 
 </details>
 
 **Optional Dot checks.** In the installation directory, run `node bin/hivanto.mjs watch dot-install`. Enable the local summary and share the copied instructions only with your own connected Dot. Verify the first read and saved schedule in Dot. The workbench lets you record what you confirmed. A chat alert alone cannot confirm phone delivery. [Set up and revoke access](docs/features/watch.en.md#dot)
+
+## Check delivery
+
+Open **Review changes** on an accepted code batch to inspect the diff, annotate changed lines locally and copy feedback into the original chat. Confirm a fast-forward from a clean checkout at the original base. With authenticated GitHub CLI, check PRs, push and create a PR, monitor checks, rerun failed Actions and confirm a merge.
+
+Project Workspace, Conversation Panel and Inline Card share a Delivery tab next to Resources. Select a coding batch to review dependencies, commits, integration tests and approval. During replay, Delivery still shows the latest checks for that batch.
+
+<details>
+<summary>View the v2.3.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
+
+![Delivery in the Hivanto chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-23-en.png)
+
+</details>
+
+## Phone view
+
+Open a batch in Project Workspace, choose **Phone view**, select a private IPv4 interface on the phone’s subnet and enable sharing for 15 (default), 30, 60 or 120 minutes, or choose **No time limit** to share until you disconnect or stop the workspace service. Scan the one-use QR in the phone camera. The browser shows agents, progress, tests and the latest 60 messages every two seconds. Disconnect from the desktop at any time without cancelling the job.
+
+**[v2.1.2 phone check](docs/v2.1.md#live-en)** The tester confirmed the revised layout on a physical phone after selecting 120 minutes, then stopped sharing.
+
+**[v2.1.0 live test](docs/v2.1.md#live-en)** A tester scanned the QR code and confirmed the dashboard displayed on a physical phone. After the tester stopped sharing on the desktop, Codex, DeepSeek and Antigravity finished the discussion. Four of the eight messages went directly between the two workers.
+
+Use a trusted LAN only. HTTP is unencrypted. Messages are summarized by default. Workspace discussion text requires explicit opt-in and may be sensitive. Native chats and code always use summaries. Closing the drawer leaves sharing active. [Details and offline soak tests](docs/v2.1.md#english)
 
 ## Feature guides
 
@@ -185,6 +189,14 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 | Advanced use | [Orchestration](host/README.md) · [Bridge task trees](bridge/README.md) · [Codex skill](docs/guide.md) |
 | Releases and tests | [Releases](https://github.com/Peacefuldoge/hivanto/releases) · [Test commands and reports](docs/features/verification.en.md) |
 
+## Recent releases
+
+**New in v2.3.0** · Start in a [free workspace](docs/free-spaces.en.md), group runs by chat and move selected outputs into an existing or new project. Manage folders and Git repositories from one home, follow Codex project changes and save Watch preferences per chat.
+
+**New in v2.2.0** · Install without a repository, then create a workspace, open a folder or import a Git project from the new home screen.
+
+**New in v2.1.2** · Phone sharing adds 120 minutes and no time limit. Windows users can install with a graphical wizard featuring the Watch bunny.
+
 ## Licensing
 
 | Material | Terms |
@@ -194,11 +206,3 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 | Logos, Watch artwork, animation artwork and screenshots | [Separate brand asset terms](BRAND_LICENSE.md) · [Names and marks](TRADEMARKS.md) |
 
 Commercial use of the code is allowed. When distributing modified covered files, make their source available under the MPL. For a separately branded fork, replace the artwork and keep attribution. See [scope and credit examples](LICENSING.md), [third-party notices](THIRD_PARTY_NOTICES.md) and [contribution terms](CONTRIBUTING.md).
-
-## Recent releases
-
-**New in v2.3.0** · Start in a [free workspace](docs/free-spaces.en.md), group runs by chat and move selected outputs into an existing or new project. Manage folders and Git repositories from one home, follow Codex project changes and save Watch preferences per chat.
-
-**New in v2.2.0** · Install without a repository, then create a workspace, open a folder or import a Git project from the new home screen.
-
-**New in v2.1.2** · Phone sharing adds 120 minutes and no time limit. Windows users can install with a graphical wizard featuring the Watch bunny.

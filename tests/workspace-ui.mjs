@@ -85,12 +85,12 @@ try{
     assert.equal(await page.locator('.activity .watch-bunny .bunny').first().evaluate(el=>getComputedStyle(el).animationName),'none');
     if(!en){
       await page.selectOption('#language','zh-TW');
-      assert.equal(await page.innerText('.brandZh'),'萬朵集');
+      assert.equal(await page.innerText('.brandZh'),'萬朵嘰');
       await page.emulateMedia({colorScheme:'dark'});
       await shot('overview-tw-dark');
       await page.emulateMedia({colorScheme:'light'});
       await page.selectOption('#language','zh-CN');
-      assert.equal(await page.innerText('.brandZh'),'万朵集');
+      assert.equal(await page.innerText('.brandZh'),'万朵叽');
     }
     await page.click('[data-source=antigravity]');
     assert.equal(await page.locator('.activity').count(),2);
