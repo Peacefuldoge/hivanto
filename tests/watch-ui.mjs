@@ -31,7 +31,7 @@ try{
   await page.selectOption('#language','en');
   await page.locator('#watchWaiting:text("Waiting for chat identification")').waitFor();
   await page.selectOption('#language','zh-CN');
-  const snapshot={enabled:true,active:true,checkedAt:start,delivery:'accepted',incidents:[{code:'W04',member:'M1',at:start,open:false}]};
+  const snapshot={tint:['#ffbfda','#df508e','#ffdaea','#f27caf','#ffabcf'],enabled:true,active:true,checkedAt:start,delivery:'accepted',incidents:[{code:'W04',member:'M1',at:start,open:false}]};
   for(const [health,name] of Object.entries({normal:'Breathe',attention:'Hop',decision:'Tilt',done:'Dance',paused:'Sleep',offline:'Sigh'})){
     run.watch={...snapshot,health,dot:{enabled:true}};
     side.notify();
@@ -41,6 +41,10 @@ try{
     assert.ok(await page.locator('#watch .'+health).first().isVisible());
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
+  const fills=await page.locator('#watch svg[data-watch-bunny]').evaluate(svg=>
+    ['.ear path','.ear path+path','.held-flower','.paws','.bloom','.bloom path'].map(q=>getComputedStyle(svg.querySelector(q)).fill));
+  assert.deepEqual(fills,['rgb(255, 191, 218)','rgb(223, 80, 142)','rgb(223, 80, 142)',
+    'rgb(255, 218, 234)','rgb(242, 124, 175)','rgb(223, 80, 142)']);
   await page.click('#watch summary');
   const garden=page.locator('#watch .garden');
   assert.equal(await garden.isVisible(),false,'compact panel keeps text space');

@@ -227,6 +227,10 @@
       delete box.dataset.garden;
       return;
     }
+    for(let i=0;i<5;i++){
+      const color=watch.tint?.[i];
+      box.style.setProperty('--bunny-'+i,/^#[0-9a-f]{6}$/i.test(color)?color:'');
+    }
     const stage=gardenStage(run);
     const changed=box.dataset.batch!==run.id||(box.dataset.garden||'')!==stage;
     box.dataset.batch=run.id;

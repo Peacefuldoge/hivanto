@@ -36,8 +36,15 @@ const workspace=(()=>{
     n.translate=false;
     return n;
   };
-  function bunny(h){
+  function paintBunny(node,tint){
+    for(let i=0;i<5;i++){
+      const color=tint?.[i];
+      node.style.setProperty('--bunny-'+i,/^#[0-9a-f]{6}$/i.test(color)?color:'');
+    }
+  }
+  function bunny(h,tint){
     const b=el('span','watch-bunny');
+    paintBunny(b,tint);
     b.dataset.health=h;
     b.append($('watchBunny').content.cloneNode(true));
     b.title=health[h];
@@ -174,8 +181,8 @@ const workspace=(()=>{
       const h=mood(group);
       button.append(status(r),title);
       if(h){
-        const icon=bunny(h);
         const batch=group.find(row=>watched(row)&&row.watch.health===h);
+        const icon=bunny(h,batch.watch.tint);
         icon.title=health[h]+' · '+short(batch);
         button.append(icon);
       }
@@ -244,7 +251,7 @@ const workspace=(()=>{
     $('hint').textContent=monitor?'按批次查看巡检结果。选择一行可查看监控和 Dot 设置。':'查看空间中的对话和批次，回放协作或查看交付。';
     $('listTitle').textContent=monitor?'监控记录':'最近活动';
     const h=mood(rows);
-    $('pulse').replaceChildren(...(h?[bunny(h)]:[]),el('b','',h?health[h]:'未开启监控'));
+    $('pulse').replaceChildren(...(h?[bunny(h,rows.find(r=>watched(r)&&r.watch.health===h).watch.tint)]:[]),el('b','',h?health[h]:'未开启监控'));
     $('pulse').hidden=monitor;
     stats(rows);
     sources(rows);
@@ -267,7 +274,7 @@ const workspace=(()=>{
       const usage=el('div','usage');
       usage.append(el('span','',Number.isSafeInteger(r.tokens)?(r.partial?'≥ ':'')+r.tokens.toLocaleString():'—'),el('small','','Token'));
       const note=el('span','note'),h=mood([r]);
-      if(h)note.append(bunny(h),text(health[h]));
+      if(h)note.append(bunny(h,r.watch.tint),text(health[h]));
       else note.textContent=text(identity(r));
       item.append(title,time,usage,badge,note,el('span','arrow','›'));
       item.onclick=async()=>{
@@ -317,7 +324,7 @@ const workspace=(()=>{
       }
     }
     // Keep keyboard focus and animations intact across unchanged polls.
-    const signature=JSON.stringify([page,selected,currentId,followSession,rows.map(r=>[r.id,r.title,r.sessionId,r.alias,r.nativeTitle,r.ambiguous,r.recovered,r.status,r.watch?.health,r.watch?.enabled,r.tokens,r.activity,r.end])]);
+    const signature=JSON.stringify([page,selected,currentId,followSession,rows.map(r=>[r.id,r.title,r.sessionId,r.alias,r.nativeTitle,r.ambiguous,r.recovered,r.status,r.watch?.health,r.watch?.tint,r.watch?.enabled,r.tokens,r.activity,r.end])]);
     if(signature===last)return;
     last=signature;
     $('watchCount').textContent=String(rows.filter(watched).length);
@@ -429,6 +436,7 @@ const workspace=(()=>{
       headline.append(el('b'));
     }
     if(w?.enabled){
+      paintBunny(icon,w.tint);
       icon.dataset.health=w.health;
       icon.title=health[w.health];
       icon.toggleAttribute('data-record',state.status==='done'&&!w.active);

@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {fork} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {bindWatchChoice,watchDisabled,rememberWatch,forgetPendingWatch,manualWatchChoice} from './conversations.mjs';
+import {colorWatch} from './colors.mjs';
 import {readTask} from '../desktop-history.mjs';
 import {marker,watchDirectory} from './pulse.mjs';
 import {dotInfo,share,setupDot,publish,discard,confirmDot} from './dot.mjs';
@@ -30,6 +31,7 @@ export function connect(root){
   const db=new DatabaseSync(path(root));
   try{
     db.exec(`PRAGMA busy_timeout=1500; PRAGMA journal_mode=WAL;
+      CREATE TABLE IF NOT EXISTS bunny_colors(chat TEXT PRIMARY KEY,tint TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS subscriptions (
         id TEXT PRIMARY KEY, source TEXT NOT NULL, execution TEXT, channel TEXT,
         active INTEGER NOT NULL, muted INTEGER NOT NULL, checked INTEGER NOT NULL,
@@ -42,9 +44,9 @@ export function connect(root){
 
 function project(db,row,now=Date.now(),details=false){
   if(!row)return;
-  const {health,incidents,policy}=JSON.parse(row.snapshot);
+  const {health,incidents,policy,tint}=JSON.parse(row.snapshot);
   const dot=dotInfo(db,row,details);
-  return {enabled:true,alerts:policy||'all',...(dot?{dot}:{}),health:row.active&&now-row.checked>45000?'offline':health,
+  return {enabled:true,tint,alerts:policy||'all',...(dot?{dot}:{}),health:row.active&&now-row.checked>45000?'offline':health,
     checkedAt:row.checked,muted:!!row.muted,active:!!row.active,incidents,
     ...(row.channel?{delivery:delivery(db,row.id)}:{})};
 }
@@ -112,6 +114,7 @@ function record(db,root,row,state,now){
     heartbeatAt=Math.trunc(lstatSync(pulse).mtimeMs);
   }
   const {alerts,...snapshot}=evaluate(state,reset?null:previous,now,{heartbeatAt});
+  colorWatch(db,run,snapshot,reset?null:previous);
   snapshot.digest=digest(state);
   snapshot.policy=reset?'all':previous?.policy||'all';
   if(reset||!active)cancel(db,row.id);
@@ -254,8 +257,19 @@ export async function bindBatchWatch(root,source,run,{pending=false}={}){
     if(bindWatchChoice(current))await control(root,source,run.id,'start',{automatic:true});
     return;
   }
-  if(!bindWatchChoice(run)&&watchSnapshot(root,run.id,run.executionId)?.enabled)
-    await control(root,source,run.id,'stop',{automatic:true});
+  const enabled=bindWatchChoice(run);
+  if(!watchSnapshot(root,run.id,run.executionId)?.enabled)return;
+  if(!enabled)return control(root,source,run.id,'stop',{automatic:true});
+  const db=connect(root);
+  try{
+    transaction(db,run.id,()=>{
+      const row=fetchRow(db,run.id);
+      if(!row||row.execution!==(run.executionId||null)||row.source!==realpathSync.native(source))return;
+      const snapshot=JSON.parse(row.snapshot);
+      colorWatch(db,run,snapshot,{...snapshot});
+      db.prepare('UPDATE subscriptions SET snapshot=? WHERE id=?').run(JSON.stringify(snapshot),run.id);
+    });
+  }finally{db.close();}
 }
 
 export async function control(root,source,id,action,{automatic=false,notify=false,launch=wake,alerts,confirmation,feed}={}){

@@ -27,7 +27,7 @@ try{
       return {id,sessionId,lead,start:start-i*600000,activity:now-12000-i*600000,
         desktop:true,mode:'federated',status:done?'done':'running',tokens:7344-i*821,
         end:done?now-i*600000:undefined,
-        watch:health?{enabled:true,active:!done,alerts:'all',health,checkedAt:now-7000,incidents:[]}:undefined};
+        watch:health?{tint:i===1?['#ffbfda','#df508e','#ffdaea','#f27caf','#ffabcf']:undefined,enabled:true,active:!done,alerts:'all',health,checkedAt:now-7000,incidents:[]}:undefined};
     });
     const history=aggregate(sample);
     const agents=Object.fromEntries(['codex','antigravity','deepseek','codex'].map((name,i)=>[
@@ -65,6 +65,7 @@ try{
     assert.equal(await page.locator('.activity').count(),5);
     assert.equal(await page.locator('#sessions .conversation').count(),3);
     assert.equal(await page.locator('#pulse .watch-bunny').getAttribute('data-health'),'decision');
+    assert.equal(await page.locator('#pulse .held-flower').evaluate(el=>getComputedStyle(el).fill),'rgb(223, 80, 142)');
     await page.selectOption('#language',locale);
     for(const i of [2,1,0]){
       await page.locator('.conversation').nth(i).click();

@@ -8,7 +8,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {store} from '../host/store.mjs';
 import {serve} from '../host/server.mjs';
-import {watchSnapshot,control,connect,poll,list} from '../host/watch/service.mjs';
+import {bindBatchWatch,watchSnapshot,control,connect,poll,list} from '../host/watch/service.mjs';
 import {watchDirectory,marker} from '../host/watch/pulse.mjs';
 import {desktopHistory} from '../host/desktop-history.mjs';
 import {visual} from '../host/progress.mjs';
@@ -26,6 +26,43 @@ function fixture(t,lead='codex'){
   db.save(state);
   return {root,source,id,state,db};
 }
+
+test('Watch colors belong to a project and survive stop, late binding and palette exhaustion',async t=>{
+  const {root,source,state,db}=fixture(t);
+  const chat=n=>'codex:'+n.toString(16).padStart(24,'0');
+  const start=async sessionId=>{
+    const item=structuredClone(state);
+    const id=randomUUID();
+    Object.assign(item.run,{id,sessionId,executionId:randomUUID()});
+    db.save(item);
+    const {tint}=await control(root,source,id,'start',noWorker);
+    return {id,tint,item};
+  };
+  const rows=[];
+  for(let i=0;i<20;i++)rows.push(await start(chat(i)));
+  assert.equal(rows[0].tint[1],'#8e60df');
+  assert.equal(rows[1].tint[1],'#df508e');
+  assert.equal(rows[15].tint[1],'#db913d');
+  assert.equal(new Set(rows.map(r=>r.tint[1])).size,20);
+  for(const row of rows)for(const c of row.tint)assert.match(c,/^#[0-9a-f]{6}$/);
+  const other=fixture(t);
+  assert.deepEqual((await control(other.root,other.source,other.id,'start',noWorker)).tint,rows[0].tint);
+  const same=await start(chat(1));
+  assert.deepEqual(same.tint,rows[1].tint);
+  const late=await start();
+  late.item.run.sessionId=chat(1);
+  db.save(late.item);
+  await bindBatchWatch(root,source,late.item.run);
+  assert.deepEqual(watchSnapshot(root,late.id).tint,same.tint);
+  const stop=id=>control(root,source,id,'stop',noWorker);
+  await stop(rows[0].id);
+  await stop(rows[17].id);
+  assert.deepEqual((await start(chat(17))).tint,rows[17].tint);
+  assert.deepEqual((await start(chat(40))).tint,rows[0].tint);
+  assert.notEqual((await start(chat(0))).tint[1],rows[0].tint[1]);
+  assert.deepEqual(watchSnapshot(root,rows[2].id).tint,rows[2].tint);
+  assert.ok(list(root).every(row=>!('bunnyKey' in row)));
+});
 
 test('subscriptions pin the active run, preserve scheduler ownership and survive missing data',async t=>{
   const {root,source,id,state,db}=fixture(t,'antigravity');
