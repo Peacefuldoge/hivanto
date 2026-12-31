@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, rmdir } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname, delimiter, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {createQuotaReader} from './quota.mjs';
 
@@ -45,6 +45,28 @@ export async function providers() {
     ...(packaged&&{command:join(desktop,'DeepSeek Harness.exe'),available:existsSync(join(desktop,'DeepSeek Harness.exe')),
       electronNode:true,args:['--expose-internals',join(desktop,'resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'),'acp']})
   });
+  if (!registry.has('workbuddy')) {
+    const wbHome = env.WORKBUDDY_HOME || join(homedir(), '.workbuddy');
+    const wbCandidates = [
+      env.SWARM_WORKBUDDY,
+      join(dirname(process.execPath), 'node_modules', '@tencent-ai', 'codebuddy-code', 'bin', 'codebuddy'),
+      join(dirname(process.execPath), 'lib', 'node_modules', '@tencent-ai', 'codebuddy-code', 'bin', 'codebuddy'),
+      env.APPDATA && join(env.APPDATA, 'npm', 'node_modules', '@tencent-ai', 'codebuddy-code', 'bin', 'codebuddy'),
+      ...(env.PATH || '').split(delimiter).map(d => d.replace(/^"|"$/g, '')).filter(isAbsolute)
+        .map(d => join(d, 'node_modules', '@tencent-ai', 'codebuddy-code', 'bin', 'codebuddy'))
+    ].filter(Boolean);
+    const wbEntry = wbCandidates.find(existsSync);
+    const wbNative = wbEntry && /\.(?:exe|cmd|bat)$/i.test(wbEntry);
+    registry.set('workbuddy', {
+      id: 'workbuddy',
+      name: 'WorkBuddy',
+      kind: 'acp',
+      available: !!wbEntry,
+      desktop: existsSync(wbHome),
+      command: wbEntry ? (wbNative ? wbEntry : process.execPath) : undefined,
+      args: wbEntry ? (wbNative ? ['--acp'] : [wbEntry, '--acp']) : ['--acp']
+    });
+  }
   const api = localApi(env.SWARM_LOCAL_URL || 'http://127.0.0.1:11434/v1');
   const localEfforts = JSON.parse(env.SWARM_LOCAL_EFFORTS || '{}');
   if (registry.has('local')) throw Error('local 已保留给本机模型');

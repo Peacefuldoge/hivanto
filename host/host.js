@@ -405,7 +405,7 @@ async function init(){
     };
   }
   const lead=await api('lead')||'deepseek';
-  const rest=['deepseek','antigravity','codex'].filter(k=>k!==lead);
+  const rest=['deepseek','antigravity','codex','workbuddy'].filter(k=>k!==lead);
   add(list,lead,'分工与汇总');
   add(list,rest[0],'分析');
   add(list,rest[1],'独立复核');

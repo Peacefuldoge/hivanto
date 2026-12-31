@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.5.2"><img alt="Hivantoji v2.5.2" src="https://img.shields.io/badge/Hivantoji-v2.5.2-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.0"><img alt="Hivantoji v2.6.0" src="https://img.shields.io/badge/Hivantoji-v2.6.0-6944c8?style=flat-square"></a>
   <a href="#install-and-upgrade"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -14,7 +14,7 @@
 
 <p align="center"><strong>Coordinate agents across clients from the first discussion to project delivery</strong></p>
 
-Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
+Start in **Codex, Antigravity, DeepSeek Harness or WorkBuddy**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4"><img src="docs/hivantoji-demo-25-en.gif" width="768" alt="CSV export replay with sample data · team graph, direct messages and delivery"></a><br>
@@ -48,12 +48,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows installer
 
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.5.2/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.5.2/Install-Hivantoji.cmd).
+2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.0/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.0/Install-Hivantoji.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
 ### Upgrade an existing installation
 
-> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.5.2). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
 Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivantoji.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
 
@@ -220,6 +220,8 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 | Releases and tests | [Releases](https://github.com/Peacefuldoge/hivantoji/releases) · [Test commands and reports](docs/features/verification.en.md) |
 
 ## Recent releases
+
+**New in v2.6.0** · Added full **WorkBuddy** support: registers Hivantoji MCP into `~/.workbuddy/mcp.json` and installs skills into `~/.workbuddy/skills/hivantoji/` for WorkBuddy as a lead, and auto-discovers the official `@tencent-ai/codebuddy-code` CLI (`codebuddy --acp`) as a standard ACP v1 worker in single-provider and cross-provider runs.
 
 **New in v2.5.2** · Added a completion banner prompting you to jump to the Delivery tab; added a Batch Outcome Summary card on the Delivery tab (goal, one-line member summaries, changed files/deliverables, and final conclusion) with privacy redaction enabled by default and an on-demand toggle switch to reveal raw text locally.
 

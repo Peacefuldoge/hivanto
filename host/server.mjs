@@ -396,7 +396,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
               throw Error('原生模式请选择一名主控并说明目标');
             const spec=data.team[0],maxMembers=data.maxMembers??2;
             runtime.validate(spec);
-            if(!['deepseek','codex','antigravity'].includes(spec.id))throw Error('原生模式不支持此客户端');
+            if(!['deepseek','codex','antigravity','workbuddy'].includes(spec.id))throw Error('原生模式不支持此客户端');
             if(!Number.isInteger(maxMembers)||maxMembers<1||maxMembers>8||data.nested&&maxMembers<2)
               throw Error('成员上限应为 1–8，嵌套至少需要两名成员');
             const observer=await startObservation({lead:spec.id,root:inventoryRoot},runtime,data,

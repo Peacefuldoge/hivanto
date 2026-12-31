@@ -1,7 +1,7 @@
 // Native client launcher. No server or task file must be prepared by hand.
 import {spawn} from 'node:child_process';
 import {realpathSync} from 'node:fs';
-import {mkdtemp,writeFile,rm,readFile,rename,lstat} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,rm,readFile,rename,lstat} from 'node:fs/promises';
 import {tmpdir,homedir} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
@@ -70,6 +70,33 @@ async function registerDesktop(conn,install){
   await rename(temp,path);
   console.log('已更新桌面版工作台绑定，原配置备份在 '+temp+'.bak');
 }
+export function workbuddyPatch(text,conn){
+  let data={};
+  if(text&&text.trim()){
+    data=JSON.parse(text.replace(/^\uFEFF/,''));
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('WorkBuddy mcp.json 必须为 JSON 对象');
+  }
+  const servers=data.mcpServers&&typeof data.mcpServers==='object'&&!Array.isArray(data.mcpServers)?{...data.mcpServers}:{};
+  servers.hivantoji={type:'stdio',command:conn.command,args:conn.args};
+  return JSON.stringify({...data,mcpServers:servers},null,2)+'\n';
+}
+async function registerWorkBuddy(conn){
+  const dir=process.env.WORKBUDDY_HOME||join(homedir(),'.workbuddy');
+  await mkdir(dir,{recursive:true,mode:0o700});
+  const path=join(dir,'mcp.json');
+  let original='';
+  try{
+    if(!(await lstat(path)).isFile())throw Error('WorkBuddy mcp.json 不是常规文件');
+    original=await readFile(path,'utf8');
+  }catch(e){if(e.code!=='ENOENT')throw e;}
+  const updated=workbuddyPatch(original,conn);
+  if(original===updated)return;
+  const temp=path+'.'+randomUUID();
+  if(original)await writeFile(temp+'.bak',original,{flag:'wx',mode:0o600});
+  await writeFile(temp,updated,{flag:'wx',mode:0o600});
+  await rename(temp,path);
+  console.log('已更新 WorkBuddy MCP 配置：'+path+(original?'（备份在 '+temp+'.bak）':''));
+}
 export async function launch(args){
   const print=args.includes('--config'),register=args.includes('--register');
   const flags=args.filter(a=>!['--config','--register'].includes(a));
@@ -88,6 +115,12 @@ export async function launch(args){
   if(!config.allowed&&!await gitBase(root,true))throw Error('请在已有提交的 Git 根目录启动');
   if(config.allowed&&!register)throw Error('--allow-dir 用于注册，临时运行请用 --root');
   const client=(await providers()).client(lead);
+  if(lead==='workbuddy'&&register){
+    if(!client?.available&&!client?.desktop)throw Error('客户端不可用 · '+lead);
+    await registerWorkBuddy(conn);
+    console.log('请重启 WorkBuddy 以加载 Hivantoji MCP 服务。');
+    return;
+  }
   if(!client?.available)throw Error('客户端不可用 · '+lead);
   const run=(argv,env=process.env)=>new Promise((ok,fail)=>{
     const child=spawn(client.command,argv,{cwd:root,env,stdio:'inherit',shell:false});
@@ -97,6 +130,15 @@ export async function launch(args){
   if(lead==='antigravity'){
     if(!register)return run([]);
     return run(['mcp','add','hivantoji','--',conn.command,...conn.args]);
+  }
+  if(lead==='workbuddy'){
+    const dir=await mkdtemp(join(tmpdir(),'swarm-wb-'));
+    try{
+      const mcpFile=join(dir,'mcp.json');
+      await writeFile(mcpFile,workbuddyPatch('',conn),{mode:0o600});
+      await run([...client.args.filter(a=>a!=='--acp'),'--mcp-config',mcpFile]);
+    }finally{await rm(dir,{recursive:true,force:true});}
+    return;
   }
   const dshEnv=client.electronNode?{...process.env,ELECTRON_RUN_AS_NODE:'1'}:process.env;
   if(register){

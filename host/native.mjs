@@ -27,7 +27,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {workspace} from './workspace-launch.mjs';
 import {spaceRouter} from './space-router.mjs';
 
-export const harnesses=['deepseek','antigravity','codex'];
+export const harnesses=['deepseek','antigravity','codex','workbuddy'];
 // Some MCP clients filter KEY_* variables but retain Git's indexed count.
 // Preserve every complete pair, never combine keys with a different value.
 export function repairGitEnv(env){

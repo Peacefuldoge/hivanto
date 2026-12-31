@@ -47,7 +47,7 @@ export function policy(input,config,available){
   }
   if(input.driver)throw Error('driver 仅用于原生与独立模式');
   if(!available.includes(lead))throw Error('当前主控不可用');
-  const workers=mode==='homogeneous'?[lead]:available.filter(p=>p!==lead&&['deepseek','antigravity','codex'].includes(p));
+  const workers=mode==='homogeneous'?[lead]:available.filter(p=>p!==lead&&['deepseek','antigravity','codex','workbuddy'].includes(p));
   if(!workers.length)throw Error('需要可用的主控和至少一个其他客户端');
   if(input.taskType==='discussion'&&(input.jobs||input.tests||nested))
     throw Error('文字讨论不接受工作树或嵌套计划，请选代码模式或原生模式');

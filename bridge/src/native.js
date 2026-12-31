@@ -166,7 +166,7 @@ export function toolCatalog(actions,sessions,roots){
     id:z.string().uuid(),
     limits:z.record(z.string(),z.int().positive()).optional().describe('Only with explicit user authorization, raise the single tripped limit on resume.'),
     reassign:z.strictObject({
-      member:memberId,provider:z.enum(['codex','deepseek','antigravity']),
+      member:memberId,provider:z.enum(['codex','deepseek','antigravity','workbuddy']),
       confirm:z.string().regex(/^[a-f0-9]{24}$/).optional()
     }).optional()
   });

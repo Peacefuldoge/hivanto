@@ -2,7 +2,7 @@
 
 # Install Hivantoji
 
-> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.5.2). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
 [简体中文](install.md) · **English**
 
@@ -12,7 +12,7 @@ These steps were tested on Windows with PowerShell. On macOS and Linux, use `npm
 
 > Check Git, Node.js 22.16+ and npm. Clone https://github.com/Peacefuldoge/hivantoji.git into a separate directory under my home folder. For existing installs, verify the origin and preserve local changes, settings and grants. Run `node bin/hivantoji.mjs setup --dry-run` and `node bin/hivantoji.mjs setup` in the installation directory. Do not authorize any directories or projects. Report the version, registered clients and any login or restart steps.
 
-On Windows, double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.5.2/Hivantoji-Setup.exe) and choose **Install**. The unsigned online installer requires no project. Click **Open home** after setup or launch Hivantoji from the Start menu.
+On Windows, double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.0/Hivantoji-Setup.exe) and choose **Install**. The unsigned online installer requires no project. Click **Open home** after setup or launch Hivantoji from the Start menu.
 
 ## 1. Prerequisites
 
@@ -25,6 +25,7 @@ On Windows, double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/h
 | Codex | Install the desktop app and a CLI supporting MCP and app-server. Run `codex login` and open the app once to populate the model cache. |
 | Antigravity | Install the desktop app and [Antigravity CLI](https://antigravity.google/docs/getting-started/?platform=windows) with ACP and MCP support. Run `agy login`. If the app shipped without the CLI, put a trusted `agy.exe` on PATH or in `$HOME\.hivantoji\bin`, or set `SWARM_AGY` to its absolute path. |
 | DeepSeek Harness | Launch the desktop app and sign in to create the desktop profile. Use a version supporting ACP and `dsh plugin --profile desktop`. Testing used 0.4.0-rc.2. |
+| WorkBuddy | Install the WorkBuddy desktop app to register Hivantoji MCP into `~/.workbuddy/mcp.json` as a lead. To also dispatch WorkBuddy as an ACP worker, install the official CLI with `npm install -g @tencent-ai/codebuddy-code` and sign in via `codebuddy` (`/login`), or set `SWARM_WORKBUDDY` to its path. |
 
 Python project tests need Python 3.10+ and unittest. Rust tests need Cargo, rustc, a system linker, and cached dependencies. Normal startup requires none of those tools, Chromium, or a separate database.
 

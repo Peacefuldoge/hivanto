@@ -8,6 +8,9 @@ import {join} from 'node:path';
 import {localApi,providers,bridge} from '../host/providers.mjs';
 import {startTeam} from '../host/team.mjs';
 import {policy} from '../host/modes.mjs';
+import {workbuddyPatch} from '../host/chat.mjs';
+import {validate as validateSettings} from '../host/settings.mjs';
+import {binding} from '../host/native.mjs';
 import {progress} from '../host/progress.mjs';
 import {serve} from '../host/server.mjs';
 import {store} from '../host/store.mjs';
@@ -233,6 +236,19 @@ test('optional maxTurns customizes discussion round limit (1-6) and rejects inva
   // lead plan (1) + M3 (1) + M1 (5) + M2 (5) + lead summary (1) = 13 calls
   assert.equal(calls.length,13);
   assert.equal(batch.run.events.filter(e=>e.text==='ping').length,8);
+});
+test('workbuddy is supported as lead, federated worker, settings client, and MCP config patch target',()=>{
+  const patched=JSON.parse(workbuddyPatch('{"mcpServers":{"other":{"url":"https://example.com"}}}',{command:'node',args:['bin/hivantoji.mjs','mcp','workbuddy']}));
+  assert.deepEqual(patched.mcpServers.other,{url:'https://example.com'});
+  assert.deepEqual(patched.mcpServers.hivantoji,{type:'stdio',command:'node',args:['bin/hivantoji.mjs','mcp','workbuddy']});
+  assert.throws(()=>workbuddyPatch('[]',{command:'node',args:[]}),/JSON 对象/);
+  const cfg=binding(['workbuddy','--projects']);
+  assert.equal(cfg.lead,'workbuddy');
+  const fed=policy({goal:'review',mode:'federated',taskType:'discussion'},{lead:'workbuddy',max:4},['workbuddy','codex','antigravity']);
+  assert.deepEqual(fed.workers,['codex','antigravity']);
+  const asWorker=policy({goal:'review',mode:'federated',taskType:'discussion'},{lead:'antigravity',max:4},['antigravity','workbuddy']);
+  assert.deepEqual(asWorker.workers,['workbuddy']);
+  assert.deepEqual(validateSettings({clients:['workbuddy'],env:{SWARM_WORKBUDDY:'C:\\codebuddy'}}).clients,['workbuddy']);
 });
 test('invalid recipients and malformed replies stop synthesis',async()=>{
   for(const value of ['not json','{"report":"ok","messages":[{"to":"unknown","text":"x"}]}']){

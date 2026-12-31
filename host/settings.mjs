@@ -7,8 +7,8 @@ import {existsSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync}
 import {randomUUID} from 'node:crypto';
 
 export const settingsPath=join(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'),'config.json');
-const clients=['codex','antigravity','deepseek'];
-const envKeys=new Set(['SWARM_AGY','SWARM_CODEX','SWARM_DSH_BIN','SWARM_DSH_MODEL','SWARM_LOCAL_URL',
+const clients=['codex','antigravity','deepseek','workbuddy'];
+const envKeys=new Set(['SWARM_AGY','SWARM_CODEX','SWARM_DSH_BIN','SWARM_DSH_MODEL','SWARM_WORKBUDDY','WORKBUDDY_HOME','SWARM_LOCAL_URL',
   'SWARM_LOCAL_EFFORTS','SWARM_BRIDGE_CONFIG','SWARM_PYTHON','SWARM_CARGO','SWARM_TEST_TMPDIR','SWARM_DB']);
 const keys=['clients','allowDirs','scope','maxMembers','autoOpen','env'];
 const strings=a=>Array.isArray(a)&&a.length>0&&a.every(s=>typeof s==='string'&&s.trim());
@@ -47,8 +47,8 @@ export function installDotSkill(){
   installSkill('hivantoji-watch-dot');
 }
 
-function installSkill(name='hivantoji'){
-  const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills',name,'SKILL.md');
+function installSkill(name='hivantoji',base=process.env.CODEX_HOME||join(homedir(),'.codex')){
+  const file=join(base,'skills',name,'SKILL.md');
   const template=readFileSync(new URL('../skills/'+name+'/SKILL.md',import.meta.url),'utf8');
   const body=template.replace('{{LOCAL_READER}}',()=>JSON.stringify([realpathSync.native(process.execPath),
     fileURLToPath(new URL('../bin/hivantoji.mjs',import.meta.url)),'watch','dot-read','--feed']));
@@ -72,7 +72,7 @@ export async function configure(prev,args,refresh=false,failures){
   const {binding}=await import('./native.mjs');
   const {launch}=await import('./chat.mjs');
   const rt=await providers();
-  const selected=v.client||prev.clients||clients.filter(id=>rt.client(id)?.available);
+  const selected=v.client||prev.clients||clients.filter(id=>rt.client(id)?.available||(id==='workbuddy'&&rt.client(id)?.desktop));
   if(!selected.length)throw Error('未检测到客户端。请先运行 hivantoji doctor');
   const config=validate({
     clients:[...new Set(selected)],
@@ -85,7 +85,7 @@ export async function configure(prev,args,refresh=false,failures){
     '--max-members',String(config.maxMembers),...(config.autoOpen?[]:['--no-open'])];
   for(const id of config.clients){
     binding([id,...flags]);
-    if(!failures&&!v['dry-run']&&!rt.client(id)?.available)throw Error('客户端不可用 · '+id);
+    if(!failures&&!v['dry-run']&&!rt.client(id)?.available&&!(id==='workbuddy'&&rt.client(id)?.desktop))throw Error('客户端不可用 · '+id);
   }
   if(v['dry-run'])return console.log(JSON.stringify({file:settingsPath,...config},null,2));
   if(!refresh)save(settingsPath,JSON.stringify(config,null,2)+'\n');
@@ -97,6 +97,9 @@ export async function configure(prev,args,refresh=false,failures){
         installSkill();
         const file=join(process.env.CODEX_HOME||join(homedir(),'.codex'),'skills','hivantoji-watch-dot','SKILL.md');
         if(existsSync(file)&&readFileSync(file,'utf8').includes('<!-- managed by hivantoji init -->'))installDotSkill();
+      }
+      if(id==='workbuddy'){
+        installSkill('hivantoji',process.env.WORKBUDDY_HOME||join(homedir(),'.workbuddy'));
       }
       console.log(id+' · 已注册 hivantoji');
     }catch(e){
@@ -115,7 +118,8 @@ export async function doctor(config,version){
   console.log('配置 '+settingsPath+(existsSync(settingsPath)?'':'（未初始化）'));
   for(const id of clients){
     const client=rt.client(id);
-    console.log(id+' · '+(client?.available?'已检测到':'未检测到')+(config.clients?.includes(id)?' · 配置中':''));
+    const status=client?.available?'已检测到':(id==='workbuddy'&&client?.desktop?'已检测到桌面端（缺少 codebuddy CLI）':'未检测到');
+    console.log(id+' · '+status+(config.clients?.includes(id)?' · 配置中':''));
   }
   try{
     execFileSync('gh',['--version'],{stdio:'ignore',windowsHide:true,timeout:4000});

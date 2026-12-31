@@ -17,7 +17,7 @@ export function nativeAnswer(text){
 // Native collaboration runs outside the user's tree. No access requests are approved.
 export async function runNative(rt,{lead,goal,inheritedContext,limit,nested=false,model,effort},signal,emit){
   const provider=rt.client(lead);
-  if(!provider?.available||!['codex','deepseek','antigravity'].includes(lead))
+  if(!provider?.available||!['codex','deepseek','antigravity','workbuddy'].includes(lead))
     throw Error('该客户端没有可用的原生适配器');
   const {runAcp}=await load('acp');
   const {codex}=await load('resident');

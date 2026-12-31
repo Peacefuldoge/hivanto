@@ -27,7 +27,7 @@ function rejection(r){
 }
 
 function transfers(run){
-  const allowed=p=>['deepseek','antigravity','codex'].includes(p);
+  const allowed=p=>['deepseek','antigravity','codex','workbuddy'].includes(p);
   return (run.reassignments||[]).filter(r=>safeMember(r?.id)&&allowed(r.from)&&allowed(r.to))
     .map(r=>({id:r.id,from:r.from,to:r.to,seq:number(r.seq),t:number(r.t),afterCommits:number(r.afterCommits),
       ...(r.live===true?{live:true,units:number(r.units),completed:number(r.completed)}:{}),
@@ -50,11 +50,11 @@ const safeFailurePatterns=[
   /^M[1-8] 未返回合法 JSON$/,
   /^已熔断 · (?:calls|messages|tokens|seconds)$/,
   /^本机模型服务 HTTP \d{3}$/,
-  /^(?:(?:M[1-8]|lead) · )?(?:Codex|DeepSeek|Antigravity|ACP) (?:执行失败|工具执行失败，任务结果未验证|会话中断|超时|额度已耗尽)$/
+  /^(?:(?:M[1-8]|lead) · )?(?:Codex|DeepSeek|Antigravity|WorkBuddy|ACP) (?:执行失败|工具执行失败，任务结果未验证|会话中断|超时|额度已耗尽)$/
 ];
 const safeFailureCategories=[
   [/\b(?:429|rate[_\s-]?limit(?:ed)?|too many requests|quota(?:\s+exceeded|\s+exhausted)?|resource[_\s-]?exhausted|insufficient[_\s_]?quota)\b|额度(?:不足|已耗尽|用尽)|请求过于频繁|限流/i,'模型额度不足或请求频率受限'],
-  [/\b(?:401|403|unauthorized|unauthenticated|forbidden|invalid[_\s-]?api[_\s-]?key|auth(?:entication)?[_\s-]?(?:failed|error|expired)|token[_\s-]?expired)\b|未登录|鉴权失败|认证失败|登录已过期/i,'客户端未登录或鉴权失效'],
+  [/\b(?:401|403|unauthorized|unauthenticated|forbidden|invalid[_\s-]?api[_\s-]?key|auth(?:entication)?[_\s-]?(?:failed|error|expired|required)|token[_\s-]?expired)\b|未登录|鉴权失败|认证失败|登录已过期/i,'客户端未登录或鉴权失效'],
   [/\b(?:etimedout|timed?\s*out|timeout|deadline[_\s-]?exceeded|504)\b|超时/i,'模型请求或执行超时'],
   [/\b(?:econnrefused|econnreset|enotfound|ehostunreach|enetunreach|fetch failed|network error|socket hang up|502|503|service unavailable|bad gateway)\b|连接中断|无法连接|网络错误|服务不可用/i,'模型服务连接失败或暂不可用'],
   [/\b(?:context[_\s-]?length[_\s-]?exceeded|maximum context length|prompt is too long|token limit)\b|上下文(?:长度)?超限/i,'模型上下文长度超限']
