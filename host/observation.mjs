@@ -82,7 +82,7 @@ async function discussion(rt,lead,input,policy,save){
     const info=await rt.probe(spec.id,spec.model||'');
     team.push({...spec,automatic:!entry.model&&!entry.effort&&!(spec.id==='deepseek'&&process.env.SWARM_DSH_MODEL),role:entry.role,model:info.model,effort:spec.effort||''});
   }
-  return startTeam({goal:input.goal,team,mode,limits:input.limits,decisions:input.decisions,inheritedContext:input.inheritedContext},rt,save);
+  return startTeam({goal:input.goal,team,mode,maxTurns:input.maxTurns,limits:input.limits,decisions:input.decisions,inheritedContext:input.inheritedContext},rt,save);
 }
 
 import {raise} from './guard.mjs';

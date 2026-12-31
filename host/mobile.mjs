@@ -17,7 +17,7 @@ import {networkInterfaces} from 'node:os';
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {isIPv4} from 'node:net';
-import {describe} from './progress.mjs';
+import {describe,safeFailure} from './progress.mjs';
 
 const page=readFileSync(new URL('./phone.html',import.meta.url));
 const script=Buffer.concat(['phone.js','decisions.js'].map(name=>readFileSync(new URL(name,import.meta.url))));
@@ -59,7 +59,11 @@ export function phoneView(state,includeText=false,scrub=String){
   for(const a of agents)if(status!=='running'&&['idle','running'].includes(a.status))a.status=status;
   const checks=(state.checks||[]).at(-1);
   const phase=['plan','work','test','review','decision','summary','done'].includes(state.phase)?state.phase:'';
-  return {status,phase,agents,messages:messages.slice(-60),total:messages.length,
+  const lastFailed=status==='failed'?run.events.findLast(e=>e.kind==='failed'):null;
+  const failure=status==='failed'?(lastFailed?.rejection&&/^M[1-8]$/.test(lastFailed.rejection.member)&&typeof lastFailed.rejection.code==='string'
+    ?lastFailed.rejection.member+' 交付拒收 · '+lastFailed.rejection.code
+    :safeFailure(lastFailed?.text)||safeFailure(run.result)||''):'';
+  return {status,phase,...(failure?{failure}:{}),agents,messages:messages.slice(-60),total:messages.length,
     tested:checks?checks.test?.passed===true:null,approved:typeof checks?.review?.approved==='boolean'?checks.review.approved:null};
 }
 
@@ -80,7 +84,7 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
     const iface=interfaces().find(x=>x.address===address);
     if(opening||active||!iface||![15,30,60,120,'unlimited'].includes(minutes)||!read(id))throw Error('请选择有效的批次和局域网地址，或先断开当前共享');
     const state=read(id),epoch=state?.run.guard?.epoch;
-    if(typeof control!=='boolean'||control&&(!decide||!epoch||state.run.status!=='running'||![15,30].includes(minutes)))throw Error('审批仅限运行中的受管批次，选择 15 或 30 分钟');
+    if(typeof control!=='boolean'||control&&(!decide||!epoch||state.run.status!=='running'||![30,60,'unlimited'].includes(minutes)))throw Error('审批仅限运行中的受管批次，选择 30 分钟、60 分钟或无限制');
     const credentialsForHost=credentials(address,tls);
     opening=true;
     const key=()=>randomBytes(32).toString('base64url');

@@ -51,7 +51,9 @@ window.hivantojiLabels = {
   "审阅交付":["審閱交付","Review changes"],
   "仅限 HTTPS 私网。扫码凭据两分钟内一次有效，请勿转发。关闭抽屉不会断开共享。":["僅限 HTTPS 私網。掃碼憑據兩分鐘內一次有效，請勿轉發。關閉面板不會中斷分享。","Private HTTPS only. Scan once within two minutes. Keep the QR private. Closing the drawer leaves sharing active."],
   "开启限时审批":["開啟限時審批","Start limited approvals"],
+  "开启审批共享":["開啟審批分享","Start approval sharing"],
   "允许审批、查看决策内容与暂停派发（15 或 30 分钟，可能含敏感信息）":["允許審批、查看決策內容與暫停派發（15 或 30 分鐘，可能含敏感資訊）","Allow decisions, including sensitive text, and pause dispatch (15 or 30 minutes)"],
+  "允许审批、查看决策内容与暂停派发（30 分钟、60 分钟或无限制，可能含敏感信息）":["允許審批、查看決策內容與暫停派發（30 分鐘、60 分鐘或無限制，可能含敏感資訊）","Allow decisions, including sensitive text, and pause dispatch (30 min, 60 min, or no limit)"],
   "手机共享已关闭，请配置 HTTPS 证书与私钥（参见 v2.5 指南）":["手機分享已關閉，請設定 HTTPS 憑證與私鑰（參見 v2.5 指南）","Phone sharing is off. Configure an HTTPS certificate and key (see v2.5 guide)."],
   "执行护栏与人工决策":["執行護欄與人工決策","Execution limits and human decisions"],
   "执行护栏与决策":["執行護欄與決策","Limits and decisions"],
@@ -1204,5 +1206,13 @@ window.hivantojiLabels = {
   "检查断点与工作树": ["檢查中斷點與工作樹", "Checking checkpoint and worktrees"],
   "交付已停止": ["交付已停止", "Delivery stopped"],
   "成员交付未完成": ["成員交付未完成", "Agent delivery incomplete"],
-  "依赖交付": ["相依項目交付", "Dependency delivered"]
+  "依赖交付": ["相依項目交付", "Dependency delivered"],
+  "异常原因": ["異常原因", "Failure reason"],
+  "执行失败，请在主控对话查看原因": ["執行失敗，請在主控對話查看原因", "Execution failed. Check the lead conversation for details."],
+  "收件人已达轮次上限": ["收件人已達輪次上限", "recipient reached the round limit"],
+  "模型额度不足或请求频率受限": ["模型額度不足或請求頻率受限", "Model quota exhausted or rate limited"],
+  "客户端未登录或鉴权失效": ["用戶端未登入或驗證失效", "Client not signed in or authentication failed"],
+  "模型请求或执行超时": ["模型請求或執行逾時", "Model request or execution timed out"],
+  "模型服务连接失败或暂不可用": ["模型服務連線失敗或暫不可用", "Model service connection failed or unavailable"],
+  "模型上下文长度超限": ["模型上下文長度超限", "Model context length exceeded"]
 };

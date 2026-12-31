@@ -109,4 +109,12 @@ test('phone projection excludes chat, code, paths and instructions, and limits p
   assert.equal(share.enabled,false);
   await assert.rejects(share.start({address:'0.0.0.0',minutes:15}));
   for(const minutes of [90,0,-1,null,undefined,'120','0',Infinity])await assert.rejects(share.start({...network,minutes}));
+  const failedKnown=phoneView({kind:'discussion',run:{status:'failed',result:'M1 · 429 rate limit exceeded for /secret',
+    agents:{'/root':{name:'antigravity'}},events:[{who:'/root',kind:'failed',text:'M1 · 429 rate limit exceeded for /secret',t:1}]}});
+  assert.equal(failedKnown.failure,'M1 · 模型额度不足或请求频率受限');
+  assert.doesNotMatch(JSON.stringify(failedKnown),/secret/);
+  const failedPrivate=phoneView({kind:'discussion',run:{status:'failed',result:'private internal error',
+    agents:{'/root':{name:'antigravity'}},events:[{who:'/root',kind:'failed',text:'private internal error',t:1}]}});
+  assert.equal(failedPrivate.failure,undefined);
+  assert.doesNotMatch(JSON.stringify(failedPrivate),/private/);
 });

@@ -33,9 +33,15 @@ function render(s){
   row.append(el('h1',labels[s.status]),el('strong',count+' / '+s.agents.length+' '+labels.done));
   top.append(row,bar);
   if(phases[s.phase])top.append(el('div',phases[s.phase]));
+  if(s.status==='failed'){
+    const note=el('p',t('异常原因：','Failure: ','異常原因：')+(s.failure||t('执行失败，请在主控对话查看原因','Execution failed. Check the lead conversation.','執行失敗，請在主控對話查看原因')));
+    note.className='failure';
+    top.append(note);
+  }
   if(s.budget)top.append(el('p',usageLine(s.budget)+' · '+t('待决策 ','Pending ')+s.budget.waiting));
   if(s.decisions){
-    top.append(el('small',t('审批有效至 ','Control expires ')+clock(s.expires)));
+    top.append(el('small',s.expires===null?t('审批 · 无限制','Control · No time limit','審批 · 無限制'):
+      t('审批有效至 ','Control expires ','審批有效至 ')+clock(s.expires)));
     decisionCards(top,s.decisions,async data=>{
       const result=await fetch('/decision',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(data)});
       if(!result.ok)throw Error();

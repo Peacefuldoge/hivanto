@@ -95,12 +95,16 @@ test('light model stays on same account',async()=>{
   assert.equal(await lightSelection(rt,{id:'deepseek'}),null);
 });
 import {sharing,sameNetwork} from '../host/mobile.mjs';
-test('phone fails closed without TLS and refuses unlimited approvals',async()=>{
+test('phone fails closed without TLS and enforces approval durations (30m, 60m, unlimited)',async()=>{
   const server=sharing(()=>({run:{status:'running',guard:{epoch:'test'}}}),String,{
     interfaces:()=>[{address:'127.0.0.1'}],tls:{},decide(){}
   });
   await assert.rejects(server.start({address:'127.0.0.1',minutes:15}),/HTTPS/);
-  await assert.rejects(server.start({address:'127.0.0.1',minutes:'unlimited',control:true}),/审批/);
+  await assert.rejects(server.start({address:'127.0.0.1',minutes:15,control:true}),/审批/);
+  await assert.rejects(server.start({address:'127.0.0.1',minutes:120,control:true}),/审批/);
+  for(const minutes of [30,60,'unlimited']){
+    await assert.rejects(server.start({address:'127.0.0.1',minutes,control:true}),/HTTPS/);
+  }
   assert.equal(server.enabled,false);
   assert.equal(sameNetwork({address:'100.64.1.1'},'100.100.8.2'),true);
   assert.equal(sameNetwork({address:'100.64.1.1'},'192.168.1.4'),false);

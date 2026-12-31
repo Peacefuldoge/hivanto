@@ -130,6 +130,7 @@ export function toolCatalog(actions,sessions,roots){
       })).min(1).max(6)
     }).optional().describe('Code only. Supply verified rules and local entry hashes. Use separate trusted, committed, read-only Node tests per family, with optional pinned non-sensitive artifact samples. Never include credentials or private data.'),
     taskType:z.enum(['discussion','code']).optional(),
+    maxTurns:z.int().min(1).max(6).optional().describe('Discussion only. Max turns per member before converging to lead summary (1–6, default 3).'),
     members:z.array(z.strictObject({provider:z.string().min(1).max(32),role:z.string().trim().min(1).max(32),...selection})).min(1).max(8).optional(),
     nested:z.boolean().optional(),
     goal: words, maxMembers: z.int().min(1).max(8).optional(),

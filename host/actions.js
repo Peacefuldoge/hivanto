@@ -36,9 +36,9 @@
     $('messageBody').checked=false;
     $('approvePhone').checked=false;
     $('approvePhone').onchange=()=>{const control=$('approvePhone').checked;
-      $('shareStart').textContent=tr(control?'开启限时审批':'开启只读共享');
-      for(const option of $('ttl').options)option.disabled=control&&!['15','30'].includes(option.value);
-      if(control&&$('ttl').selectedOptions[0].disabled)$('ttl').value='15';
+      $('shareStart').textContent=tr(control?'开启审批共享':'开启只读共享');
+      for(const option of $('ttl').options)option.disabled=control&&!['30','60','unlimited'].includes(option.value);
+      if(control&&$('ttl').selectedOptions[0].disabled)$('ttl').value='30';
       $('ttl').onchange();};
     $('approvePhone').onchange();
     $('ttl').value='15';

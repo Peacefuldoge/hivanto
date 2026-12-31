@@ -7,6 +7,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {localApi,providers,bridge} from '../host/providers.mjs';
 import {startTeam} from '../host/team.mjs';
+import {policy} from '../host/modes.mjs';
+import {progress} from '../host/progress.mjs';
 import {serve} from '../host/server.mjs';
 import {store} from '../host/store.mjs';
 import {EventEmitter} from 'node:events';
@@ -134,6 +136,103 @@ test('peer replies bypass the coordinator and third parties, with a hard round l
   assert.ok(events.some(e=>e.who==='/root/M2' && e.to==='/root/M1'));
   assert.ok(events.every(e=>e.ack));
   assert.equal(calls.find(([id,d])=>id==='codex' && d.previous)[1].received[0].from,'M1');
+});
+test('concurrent recipient turn exhaustion skips stale peer delivery instead of failing the batch',{timeout:3000},async()=>{
+  const m1Turn2=Promise.withResolvers();
+  const m1Turn3Started=Promise.withResolvers();
+  const m2Turn2Started=Promise.withResolvers();
+  const m2Turn2Release=Promise.withResolvers();
+  const turns={A:0,B:0,C:0};
+  const batch=startTeam(plan,{...runtime,async turn(spec,prompt){
+    const data=decode(prompt);
+    if(data.members)return '{"M1":"A","M2":"B","M3":"C"}';
+    if(data.reports)return 'final-ok';
+    const t=++turns[data.job];
+    if(data.job==='C'){
+      return JSON.stringify({report:'c'+t,messages:t===1?[{to:'M1',text:'c-to-m1'},{to:'M2',text:'c-to-m2'}]:[]});
+    }
+    if(data.job==='A'){
+      if(t===1)return JSON.stringify({report:'a1',messages:[{to:'M2',text:'a1-to-m2'}]});
+      if(t===2){
+        await m2Turn2Started.promise;
+        m1Turn2.resolve();
+        return JSON.stringify({report:'a2',messages:[]});
+      }
+      if(t===3){
+        m1Turn3Started.resolve();
+        m2Turn2Release.resolve();
+        return JSON.stringify({report:'a3',messages:[]});
+      }
+    }
+    if(data.job==='B'){
+      if(t===1)return JSON.stringify({report:'b1',messages:[{to:'M1',text:'b1-to-m1'}]});
+      if(t===2){
+        assert.ok(data.peers.includes('M1'));
+        m2Turn2Started.resolve();
+        await m1Turn3Started.promise;
+        await m2Turn2Release.promise;
+        return JSON.stringify({report:'b2',messages:[{to:'M1',text:'stale-after-m1-turn3'}]});
+      }
+    }
+    return JSON.stringify({report:'ok',messages:[]});
+  }});
+  await batch.finished;
+  assert.equal(batch.run.status,'done');
+  assert.equal(batch.run.result,'final-ok');
+  assert.equal(turns.A,3);
+  assert.ok(!batch.run.events.some(e=>e.text==='stale-after-m1-turn3'));
+  assert.ok(batch.run.events.some(e=>e.who==='/root/M2'&&e.kind==='done'&&/跳过 1 条（收件人已达轮次上限）/.test(e.text)));
+  const view=progress({kind:'discussion',run:batch.run,team:plan.team});
+  assert.ok(view.events.some(e=>e.who==='/root/M2'&&/跳过 1 条（收件人已达轮次上限）/.test(e.text)));
+});
+test('progress exposes allowlisted failure reasons to the panel while redacting private errors',()=>{
+  const base={id:'r1',title:'联合协作',status:'failed',start:1,end:2,
+    agents:{'/root':{name:'antigravity'},'/root/M1':{name:'antigravity'},'/root/M2':{name:'antigravity'}}};
+  const known=progress({kind:'discussion',run:{...base,result:'M2 · 模型未返回要求的 JSON，未派发消息',
+    events:[{who:'/root',kind:'failed',text:'M2 · 模型未返回要求的 JSON，未派发消息',t:2}]}});
+  assert.equal(known.failure,'M2 · 模型未返回要求的 JSON，未派发消息');
+  assert.equal(known.events[0].text,'执行失败：M2 · 模型未返回要求的 JSON，未派发消息');
+  const unknown=progress({kind:'discussion',run:{...base,result:'private secret stacktrace',
+    events:[{who:'/root',kind:'failed',text:'private secret stacktrace',t:2}]}});
+  assert.equal(unknown.failure,undefined);
+  assert.equal(unknown.events[0].text,'执行失败，请在主控对话查看原因');
+  assert.doesNotMatch(JSON.stringify(unknown),/private|secret/);
+  const mapped=[
+    ['M1 · 429 rate limit exceeded at C:/secret/key.txt','M1 · 模型额度不足或请求频率受限'],
+    ['M2 · 401 unauthorized token=sk-secret','M2 · 客户端未登录或鉴权失效'],
+    ['ETIMEDOUT connecting to /private/host','模型请求或执行超时'],
+    ['fetch failed: ECONNREFUSED 127.0.0.1:9999','模型服务连接失败或暂不可用'],
+    ['M3 · context_length_exceeded for secret prompt','M3 · 模型上下文长度超限']
+  ];
+  for(const [raw,expected] of mapped){
+    const view=progress({kind:'discussion',run:{...base,result:raw,events:[{who:'/root',kind:'failed',text:raw,t:2}]}});
+    assert.equal(view.failure,expected);
+    assert.equal(view.events[0].text,'执行失败：'+expected);
+    assert.doesNotMatch(JSON.stringify(view),/secret|private|9999/i);
+  }
+});
+test('optional maxTurns customizes discussion round limit (1-6) and rejects invalid values',async()=>{
+  assert.throws(()=>startTeam({...plan,maxTurns:0},runtime),/1–6/);
+  assert.throws(()=>startTeam({...plan,maxTurns:7},runtime),/1–6/);
+  assert.throws(()=>startTeam({...plan,maxTurns:2.5},runtime),/1–6/);
+  assert.throws(()=>policy({goal:'x',mode:'homogeneous',taskType:'code',maxTurns:4},{lead:'codex',max:4},['codex']),/maxTurns/);
+  assert.throws(()=>policy({goal:'x',mode:'homogeneous',taskType:'discussion',maxTurns:7},{lead:'codex',max:4},['codex']),/1–6/);
+  const calls=[];
+  const batch=startTeam({...plan,maxTurns:5},{...runtime,async turn(spec,prompt){
+    const data=decode(prompt);
+    calls.push([spec.id,data]);
+    if(data.members)return '{"M1":"A","M2":"B","M3":"C"}';
+    if(data.reports)return 'final-5';
+    if(data.job==='C')return '{"report":"ok","messages":[]}';
+    const to=data.job==='A'?'M2':'M1';
+    return JSON.stringify({report:'ok',messages:data.peers.length?[{to,text:'ping'}]:[]});
+  }});
+  await batch.finished;
+  assert.equal(batch.run.status,'done');
+  assert.equal(batch.run.result,'final-5');
+  // lead plan (1) + M3 (1) + M1 (5) + M2 (5) + lead summary (1) = 13 calls
+  assert.equal(calls.length,13);
+  assert.equal(batch.run.events.filter(e=>e.text==='ping').length,8);
 });
 test('invalid recipients and malformed replies stop synthesis',async()=>{
   for(const value of ['not json','{"report":"ok","messages":[{"to":"unknown","text":"x"}]}']){

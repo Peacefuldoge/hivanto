@@ -262,7 +262,8 @@
       .sort((a,b)=>Number(b.open)-Number(a.open)||b.at-a.at).slice(0,8);
     const list=$('watchRecords');
     const html=rows.map(i=>'<p><time>'+hh(i.at)+'</time><span>'+
-      (/^M[1-8]$/.test(i.member)?esc(i.member)+' · ':'')+watchCodes[i.code]+'</span>'+
+      (/^M[1-8]$/.test(i.member)?esc(i.member)+' · ':'')+watchCodes[i.code]+
+      (i.code==='W02'&&run.failure?' · '+esc(run.failure):'')+'</span>'+
       (!i.open&&i.code!=='W01'?'<small>事件已关闭</small>':'')+'</p>').join('')||'暂无监控事件';
     if(list.source!==html)list.innerHTML=list.source=html;
   }
@@ -280,6 +281,15 @@
     $('mode').textContent=!atEnd?'历史回放':run.end?'历史批次':net==='ok'?'跟踪中':'上次记录';
     const modeNames={solo:'独立',native:'原生',homogeneous:'同厂商',federated:'跨厂商'};
     if(Object.hasOwn(modeNames,run.mode))$('mode').textContent=modeNames[run.mode]+' · '+$('mode').textContent;
+    const failBox=$('failureNote');
+    if(failBox){
+      const failed=status[ROOT]==='failed';
+      const failedEvent=failed?snap.events.findLast(e=>e.kind==='failed'&&e.text):null;
+      const rawReason=failed?(run.failure||failedEvent?.text||'执行失败，请在主控对话查看原因'):'';
+      const reason=rawReason.replace(/^执行失败：/,'');
+      failBox.hidden=!failed;
+      if(failed)failBox.innerHTML=`<strong>异常原因</strong><span>${esc(reason)}</span>`;
+    }
     $('msgCount').textContent=messages.length;
     document.querySelector('.timebar').hidden=$('roster').hidden=tab==='resources'||federated&&tab==='delivery';
     $('footnote').hidden=federated&&tab==='delivery';

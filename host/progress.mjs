@@ -45,6 +45,30 @@ export function safeSuites(suites){
     }))}:{})}));
 }
 
+const safeFailurePatterns=[
+  /^(?:(?:M[1-8]|lead) · )?(?:收件人处理次数已耗尽，未投递|消息条数不合法|无效或重复的收件人|模型未返回要求的 JSON，未派发消息|缺少文本或超过 \d+ 字符|上下文过长，请缩短任务|代码或审查上下文过长|决策上下文过长|方案格式错误|修订不符合要求，未派发|没有可调度的任务|达到集成上限，未合并|审查与提交或测试不一致|无法确定返工责任人|计划漏项|必须由 M1 实现，M2 独立编写测试|原生子智能体执行失败，未确认完整交付|尚未观察到原生成员，不得标记成功|尚未观察到下级委派，不得标记嵌套成功|原生会话未公开可核验的下级委派，不能确认嵌套完成|事件过多，请结束本批次|无法恢复所选模型|讨论轮次上限应为 1–6 的整数|maxTurns 只用于文字讨论)$/,
+  /^M[1-8] 未返回合法 JSON$/,
+  /^已熔断 · (?:calls|messages|tokens|seconds)$/,
+  /^本机模型服务 HTTP \d{3}$/,
+  /^(?:(?:M[1-8]|lead) · )?(?:Codex|DeepSeek|Antigravity|ACP) (?:执行失败|工具执行失败，任务结果未验证|会话中断|超时|额度已耗尽)$/
+];
+const safeFailureCategories=[
+  [/\b(?:429|rate[_\s-]?limit(?:ed)?|too many requests|quota(?:\s+exceeded|\s+exhausted)?|resource[_\s-]?exhausted|insufficient[_\s_]?quota)\b|额度(?:不足|已耗尽|用尽)|请求过于频繁|限流/i,'模型额度不足或请求频率受限'],
+  [/\b(?:401|403|unauthorized|unauthenticated|forbidden|invalid[_\s-]?api[_\s-]?key|auth(?:entication)?[_\s-]?(?:failed|error|expired)|token[_\s-]?expired)\b|未登录|鉴权失败|认证失败|登录已过期/i,'客户端未登录或鉴权失效'],
+  [/\b(?:etimedout|timed?\s*out|timeout|deadline[_\s-]?exceeded|504)\b|超时/i,'模型请求或执行超时'],
+  [/\b(?:econnrefused|econnreset|enotfound|ehostunreach|enetunreach|fetch failed|network error|socket hang up|502|503|service unavailable|bad gateway)\b|连接中断|无法连接|网络错误|服务不可用/i,'模型服务连接失败或暂不可用'],
+  [/\b(?:context[_\s-]?length[_\s-]?exceeded|maximum context length|prompt is too long|token limit)\b|上下文(?:长度)?超限/i,'模型上下文长度超限']
+];
+export function safeFailure(text){
+  if(typeof text!=='string')return '';
+  const clean=text.trim();
+  if(safeFailurePatterns.some(re=>re.test(clean)))return clean;
+  const prefix=clean.match(/^(M[1-8]|lead) · /)?.[0]||'';
+  const body=prefix?clean.slice(prefix.length):clean;
+  for(const [re,label] of safeFailureCategories)if(re.test(body))return prefix+label;
+  return '';
+}
+
 export function describe(e,code){
   // Only fixed lifecycle labels from the observer may reach the native panel.
   if(['reported','native'].includes(e.source)){
@@ -55,7 +79,16 @@ export function describe(e,code){
   const lead=e.who==='/root';
   const generic={start:'开始执行',resume:'继续执行',progress:'更新进度',done:'交付完成',
     message:'定向消息',stop:'已停止',failed:'执行失败，请在主控对话查看原因'};
-  if(!code)return generic[e.kind]||'状态更新';
+  if(e.kind==='failed'){
+    const reason=safeFailure(e.text);
+    if(reason)return '执行失败：'+reason;
+  }
+  if(!code){
+    const t=e.text||'';
+    if(e.kind==='done'&&/^已处理 · 发出 \d+ 条同伴消息，跳过 \d+ 条（收件人已达轮次上限）$/.test(t))return t;
+    if(e.kind==='progress'&&t==='剩余消息的收件人已达轮次上限，进入汇总')return t;
+    return generic[e.kind]||'状态更新';
+  }
   const t=e.text||'';
   if(['委派接手步骤','执行接手步骤','交回接手步骤','子成员交付完成','子成员已停止'].includes(t))return t;
   if(e.kind==='reassign'&&/^M[1-8] (?:换人|移交) · (deepseek|antigravity|codex) → (deepseek|antigravity|codex)$/.test(t))return t;
@@ -137,7 +170,12 @@ export function progress(state){
       ...(e.evidence==='declared'?{evidence:'declared'}:{})};
   });
   const stages=events.filter(e=>e.kind!=='message').map(e=>({t:e.t,label:e.text,detail:agents[e.who]?.role}));
+  const lastFailed=run.status==='failed'?events.findLast(e=>e.kind==='failed'):null;
+  const lastRawFailed=run.status==='failed'?run.events.findLast(e=>e.kind==='failed'):null;
+  const failure=run.status==='failed'?(lastFailed?.rejection?lastFailed.rejection.member+' 交付拒收 · '+lastFailed.rejection.code:
+    safeFailure(lastRawFailed?.text)||safeFailure(run.result)||''):'';
   return {id:run.id,...sessionFields(run),title:run.title+' · '+agents['/root']?.name,start:run.start,end:run.end,
+    ...(failure?{failure}:{}),
     ...(code?{pendingJobs:Object.keys(state.pending||{}).filter(safeMember),acceptance:coverage(state),
       reassignments:transfers(run),rejections:events.flatMap(e=>e.rejection?[e.rejection]:[]),adaptive:!!run.adaptive,assessments:run.assessments||0,revisions:revisions(run),plans:taskMaps(run)}:{}),
     ...(run.mode==='native'?{traffic:traffic(events)}:{}),

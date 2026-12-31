@@ -39,7 +39,7 @@ export function policy(input,config,available){
   if(!input.goal?.trim()||input.goal.length>4000)throw Error('缺少目标或超过 4000 字符');
   const nested=input.nested??(input.jobs?.some(j=>j.parent||j.nativeChildren)||false);
   if(mode==='solo'||mode==='native'){
-    if(input.jobs||input.tests||input.members||input.taskType==='code'||input.taskType==='discussion')
+    if(input.jobs||input.tests||input.members||input.maxTurns!==undefined||input.taskType==='code'||input.taskType==='discussion')
       throw Error('独立与原生模式不接收编排任务或代码计划');
     if(mode==='solo'&&(nested||input.driver&&input.driver!=='conversation'))throw Error('独立模式只使用当前对话');
     if(nested&&maxMembers<2)throw Error('嵌套需要至少两名成员');
@@ -52,6 +52,10 @@ export function policy(input,config,available){
   if(input.taskType==='discussion'&&(input.jobs||input.tests||nested))
     throw Error('文字讨论不接受工作树或嵌套计划，请选代码模式或原生模式');
   if(input.members&&input.taskType!=='discussion')throw Error('members 只用于文字讨论');
+  if(input.maxTurns!==undefined){
+    if(input.taskType!=='discussion')throw Error('maxTurns 只用于文字讨论');
+    if(!Number.isInteger(input.maxTurns)||input.maxTurns<1||input.maxTurns>6)throw Error('讨论轮次上限应为 1–6 的整数');
+  }
   return {mode,maxMembers,nested,workers};
 }
 
