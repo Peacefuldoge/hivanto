@@ -91,7 +91,8 @@ test('native timeline keeps handoffs and review outcomes without publishing proj
   const html=documentCard(card);
   assert.doesNotMatch(html,/<script|private/i);
   assert.match(html,/退回 · 1 项/);
-  assert.match(html,/提交交付 · 01234567/);
+  assert.match(html,/提交交付/);
+  assert.doesNotMatch(html,/提交交付 · 01234567/);
 });
 
 test('native client binding, desktop patch and Git environment preserve user settings',()=>{

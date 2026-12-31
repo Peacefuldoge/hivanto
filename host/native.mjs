@@ -375,7 +375,16 @@ export async function controls(config,rt){
       if(file!==':memory:')owner.finished.finally(async()=>{
         if(host===owner)await release();
       }).catch(e=>console.error(error(e)));
-      return config.quiet?{...result,autoOpen:'disabled'}:await show(result);
+      if(config.quiet)return {...result,autoOpen:'disabled'};
+      let workspaceOpened=false;
+      if(input?.openWorkspace!==false&&file!==':memory:'&&(rt.openBrowser||(config.autoWorkspace&&!process.env.SWARM_DB))){
+        try{
+          const ws=await workspace(root,{action:'open',view:'current',id:result.id},rt.openBrowser);
+          workspaceOpened=!!ws?.browserRequested;
+        }catch{/* Workspace browser launch must never fail task start. */}
+      }
+      const shown=await show(result);
+      return workspaceOpened?{...shown,workspaceOpened:true}:shown;
     }catch(e){
       if(host&&host.snapshot()?.run.status!=='running')await release();
       throw e;
@@ -470,9 +479,9 @@ export async function controls(config,rt){
       }
       return workspace(root,{action,view,id,session},rt.openBrowser);
     },
-    async panel({view='inline',spaceView}={}){
+    async panel({view='inline',id,spaceView}={}){
       if(!['inline','side'].includes(view))throw Error('仅支持原生面板 side 或 inline');
-      const state=panelState();
+      const state=(id?panelState(id):null)||panelState();
       if(!state)throw Error('当前仓库尚无蜂群记录');
       const result=summary(state);
       if(spaceView)spaceViews.set(result.id,spaceView);
@@ -535,6 +544,7 @@ export function resolveProject(config,input,roots){
 export async function router(config,rt){
   const sessions=new Map();
   const spaces=spaceRouter(config,rt,(project,roots)=>resolveProject(config,{project},roots));
+  let lastStarted=null;
   return {
     registered:config.registered,dynamic:!!config.allowed,cardPage,
     cardData:result=>({...cardData(result),...result[panelCards],space:result.space}),
@@ -556,7 +566,9 @@ export async function router(config,rt){
         spaces.before(h,name,input);
         input={...input,verifiedOwner:h.owner,deliverySpace:h.files?h.workspace:undefined,spaceView:()=>spaces.info(h),clientRoot:h.client};
       }
-      const root=h?.root||resolveProject(config,input,roots);
+      const followActive=name==='panel'&&!h&&lastStarted&&sessions.has(lastStarted.root);
+      const root=h?.root||(followActive?lastStarted.root:resolveProject(config,input,roots));
+      if(followActive&&!input.id)input={...input,id:lastStarted.id};
       // Dot only sees a grant-scoped projection. Do not attach the project path,
       // session context, update metadata or a panel when servicing a read.
       if(name==='dot_read')return readFeed(input.feed,Date.now(),root);
@@ -565,12 +577,14 @@ export async function router(config,rt){
       scoped.projects=config.projects;
       scoped.free=h?.free?{id:h.id,root}:undefined;
       scoped.quiet=config.quiet;
+      scoped.autoWorkspace=config.autoWorkspace;
       scoped.allowedRoots=config.allowed;
       if(!sessions.has(root))sessions.set(root,controls(scoped,rt));
       const api=await sessions.get(root);
-      api.verify(config.allowed?root:input.project);
+      api.verify(config.allowed||followActive?root:input.project);
       const result=await api[name](input);
       if(name==='workspace')return result;
+      if(name==='start'&&result?.id)lastStarted={root,id:result.id,spaceKey:input.spaceKey||resolved?.key||null};
       if(h&&name==='start'){
         try{spaces.started(h,result);}catch{result.historyWarning='批次已启动，空间索引暂不可用，请勿重复启动';}
       }
@@ -592,6 +606,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     fileURLToPath(new URL('../.swarm-local/runner-temp',import.meta.url));
   const {serveWorkstation,createBridgeSessions}=await load('native');
   const config=binding(process.argv.slice(2));
+  config.autoWorkspace=true;
   const rt=await providers();
   const initial=await router(config,rt);
   const sessions=config.unified?createBridgeSessions({

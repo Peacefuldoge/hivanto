@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.3"><img alt="Hivantoji v2.6.3" src="https://img.shields.io/badge/Hivantoji-v2.6.3-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4"><img alt="Hivantoji v2.6.4" src="https://img.shields.io/badge/Hivantoji-v2.6.4-6944c8?style=flat-square"></a>
   <a href="#install-and-upgrade"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -60,12 +60,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows installer
 
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.3/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.3/Install-Hivantoji.cmd).
+2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Install-Hivantoji.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
 ### Upgrade an existing installation
 
-> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.3). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
 Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivantoji.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
 
@@ -233,11 +233,11 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 
 ## Recent releases
 
+**New in v2.6.4** · Raised single-diff review cap to **10 MiB**, added organized per-project/per-batch persistent annotation storage (`reviews/<projectId>/manifest.json` + `batches/<runId>.json` with automatic pruning & empty-dir cleanup), and added **one-click rework dispatch** directly to agents; collaboration graph nodes now show actual model, reasoning effort and token usage, with **net (non-cached) tokens** separated from cached totals across Graph and Resources; fixed WorkBuddy local JSONL token accounting; skipped provably no-op reassessment rounds; redacted commit SHAs from workbench events/timeline (shown only in Delivery); synced `swarm_start` to open Project Workspace and keep the side panel bound to the active chat run; polished Review actions, New Collaboration drawer layout, and added 6-language READMEs with a top Features overview.
+
 **New in v2.6.3** · Added WorkBuddy signed-in account quota lookup in the Resources view via an isolated read-only child process (supporting personal credit packages and unlimited enterprise plans) and added WorkBuddy provider styling in the resources panel.
 
 **New in v2.6.2** · Added zero-config in-memory ephemeral HTTPS certificates for LAN phone sharing (generated in memory on start and destroyed on disconnect/expiry when custom certs are not configured); reduced token usage in text-only discussions by disabling tools/MCP schemas on WorkBuddy and Codex discussion sessions, tightening peer prompts, and extending lightweight routing to `turbo` and `helium` models.
-
-**New in v2.6.1** · Managed runs now default to pre-dispatch plan confirmation (showing assignments, models, and reasoning effort) with live model/effort switching across the sidebar workbench, Project Workspace, and HTTPS phone view; federated discussions allow mixing lead-provider members; Batch Outcome Summary now renders XSS-safe Markdown; added a phone QR button to the sidebar top toolbar and allowed `HIVANTOJI_PHONE_CERT / KEY / HOST` in `~/.hivantoji/config.json` `env`; fixed duplicate dropdown arrows in the sidebar pickers.
 
 
 

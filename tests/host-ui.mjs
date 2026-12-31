@@ -247,7 +247,7 @@ try {
     assert.ok(token);
     assert.equal((await fetch(side.url+'rendered',{headers:{'X-Swarm-Frame':token}})).status,404);
     await view.locator('.edge.peer').first().click();
-    await view.locator('#messages').getByText('依赖交接 · abcdef12').first().waitFor();
+    await view.locator('#messages').getByText('依赖交接').first().waitFor();
     await view.locator('[data-tab="flow"]').click();
     await view.locator('#stages .phase-step').first().waitFor();
     await view.click('#prev');

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#lesen"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.3"><img alt="Hivantoji v2.6.3" src="https://img.shields.io/badge/Hivantoji-v2.6.3-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4"><img alt="Hivantoji v2.6.4" src="https://img.shields.io/badge/Hivantoji-v2.6.4-6944c8?style=flat-square"></a>
   <a href="#pemasangan-dan-naik-taraf"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -60,12 +60,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Pemasang Windows
 
 1. Pasang [Git](https://git-scm.com/downloads) dan [Node.js 22.16+](https://nodejs.org/) (termasuk npm). Sahkan `git --version`, `node --version` dan `npm --version` dalam terminal baharu. Pemasang tidak menyertakan alat ini.
-2. Pada Windows, klik dua kali [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.3/Hivantoji-Setup.exe) dan klik **Install**. Ia memuat turun Hivantoji ke `%LOCALAPPDATA%\Hivantoji\app`, memasang kebergantungan, mengesan klien dan mendaftar MCP (EXE tidak ditandatangani; SHA-256 disediakan di halaman keluaran). Alternatif baris arahan [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.3/Install-Hivantoji.cmd) turut tersedia.
+2. Pada Windows, klik dua kali [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Hivantoji-Setup.exe) dan klik **Install**. Ia memuat turun Hivantoji ke `%LOCALAPPDATA%\Hivantoji\app`, memasang kebergantungan, mengesan klien dan mendaftar MCP (EXE tidak ditandatangani; SHA-256 disediakan di halaman keluaran). Alternatif baris arahan [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Install-Hivantoji.cmd) turut tersedia.
 3. **Tiada projek perlu dipilih semasa pemasangan.** Pemasangan baharu tidak memberi kebenaran kepada mana-mana folder kerja, dan pemasangan semula mengekalkan kebenaran sedia ada. Sekurang-kurangnya satu klien yang dilog masuk diperlukan. Mulakan semula klien setelah pendaftaran selesai.
 
 ### Naik taraf pemasangan sedia ada
 
-> **Naik taraf daripada v2.3.1 atau lebih awal?** Pengemas kini lama tidak dapat mengikuti lencongan repositori. Tunggu tugasan selesai, tutup klien dan pasang daripada [keluaran baharu](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.3). Direktori data lama dikekalkan. Laluan lalai ialah `~/.hivantoji`; untuk mengekalkan ruang lama, tetapkan pemboleh ubah persekitaran `HIVANTOJI_HOME` ke laluan mutlak direktori lama sebelum pemasangan.
+> **Naik taraf daripada v2.3.1 atau lebih awal?** Pengemas kini lama tidak dapat mengikuti lencongan repositori. Tunggu tugasan selesai, tutup klien dan pasang daripada [keluaran baharu](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4). Direktori data lama dikekalkan. Laluan lalai ialah `~/.hivantoji`; untuk mengekalkan ruang lama, tetapkan pemboleh ubah persekitaran `HIVANTOJI_HOME` ke laluan mutlak direktori lama sebelum pemasangan.
 
 Buka **Settings → Version and updates** dalam Project Workspace atau jalankan `node bin/hivantoji.mjs update` dalam direktori pemasangan. [Panduan naik taraf](docs/features/updates.en.md)
 
@@ -228,11 +228,11 @@ Panduan ciri terperinci tersedia dalam bahasa Inggeris dan Cina Ringkas.
 
 ## Keluaran terkini
 
+**New in v2.6.4** · Meningkatkan had Diff tunggal kepada **10 MiB**, menambah storan anotasi berterusan tersusun mengikut projek/kelompok (dengan pemangkasan automatik dan pembersihan direktori kosong) serta **penghantaran semula kerja satu klik kepada ejen**; nod graf kolaborasi kini memaparkan model sebenar, tahap penaakulan dan penggunaan Token dengan pemisahan **Token bersih (bukan cache)** daripada jumlah termasuk cache; membaiki pengiraan Token sesi JSONL setempat WorkBuddy; melangkau pusingan penilaian semula tanpa kesan; menyembunyikan hash komit daripada acara meja kerja (hanya dipaparkan di tab Delivery); menyegerakkan `swarm_start` untuk membuka Project Workspace serta mengikat panel sisi kepada tugas sembang aktif; menambah baik susun atur UI dan menambah README 6 bahasa.
+
 **New in v2.6.3** · Menambah semakan kuota akaun WorkBuddy yang dilog masuk dalam paparan Sumber melalui proses anak baca sahaja terasing (menyokong pakej kredit peribadi dan pelan perusahaan tanpa had) serta melengkapkan gaya penyedia WorkBuddy.
 
 **New in v2.6.2** · Menambah sijil HTTPS sementara dalam memori tanpa konfigurasi untuk perkongsian telefon LAN (dijana dalam memori apabila dimulakan dan dimusnahkan apabila terputus/tamat tempoh); mengurangkan penggunaan token bagi perbincangan teks semata-mata dengan menyahaktifkan alat luaran dan skema MCP pada sesi teks WorkBuddy / Codex, meringkaskan gesaan dan meluaskan penghalaan ringan kepada model `turbo` dan `helium`.
-
-**New in v2.6.1** · Larian terurus kini mengaktifkan pengesahan pelan sebelum penghantaran secara lalai (memaparkan agihan, model dan tahap penaakulan) dengan penukaran model/tahap penaakulan terus daripada bar sisi, Project Workspace dan paparan telefon HTTPS; perbincangan merentas penyedia menyokong ahli daripada penyedia utama; ringkasan hasil kelompok kini memaparkan Markdown selamat; menambah butang QR telefon di bahagian atas bar sisi serta sokongan `HIVANTOJI_PHONE_CERT / KEY / HOST` dalam `env` di `~/.hivantoji/config.json`.
 
 ## Lesen
 

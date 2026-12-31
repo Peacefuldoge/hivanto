@@ -254,6 +254,12 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     if(plan.nested)await delegates.assign();
     const scope=()=>state.goal+(state.extended?'\n追加验收要求：'+change:'');
     async function reconsider(){
+      // When a wave finishes with no pending jobs left and the team is already at maxMembers,
+      // no pending job can be modified and no new member can be added — skip the no-op LLM round.
+      if(state.reconsider==='wave'&&!Object.keys(state.pending).length&&Object.keys(jobs).length>=bounds(plan).max){
+        delete state.reconsider;
+        return;
+      }
       const count=run.assessments??0;
       // Four checkpoints bound additional cost even when a model keeps
       // proposing new tasks. Hold one opportunity for a review rejection.

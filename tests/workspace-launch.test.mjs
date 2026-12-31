@@ -119,3 +119,39 @@ test('simultaneous opens reuse one detached Project Workspace, private admin con
   assert.equal(run('workspace','status').running,false);
   assert.equal(existsSync(record),false);
 });
+
+test('swarm_start auto-opens Project Workspace with batch id and keeps swarm_panel bound to the started task',async t=>{
+  const root=join(process.env.HIVANTOJI_HOME,'synced-task');
+  const other=join(process.env.HIVANTOJI_HOME,'other-workspace');
+  for(const dir of [root,join(root,'.git'),other,join(other,'.git')])mkdirSync(dir);
+  const config=binding(['codex','--allow-dir',process.env.HIVANTOJI_HOME,'--registered']);
+  const {file}=binding(['codex','--root',root]);
+  const saved=process.env.SWARM_DB;
+  delete process.env.SWARM_DB;
+  const urls=[];
+  const api=await router(config,{scrub:String,list:[{id:'codex'}],
+    discoverSession:async()=>'sync-thread',openBrowser:url=>urls.push(new URL(url))});
+  t.after(async()=>{
+    await api.close();
+    await workspace(root,{action:'stop'});
+    if(saved!==undefined)process.env.SWARM_DB=saved;
+    for(const tmp of [file,file+'.owner.sqlite'])if(existsSync(tmp))unlinkSync(tmp);
+  });
+  const {contextKey}=await api.invoke('context',{project:root},[]);
+  const started=await api.invoke('start',{project:root,mode:'solo',goal:'Add demo',contextKey},[]);
+  assert.equal(started.workspaceOpened,true);
+  assert.equal(urls.length,1);
+  assert.equal(urls[0].searchParams.get('id'),started.id);
+  assert.ok(started.sideUrl);
+  const startSnap=await (await fetch(started.sideUrl+'snapshot')).json();
+  assert.equal(startSnap.run.id,started.id);
+
+  // Calling swarm_panel from another workspace path still opens the conversation's started task.
+  const panel=await api.invoke('panel',{project:other,view:'side'},[]);
+  assert.equal(panel.id,started.id);
+  assert.equal(panel.project,root);
+  const panelSnap=await (await fetch(panel.sideUrl+'snapshot')).json();
+  assert.equal(panelSnap.run.id,started.id);
+
+  await api.invoke('observe',{project:root,id:started.id,status:'done',summary:'done'},[]);
+});

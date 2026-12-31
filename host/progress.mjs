@@ -99,8 +99,7 @@ export function describe(e,code){
   if(e.kind==='message'){
     if(t.startsWith('下级委派 · '))return '向下委派任务';
     if(lead)return t.startsWith('swarm/')?'派发独立工作树任务':'发送审查意见与返工要求';
-    const sha=t.match(/^(?:依赖)?交付 ([a-f0-9]{8,64})$/)?.[1];
-    return (e.to==='/root'?'提交交付':'依赖交接')+(sha?' · '+sha.slice(0,8):'');
+    return e.to==='/root'?'提交交付':'依赖交接';
   }
   if(e.kind==='progress'){
     if(/^(?:已规划 \d+ 名成员，依赖图通过校验|索引授权范围内 \d+ 个文件(?:（已截断）)?|第 \d+ 次集成与测试|独立审查通过|审查退回 · \d+ 项)$/.test(t))return t;
@@ -110,7 +109,7 @@ export function describe(e,code){
     if(/^调整方案不可用，沿用已校验的分工 · REPLAN_(DECISION|LOCKED|SCOPE|GRAPH|WORKTREE|PROVIDER)$/.test(t))return t;
     if(t.startsWith('集成分支 '))return '创建独立集成分支';
     const check=t.match(/^(测试通过|测试失败) · ([a-f0-9]{8,64})$/);
-    if(check)return check[1]+' · '+check[2].slice(0,8);
+    if(check)return check[1];
   }
   if(e.kind==='done')return lead?'审查完成，已合并到专用分支':'工作树提交完成';
   if(e.kind==='resume'&&!lead)return t==='根据拒收原因补交'?t:'按审查意见返工';

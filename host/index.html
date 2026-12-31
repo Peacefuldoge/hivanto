@@ -139,10 +139,14 @@
   <div id="deliveryActions"></div>
   <div id="prStatus" role="status"></div>
   <p id="reviewNote" role="alert"></p>
-  <p>点击变更行添加本地批注，复制后交给原对话返工。</p>
+  <p>点击变更行添加批注（自动持久化落盘），可直接一键派发给 Agent 返工或复制给原对话。</p>
   <div id="diff" translate="no"></div>
   <div id="comments" translate="no"></div>
-  <button id="copyComments" hidden>复制返工要求</button>
+  <div id="reviewCommentActions" class="row" hidden>
+    <button id="dispatchRework" type="button">一键派发返工</button>
+    <button id="copyComments" type="button">复制返工要求</button>
+    <button id="clearComments" type="button">清空批注</button>
+  </div>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="drawerHead"><h2 id="settingsTitle">设置</h2><button data-close aria-label="关闭">×</button></div>

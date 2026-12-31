@@ -164,6 +164,23 @@ dialog :is(select,button){max-width:100%}
 #diff .add{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
 #diff .remove{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
 #diff button:hover{outline:1px solid var(--accent)}
+#diff button.annotated{box-shadow:inset 3px 0 0 var(--accent)}
+#comments p{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:4px 0}
+#comments .commentDel{padding:2px 7px;font-size:12px;flex:none}
+#reviewCommentActions{justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:8px}
+#create{width:min(496px,100%)}
+#create fieldset{display:flex;flex-direction:column;gap:12px;padding-top:16px}
+#create fieldset>p,#create #modeHelp{margin:0;line-height:1.55}
+#create label[for=goal]{margin-top:2px;font-weight:600}
+#create #goal{min-height:84px;padding:10px 12px;line-height:1.55}
+#create #nativeOptions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+#create #executionOptions{margin-top:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+#create #executionOptions[open]{display:flex;flex-direction:column;gap:10px}
+#create #executionOptions label{display:flex;align-items:center;gap:8px}
+#create #team{display:flex;flex-direction:column;gap:10px}
+#create #team>section{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;gap:8px;margin:0}
+#create #memberControls .row{justify-content:flex-start;gap:8px}
+#create #start{margin-top:4px;padding:10px 14px}
 #followSession,#watchButton,#phoneOpen,#reviewOpen,#info{padding:7px 10px;font-size:12px}
 iframe{height:auto;flex:1;min-height:0}
 dialog{background:var(--surface);color:var(--ink);height:100dvh;max-height:none;width:min(428px,100%);max-width:100%;margin:0 0 0 auto;border:0;border-left:1px solid var(--line);padding:0 22px 24px;overflow:auto;box-shadow:-12px 0 48px #18204712}

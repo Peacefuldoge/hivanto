@@ -53,13 +53,35 @@
   };
   setInterval(()=>{if($('phoneDrawer').open)void phone();},2000);
 
-  const notes=new Map();
-  function displayDiff({head,diff}){
-    const list=notes.get(head)||new Map();
-    notes.set(head,list);
+  function displayDiff(view,id,send){
+    const {head,diff,notes:saved}=view;
+    const list=new Map(Object.entries(saved||{}));
+    const buttons=new Map();
+    async function persistNotes(){
+      try{
+        await send('notes',{notes:Object.fromEntries(list)});
+        $('reviewNote').textContent=tr(list.size?'批注已保存到本机':'已清空批注');
+      }catch(e){$('reviewNote').textContent=e.message;}
+    }
     function showNotes(){
       $('comments').replaceChildren();
-      for(const [line,body] of list)$('comments').append(node('p',line+' · '+body));
+      for(const [line,body] of list){
+        const row=node('p','');
+        row.append(node('span',line+' · '+body));
+        const del=node('button','×');
+        del.type='button';
+        del.className='commentDel';
+        del.setAttribute('aria-label',tr('删除批注')+' '+line);
+        del.onclick=async()=>{
+          list.delete(line);
+          buttons.get(line)?.classList.remove('annotated');
+          showNotes();
+          await persistNotes();
+        };
+        row.append(del);
+        $('comments').append(row);
+      }
+      $('reviewCommentActions').hidden=!list.size;
       $('copyComments').hidden=!list.size;
     }
     showNotes();
@@ -68,6 +90,25 @@
         await navigator.clipboard.writeText(tr('请依据批注返工并重新验收')+' · '+head+'\n'+[...list].map(x=>x.join(' · ')).join('\n'));
         $('reviewNote').textContent=tr('已复制');
       }catch(e){$('reviewNote').textContent=e.message;}
+    };
+    $('clearComments').onclick=async()=>{
+      if(!list.size||!confirm(tr('确认清空当前提交的全部批注？')))return;
+      list.clear();
+      for(const b of buttons.values())b.classList.remove('annotated');
+      showNotes();
+      await persistNotes();
+    };
+    $('dispatchRework').onclick=async()=>{
+      if(!list.size)return;
+      if(!confirm(tr('确认按当前批注直接派发给 Agent 返工？')+' ('+list.size+')'))return;
+      $('dispatchRework').disabled=true;
+      $('reviewNote').textContent='';
+      try{
+        const r=await api('review-rework',{id,head,notes:Object.fromEntries(list)});
+        $('reviewDrawer').close();
+        await viewBatch(r.id);
+      }catch(e){$('reviewNote').textContent=e.message;}
+      finally{$('dispatchRework').disabled=false;}
     };
     let path='',old=0,next=0,hunk=false,box;
     for(const line of diff.split('\n')){
@@ -89,21 +130,27 @@
       const key=path+':'+no+' ('+line[0]+')';
       const btn=node('button',no+'  '+line);
       btn.className=plus?'add':'remove';
-      btn.onclick=()=>{
+      if(list.has(key))btn.classList.add('annotated');
+      buttons.set(key,btn);
+      btn.onclick=async()=>{
         const text=prompt(key,list.get(key)||'');
         if(text===null)return;
         if(text.trim())list.set(key,text.trim());else list.delete(key);
+        btn.classList.toggle('annotated',list.has(key));
         showNotes();
+        await persistNotes();
       };
       box.append(btn);
     }
   }
+  const viewBatch=id=>view(id);
   let round=0,poll;
   $('reviewDrawer').onclose=()=>{round++;clearTimeout(poll);$('diff').replaceChildren();};
   $('reviewOpen').addEventListener('click',async()=>{
     const ticket=++round,id=currentId;
     const actions=$('deliveryActions'),result=$('prStatus'),note=$('reviewNote');
     for(const n of [actions,result,note,$('diff'),$('comments'),$('refs')])n.replaceChildren();
+    $('reviewCommentActions').hidden=true;
     $('copyComments').hidden=true;
     const call=(action,extra)=>api('review',{id,action,...extra});
     const button=(where,title,run)=>{
@@ -119,7 +166,7 @@
       const {head,repo,target,local}=view;
       const send=(action,extra)=>call(action,{head,repo,...extra});
       $('refs').textContent=target+' · '+view.base.slice(0,8)+' → '+head.slice(0,8)+(repo?' · '+repo:'');
-      displayDiff(view);
+      displayDiff(view,id,send);
       if(local)button(actions,'快进合并到当前分支',async()=>{
         if(!confirm(tr('确认更新本地分支？')+' '+local+' → '+head))return;
         const r=await send('local',{local});

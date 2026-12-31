@@ -568,11 +568,41 @@
     }
     return [...groups.values()];
   }
+  function compactTokens(n){
+    if(!Number.isFinite(n))return '';
+    if(n>=1e6)return (n/1e6).toFixed(n>=1e7?1:2).replace(/\.0+$/,'')+'M tok';
+    if(n>=1e4)return (n/1e3).toFixed(1).replace(/\.0$/,'')+'k tok';
+    if(n>=1e3)return (n/1e3).toFixed(2).replace(/\.?0+$/,'')+'k tok';
+    return n+' tok';
+  }
+  const netTokens=a=>Number.isFinite(a?.total)?(Number.isFinite(a?.cached)?Math.max(0,a.total-a.cached):a.total):null;
+  function nodeMeta(k){
+    const meta=elements[k],id=k===ROOT?'lead':k.split('/').pop();
+    const res=state.run?.resources?.agents?.[k];
+    const route=state.run?.routing?.[id];
+    let model=res?.model||'';
+    if(!model&&typeof route?.model==='string'){
+      model=route.model;
+      if(model.startsWith('[')){try{const p=JSON.parse(model);if(typeof p?.[1]==='string')model=p[1];}catch{}}
+    }
+    if(!model&&meta?.duty&&!/^(原生|独立|同厂商|跨厂商|交接前|尚未公开)/.test(meta.duty))model=meta.duty;
+    const effort=res?.effort||route?.effort||'';
+    const hasCache=Number.isFinite(res?.total)&&Number.isFinite(res?.cached)&&res.cached>0;
+    const net=netTokens(res);
+    const tok=Number.isFinite(res?.total)?(res.partial?'≥':'')+(hasCache?'净 '+compactTokens(net):compactTokens(res.total)):'';
+    const exact=hasCache?`净新增 ${tokens(net)} Token（含缓存总计 ${tokens(res.total)}，缓存 ${tokens(res.cached)}）`:
+      Number.isFinite(res?.total)?tokens(res.total)+' Token':'';
+    return {model,effort,tok,exact};
+  }
   function nodeMarkup(k,style=''){
     const meta=elements[k],key=esc(k),sel=k===state.selected;
-    return `<button class="node${sel?' selected':''}${snap.status[k]==='ready'?' dim':''}" aria-pressed="${sel}" data-member="${key}" style="${tint(k)};${style}" title="${esc(meta.role+' · '+nickname(k)+' · '+(meta.duty||'尚未公开职责'))}">
+    const info=nodeMeta(k);
+    const modelLine=[info.model,info.effort].filter(Boolean).join(' · ');
+    const tip=[meta.role,nickname(k),modelLine||meta.duty||'尚未公开职责',info.exact].filter(Boolean).join(' · ');
+    const extra=modelLine||info.tok?`<span class="node-meta" translate="no"><small class="node-model">${esc(modelLine||'—')}</small>${info.tok?`<small class="node-tok">${esc(info.tok)}</small>`:''}</span>`:'';
+    return `<button class="node${sel?' selected':''}${snap.status[k]==='ready'?' dim':''}" aria-pressed="${sel}" data-member="${key}" style="${tint(k)};${style}" title="${esc(tip)}">
       <span class="node-top">${avatar(k)}<span class="node-name">${label(k)}</span></span>
-      <span class="node-bottom"><small>${esc(nickname(k))}</small>${stateBadge(snap.status[k])}</span>
+      <span class="node-bottom"><small>${esc(nickname(k))}</small>${stateBadge(snap.status[k])}</span>${extra}
     </button>`;
   }
   function linkButton(pair,style='',verbose=false){
@@ -997,11 +1027,16 @@
     const size=a.size;
     const left=size>0&&Number.isFinite(a.used)?Math.max(0,size-a.used):null;
     const fields=[['输入',a.input],['其中缓存',a.cached],['输出',a.output],['其中思考',a.reasoning]];
+    const hasCache=Number.isFinite(a.total)&&Number.isFinite(a.cached)&&a.cached>0;
+    const net=netTokens(a);
+    const usageRows=hasCache?`<div class="spread"><span>净新增（非缓存）</span><span>${usage(net,a.partial)}</span></div>
+      <div class="spread"><span>含缓存总计</span><span>${usage(a.total,a.partial)}</span></div>`:
+      `<div class="spread"><span>累计消耗</span><span>${usage(a.total,a.partial)}</span></div>`;
     return `<section class="member-usage">
       <div class="role-head">${avatar(key,'mini')}<div><h3>${a.label?esc(a.label):label(key)}</h3>${a.model?`<small>${esc(a.model)}</small>`:''}</div>
       ${status}</div>
       ${meter('上下文剩余',left===null?null:left/size*100,`${tokens(left)} / ${tokens(size)} Token`,a.estimated)}
-      <div class="spread"><span>累计消耗</span><span>${usage(a.total,a.partial)}</span></div>
+      ${usageRows}
       <div class="usage-fields">${fields.filter(([,n])=>Number.isFinite(n)).map(([k,n])=>`<small>${k} ${tokens(n)}</small>`).join('')}</div>
     </section>`;
   }
@@ -1063,9 +1098,14 @@
         ${account(id,(inline?null:r.quotas?.[id])||quotas[id])}
         ${members.map(memberUsage).join('')}</details>`);
     }
+    const allAgents=Object.values(r?.agents||{});
+    const totalCached=allAgents.reduce((n,a)=>n+(Number.isFinite(a.cached)?a.cached:0),0);
+    const hasBatchCache=Number.isFinite(r.total)&&totalCached>0;
+    const totalNet=hasBatchCache?Math.max(0,r.total-totalCached):r.total;
     const html=`<div class="task-usage">
-      <div class="spread"><h2>本任务累计消耗</h2><small>${groups.size} 个厂商 · ${paths.size} 名成员</small></div>
-      <div class="usage-total">${usage(r.total,r.partial)}</div>
+      <div class="spread"><h2>${hasBatchCache?'本任务净新增（非缓存）':'本任务累计消耗'}</h2><small>${groups.size} 个厂商 · ${paths.size} 名成员</small></div>
+      <div class="usage-total">${usage(totalNet,r.partial)}</div>
+      ${hasBatchCache?`<div class="usage-sub">含缓存总计 ${usage(r.total,r.partial)} · 缓存读取 ${tokens(totalCached)} (${percent(totalCached/r.total*100)})</div>`:''}
       ${shares.length?`<div class="shares" aria-hidden="true">${shares.join('')}</div>`:''}
       <div class="usage-fields">${legend.join('')}</div>
       ${r.partial?'<p class="usage-note">部分用量缺失，合计仅包含已上报的 Token。</p>':''}

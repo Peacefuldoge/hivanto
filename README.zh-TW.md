@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授權說明"><img alt="程式碼授權 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.3"><img alt="Hivantoji v2.6.3" src="https://img.shields.io/badge/Hivantoji-v2.6.3-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4"><img alt="Hivantoji v2.6.4" src="https://img.shields.io/badge/Hivantoji-v2.6.4-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生對話" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作樹" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -61,12 +61,12 @@
 ### Windows 安裝程式
 
 1. 自行安裝 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新終端機執行 `git --version`、`node --version` 和 `npm --version`，確認三者都在 PATH 中。安裝程式不捆綁這些工具。
-2. Windows 雙擊 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.3/Hivantoji-Setup.exe)，點擊 **一鍵安裝**。連線安裝到 `%LOCALAPPDATA%\Hivantoji\app`，自動安裝專案相依套件、偵測用戶端並註冊 MCP。EXE 未簽章，發佈頁提供 SHA-256。也可以雙擊 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.3/Install-Hivantoji.cmd) 使用命令列安裝。
+2. Windows 雙擊 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Hivantoji-Setup.exe)，點擊 **一鍵安裝**。連線安裝到 `%LOCALAPPDATA%\Hivantoji\app`，自動安裝專案相依套件、偵測用戶端並註冊 MCP。EXE 未簽章，發佈頁提供 SHA-256。也可以雙擊 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Install-Hivantoji.cmd) 使用命令列安裝。
 3. **安裝時無需選擇專案。** 首次安裝不會授權任何工作目錄，重裝保留已有授權。協作需要至少一款已登入的用戶端。若未偵測到用戶端，安裝用戶端後重新執行安裝程式。註冊完成後在閒置時重啟用戶端。
 
 ### 升級已有安裝
 
-> **從 v2.3.1 或更早版本升級**　舊版更新器無法跟隨倉庫重新導向。請等任務結束，結束用戶端，從[新版發佈頁](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.3)安裝 Hivantoji。請保留原資料目錄。新版預設使用 `~/.hivantoji`，如需沿用原空間，請在安裝前把環境變數 `HIVANTOJI_HOME` 設為原資料目錄的絕對路徑。重啟用戶端並確認新版 MCP 連線正常後，再移除舊項目。
+> **從 v2.3.1 或更早版本升級**　舊版更新器無法跟隨倉庫重新導向。請等任務結束，結束用戶端，從[新版發佈頁](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4)安裝 Hivantoji。請保留原資料目錄。新版預設使用 `~/.hivantoji`，如需沿用原空間，請在安裝前把環境變數 `HIVANTOJI_HOME` 設為原資料目錄的絕對路徑。重啟用戶端並確認新版 MCP 連線正常後，再移除舊項目。
 
 開啟專案協作空間的「設定 → 版本與更新」，或在安裝目錄執行 `node bin/hivantoji.mjs update`。[檢視升級指南](docs/features/updates.md)
 
@@ -242,11 +242,11 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
+**v2.6.4 新增** · 審閱交付單次 Diff 上限提升至 **10 MiB**，行級批註依專案／批次分層持久化落盤（自動裁剪與空目錄回收）並支援**一鍵直接派發給 Agent 返工**；協作圖節點新增顯示實際模型、思考強度與 Token 用量，協作圖與資源頁區分展示**淨新增（非快取）Token** 與**含快取總計**；修復 WorkBuddy 本機工作階段 Token 統計；略過程式碼交付中無意義的波次評估輪次；工作台事件與時間線去識別化隱藏提交雜湊（僅交付頁可見）；MCP `swarm_start` 同步開啟專案協作空間並鎖定側欄與目前對話任務一致；最佳化審閱按鈕與「新建協作」抽屜排版，新增六語 README 切換與核心特性總覽。
+
 **v2.6.3 新增** · 資源頁新增 WorkBuddy 登入帳戶額度查詢，在獨立唯讀子程序中複用本機 CodeBuddy/WorkBuddy 登入狀態取得方案與剩餘積分（支援個人資源包彙總與企業不限量帳戶），並補全資源面板 WorkBuddy 廠商識別。
 
 **v2.6.2 新增** · 手機區域網路 HTTPS 共享支援純記憶體臨時憑證（未設定正式憑證時自動在記憶體產生、斷開或到期即毀，不落盤，實現零設定掃碼）；最佳化純文字討論 Token 消耗（為 WorkBuddy / Codex 純文字工作階段停用外部工具與 MCP 宣告，精簡討論指令，並擴展輕量模型自動識別至 `turbo / helium`）。
-
-**v2.6.1 新增** · 受管協作預設開啟「派發前確認」（包含分工、模型設定與思考強度），支援在對話側欄、專案協作空間與手機 HTTPS 三端直接切換模型與思考強度後核准派發；跨廠商討論支援包含主控同廠商成員；「本批成果摘要」卡新增安全 Markdown 渲染；對話側欄頂部右上角新增手機 QR Code 按鈕，並支援在 `~/.hivantoji/config.json` 的 `env` 中直接設定 `HIVANTOJI_PHONE_CERT / KEY / HOST`；修復側欄下拉選單雙重箭頭顯示問題。
 
 ## 授權說明
 

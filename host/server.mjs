@@ -1,6 +1,6 @@
 import {postDecision,respond,raise} from './guard.mjs';
 import {sharing} from './mobile.mjs';
-import {review,reviewable} from './review.mjs';
+import {review,reviewable,loadNotes,saveNotes,recordRework,buildReworkPrompt} from './review.mjs';
 import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
@@ -249,9 +249,18 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           if(!remote&&!entry.archive&&run.kind!=='code')run.resources=resources(entry);
           if(!remote&&run.kind==='code'){
             const safe=progress(entry);
+            const scrubSha=text=>typeof text==='string'?text
+              .replace(/^(集成分支 swarm\/[a-f0-9]{12}) · [a-f0-9]{40,64}$/,'$1')
+              .replace(/^((?:依赖)?交付) [a-f0-9]{40,64}$/,'$1')
+              .replace(/^(测试(?:通过|失败)) · [a-f0-9]{40,64}$/,'$1')
+              .replace(/ @ [a-f0-9]{40,64}\b/g,'')
+              .replace(/\b[a-f0-9]{40,64}\b/g,'')
+              .replace(/\s+·\s*$/,'')
+              .trim():text;
             Object.assign(run,{resources:safe.resources,worktrees:safe.worktrees,acceptance:safe.acceptance,pendingJobs:safe.pendingJobs,
               rejections:safe.rejections,reassignments:safe.reassignments,
-              events:run.events.map((e,i)=>safe.events[i]?.rejection||safe.events[i]?.text==='复用原集成分支'?safe.events[i]:e)});
+              events:run.events.map((e,i)=>safe.events[i]?.rejection||safe.events[i]?.text==='复用原集成分支'?safe.events[i]:{...e,text:scrubSha(e.text)}),
+              stages:(run.stages||[]).map(s=>({...s,label:scrubSha(s.label)}))});
             run.plans=taskMaps(run);
           }
           if(run.status==='paused')run.status='stop';
@@ -296,7 +305,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       req.setEncoding('utf8');
       for await (const part of req) {
         body+=part;
-        if (body.length>16000) return json({},413);
+        if (body.length>65536) return json({},413);
       }
       const data=JSON.parse(body);
       if(closing)return json({},409);
@@ -312,6 +321,61 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         publishing=true;
         try{return json(await review(inventoryRoot,lookup(data.id),data));}
         finally{publishing=false;}
+      }
+      if(inventoryRoot&&route==='review-rework'){
+        if(currentSpace().kind!=='git')throw Error('当前空间不是 Git 项目');
+        const entry=lookup(data.id);
+        if(!reviewable(entry,inventoryRoot))throw Error('没有已验收的交付');
+        const head=entry.checks.at(-1).sha;
+        if(data.head!==head)throw Error('提交已改变，请刷新');
+        const savedNotes=data.notes!==undefined?saveNotes(inventoryRoot,entry.run.id,head,data.notes,{base:entry.base,target:entry.target}).notes:loadNotes(inventoryRoot,entry.run.id,head);
+        const reworkGoal=buildReworkPrompt(head,savedNotes,entry.goal);
+        if(active()||closing)return json({error:'已有任务运行，请先结束当前批次'},409);
+        const available=new Set(runtime.list.map(p=>p.id));
+        const origPlan=entry.plan||{};
+        const origTeam=Array.isArray(origPlan.team)?origPlan.team:[];
+        const canCode=origTeam.length>=2&&origTeam.every(p=>available.has(p.id))&&(origPlan.scope||origTeam.length===3);
+        const saveRework=watchNewBatch(file,state=>{
+          state.run.reworkOf=entry.run.id;
+          if(entry.run.sessionId)state.run.sessionId=entry.run.sessionId;
+          persist(state);
+        },data.watch);
+        acquire();
+        busy=true;
+        try{
+          if(canCode){
+            const change=Object.entries(savedNotes).map(([k,v])=>k+'：'+v).join('\n').slice(0,1200);
+            const reworkPlan={...origPlan,goal:reworkGoal,change};
+            const ctrl=new AbortController();
+            const job={pause:()=>ctrl.abort(),cancel:()=>ctrl.abort(Error('cancel'))};
+            const ready=Promise.withResolvers();
+            job.finished=develop(reworkPlan,runtime,state=>{
+              job.run=state.run;
+              saveRework(state);
+              ready.resolve();
+            },ctrl.signal,inventoryRoot,null,undefined,job).catch(e=>{
+              ready.reject(e);
+              console.error(runtime.scrub(e.message,300));
+            });
+            await ready.promise;
+            if(closing){job.pause();await job.finished;throw Error('服务正在关闭');}
+            track(job);
+            recordRework(inventoryRoot,entry.run.id,head,{reworkId:job.run.id,mode:'code',count:Object.keys(savedNotes).length});
+            return json({id:job.run.id,mode:'code',count:Object.keys(savedNotes).length});
+          }
+          const nativeIds=['codex','antigravity','deepseek','workbuddy'];
+          const leadSpec=origTeam.find(p=>available.has(p.id)&&nativeIds.includes(p.id))||
+            runtime.list.find(p=>nativeIds.includes(p.id));
+          if(!leadSpec)throw Error('当前没有可用的返工执行客户端');
+          const spec={id:leadSpec.id,...(leadSpec.model?{model:leadSpec.model}:{}),...(leadSpec.effort?{effort:leadSpec.effort}:{})};
+          runtime.validate?.(spec);
+          const observer=await startObservation({lead:spec.id,root:inventoryRoot},runtime,
+            {goal:reworkGoal.slice(0,1200),mode:'native',team:[spec],maxMembers:2},
+            {mode:'native',driver:'session',spec,maxMembers:2,nested:false},()=>{},{save:saveRework});
+          track({run:observer.snapshot().run,finished:observer.finished,cancel:()=>observer.close()});
+          recordRework(inventoryRoot,entry.run.id,head,{reworkId:current.run.id,mode:'native',count:Object.keys(savedNotes).length});
+          return json({id:current.run.id,mode:'native',count:Object.keys(savedNotes).length});
+        }catch(error){release();throw error;}finally{busy=false;}
       }
       if(index&&route==='history-index'){
         const result=index.configure(data,desktop.list());

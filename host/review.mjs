@@ -1,8 +1,21 @@
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import {loadNotes,saveNotes,sanitizeNotes,recordRework,listProjectReviews,deleteReview,pruneReviews} from './review-store.mjs';
+export {loadNotes,saveNotes,sanitizeNotes,recordRework,listProjectReviews,deleteReview,pruneReviews};
 const execute=promisify(execFile);
+export const MAX_DIFF_BYTES=10*1024*1024;
 const oid=x=>typeof x==='string'&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(x);
 const branch=/^swarm\/[a-f0-9]{12}$/;
+export function buildReworkPrompt(head,notes,originalGoal=''){
+  const clean=sanitizeNotes(notes);
+  const entries=Object.entries(clean);
+  if(!entries.length)throw Error('请先添加至少一条返工批注');
+  const list=entries.map(([loc,body],i)=>(i+1)+'. '+loc+'：'+body).join('\n');
+  const header='请依据以下人工 Diff 审阅批注返工并重新验收（基于提交 '+head.slice(0,12)+'）：\n'+list;
+  const tail=typeof originalGoal==='string'&&originalGoal.trim()?'\n\n原任务目标：'+originalGoal.trim():'';
+  const full=header+tail;
+  return full.length>4000?full.slice(0,3997)+'...':full;
+}
 export function reviewable(entry,root){
   const last=entry?.checks?.at(-1);
   return !!root&&entry?.root===root&&entry.kind==='code'&&entry.run.status==='done'&&
@@ -13,10 +26,10 @@ async function command(root,app,args){
   const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^GIT_|^GH_(HOST|REPO|DEBUG)$/i.test(k)));
   Object.assign(env,{GH_PROMPT_DISABLED:'1',GIT_TERMINAL_PROMPT:'0',GIT_NO_REPLACE_OBJECTS:'1',GCM_INTERACTIVE:'never'});
   try{
-    return (await execute(app,args,{cwd:root,windowsHide:true,timeout:60000,maxBuffer:2*1024*1024,env})).stdout;
+    return (await execute(app,args,{cwd:root,windowsHide:true,timeout:60000,maxBuffer:MAX_DIFF_BYTES,env})).stdout;
   }catch{
     throw Error(app==='gh'?'GitHub 请求失败，请检查 gh auth status、网络、仓库权限与分支规则':
-      'Git 操作失败，请核对分支、网络、权限和差异大小（上限 2 MiB）');
+      'Git 操作失败，请核对分支、网络、权限和差异大小（上限 10 MiB）');
   }
 }
 export function checksOf(pr){
@@ -46,9 +59,12 @@ export async function review(root,entry,input,run=command){
   if(action==='diff'){
     const diff=await git('-c','core.quotePath=false','diff','--no-ext-diff','--no-textconv','--no-color',
       '--src-prefix=a/','--dst-prefix=b/','--no-renames',base,head,'--');
-    return {base,target,head,diff,local:await local(),repo:await remote()};
+    return {base,target,head,diff,local:await local(),repo:await remote(),notes:loadNotes(root,entry.run.id,head)};
   }
   if(input.head!==head)throw Error('提交已改变，请刷新');
+  if(action==='notes'){
+    return saveNotes(root,entry.run.id,head,input.notes,{base,target});
+  }
   if(action==='local'){
     if(!input.local||await local()!==input.local)throw Error('本地分支或工作区已改变');
     await git('merge','--ff-only','--no-overwrite-ignore','--no-autostash',head);

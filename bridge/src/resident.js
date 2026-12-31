@@ -112,7 +112,7 @@ export async function codex(ctx) {
 // A session is single-consumer. The owner closes it on completion, cancellation or timeout.
 export function resident({provider, model, effort, timeoutMs=180000, onSession=()=>{},onUsage,sourceFiles=false,textOnly=false}) {
   const effectiveProvider = textOnly && provider.id === 'workbuddy' && !provider.args.includes('--tools')
-    ? {...provider, args: [...provider.args, '--tools', '', '--strict-mcp-config', '--no-session-persistence']}
+    ? {...provider, args: [...provider.args, '--tools', '', '--strict-mcp-config']}
     : provider;
   const ctrl=new AbortController();
   let task, pending, wake, failure, output='', preview='', item;

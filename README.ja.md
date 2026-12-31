@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#ライセンス"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.3"><img alt="Hivantoji v2.6.3" src="https://img.shields.io/badge/Hivantoji-v2.6.3-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4"><img alt="Hivantoji v2.6.4" src="https://img.shields.io/badge/Hivantoji-v2.6.4-6944c8?style=flat-square"></a>
   <a href="#インストールとアップグレード"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -60,12 +60,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows インストーラー
 
 1. [Git](https://git-scm.com/downloads) と [Node.js 22.16+](https://nodejs.org/)（npm 含む）をインストールし、新しいターミナルで `git --version`、`node --version`、`npm --version` を確認してください。インストーラーには同梱されていません。
-2. Windows で [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.3/Hivantoji-Setup.exe) をダブルクリックし、**Install** をクリックします。`%LOCALAPPDATA%\Hivantoji\app` にダウンロード・依存導入・クライアント検出・MCP 登録を行います（未署名 EXE、リリースページに SHA-256 あり）。コマンドライン版の [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.3/Install-Hivantoji.cmd) も利用できます。
+2. Windows で [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Hivantoji-Setup.exe) をダブルクリックし、**Install** をクリックします。`%LOCALAPPDATA%\Hivantoji\app` にダウンロード・依存導入・クライアント検出・MCP 登録を行います（未署名 EXE、リリースページに SHA-256 あり）。コマンドライン版の [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Install-Hivantoji.cmd) も利用できます。
 3. **セットアップ時のプロジェクト選択は不要です。** 初回インストールで作業ディレクトリが自動認可されることはなく、再インストール時も既存認可を保持します。協調にはサインイン済みクライアントが 1 つ以上必要です。登録後はアイドル時にクライアントを再起動してください。
 
 ### 既存インストールのアップグレード
 
-> **v2.3.1 以前からのアップグレード**　旧アップデータはリポジトリのリダイレクトに追従できません。タスク完了後にクライアントを閉じ、[最新リリース](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.3)から導入してください。旧データディレクトリは保持されます。既定は `~/.hivantoji` で、既存スペースを引き継ぐ場合はセットアップ前に環境変数 `HIVANTOJI_HOME` を旧ディレクトリの絶対パスに設定してください。
+> **v2.3.1 以前からのアップグレード**　旧アップデータはリポジトリのリダイレクトに追従できません。タスク完了後にクライアントを閉じ、[最新リリース](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4)から導入してください。旧データディレクトリは保持されます。既定は `~/.hivantoji` で、既存スペースを引き継ぐ場合はセットアップ前に環境変数 `HIVANTOJI_HOME` を旧ディレクトリの絶対パスに設定してください。
 
 Project Workspace の **Settings → Version and updates** を開くか、インストール先で `node bin/hivantoji.mjs update` を実行します。[アップグレードガイド](docs/features/updates.en.md)
 
@@ -228,11 +228,11 @@ HTTPS が必須で、カスタム証明書未設定時はインメモリ一時�
 
 ## 最近のリリース
 
+**New in v2.6.4** · 納品レビューの単一 Diff 上限を **10 MiB** に拡張し、プロジェクト／バッチ別の永続化注釈保存（自動トリミング・空ディレクトリ回収対応）および**ワンクリックでのエージェント再作業派発**を追加。チームグラフノードに実モデル・思考強度・Token 消費を表示し、グラフおよびリソース画面で**純増（非キャッシュ）Token** と**キャッシュ込み合計**を分離表示。WorkBuddy のローカル JSONL Token 集計を修正し、無意味な波次再評価ラウンドを省略、ワークベンチのイベント／タイムラインからコミットハッシュを非表示（Delivery 専用）にしました。また `swarm_start` 時の Project Workspace 自動起動とサイドパネルの会話タスク同期、UI レイアウト改善、6 言語 README を追加しました。
+
 **New in v2.6.3** · リソース画面に WorkBuddy サインイン済みアカウントのクォータ照会を追加（独立した読み取り専用子プロセスで個人クレジットパックおよび企業無制限プランに対応）し、WorkBuddy プロバイダ表示を補完しました。
 
 **New in v2.6.2** · LAN スマホ共有向けにゼロ設定のインメモリ一時 HTTPS 証明書を追加（開始時にメモリ内で生成し切断・期限切れ時に破棄）。WorkBuddy / Codex のテキスト議論セッションで外部ツールと MCP スキーマを無効化し、プロンプト精簡と `turbo / helium` への軽量ルーティング拡張によりトークン消費を削減しました。
-
-**New in v2.6.1** · マネージド実行で派発前確認（分担・モデル・思考強度）を既定で有効化し、サイドバー・Project Workspace・HTTPS スマホ画面の 3 箇所からモデルと思考強度を直接切り替えて承認可能に。クロスプロバイダ議論での主控同一プロバイダ混在対応、成果サマリーの安全な Markdown 描画、サイドバー上部のスマホ QR ボタンおよび `config.json` の `env` での証明書設定に対応しました。
 
 ## ライセンス
 

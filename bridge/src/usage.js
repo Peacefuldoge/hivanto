@@ -100,6 +100,88 @@ export async function deepseekUsage(cwd, sessionId, turn, home = process.env.DSH
   if (sum) return { ...sum, ...((partial || turns.size < turn) && { partial: true }) };
 }
 
+export function codebuddyProjectKey(cwd) {
+  return cwd
+    .replace(/^([A-Za-z]):/, (_, d) => d.toLowerCase())
+    .replace(/[\\/:]+/g, '-')
+    .replace(/[^A-Za-z0-9._-]/g, '-')
+    .replace(/^-+/, '');
+}
+
+function workbuddyTokens(entry) {
+  const u = entry?.providerData?.usage;
+  const raw = entry?.providerData?.rawUsage;
+  const msg = entry?.message?.usage;
+  const total = u?.totalTokens ?? raw?.total_tokens ?? msg?.total_tokens;
+  if (!count(total)) return;
+  const out = { total };
+  const input = u?.inputTokens ?? raw?.prompt_tokens ?? msg?.input_tokens;
+  const output = u?.outputTokens ?? raw?.completion_tokens ?? msg?.output_tokens;
+  const detailCached = Array.isArray(u?.inputTokensDetails)
+    ? u.inputTokensDetails.reduce((n, d) => n + (count(d?.cached_tokens) ? d.cached_tokens : 0), 0)
+    : undefined;
+  const cached = count(detailCached) && detailCached > 0
+    ? detailCached
+    : (raw?.cache_read_input_tokens ?? raw?.prompt_cache_hit_tokens ?? raw?.cached_tokens ?? detailCached);
+  const detailReasoning = Array.isArray(u?.outputTokensDetails)
+    ? u.outputTokensDetails.reduce((n, d) => n + (count(d?.reasoning_tokens) ? d.reasoning_tokens : 0), 0)
+    : undefined;
+  const reasoning = count(detailReasoning) && detailReasoning > 0
+    ? detailReasoning
+    : (raw?.completion_thinking_tokens ?? raw?.completion_tokens_details?.reasoning_tokens ?? detailReasoning);
+  if (count(input)) out.input = input;
+  if (count(output)) out.output = output;
+  if (count(cached)) out.cached = cached;
+  if (count(reasoning)) out.reasoning = reasoning;
+  return out;
+}
+
+export async function workbuddyUsage(cwd, sessionId, turn, homes) {
+  if (!cwd || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(sessionId)) return;
+  const roots = homes ? (Array.isArray(homes) ? homes : [homes]) : [
+    process.env.CODEBUDDY_HOME,
+    join(homedir(), '.codebuddy'),
+    process.env.WORKBUDDY_HOME,
+    join(homedir(), '.workbuddy'),
+  ].filter(Boolean);
+  const slug = codebuddyProjectKey(cwd);
+  const slugs = [...new Set([slug, '-' + slug])];
+  let body;
+  for (const home of [...new Set(roots)]) {
+    for (const dir of slugs) {
+      const file = join(home, 'projects', dir, sessionId + '.jsonl');
+      const info = await lstat(file).catch(() => null);
+      if (!info?.isFile() || info.size > maxBytes) continue;
+      body = await readFile(file, 'utf8');
+      break;
+    }
+    if (body) break;
+  }
+  if (!body) return;
+  const normCwd = cwd.toLowerCase();
+  let sum, partial = false, messages = 0, used;
+  const seen = new Set();
+  for (const rawLine of body.split(/\r?\n/)) {
+    if (!rawLine.trim()) continue;
+    let line;
+    try { line = JSON.parse(rawLine); } catch { continue; }
+    if (typeof line.cwd === 'string' && line.cwd.toLowerCase() !== normCwd) continue;
+    if (line.type === 'context-usage' && count(line.contextTokens)) {
+      used = line.contextTokens;
+      continue;
+    }
+    if (line.type !== 'message' || line.role !== 'assistant' || line.sessionId !== sessionId) continue;
+    const dedup = line.id || line.providerData?.messageId;
+    if (dedup && seen.has(dedup)) continue;
+    if (dedup) seen.add(dedup);
+    const usage = workbuddyTokens(line);
+    if (!usage) { partial = true; continue; }
+    messages++;
+    sum = add(sum, usage);
+  }
+  if (sum) return { ...sum, ...(count(used) ? { used } : {}), ...((partial || messages < turn) && { partial: true }) };
+}
+
 export function acpUsage(provider, cwd, sessionId, onUsage) {
   let sum, current, window = {}, partial = false, turn = 0;
   return {
@@ -112,12 +194,13 @@ export function acpUsage(provider, cwd, sessionId, onUsage) {
     },
     async finish(response) {
       turn++;
-      if (provider === 'deepseek') {
+      if (provider === 'deepseek' || provider === 'workbuddy') {
         // The write to the local log can race the ACP completion.
+        const reader = provider === 'deepseek' ? deepseekUsage : workbuddyUsage;
         let snapshot;
         for (const delay of [0, 60, 180]) {
           if (delay) await sleep(delay);
-          snapshot = await deepseekUsage(cwd, sessionId, turn).catch(() => undefined);
+          snapshot = await reader(cwd, sessionId, turn).catch(() => undefined);
           if (snapshot && !snapshot.partial) break;
         }
         if (snapshot) sum = snapshot;

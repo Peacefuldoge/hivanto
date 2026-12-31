@@ -40,7 +40,14 @@ try{
   page.once('dialog',d=>d.accept('请增加包含逗号的字段测试'));
   await page.locator('#diff .add').nth(1).click();
   await page.locator('#comments p').waitFor();
+  await page.locator('#reviewNote:not(:empty)').waitFor();
   assert.match(await page.innerText('#comments'),/csv.mjs:2/);
+  // Reload the page and confirm the annotation was persisted to disk.
+  await page.reload();
+  await page.click('#reviewOpen');
+  await page.locator('#comments p').waitFor();
+  assert.match(await page.innerText('#comments'),/csv.mjs:2/);
+  assert.equal(await page.locator('#dispatchRework').isVisible(),true);
   if(process.env.HIVANTOJI_DOC_SHOTS)await page.locator('#reviewDrawer').screenshot({path:'docs/review-21-zh.png'});
   page.once('dialog',d=>d.dismiss());
   await page.locator('#deliveryActions button').first().click();

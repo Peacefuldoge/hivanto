@@ -108,7 +108,8 @@ export function resources({run,usage={},nativeUsage={},models,team}){
       }
       if(native.partial)row.partial=true;
     }
-    const agent=agents[current||key]={provider,model:modelName(spec?.model||resident?.model),total:null,...row};
+    const effort=spec?.effort||run.routing?.[id]?.effort||'';
+    const agent=agents[current||key]={provider,model:modelName(spec?.model||resident?.model),...(effort?{effort}:{}),total:null,...row};
     if(!current)Object.assign(agent,{path:path(id),label:(id==='lead'?'主控':id)+' · 历史'});
     if(agent.total!==null)total=(total??0)+agent.total;
     if(agent.partial)partial=true;
