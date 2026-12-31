@@ -4,7 +4,7 @@ import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {fork} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-import {bindWatchChoice,watchDisabled,rememberWatch,forgetPendingWatch} from './conversations.mjs';
+import {bindWatchChoice,watchDisabled,rememberWatch,forgetPendingWatch,manualWatchChoice} from './conversations.mjs';
 import {readTask} from '../desktop-history.mjs';
 import {marker,watchDirectory} from './pulse.mjs';
 import {dotInfo,share,setupDot,publish,discard,confirmDot} from './dot.mjs';
@@ -189,7 +189,9 @@ export function watchForRun(root,run,details=false){
   const snapshot=watchSnapshot(root,run?.id,run?.executionId,details);
   if(!snapshot&&run?.status==='running'&&!run.sessionId&&run.watchPendingUntil){
     const pending={enabled:false,active:false,health:'waiting',manual:true};
-    try{if(watchDisabled(run))pending.manualOff=true;}catch{/* Keep manual controls available. */}
+    try{
+      if(manualWatchChoice(run.id))return {enabled:false,active:false,health:'off',manualOff:true};
+    }catch{/* Keep manual controls available. */}
     return pending;
   }
   return snapshot;
@@ -248,11 +250,7 @@ export async function bindBatchWatch(root,source,run,{pending=false}={}){
   if(pending){
     const current=readTask(source,root,run.id)?.run;
     if(!current?.sessionId||current.sessionId!==run.sessionId||current.executionId!==run.executionId)return;
-    if(current.status!=='running')return;
-    // An explicit start may already own this execution. Keep its mute,
-    // notification and Dot settings and avoid waking a second worker.
-    if(watchSnapshot(root,current.id,current.executionId)?.active)
-      return bindBatchWatch(root,source,current);
+    if(current.status!=='running'||manualWatchChoice(current.id))return;
     if(bindWatchChoice(current))await control(root,source,run.id,'start',{automatic:true});
     return;
   }

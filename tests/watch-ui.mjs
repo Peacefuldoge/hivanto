@@ -84,7 +84,7 @@ try{
     else if(action==='alerts')run.watch.alerts=alerts;
     else if(action==='dot-disable')delete run.watch.dot;
     else if(action==='start')run.watch={...snapshot,health:'normal'};
-    else if(action==='stop'&&run.watch?.health==='waiting')run.watch.manualOff=true;
+    else if(action==='stop'&&run.watch?.health==='waiting')run.watch={enabled:false,active:false,health:'off',manualOff:true};
     else if(action==='stop')delete run.watch;
     else run.watch.muted=action==='mute';
     return r.fulfill({json:{watch:run.watch}});
@@ -95,7 +95,7 @@ try{
   await page.click('#watchButton');
   await page.waitForSelector('#watchToggle:text("立即开启")');
   await page.click('#watchKeepOff');
-  await page.locator('#watchHeadline b:text("已关闭监控")').waitFor();
+  await page.locator('#watchHeadline b:text("已停止识别")').waitFor();
   assert.equal(await page.isVisible('#watchKeepOff'),false);
   assert.equal(await page.isVisible('#watchDot'),false);
   assert.equal(await page.isVisible('#watchAlerts'),false);

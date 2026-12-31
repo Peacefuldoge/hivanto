@@ -13,11 +13,11 @@ import {readTask} from '../host/desktop-history.mjs';
 import {existsSync} from 'node:fs';
 import {scrub} from '../bridge/src/process.js';
 
-async function fixture(t){
+async function fixture(t,lookup){
   const root=realpathSync.native(mkdtempSync(join(tmpdir(),'hivanto-session-')));
   const config={...binding(['codex','--root',root]),file:join(root,'chat-'+'0'.repeat(24)+'.sqlite')};
   let native='private-thread';
-  const api=await router(config,{list:[{id:'codex'}],scrub,discoverSession:async()=>native});
+  const api=await router(config,{list:[{id:'codex'}],scrub,discoverSession:lookup|| (async()=>native)});
   t.after(async()=>{await api.close();rmSync(root,{recursive:true,force:true,maxRetries:3});});
   async function start(extra={},status='done'){
     const {contextKey}=await api.invoke('context',{});
@@ -92,73 +92,53 @@ test('a new chat waits without a worker, then subscribes once when verified',asy
   assert.equal(watchSnapshot(root,run.id).health,'done');
 });
 
-test('explicit start is immediate and overrides the saved choice after identification',async t=>{
-  const {api,root,change,start}=await fixture(t);
-  change('explicit-late');
+test('manual choices stop discovery, apply immediately and leave saved preferences intact',async t=>{
+  let attempts=0;
+  const {api,start}=await fixture(t,async()=>{attempts++;return 'manual-chat';});
   await start({watch:false});
-  const direct=await api.invoke('start',{mode:'solo',goal:'enable after discovery',watch:true});
-  assert.equal(direct.watch.active,true);
-  assert.equal(direct.sessionId,undefined);
-  for(let n=0;n<40&&!(await api.invoke('status',{})).sessionId;n++)await new Promise(resolve=>setTimeout(resolve,100));
-  assert.ok((await api.invoke('status',{})).sessionId);
-  assert.equal(watchSnapshot(root,direct.id)?.active,true);
-  await api.invoke('observe',{id:direct.id,status:'done'});
-  assert.equal((await start()).watch.active,true);
-});
-
-test('manual choices work immediately, keep discovering and persist only the final choice',async t=>{
-  const {api,change,start}=await fixture(t);
-  change(undefined);
-  const {id}=await api.invoke('start',{mode:'solo',goal:'choose now'});
-  const watch=async action=>(await api.invoke('watch',{id,action})).watch;
+  attempts=0;
+  const run=await api.invoke('start',{mode:'solo',goal:'manual'});
+  const watch=async action=>(await api.invoke('watch',{id:run.id,action})).watch;
   await watch('stop');
-  assert.equal((await watch('status')).manualOff,true);
+  assert.equal((await watch('status')).health,'off');
   await watch('start');
-  assert.equal((await api.invoke('status',{})).watch.active,true);
-  await watch('stop');
-  const pending=await api.invoke('status',{});
-  assert.equal(pending.sessionId,undefined);
-  assert.equal(pending.watch.manualOff,true);
-  change('immediate-manual');
-  for(let n=0;n<40&&!(await api.invoke('status',{})).sessionId;n++)await new Promise(resolve=>setTimeout(resolve,100));
-  const linked=await api.invoke('status',{});
-  assert.ok(linked.sessionId);
-  assert.equal(linked.watch,undefined);
+  await watch('mute');
+  await new Promise(resolve=>setTimeout(resolve,650));
+  assert.equal(attempts,0);
+  const current=await api.invoke('status',{});
+  assert.equal(current.sessionId,undefined);
+  assert.equal(current.watch.active,true);
+  assert.equal(current.watch.muted,true);
+  await api.invoke('observe',{id:run.id,status:'done'});
+  assert.equal((await start()).watch,undefined);
+});
+
+test('an explicit unbound launch never probes for identity',async t=>{
+  let attempts=0;
+  const {api}=await fixture(t,async()=>{attempts++;return 'explicit';});
+  for(const watch of [true,false]){
+    const run=await api.invoke('start',{mode:'solo',goal:'manual',watch});
+    assert.equal(run.watch.active,watch);
+    await new Promise(resolve=>setTimeout(resolve,450));
+    assert.equal(attempts,0);
+    await api.invoke('observe',{id:run.id,status:'done'});
+  }
+});
+
+test('manual stop discards a receipt already in flight and prevents retries',{timeout:7000},async t=>{
+  const entered=Promise.withResolvers(),receipt=Promise.withResolvers();
+  let attempts=0;
+  const {api}=await fixture(t,async()=>{attempts++;entered.resolve();return receipt.promise;});
+  const {id}=await api.invoke('start',{mode:'solo',goal:'late'});
+  await entered.promise;
+  await api.invoke('watch',{id,action:'stop'});
+  receipt.resolve('late-chat');
+  await new Promise(resolve=>setTimeout(resolve,1500));
+  const state=await api.invoke('status',{});
+  assert.equal(state.watch.health,'off');
+  assert.equal(state.sessionId,undefined);
+  assert.equal(attempts,1);
   await api.invoke('observe',{id,status:'done'});
-  assert.equal((await start()).watch,undefined);
-});
-
-test('slow discovery preserves a manual stop beyond 90 seconds and into the next batch',async t=>{
-  const {api,change,start}=await fixture(t);
-  change('slow-manual-stop');
-  const run=await api.invoke('start',{mode:'solo',goal:'slow'});
-  const now=Date.now();
-  let elapsed=93000;
-  t.mock.method(Date,'now',()=>now+elapsed);
-  assert.equal((await api.invoke('status',{})).watch.manual,true);
-  await api.invoke('watch',{id:run.id,action:'stop'});
-  elapsed+=120000;
-  await new Promise(resolve=>setTimeout(resolve,650));
-  const linked=await api.invoke('status',{});
-  assert.ok(linked.sessionId);
-  assert.equal(linked.watch,undefined);
-  await api.invoke('observe',{id:run.id,status:'done'});
-  assert.equal((await start()).watch,undefined);
-});
-
-test('late verification keeps an explicitly started and muted watch',async t=>{
-  const {api,change,start}=await fixture(t);
-  change('slow-manual-start');
-  await start({watch:false});
-  const run=await api.invoke('start',{mode:'solo',goal:'manual start'});
-  await api.invoke('watch',{id:run.id,action:'start'});
-  await api.invoke('watch',{id:run.id,action:'mute'});
-  await new Promise(resolve=>setTimeout(resolve,650));
-  const linked=await api.invoke('status',{});
-  assert.ok(linked.sessionId);
-  assert.equal(linked.watch?.muted,true);
-  await api.invoke('observe',{id:run.id,status:'done'});
-  assert.equal((await start()).watch?.active,true);
 });
 
 test('ending before discovery never creates a subscription',async t=>{

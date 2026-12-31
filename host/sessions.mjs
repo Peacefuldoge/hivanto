@@ -125,7 +125,7 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
   }
   // Older clients have no preflight. Match the exact start receipt after it is
   // written. A late match groups the run but cannot retroactively inject context.
-  function follow(state,fields,finished){
+  function follow(state,fields,finished,cancelled){
     if(fields.sessionId||file===':memory:')return;
     const {id,start,mode}=state.run;
     const slowAfter=fields.watchPendingUntil;
@@ -134,8 +134,10 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
       pending.delete(timer);
       if(closed||ended)return;
       try{
+        // A manual override can arrive via another process or during the log read.
+        if(cancelled(id))return;
         const sessionId=await identify({id,start,mode,tool:'swarm_start'});
-        if(closed||ended)return;
+        if(closed||ended||cancelled(id))return;
         if(sessionId){
           const prior=previous(sessionId,id);
           const link={sessionId,watchPendingUntil:null,...(prior?{previousRunId:prior.run.id}:{})};

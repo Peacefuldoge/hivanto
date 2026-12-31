@@ -434,7 +434,7 @@ const workspace=(()=>{
       icon.toggleAttribute('data-record',state.status==='done'&&!w.active);
       window.updateWatchGarden(state.id);
     }
-    const label=w?.health==='waiting'?(w.manualOff?'已关闭监控，等待识别':'等待识别，可手动选择监控状态'):health[w?.health];
+    const label=w?.manualOff?'已关闭监控，已停止识别':w?.health==='waiting'?'等待识别，可手动选择监控状态':health[w?.health];
     headline.querySelector('b').textContent=(label||'未开启监控')+' · '+short(state);
     const panel=frame.contentDocument;
     if(panel?.getElementById('watch')?.dataset.batch===state.id&&panel.getElementById('watchRecords')){

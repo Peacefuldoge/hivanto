@@ -5,7 +5,7 @@ window.hivantoLabels = {
   "空间名称":["空間名稱","Workspace name"],
   "立即开启":["立即開啟","Start now"],
   "保持关闭":["保持關閉","Keep off"],
-  "已关闭监控，等待识别":["已關閉監控，等待識別","Watch off · Identifying chat"],
+  "已关闭监控，已停止识别":["已關閉監控，已停止識別","Watch off · Identification stopped"],
   "等待识别，可手动选择监控状态":["等待識別，可手動選擇監控狀態","Identifying chat · Choose Watch settings now"],
   "监控 · 等待识别":["監控 · 等待識別","Watch · Waiting for chat identification"],
   "自动开启监控":["自動開啟監控","Start Watch automatically"],

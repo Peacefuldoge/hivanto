@@ -17,6 +17,11 @@ function read(fn){
   }finally{db.close();}
 }
 
+// The same marker is visible to the scheduler, workspace and CLI processes.
+export function manualWatchChoice(id){
+  return existsSync(file())&&read(db=>!!db.prepare('SELECT 1 FROM choices WHERE id=? AND pending=1').get(id));
+}
+
 export function watchDisabled(run){
   const id=identity(run)||(run.watchPendingUntil&&run.id);
   return !!id&&existsSync(file())&&read(db=>db.prepare('SELECT enabled FROM choices WHERE id=?').get(id)?.enabled===0);
@@ -48,7 +53,7 @@ export function rememberWatch(run,enabled){
     .run(id||run.id,Number(enabled),Number(!id),Date.now()));
 }
 
-// A pending choice is valid for the whole run, including slow discovery.
+// An unbound override belongs only to this run.
 export function forgetPendingWatch(run){
   if(run.watchPendingUntil&&!run.sessionId&&existsSync(file()))
     write(db=>db.prepare('DELETE FROM choices WHERE id=? AND pending=1').run(run.id));
@@ -57,11 +62,5 @@ export function forgetPendingWatch(run){
 export function bindWatchChoice(run){
   const id=identity(run);
   if(!id||!existsSync(file()))return true;
-  return write(db=>{
-    const pending=db.prepare('DELETE FROM choices WHERE id=? AND pending=1 RETURNING *').get(run.id);
-    if(pending)db.prepare(`INSERT INTO choices VALUES(?,?,0,?)
-      ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,changed=excluded.changed
-      WHERE choices.changed<=excluded.changed`).run(id,pending.enabled,pending.changed);
-    return db.prepare('SELECT enabled FROM choices WHERE id=?').get(id)?.enabled!==0;
-  });
+  return !watchDisabled(run);
 }

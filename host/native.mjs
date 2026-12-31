@@ -15,6 +15,7 @@ import {refreshable} from './refresh.mjs';
 import {projectList,requireRepo,privateSpacePath} from './projects.mjs';
 import {graph,bounds} from './planner.mjs';
 import {readFeed} from './watch/dot.mjs';
+import {manualWatchChoice} from './watch/conversations.mjs';
 import {bindBatchWatch,control,watchForRun} from './watch/service.mjs';
 import {store} from './store.mjs';
 import {previewReassignment} from './reassign.mjs';
@@ -314,7 +315,7 @@ export async function controls(config,rt){
       }
       await repository.refresh();
       const state=host.snapshot();
-      if(session)conversations.follow(state,session.fields,host.finished);
+      if(session)conversations.follow(state,session.fields,host.finished,manualWatchChoice);
       const result=summary(state);
       if(input?.spaceView)spaceViews.set(result.id,input.spaceView);
       if(state.run.layout){
