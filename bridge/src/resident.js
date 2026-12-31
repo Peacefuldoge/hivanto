@@ -14,7 +14,7 @@ export async function codex(ctx) {
   signal.throwIfAborted();
   const child = launch(provider.command, [...provider.args, 'app-server','--stdio',
     ...(ctx.native ? ['-c','features.multi_agent_v2=true','-c','agents.max_threads='+ctx.native.limit,
-      '-c','agents.max_depth='+(ctx.native.nested?ctx.native.limit:1)] : ['-c','features.multi_agent=false']),
+      '-c','agents.max_depth='+(ctx.native.nested?ctx.native.limit:1)] : ['-c','features.multi_agent=false',...(ctx.textOnly?['-c','mcp_servers={}']:[])]),
     '-c','web_search="disabled"'], cwd, {standaloneCodex:true});
   const lines = createInterface({input:child.proc.stdout,crlfDelay:Infinity});
   const pending = new Map();
@@ -110,7 +110,10 @@ export async function codex(ctx) {
 }
 
 // A session is single-consumer. The owner closes it on completion, cancellation or timeout.
-export function resident({provider, model, effort, timeoutMs=180000, onSession=()=>{},onUsage,sourceFiles=false}) {
+export function resident({provider, model, effort, timeoutMs=180000, onSession=()=>{},onUsage,sourceFiles=false,textOnly=false}) {
+  const effectiveProvider = textOnly && provider.id === 'workbuddy' && !provider.args.includes('--tools')
+    ? {...provider, args: [...provider.args, '--tools', '', '--strict-mcp-config', '--no-session-persistence']}
+    : provider;
   const ctrl=new AbortController();
   let task, pending, wake, failure, output='', preview='', item;
   const stop = reason=>{
@@ -124,7 +127,7 @@ export function resident({provider, model, effort, timeoutMs=180000, onSession=(
     const cwd=await mkdtemp(join(tmpdir(),'swarm-resident-'));
     try {
       const ctx={
-        provider,model,effort,prompt,cwd,signal:ctrl.signal,workspace:'scratch',
+        provider:effectiveProvider,model,effort,prompt,cwd,signal:ctrl.signal,workspace:'scratch',textOnly,
         event(){}, approve:async()=>false,session:onSession,onUsage,
         write(chunk){ if(output.length<=64000) output+=chunk; },
         // Codex reports deltas separately from the authoritative final answer.

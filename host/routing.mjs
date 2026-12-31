@@ -7,7 +7,7 @@ export async function lightSelection(rt,spec){
   try{
     const base=await rt.probe(spec.id,spec.model||'');
     const account=id=>id.startsWith('[')?JSON.parse(id)[0]:null;
-    const lightweight=base.models.filter(id=>account(id)===account(base.model)&&/(^|[-_. ])(mini|nano|flash|lite|haiku|small)([-_. ]|$)/i.test(modelName(id)));
+    const lightweight=base.models.filter(id=>account(id)===account(base.model)&&/(^|[-_. ])(mini|nano|flash|lite|haiku|small|turbo|helium)([-_. ]|$)/i.test(modelName(id)));
     const candidate=lightweight.includes(base.model)?base.model:lightweight[0];
     const info=candidate&&candidate!==base.model?await rt.probe(spec.id,candidate):base;
     if(candidate&&info.model!==candidate)return null;

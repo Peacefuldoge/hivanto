@@ -1232,5 +1232,7 @@ window.hivantojiLabels = {
   "思考强度": ["思考強度", "Effort"],
   "默认强度": ["預設強度", "Default"],
   "手机查看 · 局域网二维码": ["手機檢視 · 區域網路 QR 碼", "Phone view · LAN QR code"],
-  "允许审批、查看决策与切换模型（30 分钟、60 分钟或无限制）": ["允許審批、檢視決策與切換模型（30 分鐘、60 分鐘或無限制）", "Allow approvals, decisions & model overrides (30m, 60m, or no limit)"]
+  "允许审批、查看决策与切换模型（30 分钟、60 分钟或无限制）": ["允許審批、檢視決策與切換模型（30 分鐘、60 分鐘或無限制）", "Allow approvals, decisions & model overrides (30m, 60m, or no limit)"],
+  "临时证书（断开即毁，首次打开请点继续访问）": ["臨時憑證（中斷即銷毀，首次開啟請點繼續造訪）", "Ephemeral cert (destroyed on stop; accept browser prompt on first visit)"],
+  "将自动生成临时内存 HTTPS 证书（断开即毁）": ["將自動產生臨時記憶體 HTTPS 憑證（中斷即銷毀）", "Generates an in-memory HTTPS cert automatically (destroyed on stop)"]
 };

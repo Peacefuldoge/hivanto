@@ -128,7 +128,7 @@
         const body=await res.json().catch(()=>({}));
         if(!res.ok)throw Error(body.error||'手机共享操作失败');
         phoneBtn.hidden=false;
-        const {active,interfaces=[],configured}=body;
+        const {active,interfaces=[],configured,ephemeral}=body;
         phoneBtn.dataset.active=active?'true':'false';
         $('phoneQrBox').hidden=!active;
         $('phoneForm').hidden=!configured||!!active||!interfaces.length;
@@ -137,7 +137,7 @@
         else $('phoneQr').removeAttribute('src');
         if(active){
           const exp=active.expires===null?'无限制':hh(active.expires);
-          $('phoneStatus').textContent=(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+exp;
+          $('phoneStatus').textContent=(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+exp+(active.ephemeral?' · 临时证书（断开即毁，首次打开请点继续访问）':'');
         }else{
           const sig=JSON.stringify(interfaces);
           if(phoneNet!==sig){
@@ -147,7 +147,7 @@
             if(interfaces.some(x=>x.address===prev))$('phoneNic').value=prev;
           }
           $('phoneStatus').textContent=!configured?'手机共享已关闭，请配置 HTTPS 证书与私钥（HIVANTOJI_PHONE_CERT / KEY）':
-            interfaces.length?'仅限 HTTPS 私网，扫码凭据两分钟内一次有效。':'未发现可用的私有 IPv4 地址';
+            interfaces.length?(ephemeral?'将自动生成临时内存 HTTPS 证书（断开即毁，不落盘）；手机首次打开请在证书提示页选择继续访问。':'仅限 HTTPS 私网，扫码凭据两分钟内一次有效。'):'未发现可用的私有 IPv4 地址';
         }
       }catch(e){$('phoneStatus').textContent=e.message||'手机共享暂不可用';}
       finally{phoneBusy=false;$('phoneStart').disabled=false;}

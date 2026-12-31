@@ -108,6 +108,21 @@ test('phone fails closed without TLS and enforces approval durations (30m, 60m, 
   assert.equal(server.enabled,false);
   assert.equal(sameNetwork({address:'100.64.1.1'},'100.100.8.2'),true);
   assert.equal(sameNetwork({address:'100.64.1.1'},'192.168.1.4'),false);
+  const auto=sharing(()=>({run:{status:'running',guard:{epoch:'test'},agents:{},events:[]}}),String,{
+    interfaces:()=>[{name:'Loopback',address:'127.0.0.1',netmask:'255.0.0.0'}],
+    allowed:()=>true,
+    ephemeral:true,
+    decide(){}
+  });
+  try{
+    assert.equal(auto.info().configured,true);
+    assert.equal(auto.info().ephemeral,true);
+    const started=await auto.start({id:'r1',address:'127.0.0.1',minutes:30,control:true});
+    assert.equal(started.active.ephemeral,true);
+    assert.match(started.active.qr,/^data:image\//);
+    auto.stop();
+    assert.equal(auto.info().active,undefined);
+  }finally{auto.stop();}
 });
 const start=(extra={},rt=runtime)=>startTeam({goal:'demo',team,...extra},rt);
 import {lightSelection} from '../host/routing.mjs';

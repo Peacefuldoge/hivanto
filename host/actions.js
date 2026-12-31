@@ -8,7 +8,7 @@
     checking=true;
     $('shareStart').disabled=true;
     try{
-      const {active,interfaces,configured}=await api('mobile',data);
+      const {active,interfaces,configured,ephemeral}=await api('mobile',data);
       $('shareStop').hidden=!active;
       $('stopSharing').hidden=!active;
       $('phoneForm').hidden=!configured||!!active||!interfaces.length;
@@ -16,7 +16,7 @@
       if(active?.qr)$('shareQR').src=active.qr;
       else $('shareQR').removeAttribute('src');
       if(active){
-        $('phoneNote').textContent=tr(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+(active.expires===null?tr('无限制'):new Date(active.expires).toLocaleTimeString());
+        $('phoneNote').textContent=tr(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+(active.expires===null?tr('无限制'):new Date(active.expires).toLocaleTimeString())+(active.ephemeral?' · '+tr('临时证书（断开即毁，首次打开请点继续访问）'):'');
       }else{
         const list=JSON.stringify(interfaces);
         if(networkList!==list){
@@ -25,7 +25,7 @@
           $('nic').replaceChildren(...interfaces.map(x=>new Option(x.address+' · '+x.name,x.address)));
           if(interfaces.some(x=>x.address===selected))$('nic').value=selected;
         }
-        $('phoneNote').textContent=!configured?tr('手机共享已关闭，请配置 HTTPS 证书与私钥（参见 v2.5 指南）'):interfaces.length?tr('当前批次')+' · '+shareId.slice(0,8):tr('未发现可用的私有 IPv4 地址');
+        $('phoneNote').textContent=!configured?tr('手机共享已关闭，请配置 HTTPS 证书与私钥（参见 v2.5 指南）'):interfaces.length?tr('当前批次')+' · '+shareId.slice(0,8)+(ephemeral?' · '+tr('将自动生成临时内存 HTTPS 证书（断开即毁）'):''):tr('未发现可用的私有 IPv4 地址');
       }
     }catch(e){$('phoneNote').textContent=e.message;}
     finally{checking=false;$('shareStart').disabled=false;}

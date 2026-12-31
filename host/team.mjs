@@ -73,7 +73,7 @@ export function startTeam({goal,team,mode,inheritedContext,limits,decisions,maxT
         flush();
       };
       sessions.set(id,runtime.open?meteredSession(state,id,
-        onUsage=>runtime.open(spec,connected,false,onUsage),()=>{gate.update();flush();}):{
+        onUsage=>runtime.open(spec,connected,false,onUsage,{textOnly:true}),()=>{gate.update();flush();}):{
         ask:(p,s)=>runtime.turn(spec,p,s),close(){}});
     }
     const answer=await gate.ask(id,prompt,p=>sessions.get(id).ask(p,signal));
@@ -85,7 +85,7 @@ export function startTeam({goal,team,mode,inheritedContext,limits,decisions,maxT
     const peers=turn>=turns?[]:ids.filter(k=>k!==id && (counts[k]||0)+(active.has(k)?1:0)<turns);
     log(id,turn===1?'start':'resume','第 '+turn+' 次处理 · '+received.length+' 条消息');
     const task=call(id,
-      '只返回 JSON {"report":"结论，最多 900 字","messages":[]}。仅在存在关键分歧、信息缺口或需要对方核实时在 messages 数组中写 {"to":"成员地址","text":"最多 400 字"}，避免默认向全部 peers 群发；只允许 peers 中的地址，每人最多一条。只处理本次 received，不重复发送旧消息。无需通信或 peers 为空时返回空数组 []。',
+      '只返回 JSON {"report":"结论，最多 900 字","messages":[]}。结论尽量精炼；仅在存在关键分歧、信息缺口或需要对方核实时在 messages 数组中写 {"to":"成员地址","text":"最多 400 字"}，避免默认向全部 peers 群发或客套确认；只允许 peers 中的地址，每人最多一条。只处理本次 received，不重复发送旧消息。无需通信或 peers 为空时返回空数组 []。',
       {job:state.jobs[id],previous:reports[id],received,peers,turn})
       .then(raw=>({id,received,turn,peers,raw}),error=>({id,error}));
     active.set(id,task);

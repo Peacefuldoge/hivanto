@@ -121,11 +121,11 @@ export async function providers() {
       throw Error('请重新检测模型和思考强度');
   }
 
-  function open(spec,onSession,sourceFiles=false,onUsage) {
+  function open(spec,onSession,sourceFiles=false,onUsage,opts) {
     validate(spec);
     const {id,model,effort}=spec;
     if (id!=='local') return resident({provider:registry.get(id),model,effort,onSession,sourceFiles,onUsage,
-      timeoutMs:config.timeoutMs});
+      textOnly:opts?.textOnly===true,timeoutMs:config.timeoutMs});
     const history=[];
     return {
       async ask(prompt,signal){

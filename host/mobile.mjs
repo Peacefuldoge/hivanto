@@ -18,6 +18,7 @@ import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {isIPv4} from 'node:net';
 import {describe,safeFailure} from './progress.mjs';
+import {generateEphemeralTls} from './ephemeral-tls.mjs';
 
 const page=readFileSync(new URL('./phone.html',import.meta.url));
 const script=Buffer.concat(['phone.js','decisions.js'].map(name=>readFileSync(new URL(name,import.meta.url))));
@@ -67,7 +68,9 @@ export function phoneView(state,includeText=false,scrub=String){
     tested:checks?checks.test?.passed===true:null,approved:typeof checks?.review?.approved==='boolean'?checks.review.approved:null};
 }
 
-export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.now,tls=configured(),decide}={}){
+export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.now,tls,ephemeral,decide}={}){
+  const allowEphemeral=ephemeral??(tls===undefined);
+  const currentTls=()=>tls!==undefined?tls:configured();
   let active,opening=false;
   function stop(){
     const old=active;
@@ -77,18 +80,23 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
   const expired=share=>share.expires!==null&&now()>=share.expires;
   function info(){
     if(active&&(expired(active)||active.ticket&&now()>=active.pairBy))stop();
-    return {configured:!!(tls.cert&&tls.key),interfaces:interfaces().map(({name,address})=>({name,address})),active:active&&{
-      id:active.id,control:active.control,expires:active.expires,paired:!!active.session,qr:active.session?undefined:active.qr,address:active.address}};
+    const cfg=currentTls();
+    const hasCert=!!(cfg.cert&&cfg.key);
+    return {configured:hasCert||allowEphemeral,ephemeral:!hasCert&&allowEphemeral,interfaces:interfaces().map(({name,address})=>({name,address})),active:active&&{
+      id:active.id,control:active.control,ephemeral:!!active.ephemeral,expires:active.expires,paired:!!active.session,qr:active.session?undefined:active.qr,address:active.address}};
   }
   async function start({id,address,minutes,includeText,control=false}){
     const iface=interfaces().find(x=>x.address===address);
     if(opening||active||!iface||![15,30,60,120,'unlimited'].includes(minutes)||!read(id))throw Error('请选择有效的批次和局域网地址，或先断开当前共享');
     const state=read(id),epoch=state?.run.guard?.epoch;
     if(typeof control!=='boolean'||control&&(!decide||!epoch||state.run.status!=='running'||![30,60,'unlimited'].includes(minutes)))throw Error('审批仅限运行中的受管批次，选择 30 分钟、60 分钟或无限制');
-    const credentialsForHost=credentials(address,tls);
+    const cfg=currentTls();
+    const credentialsForHost=cfg.cert&&cfg.key?credentials(address,cfg):
+      allowEphemeral?generateEphemeralTls(address,minutes==='unlimited'?7*86400000:minutes*60000+300000,now()):
+      credentials(address,cfg);
     opening=true;
     const key=()=>randomBytes(32).toString('base64url');
-    const share={id,address,control,pairBy:now()+120000,expires:minutes==='unlimited'?null:now()+minutes*60000,ticket:key()};
+    const share={id,address,control,ephemeral:!!credentialsForHost.ephemeral,pairBy:now()+120000,expires:minutes==='unlimited'?null:now()+minutes*60000,ticket:key()};
     let host,cache,stamp;
     let server;
     try{server=share.server=createServer({...credentialsForHost,minVersion:'TLSv1.2',maxHeaderSize:4096},async(req,res)=>{
