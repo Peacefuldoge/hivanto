@@ -6,13 +6,19 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.3.0"><img alt="Hivanto v2.3.0" src="https://img.shields.io/badge/Hivanto-v2.3.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.3.1"><img alt="Hivanto v2.3.1" src="https://img.shields.io/badge/Hivanto-v2.3.1-6944c8?style=flat-square"></a>
   <a href="#install-and-upgrade"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
 </p>
 
-<p align="center"><strong>Coordinate agents from the first discussion to project delivery</strong></p>
+<p align="center"><strong>Coordinate agents across clients from the first discussion to project delivery</strong></p>
+
+Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
+
+[![CSV export replay with sample data · team graph, direct messages and delivery](docs/hivanto-demo-en.gif)](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-en.mp4)
+
+<p align="center"><a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-en.mp4">Watch the 60-second demo (MP4, sample data)</a></p>
 
 <p align="center">
   <a href="#install-and-upgrade"><strong>Install and upgrade</strong></a> ·
@@ -23,8 +29,6 @@
   <a href="#watch-and-dot">Watch and Dot</a> ·
   <a href="#feature-guides">Feature guides</a>
 </p>
-
-Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
 ## Install and upgrade
 
@@ -43,7 +47,7 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows installer
 
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd).
+2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Install-Hivanto.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
 ### Upgrade an existing installation
@@ -208,11 +212,11 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 
 ## Recent releases
 
+**New in v2.3.1** · A GIF and a 60-second video show how agents across clients coordinate a CSV export, exchange direct messages and check delivery.
+
 **New in v2.3.0** · Start in a [free workspace](docs/free-spaces.en.md), group runs by chat and move selected outputs into an existing or new project. Manage folders and Git repositories from one home, follow Codex project changes and save Watch preferences per chat.
 
 **New in v2.2.0** · Install without a repository, then create a workspace, open a folder or import a Git project from the new home screen.
-
-**New in v2.1.2** · Phone sharing adds 120 minutes and no time limit. Windows users can install with a graphical wizard featuring the Watch bunny.
 
 ## Licensing
 

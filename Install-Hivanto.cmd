@@ -13,7 +13,7 @@ git remote get-url origin | findstr /l /x /c:"%HV_URL%" >nul || goto failed
 git branch --show-current | findstr /x main >nul || goto failed
 git status --porcelain >nul || goto failed
 for /f "delims=" %%A in ('git status --porcelain') do goto failed
-node bin/hivanto.mjs --version | findstr /l /x /c:"2.3.0" >nul || node bin/hivanto.mjs update
+node bin/hivanto.mjs --version | findstr /l /x /c:"2.3.1" >nul || node bin/hivanto.mjs update
 if errorlevel 1 goto failed
 node bin/hivanto.mjs setup
 if errorlevel 1 goto failed

@@ -10,7 +10,7 @@ These steps were tested on Windows with PowerShell. On macOS and Linux, use `npm
 
 > Check Git, Node.js 22.16+ and npm. Clone https://github.com/Peacefuldoge/hivanto.git into a separate directory under my home folder. For existing installs, verify the origin and preserve local changes, settings and grants. Run `node bin/hivanto.mjs setup --dry-run` and `node bin/hivanto.mjs setup` in the installation directory. Do not authorize any directories or projects. Report the version, registered clients and any login or restart steps.
 
-On Windows, double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe) and choose **Install**. The unsigned online installer requires no project. Click **Open home** after setup or launch Hivanto from the Start menu.
+On Windows, double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-Setup.exe) and choose **Install**. The unsigned online installer requires no project. Click **Open home** after setup or launch Hivanto from the Start menu.
 
 ## 1. Prerequisites
 

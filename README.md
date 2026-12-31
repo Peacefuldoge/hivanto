@@ -6,13 +6,19 @@
 
 <p align="center">
   <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.3.0"><img alt="Hivanto v2.3.0" src="https://img.shields.io/badge/Hivanto-v2.3.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivanto/releases/tag/v2.3.1"><img alt="Hivanto v2.3.1" src="https://img.shields.io/badge/Hivanto-v2.3.1-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
 </p>
 
-<p align="center"><strong>万朵叽 · 从自由讨论到项目交付的多智能体协作</strong></p>
+<p align="center"><strong>万朵叽 · 从自由讨论到项目交付的跨客户端多智能体协作</strong></p>
+
+在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
+
+[![CSV 导出演示回放（示例数据）· 协作图、成员直达消息与交付验收](docs/hivanto-demo-zh.gif)](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-zh.mp4)
+
+<p align="center"><a href="https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-demo-zh.mp4">观看 60 秒演示视频（MP4，示例数据）</a></p>
 
 <p align="center">
   <a href="#安装与升级"><strong>安装与升级</strong></a> ·
@@ -24,8 +30,6 @@
   <a href="#watch-与-dot">Watch 与 Dot</a> ·
   <a href="#功能指南">功能指南</a>
 </p>
-
-在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
 ## 安装与升级
 
@@ -44,7 +48,7 @@
 ### Windows 安装器
 
 1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
-2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd) 使用命令行安装。
+2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Install-Hivanto.cmd) 使用命令行安装。
 3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
 
 ### 升级已有安装
@@ -214,11 +218,11 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
+**v2.3.1 新增** · 通过 GIF 和 60 秒视频回放一次 CSV 导出任务，查看跨客户端分工、成员直达消息和交付验收。
+
 **v2.3.0 新增** · 在[自由空间](docs/free-spaces.md)组织多个对话，选择成果导入已有项目或创建新项目。首页统一管理空间、文件夹和 Git 仓库。支持跟随 Codex 项目变化，按对话记住监控开关。
 
 **v2.2.0 新增** · 安装不再选择仓库。可在首页新建空间、授权普通文件夹、导入 Git 仓库和管理最近项目。
-
-**v2.1.2 新增** · 手机查看新增 120 分钟和无限制选项，Windows 提供带 Watch 小兔的图形安装器。
 
 ## 授权说明
 

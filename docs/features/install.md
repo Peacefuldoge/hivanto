@@ -15,7 +15,7 @@
 不要添加任何项目或目录授权。请汇报版本、客户端注册状态以及需要我完成的登录或重启步骤。
 ```
 
-Windows 也可以下载 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe)，双击后点 **一键安装**。安装器未签名，需要联网。安装时不选择项目。安装后从开始菜单打开 Hivanto，或直接点 **打开首页**。
+Windows 也可以下载 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.1/Hivanto-Setup.exe)，双击后点 **一键安装**。安装器未签名，需要联网。安装时不选择项目。安装后从开始菜单打开 Hivanto，或直接点 **打开首页**。
 
 ## 1. 准备环境
 
