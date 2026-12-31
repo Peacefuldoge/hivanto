@@ -12,7 +12,7 @@
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
 </p>
 
-<p align="center"><strong>万朵集 · 在项目对话里组织多智能体协作</strong></p>
+<p align="center"><strong>万朵集 · 从自由讨论到项目交付的多智能体协作</strong></p>
 
 <p align="center">
   <a href="#安装与升级"><strong>一键安装</strong></a> ·
@@ -25,6 +25,20 @@
 </p>
 
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
+
+## 自由空间 · 先讨论，再决定哪些成果进入项目
+
+还没有仓库？在首页点 **新建空间**，或在客户端说「$hivanto，这次用自由模式，帮我讨论研究方案」。Hivanto 为这次工作准备独立目录。即使当前对话在项目里，也可以单独开一个自由空间。
+
+1. **分开讨论。** 在一个空间里新建「文献评审」和「结果复核」两个对话。下次协作选回原对话，就能把多个批次放在一起查看。选择历史对话只整理记录，不会自动把旧消息发给模型。
+2. **挑选成果。** 打开 **文件与空间**，添加资料、预览文本，把成员的候选文件发布为成果。勾选 `plan.md`，选择已授权的项目并确认 **导入成果**。文件会复制到独立子目录，原件保留，项目里已有的文件不会被覆盖。
+3. **继续做成项目。** 也可以从 Windows 首页选择 **转为项目**，把选中的成果放到新目录。初始化 Git 和首次提交分别确认。切换对话关联只影响后续批次，运行中的任务留在原目录。
+
+[![自由空间演示，两个对话共五个批次，勾选 plan.md 导入 ResearchHub](docs/free-space-23-zh.png)](docs/free-spaces.md)
+
+[查看多对话总览](docs/space-overview-23-zh.png) · [空间管理、项目绑定与文件交付](docs/free-spaces.md)
+
+## 在 Git 项目中协作
 
 [![Hivanto v2.3.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-23-zh.png)](docs/features/workbench.md)
 
@@ -57,7 +71,7 @@
 <details>
 <summary>项目、对话、批次有什么关系？展开查看项目总览与启动命令</summary>
 
-一个 **空间** 可由 Hivanto 管理，也可以关联本地文件夹或 Git 仓库。每个空间可包含多个 **对话**。每次协作产生一个 **批次**。各类空间共用总览、文件和监控，已有提交的 Git 根目录还支持工作树和代码交付。[试用统一工作空间](docs/free-spaces.md)。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
+一个 **空间** 可由 Hivanto 管理，也可以关联本地文件夹或 Git 仓库。每个空间可包含多个 **对话**。每次协作产生一个 **批次**。各类空间共用总览、文件和监控，已有提交的 Git 根目录还支持工作树和代码交付。[了解工作空间](docs/free-spaces.md)。空间只汇总已有的 Hivanto 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
 
 ![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-23-zh.png)
 
@@ -80,10 +94,8 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## 安装与升级
 
-本分支为本地试用版。下方下载链接仍指向已发布的 v2.2.0。
-
 1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
-2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Install-Hivanto.cmd) 使用命令行安装。
+2. Windows 双击 [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivanto\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd) 使用命令行安装。
 3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
 
 ### 从首页开始
@@ -97,7 +109,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 - **导入 Git 仓库** 选择已有提交的仓库根目录，使用代码协作、工作树和交付审阅。
 - **最近使用** 集中管理打开、重命名、归档和恢复。归档保留项目授权，撤销访问请选择「移除授权」。选中普通文件夹后可确认 **启用 Git**。Hivanto 只初始化仓库，请自行选择文件并创建首次提交。
 
-源码安装时，在安装目录运行 `node bin/hivanto.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。本地预览版运行 `node bin/hivanto.mjs space create` 新建空间。旧版 `project new` 仍可创建普通文件夹项目。如需指定客户端，请参考 `node bin/hivanto.mjs init --client codex`。[安装与项目管理](docs/features/install.md) · [升级已有安装](docs/features/updates.md)
+源码安装时，在安装目录运行 `node bin/hivanto.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。运行 `node bin/hivanto.mjs space create` 新建空间。旧版 `project new` 仍可创建普通文件夹项目。如需指定客户端，请参考 `node bin/hivanto.mjs init --client codex`。[安装与项目管理](docs/features/install.md) · [升级已有安装](docs/features/updates.md)
 
 ## 第一次协作
 
@@ -133,7 +145,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## Watch 与 Dot
 
-新对话默认开启本机监控。可在「新建协作」调整「自动开启监控」，或在运行中点小兔切换。Hivanto 会记住每个对话的选择，关闭后再次启动仍保持关闭，直到你主动开启。Dot 共享和外发通知需要单独开启。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
+新对话默认开启本机监控。可在「新建协作」调整「自动开启监控」，或在运行中点小兔切换。Hivanto 会记住每个对话的选择，关闭后再次启动仍保持关闭，直到你主动开启。Dot 共享和外发通知需要单独开启。同一空间中同时监控的对话用不同颜色的小兔区分，动作表示巡检状态。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
 
 <p align="center">
   <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch 小兔用动画展示正常巡检、发现异常、等待决策、任务完成、暂停监控和连接中断"></a>
@@ -191,7 +203,7 @@ node bin/hivanto.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
-**v2.3.0 新增** · 本地预览版。三类[工作空间](docs/free-spaces.md)共用首页、文件管理和多对话工作台，支持跟随 Codex 项目变化、导入成果或转为正式项目。
+**v2.3.0 新增** · 在[自由空间](docs/free-spaces.md)组织多个对话，选择成果导入已有项目或创建新项目。首页统一管理空间、文件夹和 Git 仓库。支持跟随 Codex 项目变化，按对话记住监控开关。
 
 **v2.2.0 新增** · 安装不再选择仓库。可在首页新建空间、授权普通文件夹、导入 Git 仓库和管理最近项目。
 

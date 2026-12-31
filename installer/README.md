@@ -24,7 +24,7 @@ npm run build:installer
 Get-FileHash .\dist\Hivanto-Setup.exe -Algorithm SHA256
 ```
 
-本地试用 v2.3.0 时，在构建后用 `npm run home:local` 打开当前源码的首页。这个入口不检出发行标签，也不改动客户端注册。首页统一管理自由空间、文件夹和 Git 项目。可以重命名、归档、恢复或把选中的成果转为新项目。详见[工作空间试用说明](../docs/free-spaces.md)。
+从源码开发时，在构建后用 `npm run home:local` 打开当前源码的首页。这个入口不检出发行标签，也不改动客户端注册。首页统一管理自由空间、文件夹和 Git 项目。可以重命名、归档、恢复或把选中的成果转为新项目。详见[工作空间指南](../docs/free-spaces.md)。
 
 图标来自 [兔耳花](../docs/hivanto.svg)，横幅来自 [Watch 小兔与落日花园](../docs/hivanto-hero.svg)。构建时在本机渲染并嵌入 EXE。图形适用[品牌授权](../BRAND_LICENSE.md)。
 

@@ -12,7 +12,7 @@
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
 </p>
 
-<p align="center"><strong>Coordinate coding agents from your project chat</strong></p>
+<p align="center"><strong>Coordinate agents from the first discussion to project delivery</strong></p>
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
@@ -24,6 +24,20 @@
 </p>
 
 Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
+
+## Start in a free workspace
+
+Choose **New workspace** on the home screen or ask your client, “$hivanto, use a free workspace to plan a study.” Hivanto creates a separate directory. You can start there before you have a repository or while working in a project chat.
+
+1. **Organize discussions.** Create separate chats for a literature review and a results check. Select an existing workspace chat to group another run with it. Grouping runs does not automatically send previous messages to the model.
+2. **Choose what to share.** Open **Files and workspace** to add inputs, preview text and publish a member’s draft. Select `plan.md`, choose an authorized project and confirm **Import outputs**. Hivanto copies the selection into a new subfolder and keeps the originals.
+3. **Create a project.** From Windows home, turn selected outputs into a new project. Git initialization and the first commit each require confirmation. Changing the linked project affects future runs. Active work stays in its original directory.
+
+[![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-23-en.png)](docs/free-spaces.en.md)
+
+[View the conversation overview](docs/space-overview-23-en.png) · [Manage workspaces, project links and files](docs/free-spaces.en.md)
+
+## Work in a Git project
 
 [![Hivanto v2.3.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-23-en.png)](docs/features/workbench.en.md)
 
@@ -77,10 +91,8 @@ Reopening the same project reuses its background service. When there are no conn
 
 ## Install
 
-This branch is a local preview. The downloads below are for stable v2.2.0.
-
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.2.0/Install-Hivanto.cmd).
+2. On Windows double-click [Hivanto-Setup.exe](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Hivanto-Setup.exe) and click **Install**. The unsigned online installer downloads Hivanto to `%LOCALAPPDATA%\Hivanto\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivanto.cmd](https://github.com/Peacefuldoge/hivanto/releases/download/v2.3.0/Install-Hivanto.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
 ### Project home
@@ -89,12 +101,12 @@ Click **Open home** after installation or launch Hivanto from the Windows Start 
 
 ![Hivanto project home](installer/home-en.png)
 
-- **New workspace** creates a local empty folder for discussions.
+- **New workspace** creates a managed directory for conversations, inputs and outputs.
 - **Open folder** authorizes a trusted local folder after confirmation.
 - **Import Git repo** opens a repository root with a commit for coding, worktrees and review.
 - **Recent** lets you open, rename, archive and restore workspaces. Archiving preserves access. Choose **Remove access** to revoke a grant. Select a plain folder and confirm **Enable Git** to initialize it. Choose what to stage and make the first commit yourself.
 
-For a source install, run `node bin/hivanto.mjs setup` from the install directory. The CMD launcher does this automatically. In this preview, use `node bin/hivanto.mjs space create` to create a workspace. The legacy `project new` command continues to create a folder project. Use `node bin/hivanto.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md) · [Updates](docs/features/updates.en.md)
+For a source install, run `node bin/hivanto.mjs setup` from the install directory. The CMD launcher does this automatically. Use `node bin/hivanto.mjs space create` to create a workspace. The legacy `project new` command continues to create a folder project. Use `node bin/hivanto.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md) · [Updates](docs/features/updates.en.md)
 
 ## Your first task
 
@@ -127,7 +139,7 @@ New batches start independently. To carry work forward, say “Use Hivanto to co
 
 ## Watch and Dot
 
-Local Watch is on by default for new chats. Change **Start Watch automatically** when creating a collaboration or select the bunny during a run. Each chat remembers your choice until you change it. Dot sharing and outbound notifications require separate approval. The bunny tracks this execution without taking a team slot. Switching batches changes the view. The original watch continues, and sharing stays with its batch.
+Local Watch is on by default for new chats. Change **Start Watch automatically** when creating a collaboration or select the bunny during a run. Each chat remembers your choice until you change it. Dot sharing and outbound notifications require separate approval. Bunny colors distinguish simultaneous chats in a workspace. Motion indicates status. The bunny tracks this execution without taking a team slot. Switching batches changes the view. The original watch continues, and sharing stays with its batch.
 
 <p align="center">
   <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="Animated Watch bunny showing monitoring, an alert, a request for input, completion, a pause and a lost connection"></a>
@@ -185,7 +197,7 @@ Commercial use of the code is allowed. When distributing modified covered files,
 
 ## Recent releases
 
-**New in v2.3.0** · Local preview. Manage all [workspaces](docs/free-spaces.md) from one home, group runs by conversation, publish files and follow project changes.
+**New in v2.3.0** · Start in a [free workspace](docs/free-spaces.en.md), group runs by chat and move selected outputs into an existing or new project. Manage folders and Git repositories from one home, follow Codex project changes and save Watch preferences per chat.
 
 **New in v2.2.0** · Install without a repository, then create a workspace, open a folder or import a Git project from the new home screen.
 

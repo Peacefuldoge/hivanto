@@ -143,7 +143,8 @@ internal sealed partial class Setup : Form {
             await Task.Run(() => {
                 if (!Directory.Exists(App)) {
                     Run(git, "clone --branch " + ReleaseTag + " -- " + Quote(Source) + " " + Quote(App), Home);
-                    Run(git, "switch -c main", App);
+                    // The release branch and tag may share a name. Pin the installer to the tag.
+                    Run(git, "switch -c main refs/tags/" + ReleaseTag, App);
                     Run(git, "branch --set-upstream-to=origin/main main", App);
                 }
                 if (!Directory.Exists(Path.Combine(App,".git")) || Run(git,"remote get-url origin",App) != Source ||

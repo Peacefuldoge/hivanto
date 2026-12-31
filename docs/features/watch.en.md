@@ -4,6 +4,8 @@
 
 Starting with v2.3.0, local Watch is on by default for new chats. **Start Watch automatically** remembers your choice for each verified conversation across restarts and project moves. Omit `watch` in `swarm_start` to follow that choice. Set it to `false` or `true` to change it. Dot sharing and outbound notifications remain off by default.
 
+The first watched chat in each workspace gets a purple bunny. Watch assigns unused colors to other chats and generates more after the first 16. Stopping Watch releases a color. Returning chats recover their previous color when it is available. Ear tips match the flower in the bunny’s paws. Expressions and movement show status.
+
 Select the bunny to stop Watch for this chat. It stays off for subsequent batches until you enable it again. While the panel says **Watch · Waiting for chat identification**, work continues without automatic monitoring. Choose **Start now** or **Keep off** at any time. A manual change takes effect immediately and stops identification for this batch. Until the chat is identified, the choice affects this batch only. Watch applies the saved preference only after verification and only if the batch is still running. Identification retries every 1.25 seconds for 90 seconds, then every 15 seconds until a match or the end of the batch. You can restart it from Watch while the batch is running. Conversation panels are read-only. The coordinator can also call `swarm_watch` with the current run UUID and `start` or `stop`. Watch never schedules a worker, edits the repository or invokes a model.
 
 From the installation directory, substitute the project root and full run UUID. Keep SWARM_DB consistent for custom stores.

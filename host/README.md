@@ -83,7 +83,7 @@ node bin/hivanto.mjs init --allow-dir D:\Projects --scope src --scope tests
 
 ### 模式与嵌套参数
 
-使用桌面自然语言时由主控生成这些工具参数。自定义 MCP 客户端可参考以下约定。v2.2.0 统一服务提供 11 个 `swarm_*` 工具和 7 个 `bridge_*` 工具。
+使用桌面自然语言时由主控生成这些工具参数。自定义 MCP 客户端可参考以下约定。v2.3.0 的动态 MCP 连接可用 `swarm_space` 定位自由空间、管理文件和关联项目，详见[空间协议](../docs/free-spaces.md#开发者验证)。
 
 | `swarm_start.mode` | 用途 | 限制 |
 | --- | --- | --- |
