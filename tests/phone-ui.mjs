@@ -81,7 +81,7 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   run.events.push({who:'/root/M1',kind:'done',t:now});save();now+=2500;
   await page.getByText('1 / 3',{exact:false}).waitFor();
-  if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-24-zh.png'});
+  if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-25-zh.png'});
   await page.emulateMedia({colorScheme:'dark'});
   await page.reload();
   await page.getByText('1 / 3',{exact:false}).waitFor();
@@ -133,7 +133,7 @@ try{
   await page.locator('main:empty').waitFor({state:'attached'});
   await assert.rejects(fetch(unlimited.origin));
   const job=startTeam({goal:'demo',decisions:true,team:['codex','deepseek','antigravity'].map(id=>({id,model:'test',role:id}))},
-    {validate(){},scrub:String,turn:async(spec,p)=>p.includes('给每名成员')?'{"M1":"one","M2":"two"}':spec.id==='codex'?'done':'{"report":"ok","messages":[]}'},
+    {validate(){},scrub:String,turn:async(spec,p)=>p.includes('给每名成员')?'{"M1":"按原有列顺序导出 CSV。","M2":"测试空报表并核对列名。"}':spec.id==='codex'?'done':'{"report":"ok","messages":[]}'},
     state=>db.save({...state,root}));
   try{
     await desk.goto(host.url+'?id='+job.run.id);
@@ -143,6 +143,7 @@ try{
     await page.goto(link.href);
     const action=page.getByText('批准继续',{exact:true});
     await action.waitFor();
+    if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-approval-25-zh.png'});
     const token=await page.evaluate(()=>sessionStorage.getItem('session'));
     const g=job.run.guard;
     const body=JSON.stringify({epoch:g.epoch,request:g.pending[0].id,action:'continue'});

@@ -47,7 +47,7 @@ try{
         const row=history.find(x=>x.id===id);
         const run={...row,title:'Demo',kind:'code',agents,events,stages:[{t:start,label:en?'Implementation':'开发与测试'}],
           metrics:{members:3,messages:3,sessions:4,peerMessages:2},delivery:{lead:row?.lead,nodes:[],checks:[],commits:0,status:row?.status}};
-        return route.fulfill({json:path==='status'?{...row,readOnly:true,sessions:{},checks:[],watchAvailable:!!row?.watch}:{runs:row?[run]:[]}});
+        return route.fulfill({json:path==='status'?{...row,guard:{epoch:'demo',pause:'pause',pending:[{id:'plan',member:'lead',question:en?'M1 · Export CSV in column order.\nM2 · Test empty reports.\nM3 · Review the output format.':'M1 · 按原有列顺序导出 CSV。\nM2 · 测试空报表。\nM3 · 独立审查输出格式。'}],audit:[],used:{tokens:12480,calls:1,seconds:18},limits:{tokens:60000,calls:12,seconds:1800}},routing:{M2:{by:'lead',model:'deepseek-flash',effort:'low'}},readOnly:true,sessions:{},checks:[],watchAvailable:!!row?.watch}:{runs:row?[run]:[]}});
       });
     }
     const shot=async name=>{
@@ -79,6 +79,11 @@ try{
     assert.equal(await page.locator('.brandZh').isVisible(),!en);
     assert.equal(await frame.locator('#watch').getAttribute('data-garden'),'stem');
     await shot('workspace');
+    if(process.env.HIVANTOJI_DOC_SHOTS==='1'){
+      await page.click('#guardOpen');
+      await page.locator('#guardDrawer').screenshot({path:'docs/decision-25-'+suffix+'.png',animations:'disabled'});
+      await page.keyboard.press('Escape');
+    }
     await frame.locator('[data-tab=messages]').click();
     await page.click('#home');
     await shot('overview');

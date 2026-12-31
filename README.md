@@ -17,8 +17,8 @@
 在 **Codex、Antigravity 或 DeepSeek Harness** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-demo-zh.mp4"><img src="docs/hivantoji-demo-zh.gif" width="768" alt="CSV 导出演示回放（示例数据）· 协作图、成员直达消息与交付验收"></a><br>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-demo-zh.mp4">观看 60 秒演示视频（MP4，示例数据）</a>
+  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-zh.mp4"><img src="docs/hivantoji-demo-25-zh.gif" width="768" alt="CSV 导出演示回放（示例数据）· 协作图、成员直达消息与交付验收"></a><br>
+  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-zh.mp4">观看 v2.5.0 的 60 秒演示视频（MP4，示例数据）</a>
 </p>
 
 <p align="center">
@@ -185,13 +185,20 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## 手机查看 · 无需安装 App
 
+在项目协作空间点击 **等待决策**，可核对分工、执行预算与成员选模。审批时可批准继续，也可附上批注打回修改。
+
+<p align="center">
+  <img src="docs/decision-25-zh.png" width="350" alt="v2.5.0 电脑端等待决策抽屉">
+  <img src="docs/phone-approval-25-zh.png" width="270" alt="v2.5.0 手机 HTTPS 审批示例">
+</p>
+
 在电脑的项目协作空间选择一个批次，点 **手机查看**，选择与手机同网段的私有 IPv4 地址，选择 15、30、60、120 分钟或「无限制」，手动开启只读共享。默认 15 分钟。选择「无限制」后，请在用完时手动断开或停止工作台服务。用手机相机扫码，每 2 秒同步成员、进度、测试状态和最近 60 条协作消息。扫码后二维码失效。可随时点 **立即断开** 或顶部 **断开手机**，电脑上的任务继续运行。
 
 **[v2.1.2 真机复测](docs/v2.1.md#live-zh)**　选择 120 分钟共享，手机扫码后可查看新版竖屏布局。测试完成后已断开共享。
 
 **[v2.1.0 真机实测](docs/v2.1.md#live-zh)**　手机扫码后正常显示协作面板。测试者在电脑上断开共享后，Codex、DeepSeek 和 Antigravity 继续协作并完成讨论。全程共 8 条消息，其中 4 条由两位成员直接互发。
 
-<img src="docs/phone-24-zh.png" width="270" alt="手机竖屏只读视图，展示三位成员和一条演示讨论消息">
+<img src="docs/phone-25-zh.png" width="270" alt="手机竖屏只读视图，展示三位成员和一条演示讨论消息">
 
 手机共享强制 HTTPS。可额外授权 15 或 30 分钟审批，包含决策正文。关闭抽屉不会停止共享。[证书配置与审批范围](docs/v2.5.md)
 

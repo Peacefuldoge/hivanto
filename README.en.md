@@ -17,8 +17,8 @@
 Start in **Codex, Antigravity or DeepSeek Harness**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-demo-en.mp4"><img src="docs/hivantoji-demo-en.gif" width="768" alt="CSV export replay with sample data · team graph, direct messages and delivery"></a><br>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.4.0/Hivantoji-demo-en.mp4">Watch the 60-second demo (MP4, sample data)</a>
+  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4"><img src="docs/hivantoji-demo-25-en.gif" width="768" alt="CSV export replay with sample data · team graph, direct messages and delivery"></a><br>
+  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4">Watch the 60-second v2.5.0 demo (MP4, sample data)</a>
 </p>
 
 <p align="center">
@@ -59,7 +59,7 @@ Open **Settings → Version and updates** in Project Workspace, or run `node bin
 
 ### Launch Hivantoji
 
-Click **Open home** after installation or launch Hivantoji from the Windows Start menu. The v2.4.0 installer also offers **Create a desktop shortcut**, unchecked by default.
+Click **Open home** after installation or launch Hivantoji from the Windows Start menu. The v2.5.0 installer also offers **Create a desktop shortcut**, unchecked by default.
 
 ![Hivantoji project home](installer/home-en.png)
 
@@ -171,13 +171,17 @@ Open **Review changes** on an accepted code batch to inspect the diff, annotate 
 Project Workspace, Conversation Panel and Inline Card share a Delivery tab next to Resources. Select a coding batch to review dependencies, commits, integration tests and approval. During replay, Delivery still shows the latest checks for that batch.
 
 <details>
-<summary>View the v2.4.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
+<summary>View the v2.5.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
 
 ![Delivery in the Hivantoji chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-25-en.png)
 
 </details>
 
-## Phone view
+## Decisions and phone view
+
+Open **Execution limits** to review assignments, check budgets and see which model each supervisor selected. Approve the plan or send it back with a comment.
+
+<img src="docs/decision-25-en.png" width="360" alt="Hivantoji v2.5.0 plan approval, limits and model selection">
 
 Open a batch in Project Workspace, choose **Phone view**, select a private IPv4 interface on the phone’s subnet and enable sharing for 15 (default), 30, 60 or 120 minutes, or choose **No time limit** to share until you disconnect or stop the workspace service. Scan the one-use QR in the phone camera. The browser shows agents, progress, tests and the latest 60 messages every two seconds. Disconnect from the desktop at any time without cancelling the job.
 

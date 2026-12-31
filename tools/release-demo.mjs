@@ -53,8 +53,8 @@ const uri=f=>'data:image/png;base64,'+fs.readFileSync(f).toString('base64')
 const hero=uri('dist/hero.png')
 for(const lang of ['zh','en']){
 const en=lang==='en', rows=[
-[4,'hero','一次唤起，在同一对话中持续协作','Activate once and keep working in the same chat'],
-[3,'map0','为报表增加 CSV 导出','Export reports as CSV','唤起一次 Hivantoji，分配给三位成员。','Activate Hivantoji once and assign three teammates.'],
+[4,'hero','确认分工，设置预算，跟踪交付','Review the plan, set limits and track delivery'],
+[3,'approval','确认 CSV 导出分工','Review the plan','核对三位成员的任务与执行预算，再批准派发。','Check assignments and limits before dispatch.'],
 [3,'map1','Antigravity 实现','Antigravity builds','导出时保留原有列顺序。','Keep the original column order.'],
 [3,'map2','DeepSeek 测试','DeepSeek tests','运行中追加「也测一下空报表」。','Add “Test empty reports too” during the run.'],
 [4,'map3','Codex 独立审查','Codex reviews','另一位成员专门核对输出格式。','A separate agent checks the format.'],
@@ -68,7 +68,7 @@ const en=lang==='en', rows=[
 [5,'delivery10','逐项核对提交','Inspect commits','三个任务各有一条提交记录。','Each task has its own commit.'],
 [5,'delivery10','检查集成结果','Check integration','确认测试与验收结果，再看合并状态。','Check tests, approval and merge status.'],
 [5,'hero','交付后说「继续优化」，新批次继承摘要','Say “Keep improving” to start a new batch with the handover']]
-const pics=Object.fromEntries(rows.map(([,id])=>[id,id==='hero'?hero:uri('dist/'+lang+id+'.png')]))
+const pics=Object.fromEntries(rows.map(([,id])=>[id,id==='hero'?hero:id==='approval'?uri('docs/decision-25-'+lang+'.png'):uri('dist/'+lang+id+'.png')]))
 await p.evaluate(async({pics,rows,en,version})=>{
 for(let k in pics){let im=new Image();im.src=pics[k];await im.decode();pics[k]=im}
 const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=900
@@ -116,6 +116,10 @@ label(row,60,y,30,500,muted)
 const X=518,Y=106,W=1026,H=690
 c.save();c.shadowColor='#3b22632e';c.shadowBlur=34;c.shadowOffsetY=14;rect(X,Y,W,H,25,'#f7f6fc');c.restore()
 c.save();rect(X,Y,W,H,25,'#f7f6fc');c.clip();c.translate(X,Y)
+if(i===1){
+ const width=H*img.width/img.height;
+ c.drawImage(img,(W-width)/2,0,width,H);c.restore();return
+}
 const focus=[null,[11,27,97,30],[108,27,97,30],[205,27,97,30],[302,27,97,30],[228,119,171,39],[228,119,171,39],[228,119,171,39],[11,146,389,42],[11,146,389,42],[11,146,389,119],[11,99,191,95],[11,174,389,116],[11,292,389,66]][i]
 const [a,b,w,h]=focus
 const z=1+(i>=5&&i<=7?.19:i===11?.18:.035)*ease(t/(d*.8))
@@ -154,7 +158,7 @@ encoder.stdin.end()
 if(await done)throw Error('encoding failed')
 execFileSync('ffmpeg',['-loglevel','error','-y','-i','dist/Hivantoji-demo-'+lang+'.mp4',
   '-filter_complex','setpts=0.4*PTS,fps=5,scale=768:432:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none:diff_mode=rectangle',
-  '-loop','0','docs/hivantoji-demo-'+lang+'.gif'],{stdio:'inherit'})
+  '-loop','0','docs/hivantoji-demo-25-'+lang+'.gif'],{stdio:'inherit'})
 console.log(lang,version,'encoded')
 }
 await browser.close()
