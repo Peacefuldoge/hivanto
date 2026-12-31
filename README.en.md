@@ -239,10 +239,6 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 
 **New in v2.5.0** · [Execution budgets, lightweight models and HTTPS approvals](docs/v2.5.md#english).
 
-**New in v2.4.0** · Conversation routing keeps follow-ups in the current batch or starts a new one with a scoped handover.
-
-**New in v2.3.2** · Hivantoji is the new name. Use the new installer and the `hivantoji` command. Remove the previous MCP entry after verifying the new connection.
-
 
 
 ## Licensing

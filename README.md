@@ -248,10 +248,6 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 **v2.5.0 新增** · [执行预算、按任务选模与 HTTPS 手机审批](docs/v2.5.md)。
 
-**v2.4.0 新增** · 同一对话一次唤起，自动判断追加、新开和继承。支持随时退出。
-
-**v2.3.2 新增** · 万朵叽正式更名为 Hivantoji。请使用新版安装器和 `hivantoji` 命令，确认连接成功后移除旧的 MCP 配置。
-
 
 
 ## 授权说明
