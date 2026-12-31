@@ -43,6 +43,24 @@ test('Harness wallets are grouped per currency, preserving real zero and rejecti
   assert.throws(()=>normalizeQuota('deepseek',{status:'ready',value:[{currency:'USD',balance:null}]}));
 });
 
+test('WorkBuddy normalizes credit packages, enterprise limits and rejects empty totals',()=>{
+  const summary={plan:'体验版',packages:[
+    {CycleTotalCapacity:'100',CycleRemainCapacity:'50'},
+    {CycleTotalCapacity:'1500',CycleRemainCapacity:'1450'}
+  ]};
+  assert.deepEqual(normalizeQuota('workbuddy',summary),{plan:'体验版',windows:[
+    {group:'WorkBuddy',label:'积分',remaining:93.75,resetsAt:null,detail:'1,500 / 1,600 Credits'}
+  ]});
+  assert.deepEqual(normalizeQuota('workbuddy',{plan:'Enterprise',unlimited:true}),{plan:'Enterprise',windows:[
+    {group:'WorkBuddy',label:'积分',remaining:100,resetsAt:null,detail:'企业不限量'}
+  ]});
+  assert.deepEqual(normalizeQuota('workbuddy',{plan:'Enterprise',total:200,left:0}),{plan:'Enterprise',windows:[
+    {group:'WorkBuddy',label:'积分',remaining:0,resetsAt:null,detail:'0 / 200 Credits'}
+  ]});
+  assert.throws(()=>normalizeQuota('workbuddy',{packages:[]}));
+  assert.throws(()=>normalizeQuota('workbuddy',{total:0,left:0}));
+});
+
 test('quota cache isolates providers, merges pending reads and marks stale data on failure',async()=>{
   let time=1000,calls=0,fail=false;
   const read=createQuotaReader({client:id=>({id})},{now:()=>time,fetchQuota:async client=>{
@@ -92,6 +110,9 @@ test('read-only client probes use existing sign-in, close their processes and ne
     }else if(id==='deepseek'){
       assert.ok(args.includes('-e'));
       setImmediate(()=>stdout.write('{"wallet":{"status":"ready","value":[{"currency":"CNY","balance":"5"}]}}\n'));
+    }else if(id==='workbuddy'){
+      assert.ok(args.includes('-e'));
+      setImmediate(()=>stdout.write('{"workbuddy":{"plan":"体验版","packages":[{"CycleTotalCapacity":"100","CycleRemainCapacity":"60"}]}}\n'));
     }else{
       assert.deepEqual(args,['usage','--json']);
       setImmediate(()=>{
@@ -103,12 +124,15 @@ test('read-only client probes use existing sign-in, close their processes and ne
       disposed.push(id);stdout.end();stdin.end();end.resolve({code:0});
     }};
   };
-  const result=await createQuotaReader({client,launch})(['codex','deepseek','antigravity']);
+  const result=await createQuotaReader({client,launch})(['codex','deepseek','antigravity','workbuddy']);
   assert.deepEqual(methods,['initialize','initialized','account/read','account/rateLimits/read']);
-  assert.deepEqual(disposed.sort(),['antigravity','codex','deepseek']);
+  assert.deepEqual(disposed.sort(),['antigravity','codex','deepseek','workbuddy']);
   assert.equal(result.codex.windows[0].remaining,70);
   assert.equal(result.deepseek.balances[0].total,5);
   assert.equal(result.antigravity.windows[0].remaining,25);
+  assert.equal(result.workbuddy.plan,'体验版');
+  assert.equal(result.workbuddy.windows[0].remaining,60);
+  assert.equal(result.workbuddy.windows[0].detail,'60 / 100 Credits');
   assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);
   assert.ok((await createQuotaReader({client})(['codex'])).codex.error);
 });

@@ -953,7 +953,7 @@
     }
   }
   const providers=new Map([['codex',['Codex','blue']],['deepseek',['DeepSeek','purp']],
-    ['antigravity',['Antigravity','green']],['local',['本机','amber']]]);
+    ['antigravity',['Antigravity','green']],['workbuddy',['WorkBuddy','amber']],['local',['本机','amber']]]);
   const tokens=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
   const percent=n=>Number(n.toFixed(2))+'%';
   const usage=(n,partial)=>`<b>${tokens(n)}</b> Token${partial&&Number.isFinite(n)?' · 部分':''}`;
@@ -981,8 +981,9 @@
       const minutes=Math.ceil((reset-Date.now())/60000);
       const wait=minutes>=1440?`${Math.floor(minutes/1440)} 天 ${Math.floor(minutes/60)%24} 小时`:
         minutes>=60?`${Math.floor(minutes/60)} 小时 ${minutes%60} 分钟`:`${minutes} 分钟`;
-      html+=meter(w.label+'剩余',w.remaining,!reset?'':minutes<=0?'已到重置时间，等待刷新':
+      const detail=w.detail||(!reset?'':minutes<=0?'已到重置时间，等待刷新':
         `${wait}后重置 · ${date(reset)} ${hh(reset).slice(0,5)}`);
+      html+=meter(w.label+'剩余',w.remaining,detail);
     }
     return `<div class="account"><div class="spread"><span>${id==='deepseek'?'Harness 登录账户':'账户额度'}${q.plan?' · '+esc(q.plan):''}</span>
       ${quotaRequest?'<small>正在更新…</small>':q.updatedAt?`<small>${date(q.updatedAt)} ${hh(q.updatedAt)} 更新</small>`:''}</div>

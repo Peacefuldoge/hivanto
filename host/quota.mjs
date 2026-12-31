@@ -3,11 +3,12 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createInterface} from 'node:readline';
 
-const supported=new Set(['codex','antigravity','deepseek']);
+const supported=new Set(['codex','antigravity','deepseek','workbuddy']);
 const unavailable='额度暂不可用，请检查客户端登录状态';
 const name=s=>typeof s==='string'&&/^[\p{L}\d ._()+-]{1,64}$/u.test(s)?s:'';
 const reset=ms=>Number.isFinite(ms)&&ms>0&&ms<8640000000000000?ms:null;
 const interval=minutes=>minutes===10080?'每周':minutes%60===0?minutes/60+' 小时':minutes+' 分钟';
+const formatCount=n=>Number(n.toFixed(2)).toLocaleString('en-US');
 
 // Project only the quota values. Never forward account objects, raw diagnostics or CLI output.
 export function normalizeQuota(id,data,plan){
@@ -50,6 +51,28 @@ export function normalizeQuota(id,data,plan){
           remaining:b.remaining_fraction*100,resetsAt:reset(Date.parse(b.reset_time))});
       }
     }
+  }else if(id==='workbuddy'&&data&&typeof data==='object'){
+    const planLabel=name(data.plan||data.subscriptionPackageName||plan);
+    if(data.unlimited===true){
+      windows.push({group:'WorkBuddy',label:'积分',remaining:100,resetsAt:null,detail:'企业不限量'});
+      return {windows,...(planLabel&&{plan:planLabel})};
+    }
+    let total=0,left=0,valid=false;
+    if(Array.isArray(data.packages)){
+      for(const p of data.packages){
+        const t=Number(p?.CycleTotalCapacity??p?.cycleTotal),r=Number(p?.CycleRemainCapacity??p?.cycleRemain);
+        if(!Number.isFinite(t)||t<0||!Number.isFinite(r)||r<0)continue;
+        total+=t;left+=r;valid=true;
+      }
+    }else if(data.total!=null&&data.left!=null){
+      const t=Number(data.total),r=Number(data.left);
+      if(Number.isFinite(t)&&t>=0&&Number.isFinite(r)&&r>=0){total=t;left=r;valid=true;}
+    }
+    if(valid&&total>0){
+      windows.push({group:'WorkBuddy',label:'积分',remaining:Math.max(0,Math.min(100,left/total*100)),
+        resetsAt:null,detail:`${formatCount(left)} / ${formatCount(total)} Credits`});
+      return {windows,...(planLabel&&{plan:planLabel})};
+    }
   }
   if(!windows.length)throw Error(unavailable);
   return {windows,...(name(plan)&&{plan})};
@@ -82,6 +105,53 @@ function walletArgs(p){
   return [...(p.electronNode?['--expose-internals']:[]),'-e','('+wallet.toString()+')().catch(()=>process.exit(1))',base];
 }
 
+// Run in an isolated child process using the installed CodeBuddy/WorkBuddy sign-in.
+// No credential files or tokens cross into the Hivantoji host process.
+async function workbuddyQuota(){
+  const {readFileSync,existsSync}=require('node:fs');
+  const {homedir}=require('node:os');
+  const {join}=require('node:path');
+  const base=process.platform==='darwin'?join(homedir(),'Library/Application Support/CodeBuddyExtension'):
+    process.platform==='win32'?join(process.env.LOCALAPPDATA||join(homedir(),'AppData/Local'),'CodeBuddyExtension'):
+      join(homedir(),'.local/share/CodeBuddyExtension');
+  const file=join(base,'Data/Public/auth/Tencent-Cloud.coding-copilot.info');
+  if(!existsSync(file))process.exit(1);
+  const raw=readFileSync(file,'utf8').trim();
+  const text=raw.startsWith('enc_')&&raw.endsWith('_key')?Buffer.from(raw.slice(4,-4),'base64').toString('utf8'):raw;
+  const session=JSON.parse(text);
+  const token=session?.auth?.accessToken;
+  if(typeof token!=='string'||!token.trim())process.exit(1);
+  const rawDomain=typeof session.auth?.domain==='string'?session.auth.domain.trim().toLowerCase():'';
+  const domain=/^[a-z0-9.-]+$/.test(rawDomain)&&/(?:^|\.)(?:codebuddy\.(?:cn|ai)|workbuddy\.cn|tencent\.com)$/.test(rawDomain)?
+    rawDomain:'www.codebuddy.cn';
+  const headers={'Content-Type':'application/json',Accept:'application/json',Authorization:`Bearer ${token}`};
+  if(typeof session.account?.uid==='string'&&session.account.uid)headers['X-User-Id']=session.account.uid;
+  const enterpriseId=typeof session.account?.enterpriseId==='string'?session.account.enterpriseId:'';
+  if(enterpriseId){headers['X-Enterprise-Id']=enterpriseId;headers['X-Tenant-Id']=enterpriseId;}
+  if(rawDomain)headers['X-Domain']=rawDomain;
+  const path=enterpriseId?'/billing/meter/get-enterprise-user-usage':'/billing/meter/get-user-resource-summary';
+  const res=await fetch(`https://${domain}${path}`,{method:'POST',headers,body:'{}',signal:AbortSignal.timeout(15000)});
+  if(!res.ok)process.exit(1);
+  const json=await res.json();
+  if(enterpriseId){
+    if(json?.code!==0||!json.data)process.exit(1);
+    const limit=Number(json.data.limit_num),used=Number(json.data.used_num??0);
+    if(limit===-1)return console.log(JSON.stringify({workbuddy:{plan:'Enterprise',unlimited:true}}));
+    console.log(JSON.stringify({workbuddy:{plan:'Enterprise',total:limit,left:Math.max(0,limit-used)}}));
+    return;
+  }
+  const d=json?.data;
+  if(!d||!Array.isArray(d.Packages))process.exit(1);
+  console.log(JSON.stringify({workbuddy:{
+    plan:typeof d.SubscriptionPackageName==='string'?d.SubscriptionPackageName:'',
+    packages:d.Packages.map(p=>({CycleTotalCapacity:p?.CycleTotalCapacity,CycleRemainCapacity:p?.CycleRemainCapacity}))
+  }}));
+}
+
+function workbuddyArgs(){
+  return ['-e','('+workbuddyQuota.toString()+')().catch(()=>process.exit(1))'];
+}
+
 function readStream(child,id){
   return new Promise((resolve,reject)=>{
     const {stdout,stdin}=child.proc;
@@ -97,6 +167,8 @@ function readStream(child,id){
       try{
         if(id==='deepseek'){
           if(msg.wallet)resolve(normalizeQuota(id,msg.wallet));
+        }else if(id==='workbuddy'){
+          if(msg.workbuddy)resolve(normalizeQuota(id,msg.workbuddy));
         }else if(msg.method&&msg.id!=null){
           send({id:msg.id,error:{code:-32601,message:'Unsupported'}});
         }else if(msg.id===1){
@@ -120,14 +192,16 @@ function readStream(child,id){
 }
 
 async function query(client,id,launch){
-  if(!client?.available||typeof launch!=='function')throw Error(unavailable);
+  if(!(client?.available||(id==='workbuddy'&&client?.desktop))||typeof launch!=='function')throw Error(unavailable);
+  const command=id==='workbuddy'&&(!client.command||/\.(?:exe|cmd|bat)$/i.test(client.command)&&client.command!==process.execPath)?
+    process.execPath:client.command;
   const args=id==='antigravity'?['usage','--json']:id==='codex'?
-    [...client.args,'app-server','--stdio']:walletArgs(client);
+    [...client.args,'app-server','--stdio']:id==='workbuddy'?workbuddyArgs():walletArgs(client);
   const cwd=await mkdtemp(join(tmpdir(),'swarm-quota-'));
   let child,timer;
   try{
     // The shared Bridge launcher drains diagnostics and handles early stdin closes.
-    child=launch(client.command,args,cwd,{standaloneCodex:id==='codex',electronNode:client.electronNode});
+    child=launch(command,args,cwd,{standaloneCodex:id==='codex',electronNode:client.electronNode});
     return await Promise.race([readStream(child,id),new Promise((_,reject)=>{
       timer=setTimeout(()=>reject(Error(unavailable)),20000);
     })]);

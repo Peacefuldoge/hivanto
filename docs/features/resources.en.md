@@ -15,6 +15,7 @@ Open **资源** (Resources) beside **工作树** in Project Workspace or local c
 | Codex | Plan, available quota windows including five-hour and weekly limits when returned, and reset countdowns |
 | DeepSeek Harness | Standard wallet, promotional wallet, and available balance by currency |
 | Antigravity | Remaining five-hour and weekly quotas and reset times for each shared model group |
+| WorkBuddy | Signed-in plan and remaining / total credits (or unlimited for enterprise accounts) |
 
 **Task totals.** Each agent is counted separately. Resuming and opening new review sessions preserve usage. After a handoff, earlier usage remains with its original provider. Totals already include cached and reasoning tokens. A provider's token share can differ from its cost share.
 
