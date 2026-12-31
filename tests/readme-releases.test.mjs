@@ -15,9 +15,9 @@ test('both release READMEs keep the current and two previous summaries',()=>{
   for(const [file,language] of [['README.md','zh'],['README.en.md','en']]){
     const body=read(file);
     const headings=[...body.matchAll(/^## (.+)$/gm)].map(m=>m[1]);
-    assert.deepEqual(headings.slice(0,3),language==='zh'?
-      ['安装与升级','第一次协作','从哪里打开 Hivantoji']:
-      ['Install and upgrade','Your first task','Where to open Hivantoji']);
+    assert.deepEqual(headings.slice(0,4),language==='zh'?
+      ['核心特性','安装与升级','第一次协作','从哪里打开 Hivantoji']:
+      ['Features','Install and upgrade','Your first task','Where to open Hivantoji']);
     assert.ok(body.includes('/releases/tag/v'+version+'"'));
     assert.ok(body.includes('start --open --root'));
     assert.ok(body.includes('node bin/hivantoji.mjs init'));

@@ -1,5 +1,5 @@
 <a name="hivantoji"></a>
-<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
+<p align="center"><strong>简体中文</strong> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ms.md">Bahasa Melayu</a></p>
 <p align="center">
   <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji 万朵叽 · 落日下的暮色花园，Watch 小兔抱着兔耳花坐在雏菊和风铃草之间"></a>
 </p>
@@ -22,6 +22,7 @@
 </p>
 
 <p align="center">
+  <a href="#核心特性"><strong>核心特性</strong></a> ·
   <a href="#安装与升级"><strong>安装与升级</strong></a> ·
   <a href="#用-ai-对话安装">AI 对话安装</a> ·
   <a href="docs/features/install.md#1-准备环境">手动安装</a> ·
@@ -31,6 +32,17 @@
   <a href="#watch-与-dot">Watch 与 Dot</a> ·
   <a href="#功能指南">功能指南</a>
 </p>
+
+## 核心特性
+
+- **跨客户端自有订阅编排** — 直接复用本机已登录的 **Codex、Antigravity、DeepSeek Harness 与 WorkBuddy**，按需选择独立执行、客户端原生蜂群、同厂商或跨厂商混编，无需重新配置模型中转。
+- **原生对话、侧栏与工作台** — 通过 MCP 与 MCP Apps 直接在原客户端内展开**对话侧栏**或**嵌入卡片**，也可在系统浏览器打开**项目协作空间**统一管理多对话、多批次与历史回放。
+- **有组织的团队协作** — 主控自动拆分任务并管理依赖，支持嵌套委派、成员间直接互发消息、运行中动态调整分工与跨端移交（Handoff），并在同一对话内自动续接或继承批次交接摘要。
+- **并行 Git 工作树隔离** — 为每名代码成员分配独立的 `git worktree`，并行开发、测试与审查互不干扰；支持工作树改动检视、预演清理以及从保留分支恢复工作树。
+- **自由空间，无仓库也能起步** — 还没有 Git 仓库时可先建独立自由空间开展多对话讨论与资料整理，随时将成员产出的候选成果导入已授权项目，或一键转为新项目并确认初始化 Git。
+- **交付审阅与 Git 集成** — 验收后可在交付页逐行查看 Diff、对变更行写批注并复制回原对话返工；支持干净基线快进合并，结合 GitHub CLI 推送建 PR、跟踪 CI、重跑失败 Actions 与确认合并。
+- **Watch 巡检与资源额度** — 默认开启本机 Watch 巡检（小兔动画呈现状态，可选接入 Dot 只读摘要），并在资源面板统一追踪批次耗时、Token 消耗、成员上下文与本机客户端账户剩余额度。
+- **手机免装 App 查看与审批** — 派发前可核对分工、执行预算、模型与思考强度；电脑端开启局域网 HTTPS 共享（内置零配置内存临时证书，断开即毁），手机扫码即可实时同步进度并直接调整模型/思考强度完成审批。
 
 ## 安装与升级
 

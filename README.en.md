@@ -1,5 +1,5 @@
 <a name="hivantoji"></a>
-<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ms.md">Bahasa Melayu</a></p>
 <p align="center">
   <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji · The Watch bunny holds a rabbit-flower among daisies and bellflowers at sunset"></a>
 </p>
@@ -22,6 +22,7 @@ Start in **Codex, Antigravity, DeepSeek Harness or WorkBuddy**. Use one client�
 </p>
 
 <p align="center">
+  <a href="#features"><strong>Features</strong></a> ·
   <a href="#install-and-upgrade"><strong>Install and upgrade</strong></a> ·
   <a href="#install-with-an-ai-assistant">Install with AI</a> ·
   <a href="#your-first-task">Your first task</a> ·
@@ -30,6 +31,17 @@ Start in **Codex, Antigravity, DeepSeek Harness or WorkBuddy**. Use one client�
   <a href="#watch-and-dot">Watch and Dot</a> ·
   <a href="#feature-guides">Feature guides</a>
 </p>
+
+## Features
+
+- **Cross-Harness Orchestration** — Reuse your signed-in **Codex, Antigravity, DeepSeek Harness and WorkBuddy** clients. Run solo, invoke a client’s native swarm, or split implementation, testing and review across providers without extra proxies.
+- **Native Chat, Panel & Workspace** — Stay in your native client via MCP and MCP Apps with a live **Conversation Panel** and **Inline Card**, or open **Project Workspace** in your browser to browse chats, batches and history across clients.
+- **Orchestrate Agent Teams** — Coordinate hierarchical delegation, direct peer-to-peer member messages, mid-run plan adjustments and live cross-client handoffs, with automatic batch follow-ups and handover summaries in the same chat.
+- **Parallel Git Worktrees** — Isolate every coding member in its own `git worktree` so parallel implementation, testing and review never collide. Inspect changes, preview cleanup and restore worktrees from preserved branches.
+- **Free Workspaces** — Start before you have a repository. Organize multi-chat discussions and reference files in a managed workspace, then import selected outputs into an authorized project or turn them into a new Git repo.
+- **Review AI Output & Git Delivery** — Inspect line-by-line diffs, annotate changed lines locally and copy feedback back into the chat. Confirm fast-forward merges from a clean base, or use GitHub CLI to push PRs, track CI, rerun failed Actions and merge.
+- **Watch & Quota Tracking** — Built-in local Watch monitoring (with animated status cues and optional read-only Dot summaries) alongside a Resources view for duration, token usage, context windows and signed-in client account quotas.
+- **Zero-App Phone View & Approvals** — Review assignments, budgets, models and reasoning effort before dispatch. Share a batch over LAN HTTPS using zero-config in-memory ephemeral certificates and scan a one-use QR code to monitor progress, switch models/effort and approve decisions from your phone.
 
 ## Install and upgrade
 
