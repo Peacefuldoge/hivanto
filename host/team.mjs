@@ -145,7 +145,49 @@ export function startTeam({goal,team,mode,inheritedContext,limits,decisions,maxT
           (run.routing??={})[id]={by:'lead',...selected};
         }
       }
-      await gate.plan(state.jobs,async(i,d)=>parse(await call('lead',i,d)));
+      await gate.plan(state.jobs,async(i,d)=>parse(await call('lead',i,d)),{
+        async describe(jobs){
+          const cache=new Map();
+          const probeOf=async(provider,model)=>{
+            const key=provider+'|'+(model||'');
+            if(!cache.has(key)){
+              let info=null;
+              if(typeof runtime.probe==='function'){
+                try{info=await runtime.probe(provider,model||'');}catch{}
+              }
+              cache.set(key,info);
+            }
+            return cache.get(key);
+          };
+          const list=[];
+          for(const id of ids){
+            const s=specs[id];
+            const info=await probeOf(s.id,s.model);
+            list.push({
+              id,role:roster[id],provider:s.id,task:String(jobs[id]||'').slice(0,240),
+              model:s.model||info?.model||'',effort:s.effort||'',
+              models:info?.models||(s.model?[s.model]:[]),
+              efforts:info?.efforts||(s.effort?[s.effort]:[])
+            });
+          }
+          return list;
+        },
+        async applyModels(overrides){
+          for(const [id,sel] of Object.entries(overrides)){
+            const s=specs[id];
+            if(!s)continue;
+            const nextModel=sel.model||s.model||'';
+            const nextEffort=sel.effort??s.effort??'';
+            if(typeof runtime.probe==='function'&&nextModel)await runtime.probe(s.id,nextModel);
+            s.model=nextModel;
+            s.effort=nextEffort;
+            runtime.validate(s);
+            agents[path(id)].duty=(s.model||'默认模型')+' · '+(s.effort||'默认强度');
+            (run.routing??={})[id]={by:'user',model:s.model,effort:s.effort};
+          }
+          flush();
+        }
+      });
       for(const id of ids)enqueue('lead',id,state.jobs[id]);
       state.phase='work';
       flush();

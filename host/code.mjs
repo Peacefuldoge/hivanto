@@ -171,7 +171,50 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
     }
     let {jobs,files,tests}=state;
     gate.count('files',files.length);
-    await gate.plan(jobs,(i,d)=>ask('lead',i,d));
+    await gate.plan(jobs,(i,d)=>ask('lead',i,d),{
+      async describe(currentJobs){
+        const keys=Object.keys(currentJobs);
+        const cache=new Map();
+        const probeOf=async(provider,model)=>{
+          const key=provider+'|'+(model||'');
+          if(!cache.has(key)){
+            let info=null;
+            if(typeof rt.probe==='function'){
+              try{info=await rt.probe(provider,model||'');}catch{}
+            }
+            cache.set(key,info);
+          }
+          return cache.get(key);
+        };
+        const list=[];
+        for(const id of keys){
+          const job=currentJobs[id];
+          const base=dynamic?team.slice(1).find(s=>s.id===job.provider):team[keys.indexOf(id)+1];
+          const provider=job.provider||base?.id||'';
+          const model=job.model||base?.model||'';
+          const effort=job.effort??base?.effort??'';
+          const info=provider?await probeOf(provider,model):null;
+          list.push({
+            id,role:agents[who(id)]?.role||id,provider,task:String(job.task||'').slice(0,240),
+            model:model||info?.model||'',effort,
+            models:info?.models||(model?[model]:[]),
+            efforts:info?.efforts||(effort?[effort]:[])
+          });
+        }
+        return list;
+      },
+      async applyModels(overrides){
+        for(const [id,sel] of Object.entries(overrides)){
+          const job=jobs[id];
+          if(!job)continue;
+          if(sel.model!==undefined)job.model=sel.model;
+          if(sel.effort!==undefined)job.effort=sel.effort;
+          if(agents[who(id)])agents[who(id)].duty=(job.model||'默认模型')+' · '+(job.effort||'默认强度');
+          (run.routing??={})[id]={by:'user',model:job.model||'',effort:job.effort||''};
+        }
+        flush();
+      }
+    });
     run.graph=graphRows(jobs);
     let members=Object.keys(jobs);
     lifecycle??=await bridge.beginDelivery(state.root,run.id);

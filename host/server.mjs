@@ -199,6 +199,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
         }
         if(route==='mobile'&&inventoryRoot)return json(mobile.info());
+        if(route==='panel/mobile'&&inventoryRoot&&req.headers['x-swarm-view']==='1')return json(mobile.info());
         if(route==='inventory-enabled')return json(!!inventoryRoot&&currentSpace().kind==='git');
         if(route==='space'&&initial)return json(spaceView(currentSpace()));
         if(route==='workspace')return json(initial?{...workspaceInfo(currentSpace()),watchAvailable:scoped,
@@ -230,6 +231,11 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           if(!entry||entry.archive)return json({});
           return json(await quotasFor({resources:resources(entry)},runtime.readQuota,
             new URLSearchParams(query).get('force')==='1'));
+        }
+        if (route==='panel/decision' && req.headers['x-swarm-view']==='1') {
+          const g=entry?.run?.guard;
+          if (!entry||!g||entry.run.status!=='running') return json({pending:[]});
+          return json({id:entry.run.id,epoch:g.epoch,pause:g.held?null:g.pause,held:!!g.held,pending:g.pending||[]});
         }
         if (route==='panel/outcome' && req.headers['x-swarm-view']==='1') {
           if (!entry) return json({error:'没有匹配的批次'},404);
@@ -295,8 +301,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       const data=JSON.parse(body);
       if(closing)return json({},409);
       if(route==='space'&&initial)return json(spaceCommand(currentSpace(),data));
-      if(route==='decision'){decide(data.id,data);return json({accepted:true});}
-      if(inventoryRoot&&route==='mobile'){
+      if(route==='decision'||route==='panel/decision'){decide(data.id,data);return json({accepted:true});}
+      if(inventoryRoot&&(route==='mobile'||route==='panel/mobile')){
         if(data.action==='stop'){mobile.stop();return json(mobile.info());}
         if(data.action==='start')return json(await mobile.start(data));
         return json({},400);

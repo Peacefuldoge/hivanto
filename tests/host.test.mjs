@@ -248,7 +248,7 @@ test('workbuddy is supported as lead, federated worker, settings client, and MCP
   assert.deepEqual(fed.workers,['codex','antigravity']);
   const asWorker=policy({goal:'review',mode:'federated',taskType:'discussion'},{lead:'antigravity',max:4},['antigravity','workbuddy']);
   assert.deepEqual(asWorker.workers,['workbuddy']);
-  assert.deepEqual(validateSettings({clients:['workbuddy'],env:{SWARM_WORKBUDDY:'C:\\codebuddy'}}).clients,['workbuddy']);
+  assert.deepEqual(validateSettings({clients:['workbuddy'],env:{SWARM_WORKBUDDY:'C:\\codebuddy',HIVANTOJI_PHONE_CERT:'C:\\cert.pem',HIVANTOJI_PHONE_KEY:'C:\\key.pem',HIVANTOJI_PHONE_HOST:'dev.ts.net'}}).clients,['workbuddy']);
 });
 test('invalid recipients and malformed replies stop synthesis',async()=>{
   for(const value of ['not json','{"report":"ok","messages":[{"to":"unknown","text":"x"}]}']){

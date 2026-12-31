@@ -75,7 +75,8 @@ export function applyEvent(state,event,source){
 async function discussion(rt,lead,input,policy,save){
   const {workers,maxMembers,mode}=policy;
   const list=input.members??Array.from({length:Math.min(2,maxMembers)},(_,i)=>({provider:workers[i%workers.length],role:i?'核查':'分析'}));
-  if(!list.length||list.length>maxMembers||list.some(m=>!workers.includes(m.provider)))throw Error('讨论人数或厂商不符合限制');
+  const allowed=mode==='federated'?[...new Set([lead,...workers])]:workers;
+  if(!list.length||list.length>maxMembers||list.some(m=>!allowed.includes(m.provider))||(mode==='federated'&&list.every(m=>m.provider===lead)))throw Error('讨论人数或厂商不符合限制');
   const team=[];
   for(const entry of [{provider:lead,role:'主控'},...list]){
     const spec=providerSpec(entry.provider,entry);

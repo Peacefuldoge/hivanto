@@ -5,6 +5,8 @@ import {isAbsolute,join,dirname,relative,sep} from 'node:path';
 import {realpathSync,statSync,existsSync} from 'node:fs';
 import {cardPage,sidePanel,cardData} from './card.mjs';
 import {buildOutcome} from './outcome.mjs';
+import {respond,postDecision} from './guard.mjs';
+import {sharing} from './mobile.mjs';
 import {visual,progress} from './progress.mjs';
 import {protect,ready,activity} from './desktop-lease.mjs';
 import {desktopStatus,watchUpdates} from './desktop-update.mjs';
@@ -170,6 +172,16 @@ export async function controls(config,rt){
       if(state.run?.id===id&&authorized(state))return state;
     }finally{db.close();}
   }
+  const submitDecision=(runId,data)=>{
+    const s=panelState(runId);
+    if(!s?.run?.guard)throw Error('没有运行中的受管批次');
+    try{respond(s.run,data);}
+    catch(e){
+      if(file===':memory:'||!existsSync(file))throw e;
+      postDecision(file,s.run,data);
+    }
+  };
+  const phone=sharing(runId=>panelState(runId),rt.scrub,{decide:submitDecision});
   async function show(result){
     const {id}=result;
     try{
@@ -194,6 +206,18 @@ export async function controls(config,rt){
         },rt.readQuota,(runId,raw)=>{
           const s=panelState(runId||id);
           return s?buildOutcome(s,{raw,scrub:rt.scrub}):null;
+        },{
+          read(runId){
+            const s=panelState(runId||id);
+            const g=s?.run?.guard;
+            if(!s||!g||s.run.status!=='running')return {pending:[]};
+            return {id:s.run.id,epoch:g.epoch,pause:g.held?null:g.pause,held:!!g.held,pending:g.pending||[]};
+          },
+          submit(runId,data){submitDecision(runId||id,data);}
+        },{
+          info:()=>phone.info(),
+          start:data=>phone.start({...data,id:data.id||id}),
+          stop:()=>{phone.stop();return phone.info();}
         }));
       }
       const panel=await panels.get(id);
@@ -269,6 +293,8 @@ export async function controls(config,rt){
       const selected=id?null:policy(input,config,available);
       const discussion=id&&panelState(id)?.kind==='discussion'?panelState(id):null;
       if(selected?.driver&&input.taskType!=='discussion'&&(input.decisions||input.limits))throw Error('原生观察不支持执行护栏');
+      const managed=selected&&(!selected.driver||input?.taskType==='discussion');
+      const effectiveDecisions=managed?(input?.decisions??true):input?.decisions;
       if(!discussion&&(config.projects||config.free)&&(id||input.isolate||!selected?.driver&&input.taskType!=='discussion'))requireRepo(root);
       const prepareSession=async()=>{
         const session=await conversations.prepare(input);
@@ -286,7 +312,7 @@ export async function controls(config,rt){
         if(input.acceptance!==undefined||input.repairAttempts!==undefined)throw Error('交付修复与验收契约仅用于代码任务');
         await release();
         session=await prepareSession();
-        host=await startObservation({...config,session,deliverySpace:input.deliverySpace},rt,input,selected,preview);
+        host=await startObservation({...config,session,deliverySpace:input.deliverySpace},rt,{...input,decisions:effectiveDecisions},selected,preview);
         index=null;
         ownId=host.snapshot().run.id;
       }else{
@@ -311,7 +337,7 @@ export async function controls(config,rt){
           const {goal,jobs,tests,maxMembers=max}=input;
           if(maxMembers>max)throw Error('超过本机人数上限');
           if(!!jobs!==!!tests)throw Error('请同时提供 jobs 和 tests，或都省略');
-          plan={goal,scope,team,limits:input.limits,decisions:input.decisions,maxMembers,mode:selected.mode,nested:selected.nested,
+          plan={goal,scope,team,limits:input.limits,decisions:effectiveDecisions,maxMembers,mode:selected.mode,nested:selected.nested,
             ...(input.nested===false?{handoffChildren:false}:{}),adaptive:input.adaptive??!jobs,
             ...(input.acceptance!==undefined?{acceptance:input.acceptance}:{}),
             ...(input.repairAttempts!==undefined?{repairAttempts:input.repairAttempts}:{}),native:{base:index.base,read,jobs,tests}};
@@ -454,6 +480,7 @@ export async function controls(config,rt){
     },
     active:()=>busy||host?.snapshot()?.run.status==='running',
     async close(){
+      phone.stop();
       conversations.close();
       await Promise.allSettled([...panels.values()].map(async p=>(await p).close()));
       panels.clear();

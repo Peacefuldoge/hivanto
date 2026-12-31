@@ -3,6 +3,71 @@
 export function report(card,documentMode=false){
   const {run,nodes,checks}=card;
   const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const inlineMd=x=>{
+    const codes=[];
+    let s=esc(x).replace(/`([^`\n]+)`/g,(_,c)=>{codes.push(c);return '\u0000'+(codes.length-1)+'\u0000';});
+    s=s.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>')
+       .replace(/__([^_\n]+)__/g,'<strong>$1</strong>')
+       .replace(/(^|[^\w*])\*([^*\n]+)\*(?=[^\w*]|$)/g,'$1<em>$2</em>');
+    return s.replace(/\u0000(\d+)\u0000/g,(_,i)=>'<code class="md-code">'+codes[i]+'</code>');
+  };
+  const renderMd=x=>{
+    const lines=String(x??'').replace(/\r\n?/g,'\n').split('\n');
+    const out=[];
+    let i=0;
+    const isTableSep=l=>/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(l);
+    const splitRow=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>inlineMd(c.trim()));
+    while(i<lines.length){
+      const line=lines[i];
+      if(!line.trim()){i++;continue;}
+      if(/^\s*```/.test(line)){
+        i++;
+        const buf=[];
+        while(i<lines.length&&!/^\s*```/.test(lines[i]))buf.push(lines[i++]);
+        if(i<lines.length)i++;
+        out.push('<pre class="md-pre"><code>'+esc(buf.join('\n'))+'</code></pre>');
+        continue;
+      }
+      const h=line.match(/^\s*(#{1,4})\s+(.+)$/);
+      if(h){
+        const tag=h[1].length<=2?'h3':'h4';
+        out.push('<'+tag+' class="md-h">'+inlineMd(h[2].trim())+'</'+tag+'>');
+        i++;continue;
+      }
+      if(line.includes('|')&&i+1<lines.length&&isTableSep(lines[i+1])){
+        const head=splitRow(line);
+        i+=2;
+        const rows=[];
+        while(i<lines.length&&lines[i].trim()&&lines[i].includes('|'))rows.push(splitRow(lines[i++]));
+        out.push('<table class="md-table"><thead><tr>'+head.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+
+          rows.map(r=>'<tr>'+head.map((_,k)=>'<td>'+(r[k]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>');
+        continue;
+      }
+      if(/^\s*>\s?/.test(line)){
+        const buf=[];
+        while(i<lines.length&&/^\s*>\s?/.test(lines[i]))buf.push(lines[i++].replace(/^\s*>\s?/,''));
+        out.push('<blockquote class="md-quote">'+buf.map(inlineMd).join('<br>')+'</blockquote>');
+        continue;
+      }
+      if(/^\s*[-*•]\s+/.test(line)){
+        const items=[];
+        while(i<lines.length&&/^\s*[-*•]\s+/.test(lines[i]))items.push('<li>'+inlineMd(lines[i++].replace(/^\s*[-*•]\s+/,''))+'</li>');
+        out.push('<ul class="md-list">'+items.join('')+'</ul>');
+        continue;
+      }
+      if(/^\s*\d+[.)]\s+/.test(line)){
+        const items=[];
+        while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i]))items.push('<li>'+inlineMd(lines[i++].replace(/^\s*\d+[.)]\s+/,''))+'</li>');
+        out.push('<ol class="md-list">'+items.join('')+'</ol>');
+        continue;
+      }
+      const para=[];
+      while(i<lines.length&&lines[i].trim()&&!/^\s*(?:```|#{1,4}\s+|>\s?|[-*•]\s+|\d+[.)]\s+)/.test(lines[i])&&
+        !(lines[i].includes('|')&&i+1<lines.length&&isTableSep(lines[i+1])))para.push(inlineMd(lines[i++].trim()));
+      out.push('<p>'+para.join('<br>')+'</p>');
+    }
+    return '<div class="md">'+out.join('')+'</div>';
+  };
   const clock=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false});
   const agents=run?.agents||{};
   const m=run?.metrics||card.metrics||{};
@@ -69,9 +134,9 @@ export function report(card,documentMode=false){
       '<button type="button" class="redact-switch" role="switch" aria-checked="'+(isRedacted?'true':'false')+
       '" aria-label="脱敏显示" data-action="toggle-redact"><span class="redact-thumb"></span></button></span>':'';
     let body='';
-    if(o.goal)body+=row('总目标',esc(o.goal));
+    if(o.goal)body+=row('总目标',inlineMd(o.goal));
     if(o.members?.length){
-      const lines=o.members.map(m=>'<div class="outcome-member"><span><b>'+esc(m.role)+'</b> · '+esc(m.summary)+'</span>'+
+      const lines=o.members.map(m=>'<div class="outcome-member"><span><b>'+esc(m.role)+'</b> · '+inlineMd(m.summary)+'</span>'+
         badge(statusLabel(m.status),statusMode(m.status))+'</div>').join('');
       body+='<div class="entry outcome-block"><div><b>成员完成摘要</b><div class="outcome-members">'+lines+'</div></div></div>';
     }
@@ -81,9 +146,10 @@ export function report(card,documentMode=false){
       '无仓库文件改动（只读讨论）';
     body+=row('改动文件 / 交付物',artText);
     if(o.result){
-      const resHtml=o.result.length>220?
-        '<details class="outcome-more"><summary>'+esc(o.result.slice(0,200))+'… <span class="outcome-expand">展开完整结论</span></summary><p class="outcome-full">'+esc(o.result)+'</p></details>':
-        '<p class="outcome-full">'+esc(o.result)+'</p>';
+      const plainPreview=o.result.replace(/[#*`>_~|]/g,'').replace(/\s+/g,' ').trim();
+      const resHtml=o.result.length>260?
+        '<details class="outcome-more"><summary>'+esc(plainPreview.slice(0,180))+'… <span class="outcome-expand">展开完整结论</span></summary>'+renderMd(o.result)+'</details>':
+        renderMd(o.result);
       body+='<div class="entry outcome-block"><div><b>最终结论</b>'+resHtml+'</div></div>';
     }
     html+='<section class="sheet outcome-sheet"><h2 class="outcome-head"><span>本批成果摘要</span>'+toggle+'</h2>'+body+'</section>';

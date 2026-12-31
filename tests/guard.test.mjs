@@ -149,3 +149,37 @@ test('model call cap blocks next dispatch',async()=>{
   assert.equal(j.run.status,'paused');
   assert.equal(j.run.guard.used.calls,1);
 });
+test('plan approval exposes member models and effort and applies user overrides before dispatch',async()=>{
+  const used=[];
+  const probed=new Map([['deepseek',{models:['m-default','m-fast'],efforts:['low','high']}],['codex',{models:['c-1','c-2'],efforts:['medium','high']}]]);
+  const rt={
+    validate(){},scrub:String,
+    async probe(id,model){const info=probed.get(id);return {models:info.models,model:model||info.models[0],efforts:info.efforts};},
+    async turn(spec,p){
+      if(p.includes('"members"'))return '{"M1":"audit docs","M2":"verify output"}';
+      if(p.includes('"reports"'))return 'summary-ok';
+      used.push({id:spec.id,model:spec.model,effort:spec.effort});
+      return '{"report":"done","messages":[]}';
+    }
+  };
+  const customTeam=[
+    {id:'deepseek',role:'主控',model:'m-default',effort:''},
+    {id:'deepseek',role:'文档审计',model:'m-default',effort:'low'},
+    {id:'codex',role:'结果核验',model:'c-1',effort:'medium'}
+  ];
+  const j=startTeam({goal:'check',team:customTeam,decisions:true},rt);
+  for(let i=0;i<30&&!j.run.guard.pending.length;i++)await tick();
+  const q=j.run.guard.pending[0];
+  assert.ok(Array.isArray(q.plan)&&q.plan.length===2);
+  assert.equal(q.plan[0].model,'m-default');
+  assert.deepEqual(q.plan[0].models,['m-default','m-fast']);
+  assert.deepEqual(q.plan[1].efforts,['medium','high']);
+  assert.throws(()=>respond(j.run,{epoch:j.run.guard.epoch,request:q.id,action:'continue',models:{M1:{model:'not-allowed',effort:'low'}}}),/可选列表/);
+  respond(j.run,{epoch:j.run.guard.epoch,request:q.id,action:'continue',models:{M1:{model:'m-fast',effort:'high'},M2:{model:'c-2',effort:'high'}}});
+  await j.finished;
+  assert.equal(j.run.status,'done');
+  assert.deepEqual(j.run.routing.M1,{by:'user',model:'m-fast',effort:'high'});
+  assert.deepEqual(j.run.routing.M2,{by:'user',model:'c-2',effort:'high'});
+  assert.ok(used.some(u=>u.id==='deepseek'&&u.model==='m-fast'&&u.effort==='high'));
+  assert.ok(used.some(u=>u.id==='codex'&&u.model==='c-2'&&u.effort==='high'));
+});

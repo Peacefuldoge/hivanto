@@ -28,6 +28,7 @@
     person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2',
     cross:'M6 6l12 12M6 18 18 6',clock:'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 6v6l4 2',
     check:'M4 12l5 5L20 6',inactive:'M2 2l20 20 M5 10a7 7 0 0 0 9 9M19 14A7 7 0 0 0 10 5',
+    phone:'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2',
   };
   const icon=(key,size=16)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${key==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${key==='pause'?3:1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[key]||glyphs.person}"/></svg>`;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -105,6 +106,69 @@
       try{localStorage.setItem('hivantoji.theme',theme.value);}catch{/* Storage may be disabled by the native host. */}
     };
     window.addEventListener('storage',e=>{if(e.key==='hivantoji.theme')apply(e.newValue);});
+  }
+  if($('phoneBtn')&&!workspace&&!document.documentElement.hasAttribute('data-mcp')){
+    const phoneBtn=$('phoneBtn'),phonePanel=$('phonePanel');
+    let phoneBusy=false,phoneNet='';
+    const syncPhoneTtl=()=>{
+      const control=$('phoneApprove').checked;
+      $('phoneStart').textContent=control?'开启审批共享':'开启只读共享';
+      for(const opt of $('phoneTtl').options)opt.disabled=control&&!['30','60','unlimited'].includes(opt.value);
+      if(control&&$('phoneTtl').selectedOptions[0]?.disabled)$('phoneTtl').value='30';
+    };
+    const updatePhone=async(payload)=>{
+      if(phoneBusy&&payload?.action!=='stop')return;
+      phoneBusy=true;
+      $('phoneStart').disabled=true;
+      try{
+        const init=payload?{method:'POST',headers:{'X-Swarm-View':'1','Content-Type':'application/json'},body:JSON.stringify(payload)}
+          :{headers:{'X-Swarm-View':'1'}};
+        const res=await fetch('mobile',{...init,cache:'no-store'});
+        if(res.status===403||res.status===404){phoneBtn.hidden=true;phonePanel.hidden=true;return;}
+        const body=await res.json().catch(()=>({}));
+        if(!res.ok)throw Error(body.error||'手机共享操作失败');
+        phoneBtn.hidden=false;
+        const {active,interfaces=[],configured}=body;
+        phoneBtn.dataset.active=active?'true':'false';
+        $('phoneQrBox').hidden=!active;
+        $('phoneForm').hidden=!configured||!!active||!interfaces.length;
+        $('phoneQr').hidden=!active?.qr;
+        if(active?.qr)$('phoneQr').src=active.qr;
+        else $('phoneQr').removeAttribute('src');
+        if(active){
+          const exp=active.expires===null?'无限制':hh(active.expires);
+          $('phoneStatus').textContent=(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+exp;
+        }else{
+          const sig=JSON.stringify(interfaces);
+          if(phoneNet!==sig){
+            phoneNet=sig;
+            const prev=$('phoneNic').value;
+            $('phoneNic').replaceChildren(...interfaces.map(x=>{const o=document.createElement('option');o.value=x.address;o.textContent=x.address+' · '+x.name;return o;}));
+            if(interfaces.some(x=>x.address===prev))$('phoneNic').value=prev;
+          }
+          $('phoneStatus').textContent=!configured?'手机共享已关闭，请配置 HTTPS 证书与私钥（HIVANTOJI_PHONE_CERT / KEY）':
+            interfaces.length?'仅限 HTTPS 私网，扫码凭据两分钟内一次有效。':'未发现可用的私有 IPv4 地址';
+        }
+      }catch(e){$('phoneStatus').textContent=e.message||'手机共享暂不可用';}
+      finally{phoneBusy=false;$('phoneStart').disabled=false;}
+    };
+    $('phoneApprove').onchange=syncPhoneTtl;
+    syncPhoneTtl();
+    phoneBtn.onclick=()=>{
+      const open=phonePanel.hidden;
+      phonePanel.hidden=!open;
+      phoneBtn.setAttribute('aria-expanded',String(open));
+      if(open){$('about').hidden=true;void updatePhone();}
+    };
+    $('closePhone').onclick=()=>{phonePanel.hidden=true;phoneBtn.setAttribute('aria-expanded','false');};
+    $('phoneStart').onclick=()=>updatePhone({
+      action:'start',id:state.run?.id,address:$('phoneNic').value,
+      minutes:$('phoneTtl').value==='unlimited'?'unlimited':Number($('phoneTtl').value),
+      control:$('phoneApprove').checked,includeText:$('phoneBody').checked
+    });
+    $('phoneStop').onclick=()=>updatePhone({action:'stop'});
+    void updatePhone();
+    setInterval(()=>{if(!phonePanel.hidden)void updatePhone();},2000);
   }
   const name=key=>elements[key]?.role||key.split('/').pop();
   const label=(k)=>esc(name(k));
@@ -267,6 +331,160 @@
       (!i.open&&i.code!=='W01'?'<small>事件已关闭</small>':'')+'</p>').join('')||'暂无监控事件';
     if(list.source!==html)list.innerHTML=list.source=html;
   }
+  const decisionState={runId:'',key:'',fetching:false,lastAt:0};
+  function renderDecisionBox(data){
+    const box=$('decisionBox');
+    if(!box)return;
+    const list=Array.isArray(data?.pending)?data.pending:[];
+    if(!list.length){
+      decisionState.key='';
+      box.hidden=true;
+      box.innerHTML='';
+      return;
+    }
+    const key=(data.id||'')+'|'+(data.epoch||'')+'|'+list.map(q=>q.id).join(',');
+    if(decisionState.key===key)return;
+    decisionState.key=key;
+    box.hidden=false;
+    box.innerHTML='';
+    for(const q of list){
+      const wrap=document.createElement('div');
+      const head=document.createElement('div');
+      head.className='decision-head';
+      head.textContent=Array.isArray(q.plan)?'派发前确认 · 核对分工、模型与思考强度':(q.member==='lead'?'主控':q.member)+' · 等待决策';
+      wrap.append(head);
+      const pickers=new Map();
+      if(Array.isArray(q.plan)&&q.plan.length){
+        const planEl=document.createElement('div');
+        planEl.className='decision-plan';
+        for(const m of q.plan){
+          const item=document.createElement('div');
+          item.className='decision-member';
+          const top=document.createElement('div');
+          top.className='decision-member-top';
+          top.innerHTML=`<b>${esc(m.role||m.id)}</b><span>${esc(m.provider)}</span>`;
+          const task=document.createElement('p');
+          task.className='decision-task';
+          task.textContent=m.task||'';
+          const selects=document.createElement('div');
+          selects.className='decision-selects';
+          const mLabel=document.createElement('label');
+          mLabel.textContent='模型 ';
+          const mSel=document.createElement('select');
+          const mOpts=[...new Set([...(m.models||[]),...(m.model?[m.model]:[])])];
+          for(const v of mOpts.length?mOpts:['']){
+            const opt=document.createElement('option');
+            opt.value=v;opt.textContent=v||'默认';
+            if(v===m.model)opt.selected=true;
+            mSel.append(opt);
+          }
+          mLabel.append(mSel);
+          const eLabel=document.createElement('label');
+          eLabel.textContent='思考强度 ';
+          const eSel=document.createElement('select');
+          const eOpts=['',...new Set([...(m.efforts||[]),...(m.effort?[m.effort]:[])].filter(Boolean))];
+          for(const v of eOpts){
+            const opt=document.createElement('option');
+            opt.value=v;opt.textContent=v||'默认强度';
+            if(v===(m.effort||''))opt.selected=true;
+            eSel.append(opt);
+          }
+          eLabel.append(eSel);
+          selects.append(mLabel,eLabel);
+          item.append(top,task,selects);
+          planEl.append(item);
+          pickers.set(m.id,{mSel,eSel});
+        }
+        wrap.append(planEl);
+      }else{
+        const p=document.createElement('p');
+        p.className='decision-task';
+        p.textContent=q.question||'';
+        wrap.append(p);
+      }
+      const note=document.createElement('input');
+      note.type='text';
+      note.className='decision-note';
+      note.maxLength=400;
+      note.placeholder='打回修改时填写批注（批准时可选）';
+      if(!q.hold)wrap.append(note);
+      const err=document.createElement('div');
+      err.className='decision-err';
+      err.hidden=true;
+      const actions=document.createElement('div');
+      actions.className='decision-actions';
+      const send=async(action,btn)=>{
+        const text=note.value.trim();
+        if(action==='return'&&!text){err.hidden=false;err.textContent='打回修改请先填写批注';return;}
+        err.hidden=true;
+        btn.disabled=true;
+        try{
+          const payload={id:data.id,epoch:data.epoch,request:q.id,action,note:text};
+          if(action==='continue'&&pickers.size){
+            payload.models=Object.fromEntries([...pickers.entries()].map(([id,{mSel,eSel}])=>[id,{model:mSel.value,effort:eSel.value}]));
+          }
+          const res=await fetch('decision',{method:'POST',headers:{'X-Swarm-View':'1','Content-Type':'application/json'},body:JSON.stringify(payload)});
+          if(!res.ok){
+            const j=await res.json().catch(()=>({}));
+            throw Error(j.error||'提交失败，请刷新重试');
+          }
+          decisionState.key='';
+          box.hidden=true;
+          box.innerHTML='';
+        }catch(e){
+          btn.disabled=false;
+          err.hidden=false;
+          err.textContent=e.message||'提交失败';
+        }
+      };
+      if(q.options){
+        q.options.forEach((v,i)=>{
+          const b=document.createElement('button');
+          b.type='button';b.className='decision-btn'+(i===0?' primary':'');
+          b.textContent=(i?'B · ':'A · ')+v;
+          b.onclick=()=>send(i?'B':'A',b);
+          actions.append(b);
+        });
+      }else if(q.hold){
+        const b=document.createElement('button');
+        b.type='button';b.className='decision-btn primary';
+        b.textContent='继续派发';
+        b.onclick=()=>send('resume',b);
+        actions.append(b);
+      }else{
+        const rev=document.createElement('button');
+        rev.type='button';rev.className='decision-btn';
+        rev.textContent='打回修改';
+        rev.onclick=()=>send('return',rev);
+        const ok=document.createElement('button');
+        ok.type='button';ok.className='decision-btn primary';
+        ok.textContent='批准并开始';
+        ok.onclick=()=>send('continue',ok);
+        actions.append(rev,ok);
+      }
+      wrap.append(actions,err);
+      box.append(wrap);
+    }
+  }
+  function syncDecision(run,rootStatus){
+    const box=$('decisionBox');
+    if(!box||document.documentElement.hasAttribute('data-mcp'))return;
+    if(!run||rootStatus!=='running'){
+      decisionState.runId=run?.id||'';
+      renderDecisionBox({pending:[]});
+      return;
+    }
+    const now=Date.now();
+    if(decisionState.fetching||(decisionState.runId===run.id&&now-decisionState.lastAt<1200))return;
+    decisionState.runId=run.id;
+    decisionState.fetching=true;
+    decisionState.lastAt=now;
+    fetch('decision?id='+encodeURIComponent(run.id),{headers:{'X-Swarm-View':'1'},cache:'no-store'})
+      .then(r=>r.ok?r.json():null)
+      .then(data=>{if(data&&state.run?.id===run.id)renderDecisionBox(data);})
+      .catch(()=>{})
+      .finally(()=>{decisionState.fetching=false;});
+  }
   function frame(){
     const {run,tab}=state;
     const {status,idx,last,moment,atEnd,messages,phase}=snap;
@@ -306,6 +524,7 @@
         };
       }
     }
+    syncDecision(run,status[ROOT]);
     $('msgCount').textContent=messages.length;
     document.querySelector('.timebar').hidden=$('roster').hidden=tab==='resources'||federated&&tab==='delivery';
     $('footnote').hidden=federated&&tab==='delivery';

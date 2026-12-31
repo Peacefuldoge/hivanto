@@ -8,7 +8,7 @@ import {randomUUID} from 'node:crypto';
 
 export const settingsPath=join(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'),'config.json');
 const clients=['codex','antigravity','deepseek','workbuddy'];
-const envKeys=new Set(['SWARM_AGY','SWARM_CODEX','SWARM_DSH_BIN','SWARM_DSH_MODEL','SWARM_WORKBUDDY','WORKBUDDY_HOME','SWARM_LOCAL_URL',
+const envKeys=new Set(['SWARM_AGY','SWARM_CODEX','SWARM_DSH_BIN','SWARM_DSH_MODEL','SWARM_WORKBUDDY','WORKBUDDY_HOME','HIVANTOJI_PHONE_CERT','HIVANTOJI_PHONE_KEY','HIVANTOJI_PHONE_HOST','SWARM_LOCAL_URL',
   'SWARM_LOCAL_EFFORTS','SWARM_BRIDGE_CONFIG','SWARM_PYTHON','SWARM_CARGO','SWARM_TEST_TMPDIR','SWARM_DB']);
 const keys=['clients','allowDirs','scope','maxMembers','autoOpen','env'];
 const strings=a=>Array.isArray(a)&&a.length>0&&a.every(s=>typeof s==='string'&&s.trim());

@@ -96,3 +96,51 @@ test('outcome summary redacts secrets by default, reveals raw on demand, and sit
   assert.equal(bodyRaw.redacted,false);
   assert.match(bodyRaw.goal,/secret/);
 });
+
+test('outcome summary renders safe markdown and escapes raw HTML tags',()=>{
+  const html=report({
+    status:'done',phase:'done',lead:'antigravity',commits:0,nodes:[],checks:[],discussion:true,
+    run:{id:'md-1',mode:'federated',status:'done',agents:{'/root':{name:'antigravity',role:'主控'}},events:[],metrics:{sessions:1,messages:0,peerMessages:0,pending:0}},
+    outcome:{
+      id:'md-1',redacted:true,
+      goal:'计算 `123 + 456` 并验证 **结果**',
+      members:[{id:'M1',role:'M1 · 计算',status:'done',summary:'得到 **579**（`123 + 456`）'}],
+      artifacts:{kind:'readonly',items:[]},
+      result:'### 最终核验\n- 计算结果：**579**\n- 逆运算：`579 - 456 = 123`\n\n| 项 | 值 |\n| --- | --- |\n| 和 | 579 |\n\n<script>alert(1)</script>'
+    }
+  });
+  assert.match(html,/<h4 class="md-h">最终核验<\/h4>/);
+  assert.match(html,/<ul class="md-list"><li>计算结果：<strong>579<\/strong><\/li>/);
+  assert.match(html,/<code class="md-code">579 - 456 = 123<\/code>/);
+  assert.match(html,/<table class="md-table">/);
+  assert.doesNotMatch(html,/<script>/);
+  assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
+
+test('sidePanel exposes loopback mobile QR endpoint and places phone button before language/appearance',async t=>{
+  const phoneIdx=sidePage.indexOf('id="phoneBtn"');
+  const appearIdx=sidePage.indexOf('class="appearance"');
+  assert.ok(phoneIdx>0&&appearIdx>phoneIdx,'phoneBtn sits directly left of language/appearance controls');
+  let active=null;
+  const side=await sidePanel(
+    ()=>({status:'done',phase:'done',lead:'antigravity',commits:0,nodes:[],checks:[],run:{id:'r1',status:'done',agents:{},events:[]}}),
+    undefined,undefined,undefined,undefined,
+    {
+      info:()=>({configured:true,interfaces:[{name:'LAN',address:'192.168.1.5'}],active}),
+      start:d=>{active={id:d.id,address:d.address,control:!!d.control,expires:null,paired:false,qr:'data:image/gif;base64,R0lGODlhAQABAAAAACw='};return {configured:true,interfaces:[{name:'LAN',address:'192.168.1.5'}],active};},
+      stop:()=>{active=null;return {configured:true,interfaces:[{name:'LAN',address:'192.168.1.5'}],active};}
+    }
+  );
+  t.after(()=>side.close());
+  assert.equal((await fetch(side.url+'mobile')).status,403);
+  const infoRes=await fetch(side.url+'mobile',{headers:{'X-Swarm-View':'1'}});
+  assert.equal(infoRes.status,200);
+  assert.equal((await infoRes.json()).configured,true);
+  const origin=new URL(side.url).origin;
+  const startRes=await fetch(side.url+'mobile',{method:'POST',headers:{Origin:origin,'X-Swarm-View':'1','Content-Type':'application/json'},body:JSON.stringify({action:'start',id:'r1',address:'192.168.1.5',minutes:'unlimited',control:true})});
+  assert.equal(startRes.status,200);
+  assert.match((await startRes.json()).active.qr,/^data:image\//);
+  const stopRes=await fetch(side.url+'mobile',{method:'POST',headers:{Origin:origin,'X-Swarm-View':'1','Content-Type':'application/json'},body:JSON.stringify({action:'stop'})});
+  assert.equal(stopRes.status,200);
+  assert.equal((await stopRes.json()).active,null);
+});

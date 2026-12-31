@@ -53,6 +53,15 @@ strong{font-weight:620}
 .connect[data-net="error"]{color:var(--bad)}
 .connect[data-net="pending"],.connect[data-net="paused"]{color:var(--muted)}
 .icon-btn{width:30px;height:30px;color:var(--muted);flex:none}
+#phoneBtn[data-active="true"]{color:var(--green)}
+.phone-panel .phone-form{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.phone-panel .phone-form[hidden]{display:none}
+.phone-panel label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.phone-panel label.phone-check{align-items:flex-start;gap:6px;line-height:1.45}
+.phone-panel label.phone-check input{margin-top:2px;flex:none}
+.phone-qr-box{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px}
+.phone-qr-box[hidden]{display:none}
+#phoneQr{width:176px;height:176px;padding:8px;border-radius:12px;background:#fff;border:1px solid var(--line);image-rendering:pixelated}
 #refresh.pending svg,.spinner{animation:spin 1.1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .info,.alert,dialog,.empty,.graph-card,.inspector,#timeline,.stages-box,.log-box,.msg-list{background:var(--surface);border:1px solid var(--line);border-radius:15px}
@@ -66,6 +75,24 @@ strong{font-weight:620}
 .done-note[hidden]{display:none}
 .done-jump{padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600;color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--green) 30%,transparent);cursor:pointer;white-space:nowrap}
 .done-jump:hover{background:color-mix(in srgb,var(--green) 18%,var(--surface))}
+.decision-box{margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--blue) 32%,var(--surface));background:color-mix(in srgb,var(--blue) 5%,var(--surface))}
+.decision-box[hidden]{display:none}
+.decision-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:13px;font-weight:650;color:var(--blue)}
+.decision-plan{display:flex;flex-direction:column;gap:8px}
+.decision-member{padding:9px 11px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+.decision-member-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
+.decision-member-top b{color:var(--ink)}
+.decision-member-top span{color:var(--muted)}
+.decision-task{margin:4px 0 8px;font-size:12px;color:var(--muted);line-height:1.5;white-space:pre-wrap}
+.decision-selects{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.decision-selects label{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
+.decision-selects select{min-height:28px;padding:3px 7px;font-size:12px;max-width:190px}
+.decision-note{width:100%;margin-top:9px;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:12px}
+.decision-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:9px}
+.decision-btn{padding:6px 12px;border-radius:9px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.decision-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.decision-btn.primary:hover{filter:brightness(1.06);background:var(--blue)}
+.decision-err{margin-top:6px;font-size:11.5px;color:var(--bad)}
 .danger,.secondary{min-height:32px;padding:6px 11px;border:1px solid var(--line);font-size:12px}
 .danger{color:var(--bad)}
 dialog{max-width:min(340px,92vw);padding:22px;color:var(--ink)}
@@ -75,6 +102,8 @@ dialog .tools{justify-content:end;gap:8px}
 .select-run{display:flex;align-items:center;flex:1;position:relative;min-width:0}
 .select-run span{pointer-events:none;position:absolute;right:10px;color:var(--sub)}
 .select-run span:first-child{left:11px;right:auto;color:var(--muted)}
+.select-run select{-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none}
+.select-run select::picker-icon{display:none}
 select{max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:6px 8px;min-height:34px}
 select:hover{border-color:var(--connector)}
 #runPicker{appearance:none;width:100%;font-weight:570;padding:9px 32px 9px 35px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}

@@ -213,7 +213,7 @@
     <label for="goal">共同目标</label>
     <textarea id="goal" rows="3" maxlength="1200" placeholder="例如，分别估算和复核两种方案的成本，直接交换假设，再汇总差异。"></textarea>
     <details id="executionOptions"><summary>执行护栏与人工决策</summary>
-      <label><input type="checkbox" id="decisions"> 派发前确认，允许成员提出两案</label>
+      <label><input type="checkbox" id="decisions" checked> 派发前确认（分工、模型与思考强度），允许成员提出两案</label>
       <p>留空沿用默认。Token 按客户端已报告用量熔断，可能延迟或缺失。原生观察不适用。</p>
       <label>Token <input type="number" min="1" max="1000000000" data-limit="tokens"></label>
       <label>运行秒数 <input type="number" min="1" max="1000000000" data-limit="seconds"></label>

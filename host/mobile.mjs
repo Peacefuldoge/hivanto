@@ -116,7 +116,7 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
         try{
           let body='';
           req.setEncoding('utf8');
-          for await(const chunk of req){body+=chunk;if(body.length>2048)return reply(413);}
+          for await(const chunk of req){body+=chunk;if(body.length>4096)return reply(413);}
           const data=JSON.parse(body);
           if(active!==share||expired(share)||data.epoch!==epoch||read(id)?.run.guard?.epoch!==epoch)return reply(403);
           decide(id,data);
@@ -134,7 +134,8 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
           const redact=x=>clean(scrub(x,320));
           const budget=g&&{used:g.used,limits:g.limits,partial:g.partial,reason:g.reason,waiting:g.pending.length};
           const decisions=control&&state.run.status==='running'?{epoch,pause:g.held?null:g.pause,
-            pending:g.pending.map(q=>({...q,question:q.question.split('\n').map(redact).join('\n'),options:q.options?.map(redact)}))}:undefined;
+            pending:g.pending.map(q=>({...q,question:q.question.split('\n').map(redact).join('\n'),options:q.options?.map(redact),
+              ...(Array.isArray(q.plan)?{plan:q.plan.map(m=>({...m,task:redact(m.task||'')}))}:{})}))}:undefined;
           cache=JSON.stringify({...phoneView(state,includeText===true,scrub),expires:share.expires,budget,decisions});
           stamp=now();
         }

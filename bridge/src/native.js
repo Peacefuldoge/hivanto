@@ -118,7 +118,7 @@ export function toolCatalog(actions,sessions,roots){
     driver:z.enum(['session','conversation','reported']).optional(),
     isolate:z.boolean().optional().describe('For native conversation code tasks requesting independent Git worktrees, set true and set maxMembers to the requested worker count. Give each native worker only its corresponding assignments[i].cwd and branch. Never write in the original checkout.'),
     adaptive:z.boolean().optional().describe('Use true for autonomous execution-time reassignment, adding/removing jobs and changing dependencies in homogeneous/federated code tasks. Defaults on for auto-planned jobs, off for explicit jobs.'),
-    decisions:z.boolean().optional().describe('Ask for plan confirmation and allow two-option human decisions via Project Workspace. Only with explicit user request.'),
+    decisions:z.boolean().optional().describe('Managed batches default to true: pause after planning to confirm assignments, models and reasoning effort via sidebar panel, Project Workspace or phone. Set false only when the user asks to start without confirmation.'),
     limits:z.strictObject(Object.fromEntries(['tokens','seconds','calls','messages','reworks','repeat','files'].map(k=>[k,z.int().min(1).max(1000000000).optional()]))).optional().describe('Managed batches only. Cumulative reported tokens, active seconds, model calls, peer messages in discussion or orchestration messages in code, reworks, consecutive identical reviews, files.'),
     repairAttempts:z.union([z.literal(0),z.literal(1)]).optional().describe('Code only. Opt in to one extra model call per rejected member submission only with user authorization. Default 0.'),
     acceptance:z.strictObject({

@@ -1225,5 +1225,12 @@ window.hivantojiLabels = {
   "无仓库文件改动（只读讨论）": ["無倉庫檔案改動（唯讀討論）", "No repository file changes (read-only discussion)"],
   "展开完整结论": ["展開完整結論", "Show full conclusion"],
   "本批次已完成 · 可前往「交付」页查看本批成果汇总": ["本批次已完成 · 可前往「交付」頁查看本批成果彙總", "Batch complete · Open the Delivery tab for the outcome summary"],
-  "查看交付摘要": ["查看交付摘要", "View delivery summary"]
+  "查看交付摘要": ["查看交付摘要", "View delivery summary"],
+  "派发前确认 · 核对分工、模型与思考强度": ["派發前確認 · 核對分工、模型與思考強度", "Plan confirmation · Review assignments, models & effort"],
+  "批准并开始": ["核准並開始", "Approve & start"],
+  "打回修改": ["退回修改", "Request revision"],
+  "思考强度": ["思考強度", "Effort"],
+  "默认强度": ["預設強度", "Default"],
+  "手机查看 · 局域网二维码": ["手機檢視 · 區域網路 QR 碼", "Phone view · LAN QR code"],
+  "允许审批、查看决策与切换模型（30 分钟、60 分钟或无限制）": ["允許審批、檢視決策與切換模型（30 分鐘、60 分鐘或無限制）", "Allow approvals, decisions & model overrides (30m, 60m, or no limit)"]
 };

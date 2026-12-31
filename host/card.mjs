@@ -55,14 +55,68 @@ export function saveDocument(file,summary){
   renameSync(temp,file);
 }
 
-export async function sidePanel(snapshot,onFrame,readQuota,readOutcome){
+export async function sidePanel(snapshot,onFrame,readQuota,readOutcome,decisionApi,mobileApi){
   const prefix='/'+randomBytes(18).toString('hex')+'/';
   const peers=new Set();
   const frames=new Map();
   let address,rendered=null,page=sidePage,loaded=release;
   const server=createServer(async(req,res)=>{
-    if(req.headers.host!==address||req.method!=='GET'||!req.url.startsWith(prefix)){
+    if(req.headers.host!==address||!req.url.startsWith(prefix)||
+      (req.method!=='GET'&&!(req.method==='POST'&&[prefix+'decision',prefix+'mobile'].includes(req.url)))){
       res.writeHead(404);res.end();return;
+    }
+    if(req.url===prefix+'mobile'){
+      if(req.headers['x-swarm-view']!=='1'||!mobileApi||(req.method==='POST'&&
+        (req.headers.origin!=='http://'+address||!String(req.headers['content-type']||'').startsWith('application/json')))){
+        res.writeHead(403);res.end();return;
+      }
+      try{
+        let out;
+        if(req.method==='GET')out=await mobileApi.info();
+        else{
+          let body='';
+          req.setEncoding('utf8');
+          for await(const chunk of req){body+=chunk;if(body.length>4096){res.writeHead(413);res.end();return;}}
+          const data=body?JSON.parse(body):{};
+          out=data.action==='start'?await mobileApi.start(data):data.action==='stop'?await mobileApi.stop():await mobileApi.info();
+        }
+        res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+        res.end(JSON.stringify(out));
+      }catch(e){
+        res.writeHead(400,{'Content-Type':'application/json','Cache-Control':'no-store'});
+        res.end(JSON.stringify({error:e?.message||'手机共享操作失败'}));
+      }
+      return;
+    }
+    if(req.method==='POST'&&req.url===prefix+'decision'){
+      if(req.headers['x-swarm-view']!=='1'||req.headers.origin!=='http://'+address||
+        !String(req.headers['content-type']||'').startsWith('application/json')||
+        typeof decisionApi?.submit!=='function'){
+        res.writeHead(403);res.end();return;
+      }
+      try{
+        let body='';
+        req.setEncoding('utf8');
+        for await(const chunk of req){body+=chunk;if(body.length>8192){res.writeHead(413);res.end();return;}}
+        const data=JSON.parse(body);
+        await decisionApi.submit(data.id,data);
+        res.writeHead(202,{'Content-Type':'application/json','Cache-Control':'no-store'});
+        res.end('{}');
+      }catch(e){
+        res.writeHead(409,{'Content-Type':'application/json','Cache-Control':'no-store'});
+        res.end(JSON.stringify({error:e?.message||'决策提交失败'}));
+      }
+      return;
+    }
+    if(req.url.startsWith(prefix+'decision?')&&req.headers['x-swarm-view']==='1'){
+      const params=new URLSearchParams(req.url.split('?')[1]);
+      try{
+        const data=typeof decisionApi?.read==='function'?await decisionApi.read(params.get('id')):null;
+        res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store',
+          'X-Content-Type-Options':'nosniff'});
+        res.end(JSON.stringify(data||{pending:[]}));
+      }catch{res.writeHead(503);res.end();}
+      return;
     }
     if(req.url.startsWith(prefix+'outcome?')&&req.headers['x-swarm-view']==='1'){
       const params=new URLSearchParams(req.url.split('?')[1]);

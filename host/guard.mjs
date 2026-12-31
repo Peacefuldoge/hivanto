@@ -17,14 +17,31 @@ export function raise(run,limits){
   if(Object.keys(updated).length!==1||!(updated[g.reason]>g.limits[g.reason]))throw Error('只能提高触发熔断的上限');
   Object.assign(g.limits,updated);
 }
-function validate(run,{epoch,request,action,note=''}){
+function validate(run,{epoch,request,action,note='',models}){
   const g=run.guard;
   if(!g||run.status!=='running'||g.reason||epoch!==g.epoch||typeof request!=='string'||
     typeof note!=='string'||note.length>400||typeof action!=='string')throw Error('请求已失效');
   const q=g.pending.find(x=>x.id===request);
   const choices=q?.options?['A','B']:q?.hold?['resume']:q?['continue','return']:request===g.pause&&!g.held?['pause']:[];
   if(!choices.includes(action)||action==='return'&&!note.trim())throw Error('决策已处理、缺少批注或操作无效');
-  return {epoch,request,action,note:note.trim()};
+  let overrides;
+  if(models!==undefined){
+    if(action!=='continue'||!Array.isArray(q?.plan)||!models||typeof models!=='object'||Array.isArray(models))
+      throw Error('模型配置仅可在批准分工时修改');
+    overrides={};
+    for(const [id,sel] of Object.entries(models)){
+      const item=q.plan.find(m=>m.id===id);
+      if(!item||!sel||typeof sel!=='object'||Array.isArray(sel))throw Error('无效的成员模型配置');
+      const model=sel.model===undefined?item.model:sel.model;
+      const effort=sel.effort===undefined?item.effort:sel.effort;
+      if(typeof model!=='string'||model.length>240||typeof effort!=='string'||effort.length>80)
+        throw Error('无效的模型或思考强度');
+      if(model&&item.models?.length&&!item.models.includes(model))throw Error('模型不在该客户端可选列表中');
+      if(effort&&item.efforts?.length&&!item.efforts.includes(effort))throw Error('思考强度不在该模型可选档位中');
+      overrides[id]={model,effort};
+    }
+  }
+  return {epoch,request,action,note:note.trim(),...(overrides?{models:overrides}:{})};
 }
 export function respond(run,data){
   const msg=validate(run,data);
@@ -130,7 +147,7 @@ export function guard(state,config,signal,abort,save){
       return;
     }
     if(action==='resume'){stamp=Date.now();g.held=false;g.pause=randomUUID();hold=null;}
-    waiting.get(id)({action,note,choice:q.options?.[action==='A'?0:1]});
+    waiting.get(id)({action,note,models:msg.models,choice:q.options?.[action==='A'?0:1]});
     sync();
   }};
   live.set(run,control);
@@ -165,13 +182,27 @@ export function guard(state,config,signal,abort,save){
     }
   }
   return {ask,boundary,update,count,
-    async plan(jobs,revise){
+    async plan(jobs,revise,{describe,applyModels}={}){
       if(!decisions||state.planConfirmed)return;
-      const text=()=>Object.entries(jobs).map(([k,v])=>k+' · '+String(v.task??v).slice(0,240)).join('\n');
+      const build=async()=>{
+        const entries=typeof describe==='function'?await describe(jobs):null;
+        if(Array.isArray(entries)&&entries.length){
+          const text=entries.map(m=>
+            `${m.role||m.id}（${m.provider}${m.model?' · '+m.model:''}${m.effort?' · '+m.effort:' · 默认强度'}）\n${String(m.task||'').slice(0,240)}`
+          ).join('\n');
+          return {text,plan:entries};
+        }
+        const text=Object.entries(jobs).map(([k,v])=>k+' · '+String(v.task??v).slice(0,240)).join('\n');
+        return {text,plan:undefined};
+      };
       for(;;){
-        const a=await request({member:'lead',question:text()});
+        const {text,plan}=await build();
+        const a=await request({member:'lead',question:text,...(plan?{plan}:{})});
         if(a.note)state.guidance=a.note;
-        if(a.action==='continue')break;
+        if(a.action==='continue'){
+          if(a.models&&typeof applyModels==='function')await applyModels(a.models);
+          break;
+        }
         count('reworks');
         const revised=await revise('根据 revisionNote 修订每位成员的任务描述。不得修改角色、文件、依赖、测试或权限。仅返回成员地址到任务字符串的 JSON，每项最多 400 字。',{jobs,revisionNote:a.note});
         const keys=Object.keys(jobs);

@@ -20,7 +20,7 @@ test('managed MCP discussion checkpoints on budget and resumes only on explicit 
       if(text.includes('给每名成员'))return '{"M1":"A","M2":"B"}';
       return text.includes('received')?'{"report":"ok","messages":[]}':'OK';
     }});
-  const {id}=await api.start({...api.context(),goal:'同厂商讨论',taskType:'discussion',limits:{calls:1}});
+  const {id}=await api.start({...api.context(),goal:'同厂商讨论',taskType:'discussion',decisions:false,limits:{calls:1}});
   const stopped=await api.status({waitSeconds:3});
   assert.equal(stopped.status,'paused');
   assert.equal(stopped.execution.reason,'calls');
@@ -231,7 +231,7 @@ test('same vendor discussion uses independent roles with no cross-vendor probing
       const data=JSON.parse(text.split('\n').at(-1));
       return data.members?'{"M1":"A","M2":"B"}':data.job?'{"report":"OK","messages":[]}':'OK';
     }});
-  const first=await api.start({...api.context(),goal:'同厂商讨论',taskType:'discussion'});
+  const first=await api.start({...api.context(),goal:'同厂商讨论',taskType:'discussion',decisions:false});
   const result=await api.status({waitSeconds:2});
   assert.equal(result.watch?.health,'done');
   assert.equal(result.id,first.id);
@@ -270,7 +270,7 @@ test('same vendor nested code task delegates, checks handoff, integrates, preser
   try{
     const base=git('rev-parse','HEAD');
     const {contextKey}=await api.explore({});
-    const start=await api.start({contextKey,goal:'同厂商蜂群开发',nested:true,maxMembers:3,
+    const start=await api.start({contextKey,goal:'同厂商蜂群开发',nested:true,decisions:false,maxMembers:3,
       jobs:[{id:'M1',provider:'codex',task:'answer',files:['answer.mjs'],dependsOn:[],model:'writer',effort:'high'},
         {id:'M2',provider:'codex',task:'test',files:['x.test.mjs'],dependsOn:['M1'],parent:'M1',nativeChildren:1}],
       tests:['x.test.mjs']});

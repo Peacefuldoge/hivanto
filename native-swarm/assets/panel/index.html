@@ -28,6 +28,7 @@
       </div>
       <div class="tools">
         <button type="button" class="connect" id="connection" aria-label="查看本机连接信息" aria-expanded="false" aria-controls="about"><span class="dot"></span><span id="net">连接中</span></button>
+        <button type="button" id="phoneBtn" class="icon-btn" aria-label="手机查看" aria-expanded="false" aria-controls="phonePanel" title="手机查看（二维码）" data-icon="phone" hidden></button>
         <label class="appearance" title="外观主题">
           <span data-icon="system"></span>
           <select id="theme" aria-label="外观主题">
@@ -46,6 +47,25 @@
       <p>公开文字会截短并隐藏部分路径和凭据。协作摘要来自任务复盘。受保护的正文不读取，只显示收发记录或单独注明的摘要。</p>
       <p>关闭此页后，连续 10 分钟无访问会停止本机视窗服务。停止视窗不会中断智能体。</p>
       <div class="spread"><button id="closeAbout" class="secondary">收起</button><button class="danger" id="shutdown">停止视窗服务</button></div>
+    </section>
+    <section id="phonePanel" hidden class="info phone-panel" aria-label="手机查看">
+      <div class="spread"><strong>手机查看 · 局域网二维码</strong><button type="button" id="closePhone" class="secondary">收起</button></div>
+      <p id="phoneStatus" role="status"></p>
+      <div id="phoneForm" class="phone-form" hidden>
+        <label>局域网地址 <select id="phoneNic" translate="no"></select></label>
+        <label>有效期 <select id="phoneTtl">
+          <option value="15">15 分钟</option><option value="30">30 分钟</option>
+          <option value="60">60 分钟</option><option value="120">120 分钟</option>
+          <option value="unlimited">无限制</option>
+        </select></label>
+        <label class="phone-check"><input type="checkbox" id="phoneBody"> 包含空间讨论消息正文（可能含敏感信息）</label>
+        <label class="phone-check"><input type="checkbox" id="phoneApprove"> 允许审批、查看决策与切换模型（30 分钟、60 分钟或无限制）</label>
+        <div class="spread"><button type="button" id="phoneStart" class="decision-btn primary">开启只读共享</button></div>
+      </div>
+      <div id="phoneQrBox" class="phone-qr-box" hidden>
+        <img id="phoneQr" alt="QR" hidden>
+        <button type="button" id="phoneStop" class="danger">立即断开</button>
+      </div>
     </section>
     <div id="alert" class="alert" role="status" hidden></div>
     <section id="loading" class="empty"><span class="spinner"></span>正在核对本地协作记录</section>
@@ -76,6 +96,7 @@
       <div class="summary"><span id="status"></span><span id="count"></span><span id="duration"></span><span id="mode"></span></div>
       <div id="failureNote" class="failure-note" role="alert" hidden></div>
       <div id="doneNote" class="done-note" role="status" hidden></div>
+      <section id="decisionBox" class="decision-box" aria-label="派发前确认与决策" hidden></section>
       <small id="watchWaiting" role="status" hidden>监控 · 等待识别</small>
       <details id="watch" hidden>
         <summary>
