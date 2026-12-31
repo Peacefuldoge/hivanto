@@ -242,7 +242,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const record=entry;
           const isCode=record?.kind==='code';
           const safe=isCode?progress(record):null;
-          const watchAvailable=!!(watch?.health!=='waiting'&&inventoryRoot&&record?.root===inventoryRoot&&!record.archive&&(remote||file!==':memory:')&&(status==='running'||watch));
+          const watchAvailable=!!((watch?.health!=='waiting'||watch.manual)&&inventoryRoot&&record?.root===inventoryRoot&&!record.archive&&(remote||file!==':memory:')&&(status==='running'||watch));
           const conversationWatch=!!(view&&(isWorkspaceSession(view.sessionId)||sessionFields(view).sessionId));
           const diagnostics=isCode?{reviewable:reviewable(record,inventoryRoot),acceptance:safe.acceptance,rejections:safe.rejections,reassignments:safe.reassignments}:{};
           const checks=isCode?record.checks.map(({sha,test,review})=>({

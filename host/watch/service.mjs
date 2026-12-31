@@ -4,7 +4,7 @@ import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {fork} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-import {bindWatchChoice,watchDisabled,rememberWatch} from './conversations.mjs';
+import {bindWatchChoice,watchDisabled,rememberWatch,forgetPendingWatch} from './conversations.mjs';
 import {readTask} from '../desktop-history.mjs';
 import {marker,watchDirectory} from './pulse.mjs';
 import {dotInfo,share,setupDot,publish,discard,confirmDot} from './dot.mjs';
@@ -191,7 +191,10 @@ function waiting(run){
 
 export function watchForRun(root,run,details=false){
   if(waiting(run))return {enabled:false,active:false,health:'waiting'};
-  return watchSnapshot(root,run?.id,run?.executionId,details);
+  const snapshot=watchSnapshot(root,run?.id,run?.executionId,details);
+  if(!snapshot&&run?.status==='running'&&!run.sessionId&&run.watchPendingUntil)
+    return {enabled:false,active:false,health:'waiting',manual:true};
+  return snapshot;
 }
 
 // One observer per newly launched batch. Never re-subscribe on later saves,
@@ -228,6 +231,7 @@ export function watchNewBatch(source,save,enabled){
       control(root,source,run.id,'start',{launch,automatic:enabled!==true}).catch(()=>console.error('本机监控未启动，可在工作台重新开启'));
     }else if(run.status!=='running'){
       finished=true;
+      try{forgetPendingWatch(run);}catch{/* Preference cleanup must not block completion. */}
       if(!existsSync(path(root)))return;
       // Don't leave short jobs looking active until the next 10s poll.
       let db;
@@ -249,8 +253,12 @@ export async function bindBatchWatch(root,source,run,{pending=false}={}){
   if(pending){
     const current=readTask(source,root,run.id)?.run;
     if(!current?.sessionId||current.sessionId!==run.sessionId||current.executionId!==run.executionId)return;
-    if(bindWatchChoice(current)&&current.status==='running')
-      await control(root,source,run.id,'start',{automatic:true});
+    if(current.status!=='running')return;
+    // An explicit start may already own this execution. Keep its mute,
+    // notification and Dot settings and avoid waking a second worker.
+    if(watchSnapshot(root,current.id,current.executionId)?.active)
+      return bindBatchWatch(root,source,current);
+    if(bindWatchChoice(current))await control(root,source,run.id,'start',{automatic:true});
     return;
   }
   if(!bindWatchChoice(run)&&watchSnapshot(root,run.id,run.executionId)?.enabled)

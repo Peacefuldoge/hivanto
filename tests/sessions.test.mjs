@@ -84,7 +84,7 @@ test('a new chat waits without a worker, then subscribes once when verified',asy
   assert.equal(existsSync(watchDirectory(root)),false);
   await assert.rejects(api.invoke('watch',{action:'start',id:run.id}),/等待识别/);
   const state=readTask(file,root,run.id);
-  assert.equal(watchForRun(root,{...state.run,watchPendingUntil:1}),undefined);
+  assert.equal(watchForRun(root,{...state.run,watchPendingUntil:1}).manual,true);
   for(let n=0;n<40&&!watchSnapshot(root,run.id)?.active;n++)await new Promise(resolve=>setTimeout(resolve,100));
   assert.equal((await api.invoke('status',{})).watch.active,true);
   assert.ok(existsSync(marker(root,state.run.executionId)));
@@ -105,6 +105,41 @@ test('an explicit preference before discovery waits for identity and overrides t
   assert.equal((await start()).watch.active,true);
 });
 
+test('slow discovery preserves a manual stop beyond 90 seconds and into the next batch',async t=>{
+  const {api,change,start}=await fixture(t);
+  change('slow-manual-stop');
+  const run=await api.invoke('start',{mode:'solo',goal:'slow'});
+  const now=Date.now();
+  let elapsed=93000;
+  t.mock.method(Date,'now',()=>now+elapsed);
+  assert.equal((await api.invoke('status',{})).watch.manual,true);
+  await api.invoke('watch',{id:run.id,action:'stop'});
+  elapsed+=120000;
+  await new Promise(resolve=>setTimeout(resolve,650));
+  const linked=await api.invoke('status',{});
+  assert.ok(linked.sessionId);
+  assert.equal(linked.watch,undefined);
+  await api.invoke('observe',{id:run.id,status:'done'});
+  assert.equal((await start()).watch,undefined);
+});
+
+test('late verification keeps an explicitly started and muted watch',async t=>{
+  const {api,change,start}=await fixture(t);
+  change('slow-manual-start');
+  await start({watch:false});
+  const run=await api.invoke('start',{mode:'solo',goal:'manual start'});
+  const now=Date.now();
+  t.mock.method(Date,'now',()=>now+95000);
+  await api.invoke('watch',{id:run.id,action:'start'});
+  await api.invoke('watch',{id:run.id,action:'mute'});
+  await new Promise(resolve=>setTimeout(resolve,650));
+  const linked=await api.invoke('status',{});
+  assert.ok(linked.sessionId);
+  assert.equal(linked.watch?.muted,true);
+  await api.invoke('observe',{id:run.id,status:'done'});
+  assert.equal((await start()).watch?.active,true);
+});
+
 test('ending before discovery never creates a subscription',async t=>{
   const {api,root}=await fixture(t);
   const run=await api.invoke('start',{mode:'solo',goal:'quick'});
@@ -112,7 +147,7 @@ test('ending before discovery never creates a subscription',async t=>{
   const result=await api.invoke('observe',{id:run.id,status:'done'});
   assert.equal(result.watch,undefined);
   await new Promise(resolve=>setTimeout(resolve,600));
-  assert.ok((await api.invoke('status',{})).sessionId);
+  assert.equal((await api.invoke('status',{})).sessionId,undefined);
   assert.equal(existsSync(watchDirectory(root)),false);
 });
 

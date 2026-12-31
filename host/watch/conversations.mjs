@@ -34,7 +34,6 @@ function write(fn){
     db.exec(`PRAGMA busy_timeout=1500;
       CREATE TABLE IF NOT EXISTS choices(id TEXT PRIMARY KEY,enabled INTEGER,pending INTEGER,changed INTEGER);
       BEGIN IMMEDIATE`);
-    db.prepare('DELETE FROM choices WHERE pending=1 AND changed<?').run(Date.now()-90000);
     const result=fn(db);
     db.exec('COMMIT');
     return result;
@@ -47,6 +46,12 @@ export function rememberWatch(run,enabled){
   if(!id&&!run.projectId)return;
   write(db=>db.prepare('INSERT OR REPLACE INTO choices VALUES(?,?,?,?)')
     .run(id||run.id,Number(enabled),Number(!id),Date.now()));
+}
+
+// A pending choice is valid for the whole run, including slow discovery.
+export function forgetPendingWatch(run){
+  if(run.watchPendingUntil&&!run.sessionId&&existsSync(file()))
+    write(db=>db.prepare('DELETE FROM choices WHERE id=? AND pending=1').run(run.id));
 }
 
 export function bindWatchChoice(run){

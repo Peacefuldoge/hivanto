@@ -125,16 +125,17 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
   }
   // Older clients have no preflight. Match the exact start receipt after it is
   // written. A late match groups the run but cannot retroactively inject context.
-  function follow(state,fields){
+  function follow(state,fields,finished){
     if(fields.sessionId||file===':memory:')return;
     const {id,start,mode}=state.run;
-    const deadline=fields.watchPendingUntil;
+    const slowAfter=fields.watchPendingUntil;
+    let ended=false;
     const tick=async()=>{
       pending.delete(timer);
-      if(closed||Date.now()>deadline)return;
+      if(closed||ended)return;
       try{
         const sessionId=await identify({id,start,mode,tool:'swarm_start'});
-        if(closed||Date.now()>deadline)return;
+        if(closed||ended)return;
         if(sessionId){
           const prior=previous(sessionId,id);
           const link={sessionId,watchPendingUntil:null,...(prior?{previousRunId:prior.run.id}:{})};
@@ -142,7 +143,7 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
           try{
             const updated=db.prepare(`UPDATE tasks SET data=json_patch(data,?) WHERE id=?
               AND json_extract(data,'$.run.projectId')=? AND json_extract(data,'$.run.sessionId') IS NULL
-              AND json_extract(data,'$.run.executionId')=?`)
+              AND json_extract(data,'$.run.status')='running' AND json_extract(data,'$.run.executionId')=?`)
               .run(JSON.stringify({run:link}),id,project,state.run.executionId);
             if(!updated.changes)return;
           }finally{db.close();}
@@ -152,10 +153,15 @@ export function sessionManager({root,file,lead},rt,authorized,notify){
           return;
         }
       }catch{/* Logs or archive may still be busy. */}
-      if(!closed){timer=setTimeout(tick,1250).unref();pending.add(timer);}
+      if(!closed&&!ended){
+        timer=setTimeout(tick,Date.now()>=slowAfter?15000:1250).unref();
+        pending.add(timer);
+      }
     };
     let timer=setTimeout(tick,300).unref();
     pending.add(timer);
+    const stop=()=>{ended=true;clearTimeout(timer);pending.delete(timer);};
+    finished.then(stop,stop);
   }
   return {issue,prepare,follow,close(){closed=true;for(const timer of pending)clearTimeout(timer);pending.clear();keys.clear();}};
 }
