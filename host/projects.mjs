@@ -63,6 +63,20 @@ export function editProjectEntry(root,action,name){
 export function privateSpacePath(path){
   const store=relative(join(home(),'artifacts'),path);
   if(!isAbsolute(store)&&store!=='..'&&!store.startsWith('..'+sep))return true;
+  const file=join(home(),'spaces.sqlite');
+  if(existsSync(file)){
+    const db=new DatabaseSync(file,{readOnly:true});
+    try{
+      if(db.prepare("SELECT 1 FROM pragma_table_info('spaces') WHERE name='parent'").get()){
+        for(const {id,parent} of db.prepare('SELECT id,parent FROM spaces WHERE parent IS NOT NULL').all()){
+          const inside=relative(path,join(parent,id));
+          if(!isAbsolute(inside)&&inside!=='..'&&!inside.startsWith('..'+sep))return true;
+          const rel=relative(join(parent,id),path);
+          if(!isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+sep))return true;
+        }
+      }
+    }finally{db.close();}
+  }
   const rel=relative(join(home(),'spaces'),path);
   return !rel||/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(rel.split(sep)[0]);
 }

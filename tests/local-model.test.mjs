@@ -105,3 +105,13 @@ test('lightweight routing cannot switch from a local catalog to another upstream
     assert.equal(choice.effort,'low');
   }
 });
+
+test('local model receives the original image in a multimodal request',async t=>{
+  const {local,requests}=await fixture(t);
+  const {model}=await local.probe();
+  const url='data:image/png;base64,abc';
+  const session=local.open({model},{scrub:String,images:[url],timeoutMs:3000});
+  t.after(()=>session.close());
+  await session.ask('describe');
+  assert.deepEqual(requests[0].messages[0].content,[{type:'text',text:'describe'},{type:'image_url',image_url:{url}}]);
+});

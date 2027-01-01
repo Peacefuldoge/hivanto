@@ -466,6 +466,8 @@ export function appendCliChatMessage({root, chatId, role, text, time = Date.now(
     role,
     text: redactText(text, role === 'assistant' ? MAX_REPLY_LENGTH : MAX_PROMPT_LENGTH),
     time: Number.isFinite(time) ? time : Date.now(),
+    ...(meta.filesRead?.length ? {filesRead:meta.filesRead} : {}),
+    ...(meta.skills?.length ? {skills:meta.skills} : {}),
     ...(meta.batchId ? {batchId: meta.batchId} : {}),
     ...(meta.lead && normalizeLead(meta.lead) !== 'unknown' ? {lead: normalizeLead(meta.lead)} : {}),
     ...(typeof meta.model === 'string' && meta.model ? {model: redactText(meta.model, 160)} : {}),
@@ -506,6 +508,8 @@ function readCliStoreMessages({root, chatId, storeDir, transcriptFile}) {
         ...(row.batchId ? {batchId: row.batchId} : {}),
         ...(row.lead && normalizeLead(row.lead) !== 'unknown' ? {lead: normalizeLead(row.lead)} : {}),
         ...(typeof row.model === 'string' && row.model ? {model: redactText(row.model, 160)} : {}),
+        ...(Array.isArray(row.filesRead) ? {filesRead:row.filesRead.filter(s=>typeof s==='string')} : {}),
+        ...(Array.isArray(row.skills) ? {skills:row.skills.filter(s=>typeof s==='string')} : {}),
         ...(typeof row.effort === 'string' ? {effort: redactText(row.effort, 80)} : {}),
         ...(row.continuedFromNative ? {continuedFromNative: true} : {}),
         ...(row.handoverSummary ? {handoverSummary: redactText(row.handoverSummary, 2000)} : {})
@@ -611,6 +615,44 @@ function locateCodexRollout({base, root, chatId, nativeSessionId}) {
   return null;
 }
 
+// Only inspect structured tool calls; never infer usage from ordinary chat text.
+function observedSkill(tool,raw){
+  const args=typeof raw==='string'?parseJson(raw):raw;
+  const valid=s=>typeof s==='string'&&/^[\p{L}\p{N}_.:-]{1,100}$/u.test(s)?s:null;
+  if(['skill','Skill','use_skill','load_skill','skills.read','skills__read','read_skill'].includes(tool))
+    return valid(args?.package||args?.name||args?.skill||args?.skill_name);
+  if(tool==='exec'&&typeof raw==='string'){
+    const call=/(?:^|[=;(])\s*(?:await\s+)?tools\.skills__read\(\s*\{\s*["']?package["']?\s*:\s*["']([^"']+)["']/.exec(raw);
+    return valid(call?.[1]);
+  }
+  let path;
+  if(['read_file','view_file','Read','read'].includes(tool))path=args?.path||args?.file_path||args?.AbsolutePath;
+  if(['shell_command','exec_command','shell'].includes(tool)){
+    const command=args?.cmd||args?.command;
+    const line=Array.isArray(command)?command.at(-1):command;
+    if(typeof line==='string'&&/^\s*(?:Get-Content|cat|type|head|sed)\s/i.test(line))path=line;
+  }
+  if(typeof path!=='string')return null;
+  return valid(/(?:^|[\\/])skills[\\/](?:\.system[\\/])?([^\\/]+)[\\/]SKILL\.md(?:["'\s]|$)/i.exec(path)?.[1]);
+}
+
+function trackSkills(){
+  const all=new Set(),pending=new Set();
+  return {
+    observe(tool,args){
+      const name=observedSkill(tool,args);
+      if(name&&all.size<128){all.add(name);pending.add(name);}
+    },
+    next(role){
+      if(role==='user')pending.clear();
+      if(!pending.size)return {};
+      const nativeSkills=[...pending];pending.clear();
+      return {nativeSkills};
+    },
+    names:()=>[...all]
+  };
+}
+
 function readCodexTranscript({root, chatId, nativeSessionId, homes}) {
   const base = homes?.codex || process.env.CODEX_HOME || join(homedir(), '.codex');
   const located = locateCodexRollout({base, root, chatId, nativeSessionId});
@@ -620,6 +662,7 @@ function readCodexTranscript({root, chatId, nativeSessionId, homes}) {
   const fd = openSync(file, 'r');
   const messages = [];
   const batchAnchors = new Map();
+  const skills=trackSkills();
   try {
     const size = Math.min(MAX_TAIL_BYTES, stat.size);
     const buf = Buffer.alloc(size);
@@ -634,6 +677,15 @@ function readCodexTranscript({root, chatId, nativeSessionId, homes}) {
       if (!row?.payload) continue;
       const time = Date.parse(row.timestamp) || 0;
       const p = row.payload;
+
+      if(row.type==='response_item'&&['function_call','custom_tool_call'].includes(p.type)&&p.status!=='failed')
+        skills.observe(p.name,p.arguments??p.input);
+      if(row.type==='event_msg'&&p.type==='item_completed'&&p.item?.status!=='failed'){
+        const item=p.item;
+        if(item?.type==='McpToolCall')skills.observe(item.tool,item.arguments);
+        if(item?.type==='CommandExecution')skills.observe('shell',{command:item.command});
+        if(item?.type==='SkillCall')skills.observe('skill',{name:item.name});
+      }
 
       // Capture Hivantoji swarm_start MCP receipt anchor timestamp.
       if (row.type === 'event_msg' && p.type === 'item_completed' && p.item?.type === 'McpToolCall' &&
@@ -687,6 +739,7 @@ function readCodexTranscript({root, chatId, nativeSessionId, homes}) {
           text: redactText(body, 8000),
           time,
           source: 'native-codex',
+          ...skills.next(role),
           redacted: true
         });
       }
@@ -694,7 +747,7 @@ function readCodexTranscript({root, chatId, nativeSessionId, homes}) {
   } finally {
     closeSync(fd);
   }
-  return {messages, batchAnchors, nativeId, found: true};
+  return {messages, batchAnchors, nativeSkills:skills.names(), nativeId, found: true};
 }
 
 // --- Antigravity Native Session Reader (~/.gemini/antigravity/brain) ---
@@ -761,6 +814,7 @@ async function readAntigravityTranscript({chatId, nativeSessionId, homes}) {
 
   const messages = [];
   const batchAnchors = new Map();
+  const skills=trackSkills();
   try {
     const buf = Buffer.alloc(size);
     const {bytesRead} = await fd.read(buf, 0, size, located.stat.size - size);
@@ -784,6 +838,7 @@ async function readAntigravityTranscript({chatId, nativeSessionId, homes}) {
             text: redactText(text, 8000),
             time,
             source: 'native-antigravity',
+            ...skills.next('user'),
             redacted: true
           });
         }
@@ -798,12 +853,14 @@ async function readAntigravityTranscript({chatId, nativeSessionId, homes}) {
             text: redactText(row.content.trim(), 8000),
             time,
             source: 'native-antigravity',
+            ...skills.next('assistant'),
             redacted: true
           });
         }
       } else if (row.type === 'GENERIC' && row.source === 'MODEL') {
         const call = pendingTools.shift();
         if (!call || row.status !== 'DONE') continue;
+        skills.observe(call.name,call.args);
         const isStart = call.name === 'mcp_hivantoji_swarm_start' ||
           (call.name === 'call_mcp_tool' &&
             String(call.args?.ServerName || '').replace(/^"|"$/g, '') === 'hivantoji' &&
@@ -817,7 +874,7 @@ async function readAntigravityTranscript({chatId, nativeSessionId, homes}) {
   } finally {
     await fd.close();
   }
-  return {messages, batchAnchors, nativeId: resolvedId, found: true};
+  return {messages, batchAnchors, nativeSkills:skills.names(), nativeId: resolvedId, found: true};
 }
 
 // --- DeepSeek Harness Native Session Reader (~/.dsh/sessions) ---
@@ -878,6 +935,7 @@ async function readDeepSeekTranscript({root, chatId, nativeSessionId, homes}) {
 
   const messages = [];
   const batchAnchors = new Map();
+  const skills=trackSkills();
   const launchCalls = new Set();
   let seeding = Boolean(header.isSeeded);
 
@@ -896,6 +954,7 @@ async function readDeepSeekTranscript({root, chatId, nativeSessionId, homes}) {
       continue;
     }
     if (seeding) continue;
+    if(type==='tool/call')skills.observe(d.name,d.arguments??d.args??d.input);
 
     if (type === 'tool/call' && d.name === 'mcp__hivantoji__swarm_start' && d.callId) {
       launchCalls.add(d.callId);
@@ -915,6 +974,7 @@ async function readDeepSeekTranscript({root, chatId, nativeSessionId, homes}) {
           text: redactText(text.trim(), 8000),
           time: Number.isFinite(time) ? time : 0,
           source: 'native-deepseek',
+          ...skills.next('user'),
           redacted: true
         });
       }
@@ -929,13 +989,14 @@ async function readDeepSeekTranscript({root, chatId, nativeSessionId, homes}) {
           text: redactText(text.trim(), 8000),
           time: Number.isFinite(time) ? time : 0,
           source: 'native-deepseek',
+          ...skills.next('assistant'),
           redacted: true
         });
       }
     }
   }
 
-  return {messages, batchAnchors, nativeId: resolvedId, found: true};
+  return {messages, batchAnchors, nativeSkills:skills.names(), nativeId: resolvedId, found: true};
 }
 
 // --- Batch Progress / Delivery Card Builder ---
@@ -1057,6 +1118,7 @@ export async function readChatStream({
 
   let messages = [];
   let batchAnchors = new Map();
+  let nativeSkills=[];
   let resolvedNativeId = nativeSessionId || null;
   let source = 'batches-only';
   let warning = null;
@@ -1100,6 +1162,7 @@ export async function readChatStream({
     } else {
       warning = '未知客户端主控，仅展示 Hivantoji 批次和页内回复';
     }
+    nativeSkills=result.nativeSkills||[];
     messages = result.messages;
     batchAnchors = result.batchAnchors;
     if (result.nativeId) resolvedNativeId = result.nativeId;
@@ -1152,6 +1215,7 @@ export async function readChatStream({
     lead: resolvedLead,
     leadLabel: LEAD_LABELS[resolvedLead] || resolvedLead,
     nativeSessionId: resolvedNativeId,
+    ...(nativeSkills.length?{nativeSkills}:{}),
     items,
     ...(latest ? {selection: {model: latest.model, effort: latest.effort}} : {}),
     messagesCount: messages.length,

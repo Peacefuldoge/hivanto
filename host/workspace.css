@@ -4,7 +4,7 @@ body{display:grid;grid-template-columns:clamp(268px,20vw,308px) minmax(0,1fr);gr
 #watchOption small{margin:0 0 0 auto;text-align:right}
 #conversation{min-width:0;max-width:62%}
 #conversationNote{font-size:12px;color:var(--muted)}
-#spaceDrawer{width:min(500px,100%)}
+#spaceDrawer{width:min(700px,100%)}
 #spaceFiles button small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:3px}
 #spaceFiles button:not(.publish){border:0}
 #spaceDrawer .spaceBody{display:grid;gap:12px;padding:18px;min-width:0}
@@ -124,7 +124,7 @@ h3{font-size:16px}
 #history{margin:0;max-width:480px;font-size:13px}
 #status{white-space:nowrap;flex:none}
 #historySession{background:none;padding:0}
-#reviewDrawer{width:min(850px,100%)}
+#reviewDrawer{width:min(1080px,100%)}
 #phoneForm label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
 #phoneForm label:has(input){flex-wrap:nowrap;align-items:baseline}
 #nic{flex-basis:100%;max-width:100%;text-overflow:ellipsis}
@@ -158,9 +158,9 @@ dialog :is(select,button){max-width:100%}
 #deliveryActions,#prStatus{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 #prStatus a{color:var(--accent)}
 #diff details,#refs,#comments,#prStatus{overflow-wrap:anywhere}
-#diff details{padding:8px;background:var(--bg);border-radius:10px}
+#diff details{border:1px solid var(--line);padding:0 0 8px;background:var(--bg);border-radius:10px}
 #diff summary{cursor:pointer;font-weight:600;padding:8px}
-#diff :is(button,div){display:block;width:100%;font:13px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere;border:none;padding:0 6px;text-align:left;border-radius:0}
+#diff details>:is(button,div){display:block;width:100%;font:13px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere;border:none;padding:0 6px;text-align:left;border-radius:0}
 #diff .add{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
 #diff .remove{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
 #diff button:hover{outline:1px solid var(--accent)}
@@ -546,3 +546,76 @@ body>#error{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-ind
 @media(max-width:375px){
   header:has(#stopSharing:not([hidden])) #sync{display:none}
 }
+
+/* Delivery review */
+#diff summary{background:var(--surface);border-bottom:1px solid var(--line);border-radius:10px 10px 0 0;padding:12px}
+#diff summary span{margin-inline-start:12px;font:600 12px monospace;color:var(--green)}
+#diff summary span:last-child{color:var(--bad)}
+#diff details>.codeLine{display:grid;grid-template-columns:5ch 5ch minmax(0,1fr);gap:6px;color:var(--ink);min-height:0;align-items:start}
+#diff .codeLine span{text-align:right;color:var(--muted);user-select:none;border-right:1px solid var(--line);padding-right:5px;font-size:12px}
+#diff code{font:inherit;white-space:inherit;tab-size:4;background:none;padding:0}
+#diff details>.hunk{background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent);padding:5px 10px;margin-block:5px}
+#diff .annotated span:first-child{background:var(--accent);color:white}
+.noteEditor,#comments p{padding:12px;margin:8px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.noteEditor{border-color:var(--accent)}
+.noteEditor strong,.commentJump strong{display:block;font:600 12px monospace;color:var(--accent)}
+.noteEditor textarea{display:block;width:100%;box-sizing:border-box;min-height:100px;resize:vertical;margin:10px 0;padding:10px;font:inherit;line-height:1.6;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.noteEditor footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.noteEditor small{margin-right:auto;color:var(--muted)}
+.noteEditor button:last-child,#dispatchRework{background:var(--accent);color:white}
+#comments .commentJump{flex:1;min-width:0;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;border:0;background:transparent;padding:2px}
+.commentJump span{display:block;margin-top:6px}
+#reviewCommentActions{position:sticky;bottom:0;padding:12px 0;background:var(--surface);border-top:1px solid var(--line);flex-wrap:wrap}
+
+#spaceDrawer [hidden]{display:none!important}
+#spaceDrawer .spaceBody{padding:14px 0;grid-template-columns:minmax(0,1fr)}
+#fileDrop{border:1px dashed var(--accent);color:var(--accent);padding:20px 8px;background:color-mix(in srgb,var(--accent) 5%,var(--surface));white-space:normal}
+#fileDrop.drag,#fileDrop:hover,#spaceFiles li.selected{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+#spaceFiles li{padding-inline:6px;border-radius:6px}
+#spaceFiles li.selected{box-shadow:inset 3px 0 var(--accent)}
+#fileTools,#spacePaths{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
+#fileTools div{flex-wrap:wrap;justify-content:flex-start;gap:6px}
+#fileTools #insertFile{background:var(--accent);color:white}
+#fileImage{max-width:100%;max-height:300px;object-fit:contain;justify-self:center}
+#spacePaths code,#selectedFile,#spaceMessage{overflow-wrap:anywhere;min-width:0}
+#spaceMessage,#spacePreview{white-space:pre-wrap;max-height:28vh;overflow:auto}
+#spacePaths small,#fileCount{color:var(--muted)}
+#spaceDrawer .spaceBody>div{flex-wrap:wrap}
+#fileSearch{width:130px}
+#quickFiles,#goalFiles,#replyFiles{background:var(--surface);color:var(--accent);border:1px solid var(--line);padding:5px 10px;font-size:13px;border-radius:9px}
+#replyFiles{font-size:20px;padding:6px}
+#chatReplyInput{min-width:0}
+
+#chatFileScope{padding:14px;background:var(--bg);border-radius:12px;border:1px solid var(--line)}
+#privateFiles{list-style:none;padding:0;margin:0;max-height:32vh;overflow:auto}
+#privateFiles li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-block:5px}
+#privateFiles strong{flex:1;min-width:90px;overflow-wrap:anywhere}
+#privateFiles pre{width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+#replyAttachments button{padding:4px 9px;margin:3px;color:var(--accent);overflow-wrap:anywhere;max-width:100%}
+
+#chatFileScope select{width:100%;max-width:100%}
+
+#chatSkills{max-width:min(310px,40vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--accent)}
+#skillsDrawer{width:min(580px,100%)}
+.skillBody,#boundSkills,#skillInspect:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.skillBody h3{margin:12px 0 0;font-size:14px}
+.skillBody small,#skillStatus{line-height:1.65;color:var(--muted)}
+.skillRow{display:flex;gap:8px}
+.skillRow button:first-child{flex:1;text-align:left;overflow-wrap:anywhere;color:var(--accent)}
+#skillBody{padding:14px;background:var(--bg);border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto}
+#bindSkill{background:var(--accent);color:#fff}
+.chat-msg-meta{flex-wrap:wrap}
+.skillTag{overflow-wrap:anywhere;background:var(--bg);color:var(--accent)}
+
+#observedSkills{display:flex;gap:6px;flex-wrap:wrap;color:var(--muted)}
+.chat-stream-header{max-height:20vh;overflow:auto}
+
+#accessDialog{width:min(540px,100%)}
+#grantList{max-height:32vh;overflow:auto}
+#grantList div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;border-bottom:1px solid var(--line)}
+#grantList button{flex:none}
+#grantSave{background:var(--accent);color:white}
+#grantStatus,#grantDelete{color:var(--bad)}
+#managedFiles{max-height:22vh;overflow:auto}
+#managedFiles button{text-align:left;overflow-wrap:anywhere}
+#privateFiles img{max-width:100%;max-height:240px}

@@ -2,6 +2,14 @@
 
 [简体中文](free-spaces.md) · [Home](../README.en.md)
 
+## Storage and file access
+
+Windows Home and the Hub project creation panel let you choose an existing parent folder for future free workspaces. Existing folders stay in place. Run `node bin/hivantoji.mjs space location` to see the current location. The default is `~/.hivantoji/spaces` unless HIVANTOJI_HOME is set.
+
+Select a shared input and edit its read permissions to move the workspace copy into managed storage. Its old shared path stops working. You can grant access to several projects or conversations. A project grant includes future chats. Clearing all grants keeps the managed copy.
+
+The upload limit is 100 MiB per file. Hub follow-ups support up to eight file requests per turn, with up to four 6,000-character ranges per request. The model must follow the request protocol. Scanned PDFs need OCR first. Windows can extract image text locally. Local vision models can also receive the original image.
+
 ## Start a discussion
 
 Choose **New workspace** on Windows home to create a managed directory. Choose **Open folder** to authorize an existing directory or **Import Git repo** for a repository with a commit. All three support conversations, files and Watch. A repository with a commit also supports coding, worktrees and delivery review.

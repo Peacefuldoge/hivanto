@@ -27,7 +27,7 @@ export async function runTextTurn(runtime, spec, prompt, timeoutMs = 120000, opt
     const probed = await runtime.probe(spec.id, model);
     signal.throwIfAborted();
     model = probed.model || model;
-    const session = runtime.open({id:spec.id, model, effort:spec.effort || ''}, () => {}, false, undefined, {textOnly:true,onDelta:options.onDelta});
+    const session = runtime.open({id:spec.id, model, effort:spec.effort || ''}, () => {}, false, undefined, {textOnly:true,onDelta:options.onDelta,images:options.images});
     try {
       result = await session.ask(prompt, signal);
     } finally {
@@ -138,7 +138,7 @@ export async function providers() {
     if (id!=='local') return resident({provider:registry.get(id),model,effort,onSession,sourceFiles,onUsage,
       onDelta:opts?.onDelta,onProgress:opts?.onProgress,
       textOnly:opts?.textOnly===true,timeoutMs:config.timeoutMs});
-    return local.open(spec,{onSession,onUsage,sourceFiles,sourceDraft,scrub,onDelta:opts?.onDelta,timeoutMs:config.timeoutMs});
+    return local.open(spec,{onSession,onUsage,sourceFiles,sourceDraft,scrub,onDelta:opts?.onDelta,images:opts?.images,timeoutMs:config.timeoutMs});
   }
   const runtime={list,probe,open,validate,scrub,client:id=>registry.get(id)};
   runtime.readQuota=createQuotaReader({client:runtime.client,launch});

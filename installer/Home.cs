@@ -210,6 +210,20 @@ internal sealed partial class Setup {
             TextAlign=ContentAlignment.MiddleRight, LinkBehavior=LinkBehavior.HoverUnderline };
         if (!preview) refresh.LinkClicked += delegate { Execute("list",null); };
         Controls.Add(refresh);
+        var location = new LinkLabel { Text=T("新空间位置","Save location"), LinkColor=purple,
+            TextAlign=ContentAlignment.MiddleRight, LinkBehavior=LinkBehavior.HoverUnderline };
+        Controls.Add(location);
+        if (!preview) location.LinkClicked += async delegate {
+            if (!create.Enabled) return;
+            try {
+                var json=await Task.Run(()=>HomeCommand("space location"));
+                var paths=new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,string>>(json);
+                using(var picker=new FolderBrowserDialog { SelectedPath=paths["path"], ShowNewFolderButton=true,
+                    Description=T("选择新自由空间的存放位置。已有空间保持原位置。当前：","Choose where to save new workspaces. Existing workspaces stay in place. Current: ")+paths["path"] }) {
+                    if(picker.ShowDialog(this)==DialogResult.OK) Execute("location",picker.SelectedPath);
+                }
+            } catch(Exception ex) { status.Text=HomeError(ex,T("无法读取位置","Could not read location")); }
+        };
         showArchived = new CheckBox {Text=T("显示已归档","Show archived"), AutoSize=false, ForeColor=purple,
             TextAlign=ContentAlignment.MiddleLeft, CheckAlign=ContentAlignment.MiddleLeft };
         Controls.Add(showArchived);
@@ -219,6 +233,7 @@ internal sealed partial class Setup {
             int gap = (16 * DeviceDpi + 48) / 96;
             int width = showArchived.GetPreferredSize(Size.Empty).Width;
             showArchived.Bounds = new Rectangle(recent.Right - width, heading.Top, width, heading.Height);
+            location.Bounds = new Rectangle(showArchived.Left - gap * 15, heading.Top, gap * 9, heading.Height);
             refresh.Bounds = new Rectangle(showArchived.Left - gap * 6, heading.Top, gap * 5, heading.Height);
         };
         showArchived.CheckedChanged += delegate { ShowList(entries); };
@@ -505,6 +520,7 @@ internal sealed partial class Setup {
             if (!listing) {
                 string args;
                 if (action == "hub") args = "hub --open --app";
+                else if (action == "location") args = "space location " + Quote(path);
                 else if (action == "create") args = "space create";
                 else if (action == "archive" || action == "restore" || action == "rename" || action == "open-space") {
                     if (!System.Text.RegularExpressions.Regex.IsMatch(Selected[0],@"^(?:[a-f0-9]{24}|[a-f0-9-]{36})$"))
@@ -522,6 +538,7 @@ internal sealed partial class Setup {
                 }
             }
             outcome = listing ? null : action == "hub" ? T("已请求打开总控工作台。","Requested Workspace.") :
+                action == "location" ? T("新空间位置已更新：","New workspace location: ") + path :
                 action == "create" ? T("已新建空间并请求浏览器打开。","Created a workspace and requested it in your browser.") :
                 action == "promote" ? T("已创建并绑定新项目。","Project created and linked.") :
                 action == "archive" || action == "restore" || action == "rename" ? T("已更新空间，文件保留。","Workspace updated. Files kept.") :

@@ -1526,6 +1526,118 @@ const workspace=(()=>{
   }));
 
   let navigation=0,chatSearchTimer,remoteRefresh;
+  let skillEpoch=0,drawerEpoch=0;
+  function chatScope(){
+    return activeChat&&{projectId:activeProjectId||serverProjectId,chatId:activeChat.chatId,title:activeChat.title||activeChat.chatId};
+  }
+  function skillTags(meta,names,native=false){
+    for(const name of names||[]){
+      const tag=mk('span','hub-tag skillTag',(native?'原生记录 · ':'指定 Skill · ')+name);
+      tag.title=native?'原生客户端的 Skill 读取或调用记录':'该轮已发送的 Skill 说明';
+      meta.append(tag);
+    }
+  }
+  async function refreshSkills(){
+    const epoch=++skillEpoch,button=$('chatSkills'),scope=chatScope();
+    button.hidden=!scope;
+    button.textContent='Skills';
+    button.title='管理对话 Skills';
+    if(!scope)return;
+    try{
+      const {names,nativeSkills=[]}=await api('hub/chat-files',{...scope,action:'skill-names'});
+      if(epoch!==skillEpoch)return;
+      const summary=[];
+      if(nativeSkills.length)summary.push('原生 · '+nativeSkills.join('、'));
+      if(names.length)summary.push('指定 · '+names.map(n=>n.split(' / ').pop()).join('、'));
+      button.textContent=summary.length?'Skills '+summary.join(' / '):'＋ Skills';
+      button.title=summary.join('\n')||'管理对话 Skills';
+    }catch(e){if(epoch===skillEpoch)button.title=e.message;}
+  }
+  workspace.manageSkills=async scope=>{
+    if(!scope)return;
+    const {projectId,chatId,title}=scope,epoch=++drawerEpoch;
+    const dialog=$('skillsDrawer'),picker=$('localSkills'),upload=$('skillUpload'),inspect=$('skillInspect');
+    const status=$('skillStatus'),bound=$('boundSkills'),name=$('skillName'),body=$('skillBody');
+    const current=()=>epoch===drawerEpoch&&dialog.open;
+    const request=(action,extra)=>api('hub/chat-files',{projectId,chatId,action,...extra});
+    let revision=0;
+    function preview(label,value){
+      name.value=label;
+      body.textContent=value;
+      inspect.hidden=false;
+    }
+    function run(fn){
+      return async()=>{
+        status.textContent='';
+        try{await fn();}catch(e){if(current())status.textContent=e.message;}
+      };
+    }
+    async function render(){
+      revision++;
+      inspect.hidden=true;
+      upload.value='';
+      const data=await request('skills');
+      if(!current())return;
+      picker.replaceChildren(new Option('选择项目 Skill…',''),...data.available.map(n=>new Option(n,n)));
+      const observed=$('observedSkills');
+      observed.replaceChildren();
+      if(!data.nativeSkills?.length)observed.textContent='未检测到可用记录';
+      else skillTags(observed,data.nativeSkills,true);
+      bound.replaceChildren();
+      if(!data.bound.length)bound.textContent='暂无绑定';
+      for(const skill of data.bound){
+        const row=mk('div','skillRow'),label=mk('button','',skill.name),remove=mk('button','','解绑');
+        label.onclick=()=>{revision++;preview(skill.name,skill.body);};
+        remove.onclick=run(async()=>{
+          await request('skill-remove',{name:skill.name});
+          void refreshSkills();
+          await render();
+        });
+        row.append(label,remove);bound.append(row);
+      }
+    }
+    $('skillTarget').textContent=title+' · '+chatId.slice(-8);
+    $('observedSkills').replaceChildren();bound.replaceChildren();picker.replaceChildren();inspect.hidden=true;upload.value='';
+    picker.onchange=run(async()=>{
+      const ticket=++revision,label=picker.value;
+      upload.value='';inspect.hidden=true;
+      if(!label)return;
+      const result=await request('skill-preview',{name:label});
+      if(current()&&ticket===revision)preview(label,result.body);
+    });
+    upload.onchange=run(async()=>{
+      const ticket=++revision,file=upload.files[0];
+      picker.value='';inspect.hidden=true;
+      if(!file)return;
+      if(file.size>96000)throw Error('Skill 文件过大');
+      const value=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      const label=/^name:\s*([^\r\n]+)/m.exec(value)?.[1]?.trim()||file.name.replace(/\.md$/i,'');
+      if(current()&&ticket===revision)preview(label,value);
+    });
+    $('bindSkill').onclick=run(async()=>{
+      await request('skill-bind',{name:name.value.trim(),body:body.textContent});
+      void refreshSkills();
+      await render();
+      if(current())status.textContent='已绑定，下次续聊生效';
+    });
+    dialog.showModal();
+    await run(render)();
+  };
+  $('chatSkills').onclick=()=>workspace.manageSkills(chatScope());
+  const replyFiles=new Map();
+  function showAttachments(key){
+    const bar=$('replyAttachments');
+    bar.replaceChildren();
+    const files=replyFiles.get(key);
+    bar.hidden=!files?.size;
+    if(!files)return;
+    for(const [id,name] of files){
+      const chip=mk('button','',name+' ×');
+      chip.type='button';
+      chip.onclick=()=>{files.delete(id);showAttachments(key);};
+      bar.append(chip);
+    }
+  }
   const pendingReplies=new Set(),drafts=new Map();
   let streamSignature='',listSignature='',dashboardSignature='';
   const chatKey=chat=>chat&&JSON.stringify([activeProjectId,chat.chatId]);
@@ -1545,6 +1657,7 @@ const workspace=(()=>{
     controllers.get('stream')?.abort();
     unlockedNativeChats.clear();
     activeChat=null;
+    void refreshSkills();
     streamSignature='';
     updateComposerVisibility(null);
   }
@@ -1557,7 +1670,10 @@ const workspace=(()=>{
       $('chatReplyInput').disabled=$('chatReplySend').disabled=pendingReplies.has(key);
       if(pendingReplies.has(key))$('chatReplyStatus').textContent='正在等待回复…';
     }else if(activeChat?.continuedFromNative)chat={...chat,continuedFromNative:true};
+    const changed=key!==chatKey(activeChat);
     activeChat=chat;
+    if(changed)void refreshSkills();
+    showAttachments(key);
   }
   function clearBatch(){
     controllers.get('hubstatus')?.abort();
@@ -2007,6 +2123,7 @@ const workspace=(()=>{
       mk('span','hub-tag '+(stream.origin==='native'?'hub-tag-native':'hub-tag-cli'),stream.origin==='native'?'桌面原生':'CLI 托管'),
       indicator
     );
+    skillTags(header,stream.nativeSkills,true);
     if(warn){
       warn.hidden=!stream.warning;
       warn.textContent=stream.warning||'';
@@ -2064,6 +2181,9 @@ const workspace=(()=>{
         const meta=mk('div','chat-msg-meta');
         meta.append(mk('strong','',item.role==='user'?'你':(stream.leadLabel||'主控')));
         if(item.time)meta.append(mk('span','',new Date(item.time).toLocaleTimeString()));
+        for(const name of item.filesRead||[])meta.append(mk('span','hub-tag','已读取 · '+name));
+        skillTags(meta,item.skills);
+        skillTags(meta,item.nativeSkills,true);
         if(item.continuedFromNative)meta.append(mk('span','hub-tag hub-tag-handover','已从原生对话续接'));
         const body=mk('div');
         renderRichText(body,item.text||'');
@@ -2087,7 +2207,7 @@ const workspace=(()=>{
     if(chat.nativeSessionId)params.set('nativeSessionId',chat.nativeSessionId);
     const stream=await hubFetch('hub/chat-stream?'+params,undefined,'stream');
     if(key!==chatKey(activeChat)||pendingReplies.has(key))return;
-    const signature=JSON.stringify([stream.warning,stream.items,stream.origin,stream.selection,activeChat.title]);
+    const signature=JSON.stringify([stream.warning,stream.nativeSkills,stream.items,stream.origin,stream.selection,activeChat.title]);
     if(background&&streamSignature===signature)return;
     const box=$('chatStreamMessages');
     const scroll=box.scrollTop,atEnd=box.scrollHeight-box.clientHeight-scroll<16;
@@ -2245,6 +2365,16 @@ const workspace=(()=>{
     const dlg=$('projectCreateDrawer');
     if(!dlg)return;
     $('projectCreateStatus').textContent='';
+    async function location(path){
+      try{
+        const info=await hubFetch('hub/projects',{action:'space-location',path});
+        $('spaceParent').value=info.path;
+        if(path!==undefined)$('projectCreateStatus').textContent='新空间位置已更新';
+      }catch(e){$('projectCreateStatus').textContent=e.message;}
+    }
+    $('saveParent').onclick=()=>location($('spaceParent').value.trim());
+    $('resetParent').onclick=()=>location('');
+    void location();
     const pick=$('newGroupMembersList');
     if(pick&&skeletonData){
       pick.replaceChildren();
@@ -2470,6 +2600,7 @@ const workspace=(()=>{
       if(!prompt||!chat||pendingReplies.has(key)||$('chatReplyForm').hidden)return;
       const goal=wakeGoal(prompt);
       if(goal!==null){
+        if(replyFiles.get(key)?.size){status.textContent='仅当前对话的资料不能转给协作任务';return;}
         if(goal.length>$('goal').maxLength){status.textContent='协作目标请限制在 1200 字以内';return;}
         workspace.openDrawer('create');
         $('goal').value=goal;
@@ -2518,6 +2649,7 @@ const workspace=(()=>{
         const payload={
           projectId,
           chatId:chat.chatId,
+          ...(replyFiles.get(key)?.size?{fileIds:[...replyFiles.get(key).keys()]}:{}),
           origin:chat.origin,
           lead:chat.lead,
           nativeSessionId:chat.nativeSessionId,
@@ -2533,11 +2665,15 @@ const workspace=(()=>{
           pendingBubble.textContent=partial;
           if(box)box.scrollTop=box.scrollHeight;
         }):await hubFetch('hub/chat-reply',payload);
+        replyFiles.delete(key);
+        if(key===chatKey(activeChat))showAttachments(key);
         if(key!==chatKey(activeChat))return;
         pendingBubble.classList.remove('chat-msg-pending');
         pendingBubble.replaceChildren();
         const aMeta=mk('div','chat-msg-meta');
         aMeta.append(mk('strong','',leadName),mk('span','',new Date().toLocaleTimeString()));
+        for(const name of res.reply?.filesRead||[])aMeta.append(mk('span','hub-tag','已读取 · '+name));
+        skillTags(aMeta,res.reply?.skills);
         if(res.reply?.model)workspace.showReplyModel({lead:chat.lead,selection:res.reply});
         if(res.prepared?.continuedFromNative){
           aMeta.append(mk('span','hub-tag hub-tag-handover','已从原生对话续接'));
@@ -2593,6 +2729,37 @@ const workspace=(()=>{
       }finally{btn.disabled=false;}
     });
 
+    for(const [button,field] of [['goalFiles','goal'],['replyFiles','chatReplyInput'],['quickFiles','quickGoal']]){
+      $(button).onclick=async()=>{
+        const quick=field==='quickGoal';
+        let project=quick?$('quickProject').value:'';
+        $(button).disabled=true;
+        try{
+          if(quick&&!project){
+            if(!confirm('先创建自由空间以保存资料？'))return;
+            project=(await hubFetch('hub/projects',{action:'create-space'})).space.id;
+            await loadWorkspaceSkeleton();
+            $('quickProject').value=project;
+          }
+          $('spaceDrawer').showModal();
+          const key=chatKey(activeChat);
+          if(field==='chatReplyInput'&&!activeChat)throw Error('请选择对话');
+          const chat=field==='chatReplyInput'&&activeChat?{
+            projectId:activeProjectId||serverProjectId,chatId:activeChat.chatId,
+            title:activeChat.title||activeChat.chatId,
+            update(id,name){
+              if(key!==chatKey(activeChat)||pendingReplies.has(key))throw Error('请回到原对话，等待回复完成');
+              const files=replyFiles.get(key)||new Map();
+              if(name)files.set(id,name);else files.delete(id);
+              replyFiles.set(key,files);
+              showAttachments(key);
+            }
+          }:null;
+          await loadSpace(null,$(field),project,chat);
+        }catch(e){$($('spaceDrawer').open?'spaceMessage':'quickStatus').textContent=e.message;}
+        finally{$(button).disabled=false;}
+      };
+    }
     $('createSpaceBtn')?.addEventListener('click',async()=>{
       try{
         const res=await hubFetch('hub/projects',{action:'create-space',name:$('newSpaceNameInput').value.trim()});

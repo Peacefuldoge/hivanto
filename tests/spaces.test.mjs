@@ -244,3 +244,18 @@ test('new project can explicitly commit selected outputs without staging other m
   assert.equal(execFileSync('git',['ls-tree','--name-only','HEAD'],{cwd:target,encoding:'utf8'}).trim(),'notes.txt');
   assert.equal(findSpace(s.id).target,target);
 });
+
+test('custom free workspace location affects future roots only and retains grant boundaries',async()=>{
+  const original=ensureSpace(),parent=dir();
+  await manageSpace(['location',parent]);
+  try{
+    const space=ensureSpace();
+    assert.equal(space.root,join(parent,space.id));
+    assert.equal(findSpace(original.id).root,original.root);
+    await assert.rejects(manageProject(['open',space.root],async()=>({})),/自由空间/);
+    await manageSpace(['location','reset']);
+    assert.equal(findSpace(space.id).root,space.root);
+    const later=ensureSpace();
+    assert.equal(later.root,join(base,'spaces',later.id));
+  }finally{await manageSpace(['location','reset']);}
+});

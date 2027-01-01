@@ -267,11 +267,11 @@ function readLiveSpaces(home){
   try{
     const hasSpaces=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='spaces'").get();
     if(!hasSpaces)return {list:[],byId:new Map()};
-    const rows=db.prepare('SELECT id,owner,name,policy,target,archived,updated FROM spaces').all();
+    const rows=db.prepare('SELECT * FROM spaces').all();
     const list=[],byId=new Map();
     for(const r of rows){
       if(typeof r.id!=='string'||!r.id)continue;
-      const entry={...r,archived:!!r.archived,updated:Number(r.updated)||0,root:join(home,'spaces',r.id)};
+      const entry={...r,archived:!!r.archived,updated:Number(r.updated)||0,root:join(r.parent||join(home,'spaces'),r.id)};
       list.push(entry);
       byId.set(r.id,entry);
     }

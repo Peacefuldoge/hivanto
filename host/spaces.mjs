@@ -2,8 +2,8 @@
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {homedir} from 'node:os';
-import {basename,dirname,join,resolve,isAbsolute,relative} from 'node:path';
-import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,writeFileSync} from 'node:fs';
+import {basename,dirname,join,resolve,isAbsolute,relative,sep} from 'node:path';
+import {unlinkSync,linkSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,writeFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
 import {execFileSync} from 'node:child_process';
 import {projectList,manageProject,openWorkspace,privateSpacePath,projectEntries,editProjectEntry,repositoryKind,catalogKinds} from './projects.mjs';
@@ -24,6 +24,11 @@ function catalog(fn,write=false){
       "CREATE UNIQUE INDEX IF NOT EXISTS live_space ON spaces(owner) WHERE archived=0 AND owner IS NOT NULL;"+
       "CREATE TABLE IF NOT EXISTS run_owner(run TEXT PRIMARY KEY,session TEXT NOT NULL);"+
       "CREATE TABLE IF NOT EXISTS activity(space TEXT,run TEXT,root TEXT,started INTEGER,mode TEXT,PRIMARY KEY(space,run)); BEGIN IMMEDIATE");
+    if(write){
+      db.exec('CREATE TABLE IF NOT EXISTS space_defaults(key TEXT PRIMARY KEY,value TEXT)');
+      if(!db.prepare("SELECT 1 FROM pragma_table_info('spaces') WHERE name='parent'").get())
+        db.exec('ALTER TABLE spaces ADD COLUMN parent TEXT');
+    }
     // One batch can appear both in its execution workspace and in the source chat's history.
     if(write&&db.prepare("SELECT pk FROM pragma_table_info('activity') WHERE name='space'").get()?.pk===0){
       db.exec(`ALTER TABLE activity RENAME TO legacy_activity;
@@ -38,7 +43,8 @@ function catalog(fn,write=false){
 }
 function rowSpace(row){
   if(!row||!validId(row.id))return;
-  return {...row,root:join(home(),'spaces',row.id)};
+  const {parent,...space}=row;
+  return {...space,root:join(parent||join(home(),'spaces'),row.id)};
 }
 export function spaces(){
   return catalog(db=>db.prepare('SELECT * FROM spaces ORDER BY updated DESC').all().map(rowSpace))||[];
@@ -71,15 +77,41 @@ export function activeSpace(id){
   checked(s.root);
   return s;
 }
+function location(db){
+  if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='space_defaults'").get())
+    return db.prepare("SELECT value FROM space_defaults WHERE key='parent'").get()?.value;
+}
+function validateParent(path){
+  if(typeof path!=='string'||!isAbsolute(path)||path.startsWith('\\')||path.startsWith('//'))
+    throw Error('请选择本机已有文件夹的绝对路径');
+  const dir=resolve(path);
+  if(dir===dirname(dir)||dir===homedir()||dir===home()||privateSpacePath(dir))
+    throw Error('请选择独立的资料目录');
+  if(projectList().some(root=>{
+    const rel=relative(root,dir);
+    return !isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+sep);
+  }))throw Error('请在已授权项目之外选择独立的空间目录');
+  if(!existsSync(dir))throw Error('目录不存在，请先创建文件夹');
+  return checked(dir);
+}
+export function spaceLocation(value){
+  const fallback=join(home(),'spaces');
+  if(value!==undefined){
+    const parent=value===''||value===fallback?null:validateParent(value);
+    catalog(db=>db.prepare("INSERT OR REPLACE INTO space_defaults VALUES('parent',?)").run(parent),true);
+  }
+  return {path:catalog(location)||fallback,fallback};
+}
 export function ensureSpace(owner=null,name){
   return catalog(db=>{
     const prior=owner&&db.prepare('SELECT * FROM spaces WHERE owner=? AND archived=0').get(owner);
     if(prior){const s=rowSpace(prior);checked(s.root);return s;}
     const label=cleanName(name===undefined?'空间 '+db.prepare('SELECT count(*)+1 AS n FROM spaces').get().n:name);
-    const id=randomUUID(),dir=join(folder(checked(home()),'spaces',true),id);
+    const parent=location(db)||null;
+    const id=randomUUID(),dir=join(parent?validateParent(parent):folder(checked(home()),'spaces',true),id);
     mkdirSync(dir,{mode:0o700});
     for(const f of folders)folder(dir,f,true);
-    db.prepare("INSERT INTO spaces VALUES(?,?,?,'auto',NULL,0,?)").run(id,owner,label,Date.now());
+    db.prepare("INSERT INTO spaces VALUES(?,?,?,'auto',NULL,0,?,?)").run(id,owner,label,Date.now(),parent);
     return rowSpace(db.prepare('SELECT * FROM spaces WHERE id=?').get(id));
   },true);
 }
@@ -201,7 +233,7 @@ function leaf(root,file,create=false){
 }
 function readable(root,file){
   const path=leaf(root,file),info=lstatSync(path);
-  if(!info.isFile()||info.nlink!==1||info.size>8*1024*1024)throw Error('仅支持 8 MiB 以内的普通文件');
+  if(!info.isFile()||info.nlink!==1||info.size>(file.startsWith('inputs/')?100:8)*1024*1024)throw Error('仅支持普通文件，资料上限 100 MiB，其他文件上限 8 MiB');
   return path;
 }
 function put(root,file,data){
@@ -334,19 +366,44 @@ export async function promote(s,target,files,{git=false,commit=false,exportOnly=
 
 export function spaceView(s){
   const meta=s.kind?s:workspaceFor(s.root);
-  return {...workspaceInfo(meta),policy:s.policy,target:s.target&&projectId(s.target),
+  return {...workspaceInfo(meta),executionRoot:meta.executionRoot,storageRoot:meta.root,policy:s.policy,target:s.target&&projectId(s.target),
     files:filesOf(deliverySpace(meta)),history:timeline(s),
     projects:meta.registered?projectEntries().filter(p=>!p.archived&&!privateSpacePath(p.root))
       .map(p=>({id:projectId(p.root),name:p.alias||basename(p.root)})):[]};
 }
 export function addInput(s,name,bytes){
-  if(parts(name).length!==1||!Buffer.isBuffer(bytes)||bytes.length>8*1024*1024)throw Error('请提供不超过 8 MiB 的单个文件');
+  if(parts(name).length!==1||!Buffer.isBuffer(bytes)||bytes.length>100*1024*1024)throw Error('请提供不超过 100 MiB 的单个文件');
   return put(deliverySpace(s,true).root,'inputs/'+name,bytes);
+}
+export function readSharedInput(s,file){
+  deliverySpace(s);
+  if(!/^inputs\/[^/]+$/.test(file))throw Error('仅支持资料副本');
+  return readFileSync(readable(s.root,file));
 }
 export function spaceCommand(s,data){
   deliverySpace(s);
   const target=projectList().find(p=>projectId(p)===data.target);
   if(projectKey(s.id)&&(!s.registered&&['import','rename'].includes(data.action)||['bind','free','auto'].includes(data.action)))throw Error('此空间不支持该操作');
+  if(['rename-input','remove-input','download'].includes(data.action)){
+    const [area,...rest]=parts(data.file);
+    if(!folders.includes(area)||!rest.length)throw Error('请选择空间文件');
+    const source=readable(s.root,data.file);
+    if(data.action==='download')return {base64:readFileSync(source).toString('base64')};
+    if(area!=='inputs'||rest.length!==1)throw Error('只能管理已添加的资料副本');
+    if(data.action==='remove-input'){
+      unlinkSync(source);
+      return {ok:true};
+    }
+    if(parts(data.name).length!==1)throw Error('请输入文件名');
+    const file='inputs/'+data.name;
+    if(file===data.file)return {file};
+    const dest=leaf(s.root,file);
+    if(existsSync(dest))throw Error('同名文件已存在');
+    // Link exclusively before unlinking so a concurrent upload cannot be overwritten.
+    linkSync(source,dest);
+    try{unlinkSync(source);}catch(e){unlinkSync(dest);throw e;}
+    return {file};
+  }
   if(data.action==='publish'){
     const [area,member,run,...rest]=parts(data.file);
     if(area!=='members'||!/^M[1-8]$/.test(member)||!rest.length)throw Error('请指定成员候选文件');
@@ -361,6 +418,7 @@ export function spaceCommand(s,data){
 export async function manageSpace(args,open=openWorkspace){
   const {positionals:[action,id,target,...files],values:v}=parseArgs({args,allowPositionals:true,
     options:{confirm:{type:'boolean'},git:{type:'boolean'},commit:{type:'boolean'},all:{type:'boolean'}}});
+  if(action==='location')return spaceLocation(id==='reset'?'':id);
   if(action==='catalog'){
     const entries=projectEntries();
     return listWorkspaces(entries,await catalogKinds(entries))

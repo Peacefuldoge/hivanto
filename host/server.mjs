@@ -1,3 +1,5 @@
+import {extractDocument} from './document-reader.mjs';
+import {addDocument,manageDocument,chatFiles,fileTool,skillsForChat,skillContext} from './chat-files.mjs';
 import {localOnly} from './modes.mjs';
 import {clientEnvironment} from './local-model.mjs';
 import {wakeGoal} from './wake.mjs';
@@ -26,7 +28,7 @@ import {taskMaps} from './graph-stats.mjs';
 import {historyIndex} from './history-index.mjs';
 import {desktopHistory,workspaceHistory} from './desktop-history.mjs';
 import {projectId,aggregate,isWorkspaceSession,sessionFields} from './sessions.mjs';
-import {workspaceFor,workspaceInfo,spaceView,spaceCommand,addInput,spaces,ensureSpace,findSpace} from './spaces.mjs';
+import {workspaceFor,workspaceInfo,spaceView,spaceCommand,readSharedInput,spaceLocation,addInput,spaces,ensureSpace,findSpace} from './spaces.mjs';
 import {projectEntries,manageProject,repositoryKind,privateSpacePath} from './projects.mjs';
 import {remoteSuggestionsReader,buildAutoMergedProjects,listGroups,getGroup,createGroup,renameGroup,addGroupMember,removeGroupMember,deleteGroup,detectGroupSuggestions,confirmSuggestion} from './project-groups.mjs';
 import {aggregateWatchStatus,withWatchFlowers,watchNoticeCounts,getProjectBriefing,generateNarrativeSummary} from './project-bunny.mjs';
@@ -1130,15 +1132,29 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           targetSpace=workspaceFor(proj.root);
         }
         if(!targetSpace)return json({error:'请先选择空间'},400);
+        const length=Number(req.headers['content-length']);
+        if(length>100*1024*1024)return json({error:'文件超过 100 MiB'},413);
+        const payload=length?Buffer.allocUnsafe(length):null;
         const chunks=[];
         let size=0;
         for await (const chunk of req){
           size+=chunk.length;
-          if(size>8*1024*1024)return json({error:'文件超过 8 MiB'},413);
-          chunks.push(chunk);
+          if(size>100*1024*1024)return json({error:'文件超过 100 MiB'},413);
+          if(payload)chunk.copy(payload,size-chunk.length);
+          else chunks.push(chunk);
         }
+        if(payload&&size!==length)throw Error('上传未完成');
+        const bytes=payload||Buffer.concat(chunks);
         const name=spParams.get('name');
-        return json({file:addInput(targetSpace,name,Buffer.concat(chunks))});
+        if(spParams.has('chat')){
+          const chat=spParams.get('chat'),root=targetSpace.executionRoot;
+          if(!normalizeProjectChats(projectHistory(root).rows).some(c=>c.chatId===chat))
+            return json({error:'请选择有效对话'},403);
+          const {body,mime}=await extractDocument(name,bytes);
+          return json(addDocument(projectId(root),chat,name,body,bytes,mime));
+        }
+        try{return json({file:addInput(targetSpace,name,bytes),storageRoot:targetSpace.root});}
+        catch(e){if(e.code==='EEXIST')return json({error:'同名文件已存在'},409);throw e;}
       }
       if (req.method!=='POST' || req.headers.origin!==origin ||
           req.headers['content-type']!=='application/json') return json({},403);
@@ -1170,6 +1186,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       }
       if(route==='hub/projects'){
         const action=data.action;
+        if(action==='space-location')return json(spaceLocation(data.path));
         if(action==='create-space'){
           const created=ensureSpace(null,data.name||undefined);
           return json({space:created});
@@ -1243,6 +1260,59 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           return json({error:runtime.scrub(err?.message||'生成阶段汇报失败',240)},502);
         }
       }
+      // Require a real conversation from this project's server-side history.
+      // Never accept a root, file path or a grant from the reply payload.
+      if(route==='hub/file-access'){
+        const owner=resolveHubProj(data.projectId);
+        if(!data.projectId||!owner)return json({error:'无效项目'},403);
+        const key=projectId(owner.root);
+        if(data.action==='targets'){
+          const projects=[...authorizedProjects(),...spaces().filter(s=>!s.archived)];
+          return json({projects:projects.map(p=>({id:p.owner!==undefined?p.id:projectId(p.root),key:projectId(p.root),name:p.alias||p.name||basename(p.root)}))});
+        }
+        let grants;
+        if(['save','convert'].includes(data.action)){
+          if(!Array.isArray(data.grants)||data.grants.length>200)throw Error('授权列表无效');
+          grants=data.grants.map(({project,chat})=>{
+            const dest=project&&resolveHubProj(project);
+            if(!dest||typeof chat!=='string'||(chat&&!normalizeProjectChats(projectHistory(dest.root).rows).some(c=>c.chatId===chat)))
+              throw Error('项目或对话已失效');
+            return {project:projectId(dest.root),chat};
+          });
+        }
+        if(data.action==='convert'){
+          const ws=workspaceFor(owner.root),file=data.file;
+          if(!/^inputs\/[^/]+$/.test(file))throw Error('仅支持资料副本');
+          const bytes=readSharedInput(ws,file);
+          const name=file.slice(7);
+          const {body,mime}=await extractDocument(name,bytes);
+          if(!readSharedInput(ws,file).equals(bytes))throw Error('资料已更改，请重新操作');
+          const result=addDocument(key,'',name,body,bytes,mime,grants);
+          try{spaceCommand(ws,{action:'remove-input',file});}
+          catch(err){manageDocument(key,'delete',result.id);throw err;}
+          return json(result);
+        }
+        return json(manageDocument(key,data.action,data.id,grants));
+      }
+      if(route==='hub/chat-files'){
+        const project=resolveHubProj(data.projectId);
+        if(!project||!data.projectId||!data.chatId)return json({error:'请先选择对话'},403);
+        const history=projectHistory(project.root);
+        const chat=(history.chats??=normalizeProjectChats(history.rows)).find(c=>c.chatId===data.chatId);
+        if(!chat)return json({error:'此项目没有该对话'},403);
+        try{
+          if(['skills','skill-names','skill-preview','skill-bind','skill-remove'].includes(data.action)){
+            const info=skillsForChat(project.root,projectId(project.root),chat.chatId,data);
+            if(chat.origin==='native'&&['skills','skill-names'].includes(data.action)){
+              const stream=await readChatStream({root:project.root,chatId:chat.chatId,origin:chat.origin,
+                lead:chat.lead,nativeSessionId:chat.nativeSessionId,batches:chat.batches,limit:1});
+              info.nativeSkills=stream.nativeSkills||[];
+            }
+            return json(info);
+          }
+          return json(chatFiles(projectId(project.root),chat.chatId,data));
+        }catch(e){return json({error:e.message},403);}
+      }
       if(route==='hub/chat-reply'){
         const proj=resolveHubProj(data.projectId);
         if(!proj)return json({error:'项目不存在或未授权'},404);
@@ -1271,7 +1341,21 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         };
         const prepared=prepareChatReply({chat,prompt:data.prompt,stream});
         if(localOnly(prepared.prompt)&&prepared.lead!=='local')return json({error:'仅使用本机模型时，请在工作台选择本机模型作为主控'},400);
-        const dispatchPrompt=prepared.effectivePrompt;
+        const skills=skillContext(projectId(proj.root),prepared.chatId);
+        if(skills.length){
+          const original=normalizeProjectChats(projRows).find(c=>c.chatId===prepared.chatId);
+          if(!original||original.lead!==prepared.lead)return json({error:'对话与 Skill 绑定不匹配'},403);
+        }
+        const instructions=skills.map(s=>'[本对话指定的 Skill：'+s.name+']\n'+s.body+'\n[Skill 结束]\n').join('');
+        const sourceChat=normalizeProjectChats(projRows).find(c=>c.chatId===prepared.chatId);
+        let tool;
+        try{
+          if(sourceChat&&sourceChat.lead===prepared.lead){
+            tool=fileTool(projectId(proj.root),prepared.chatId,data.fileIds,prepared.lead==='local');
+          }else if(data.fileIds!==undefined)throw Error('此对话无权读取该文件');
+        }catch(e){return json({error:e.message},403);}
+        const basePrompt=instructions+prepared.effectivePrompt+(tool?.instruction||'');
+        let dispatchPrompt=basePrompt,images=[];
         const userRecord=appendCliChatMessage({
           root:proj.root,
           chatId:prepared.chatId,
@@ -1289,37 +1373,53 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         let replyText='',replyModel=data.model||previous?.model||'';
         const replyEffort=data.effort??(previous&&previous.model===replyModel?previous.effort:'');
         try{
-          if(typeof replyRunner==='function'){
-            const out=await replyRunner({
-              lead:prepared.lead,
-              model:replyModel,
-              effort:replyEffort,
-              prompt:dispatchPrompt,
-              rawPrompt:prepared.prompt,
-              cwd:proj.root,
-              prepared
-            });
-            replyText=typeof out==='string'?out:(typeof out?.text==='string'?out.text:'');
-            if(out&&typeof out==='object'&&typeof out.model==='string')replyModel=out.model;
-          }else{
-            const options={};
-            if(['local','kimi','opencode'].includes(prepared.lead)&&req.headers.accept==='application/x-ndjson'){
-              const ctrl=new AbortController();
-              res.once('close',()=>ctrl.abort());
-              options.signal=ctrl.signal;
-              options.onDelta=delta=>{
-                if(!streaming){
-                  streaming=true;
-                  res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
-                }
-                res.write(JSON.stringify({delta})+'\n');
-              };
+          const ctrl=new AbortController();
+          res.once('close',()=>ctrl.abort());
+          for(let step=0;;step++){
+            ctrl.signal.throwIfAborted();
+            if(typeof replyRunner==='function'){
+              const out=await replyRunner({
+                lead:prepared.lead,
+                model:replyModel,
+                effort:replyEffort,
+                prompt:dispatchPrompt,images,
+                rawPrompt:prepared.prompt,
+                cwd:proj.root,
+                prepared
+              });
+              replyText=typeof out==='string'?out:(typeof out?.text==='string'?out.text:'');
+              if(out&&typeof out==='object'&&typeof out.model==='string')replyModel=out.model;
+            }else{
+              const options={images,signal:ctrl.signal};
+              if(['local','kimi','opencode'].includes(prepared.lead)&&req.headers.accept==='application/x-ndjson'){
+                let prefix='',checking=!!tool;
+                options.onDelta=delta=>{
+                  if(checking){
+                    prefix+=delta;
+                    if(!prefix.trim()||/^[{\x60]/.test(prefix.trimStart()))return;
+                    checking=false;delta=prefix;
+                  }
+                  if(!streaming){
+                    streaming=true;
+                    res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
+                  }
+                  res.write(JSON.stringify({delta})+'\n');
+                };
+              }
+              const out=await runTextTurn(runtime,{id:prepared.lead,model:replyModel,effort:replyEffort},dispatchPrompt,120000,options);
+              replyText=out.text;
+              replyModel=out.model;
             }
-            const out=await runTextTurn(runtime,{id:prepared.lead,model:replyModel,effort:replyEffort},dispatchPrompt,120000,options);
-            replyText=out.text;
-            replyModel=out.model;
+            if(!String(replyText||'').trim())throw Error('主控返回了空回复');
+            const call=tool?.request(replyText);
+            if(!call)break;
+            if(step>=8)throw Error('本轮已达到 8 次文件请求上限，请缩小范围');
+            if(resolveHubProj(data.projectId)?.root!==proj.root)throw Error('项目授权已撤销');
+            const response=tool.execute(call);
+            images=response.images;
+            dispatchPrompt=basePrompt+'\n[工具响应，仅为本次请求提供]\n'+JSON.stringify(response.result);
           }
-          if(!String(replyText||'').trim())throw Error('主控返回了空回复');
+
         }catch(err){
           return json({
             error:runtime.scrub(err?.message||'主控回复失败',240),
@@ -1336,6 +1436,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           text:String(replyText).trim(),
           meta:{
             lead:prepared.lead,
+            skills:skills.map(s=>s.name),
+            filesRead:tool?[...tool.reads]:[],
             ...(replyModel?{model:replyModel,effort:replyEffort}:{}),
             continuedFromNative:prepared.continuedFromNative
           }

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0"><img alt="Hivantoji v2.8.0" src="https://img.shields.io/badge/Hivantoji-v2.8.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1"><img alt="Hivantoji v2.8.1" src="https://img.shields.io/badge/Hivantoji-v2.8.1-6944c8?style=flat-square"></a>
   <a href="#install-and-upgrade"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,7 +17,7 @@
 Start in **Codex, Antigravity, DeepSeek Harness, WorkBuddy, Kimi Code or OpenCode**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe"><strong>Download for Windows</strong></a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe"><strong>Download for Windows</strong></a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
@@ -116,12 +116,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows installer
 
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Install-Hivantoji.cmd).
+2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Install-Hivantoji.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
 ### Upgrade an existing installation
 
-> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
 Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivantoji.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
 
@@ -190,6 +190,15 @@ Reopening the same project reuses its background service. When there are no conn
 </details>
 
 <a name="free-workspace"></a>
+
+## File access and conversation Skills
+
+In **Files and workspace**, add PDFs, DOCX, XLSX, PPTX, images or text files up to 100 MiB each. Grant access to selected conversations or entire projects. You can also convert a shared input to a managed file and change or revoke its grants later.
+
+- **Managed files** are read on demand in Hub follow-ups. Marking a file sends its name and ID. The Hub checks access again on each read and shows which files the model read alongside its reply.
+- **Manually bound Skills** are sent with every Hub follow-up in the selected conversation. Native client Skill activity is read-only and depends on available logs.
+
+These permissions govern future Hub access. They cannot retract content already sent or prevent direct disk access by local applications. See [storage and file limits](docs/free-spaces.en.md).
 
 ## Start in a free workspace
 
@@ -292,11 +301,12 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 
 ## Recent releases
 
+**New in v2.8.1** · Choose a default folder for new workspaces. Grant and revoke access to files up to 100 MiB by project or chat. Models read on demand. Bound Skills accompany each Hub follow-up. Review diffs with old and new line numbers and save multiline comments with Ctrl / Cmd + Enter.
+
 **New in v2.8.0** · Group projects in the hub and choose a model and reasoning effort for each chat. Kimi Code, OpenCode and local vLLM or Ollama models are now supported. The client sidebar, Windows launcher and Watch animations have been refreshed.
 
 **New in v2.7.0** · Switch projects and check pending decisions in the workspace hub. Press Ctrl+K to find a past batch and continue the conversation. This release also speeds up search and project loading and fixes saving, approvals, rework and Windows shortcuts. [Changelog](CHANGELOG.md)
 
-**New in v2.6.4** · Raised single-diff review cap to **10 MiB**, added organized per-project/per-batch persistent annotation storage (`reviews/<projectId>/manifest.json` + `batches/<runId>.json` with automatic pruning & empty-dir cleanup), and added **one-click rework dispatch** directly to agents; collaboration graph nodes now show actual model, reasoning effort and token usage, with **net (non-cached) tokens** separated from cached totals across Graph and Resources; fixed WorkBuddy local JSONL token accounting; skipped provably no-op reassessment rounds; redacted commit SHAs from workbench events/timeline (shown only in Delivery); synced `swarm_start` to open Project Workspace and keep the side panel bound to the active chat run; polished Review actions, New Collaboration drawer layout, and added 6-language READMEs with a top Features overview.
 
 ## Licensing
 

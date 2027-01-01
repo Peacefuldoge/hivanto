@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授權說明"><img alt="程式碼授權 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0"><img alt="Hivantoji v2.8.0" src="https://img.shields.io/badge/Hivantoji-v2.8.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1"><img alt="Hivantoji v2.8.1" src="https://img.shields.io/badge/Hivantoji-v2.8.1-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生對話" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作樹" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,7 +17,7 @@
 在 **Codex、Antigravity、DeepSeek Harness、WorkBuddy、Kimi Code 或 OpenCode** 裡說出目標，由目前用戶端負責分工。可以只用它內建的子智能體，也可以讓不同用戶端分別開發、測試和審查。在工作台檢視協作訊息、獨立 Git 工作樹與交付結果。
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe"><strong>下載 Windows 安裝程式</strong></a> · <a href="CHANGELOG.md">更新紀錄</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe"><strong>下載 Windows 安裝程式</strong></a> · <a href="CHANGELOG.md">更新紀錄</a>
 </p>
 
 <p align="center">
@@ -117,18 +117,18 @@
 ### Windows 安裝程式
 
 1. 自行安裝 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新終端機執行 `git --version`、`node --version` 和 `npm --version`，確認三者都在 PATH 中。安裝程式不捆綁這些工具。
-2. Windows 雙擊 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe)，點擊 **一鍵安裝**。連線安裝到 `%LOCALAPPDATA%\Hivantoji\app`，自動安裝專案相依套件、偵測用戶端並註冊 MCP。EXE 未簽章，發佈頁提供 SHA-256。也可以雙擊 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Install-Hivantoji.cmd) 使用命令列安裝。
+2. Windows 雙擊 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe)，點擊 **一鍵安裝**。連線安裝到 `%LOCALAPPDATA%\Hivantoji\app`，自動安裝專案相依套件、偵測用戶端並註冊 MCP。EXE 未簽章，發佈頁提供 SHA-256。也可以雙擊 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Install-Hivantoji.cmd) 使用命令列安裝。
 3. **安裝時無需選擇專案。** 首次安裝不會授權任何工作目錄，重裝保留已有授權。協作需要至少一款已登入的用戶端。若未偵測到用戶端，安裝用戶端後重新執行安裝程式。註冊完成後在閒置時重啟用戶端。
 
 ### 升級已有安裝
 
-> **從 v2.3.1 或更早版本升級**　舊版更新器無法跟隨倉庫重新導向。請等任務結束，結束用戶端，從[新版發佈頁](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0)安裝 Hivantoji。請保留原資料目錄。新版預設使用 `~/.hivantoji`，如需沿用原空間，請在安裝前把環境變數 `HIVANTOJI_HOME` 設為原資料目錄的絕對路徑。重啟用戶端並確認新版 MCP 連線正常後，再移除舊項目。
+> **從 v2.3.1 或更早版本升級**　舊版更新器無法跟隨倉庫重新導向。請等任務結束，結束用戶端，從[新版發佈頁](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1)安裝 Hivantoji。請保留原資料目錄。新版預設使用 `~/.hivantoji`，如需沿用原空間，請在安裝前把環境變數 `HIVANTOJI_HOME` 設為原資料目錄的絕對路徑。重啟用戶端並確認新版 MCP 連線正常後，再移除舊項目。
 
 開啟專案協作空間的「設定 → 版本與更新」，或在安裝目錄執行 `node bin/hivantoji.mjs update`。[檢視升級指南](docs/features/updates.md)
 
 ### 啟動萬朵嘰
 
-安裝完成後點擊 **開啟首頁**，以後可從 Windows 開始選單開啟 Hivantoji。v2.8.0 的安裝程式還可勾選 **建立桌面捷徑**，預設不勾選。
+安裝完成後點擊 **開啟首頁**，以後可從 Windows 開始選單開啟 Hivantoji。v2.8.1 的安裝程式還可勾選 **建立桌面捷徑**，預設不勾選。
 
 ![Hivantoji 工作空間首頁，演示資料](installer/home-zh.png)
 
@@ -298,11 +298,12 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
+**v2.8.1 新增** · 可設定新空間的預設目錄。單份資料上限 100 MiB，可依專案與對話授權及撤銷，模型按需讀取。手動綁定的 Skill 隨工作台續聊送出。Diff 支援雙欄行號與行內多行批註，按 Ctrl / Cmd + Enter 儲存。
+
 **v2.8.0 新增** · 工作空間支援群組檢視、模型與思考強度選擇。新增 Kimi Code、OpenCode 及本機 vLLM / Ollama 模型，更新用戶端側欄與 Windows 首頁。
 
 **v2.7.0 新增** · 從總控工作台切換專案、查看待決策事項，用 Ctrl+K 找回舊批次並繼續對話。改善搜尋與多專案載入，修正任務儲存、審批、返工及 Windows 捷徑。 [更新紀錄](CHANGELOG.md)
 
-**v2.6.4 新增** · 審閱交付單次 Diff 上限提升至 **10 MiB**，行級批註依專案／批次分層持久化落盤（自動裁剪與空目錄回收）並支援**一鍵直接派發給 Agent 返工**；協作圖節點新增顯示實際模型、思考強度與 Token 用量，協作圖與資源頁區分展示**淨新增（非快取）Token** 與**含快取總計**；修復 WorkBuddy 本機工作階段 Token 統計；略過程式碼交付中無意義的波次評估輪次；工作台事件與時間線去識別化隱藏提交雜湊（僅交付頁可見）；MCP `swarm_start` 同步開啟專案協作空間並鎖定側欄與目前對話任務一致；最佳化審閱按鈕與「新建協作」抽屜排版，新增六語 README 切換與核心特性總覽。
 
 ## 授權說明
 

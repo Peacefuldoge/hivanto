@@ -37,9 +37,16 @@ try{
   await page.goto(host.url+'?id='+id);
   await page.click('#reviewOpen');
   await page.locator('#diff .add').first().waitFor();
-  page.once('dialog',d=>d.accept('请增加包含逗号的字段测试'));
+  assert.equal(await page.locator('#diff summary span').first().innerText(), '+'+await page.locator('#diff details').first().locator('.add').count());
   await page.locator('#diff .add').nth(1).click();
+  const input=page.locator('.noteEditor textarea');
+  await input.fill('请增加包含逗号的字段测试\n保留原有用例');
+  await input.press('Control+Enter');
   await page.locator('#comments p').waitFor();
+  await page.click('.commentJump');
+  assert.match(await input.inputValue(),/\n保留原有用例/);
+  await input.press('Escape');
+  assert.equal(await input.count(),0);
   await page.locator('#reviewNote:not(:empty)').waitFor();
   assert.match(await page.innerText('#comments'),/csv.mjs:2/);
   // Reload the page and confirm the annotation was persisted to disk.

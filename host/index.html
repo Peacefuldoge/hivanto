@@ -82,6 +82,7 @@
       <h2 id="studioTitle">今天想一起做什么？</h2>
       <p id="workspaceSubtitle">告诉万朵叽你的目标，先从一次对话开始。</p>
       <form id="quickForm">
+        <button type="button" id="quickFiles" class="pickFiles">＋ 引用资料</button>
         <textarea id="quickGoal" rows="2" maxlength="1200" aria-label="共同目标" placeholder="例如，帮我比较两种方案，列出下一步…" required></textarea>
         <div class="quick-tools">
           <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3zM3 12h18"/></svg>
@@ -143,6 +144,7 @@
         <button id="tabChatStream" type="button" role="tab" aria-selected="false">对话</button>
         <button id="tabBatchPanel" type="button" role="tab" aria-selected="true">协作面板</button>
       </div>
+      <button id="chatSkills" type="button" hidden>Skills</button>
       <button id="info" data-open="details">批次详情</button>
       <a id="separate" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开" title="在新标签页打开"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M13 4h7v7M20 4 10 14M10 5H4v15h15v-6"/></svg></a>
     </div>
@@ -172,7 +174,9 @@
           <select id="replyModel" aria-label="续聊模型" translate="no" hidden></select>
           <select id="replyEffort" aria-label="续聊思考强度" hidden></select>
         </div>
+        <div id="replyAttachments" hidden></div>
         <div class="chat-reply-row">
+          <button type="button" id="replyFiles" class="pickFiles" title="引用资料" aria-label="引用资料">＋</button>
           <textarea id="chatReplyInput" rows="2" maxlength="16000" placeholder="发消息，或输入「嗨万朵叽」发起协作…"></textarea>
           <button id="stopLocalReply" type="button" hidden>停止回复</button>
           <button id="chatReplySend" type="submit">发送</button>
@@ -184,6 +188,43 @@
   </div>
 </main>
 <p id="error" role="alert"></p>
+<dialog id="skillsDrawer" aria-labelledby="skillsTitle">
+  <div class="drawerHead"><h2 id="skillsTitle">对话 Skills</h2><button data-close aria-label="关闭">×</button></div>
+  <section class="skillBody">
+    <strong id="skillTarget" translate="no"></strong>
+    <small>绑定后，每次工作台续聊都会将说明发送给所选模型。仅绑定可信内容。不会安装依赖或自动运行脚本。</small>
+    <h3>原生客户端记录 · 只读</h3>
+    <section id="observedSkills" translate="no"></section>
+    <small>仅显示日志里有读取或调用记录的 Skill。记录可能不完整，不代表执行成功。</small>
+    <h3>手动绑定 · 工作台续聊</h3>
+    <section id="boundSkills" translate="no"></section>
+    <h3>添加 Skill</h3>
+    <select id="localSkills" aria-label="本机 Skills" translate="no"></select>
+    <label for="skillUpload">或导入 SKILL.md</label>
+    <input id="skillUpload" type="file" accept=".md">
+    <section id="skillInspect" hidden>
+      <input id="skillName" maxlength="180" aria-label="Skill 名称" translate="no">
+      <pre id="skillBody" translate="no"></pre>
+      <button id="bindSkill" type="button">绑定到这个对话</button>
+    </section>
+    <output id="skillStatus" role="status"></output>
+  </section>
+</dialog>
+<dialog id="accessDialog" aria-labelledby="grantHeading">
+  <div class="drawerHead"><h2 id="grantHeading">文件读取权限</h2><button data-close aria-label="关闭">×</button></div>
+  <section class="skillBody">
+    <strong id="grantName" translate="no"></strong>
+    <small id="grantWarning">保存后将共享副本移入受管存储，原共享路径失效，外部原件保留。</small>
+    <select id="grantProject" aria-label="项目" translate="no"></select>
+    <select id="grantChat" aria-label="对话" translate="no"></select>
+    <button id="grantAdd">添加授权范围</button>
+    <div class="row"><strong>可读取的项目和对话</strong><button id="grantClear">清空授权</button></div>
+    <section id="grantList" translate="no"></section>
+    <small>保存后立即对后续访问生效。无法撤回已发送给模型或已下载的内容。</small>
+    <output id="grantStatus" role="status"></output>
+    <div class="row"><button id="grantDelete">删除受管副本</button><button id="grantSave">保存权限</button></div>
+  </section>
+</dialog>
 <dialog id="spaceDrawer" aria-labelledby="spaceTitle">
   <div class="drawerHead"><h2 id="spaceTitle">文件与空间</h2><button data-close aria-label="关闭">×</button></div>
   <section class="spaceBody">
@@ -196,15 +237,37 @@
       <p>切换只影响后续批次。原任务继续使用原目录。</p>
     </details>
     <div><strong>空间文件</strong><button id="spaceInput">添加资料</button><button id="spaceReload">刷新</button></div>
-    <input type="file" id="spaceUpload" hidden>
+    <input type="file" multiple id="spaceUpload" hidden>
+    <section id="managedSection" hidden><strong>受管资料 · 点击修改权限</strong><section id="managedFiles" translate="no"></section></section>
+    <section id="chatFileScope" hidden>
+      <label for="filePermission">新资料读取权限</label>
+      <select id="filePermission"><option value="chat">仅当前对话</option><option value="space">整个工作空间</option></select>
+      <select id="fileChat" aria-label="指定对话" hidden translate="no"></select>
+      <button id="fileSkills" type="button" hidden>管理对话 Skills</button>
+      <strong id="chatFileTarget" translate="no"></strong>
+      <small>支持 PDF、DOCX、XLSX、PPTX、图片和文本。授权后模型可按需读取，每段最多 6,000 字。标记仅提示文件名和编号，不自动发送正文。权限仅在工作台内生效。</small>
+      <ul id="privateFiles" translate="no"></ul>
+    </section>
+    <button id="fileDrop" type="button">拖放文件到这里，或点击多选 · 每份 ≤ 100 MiB</button>
+    <small>空间共享资料会插入本机路径，客户端需有读取权限。受管资料由获授权的对话按需读取。</small>
+    <div><input type="search" id="fileSearch" placeholder="搜索文件名或路径" aria-label="搜索文件名或路径">
+      <select id="fileArea" aria-label="文件类型"><option value="">全部文件</option><option value="inputs">导入资料</option><option value="outputs">成果</option><option value="members">成员文件</option><option value="shared">共享</option><option value="runs">批次</option></select>
+      <small id="fileCount"></small></div>
+    <output id="spaceMessage" role="status" translate="no"></output>
     <ul id="spaceFiles" translate="no"></ul>
+    <section id="fileTools" hidden>
+      <strong id="selectedFile" translate="no"></strong>
+      <div><button id="insertFile">引用资料</button><button id="copyPath">复制路径</button><button id="downloadFile">下载</button><button id="fileAccess">读取权限</button><button id="editFile">重命名</button><button id="removeFile">移除副本</button></div>
+      <div id="renameRow" hidden><input id="fileName" aria-label="文件名"><button id="saveFileName">保存</button><button id="cancelFileName">取消</button></div>
+      <img id="fileImage" hidden alt="">
+    </section>
     <pre hidden id="spacePreview" translate="no"></pre>
     <section id="copyOutputs">
       <label for="spaceTarget">将勾选的成果复制到</label>
       <div><select id="spaceTarget" translate="no"></select><button id="spaceImport">导入成果</button></div>
       <p>仅复制所选成果到新目录，保留原文件。</p>
     </section>
-    <output id="spaceMessage" role="status"></output>
+    <section id="spacePaths"><small>工作目录</small><code id="executionPath" translate="no"></code><small>资料存放位置</small><code id="storagePath" translate="no"></code></section>
     <details><summary>空间批次记录</summary><ol id="spaceRuns"></ol></details>
   </section>
 </dialog>
@@ -303,7 +366,7 @@
     <button id="develop">在独立分支开发并验收</button>
   </details>
   <fieldset>
-    <label for="goal">共同目标</label>
+    <div class="row"><label for="goal">共同目标</label><button type="button" class="pickFiles" id="goalFiles">＋ 引用资料</button></div>
     <textarea id="goal" rows="3" maxlength="1200" placeholder="例如，分别估算和复核两种方案的成本，直接交换假设，再汇总差异。"></textarea>
     <div class="row quick-lead"><label for="primaryClient">主控</label><select id="primaryClient"></select></div>
     <div class="quick-modes" role="group" aria-label="运行模式">
@@ -453,6 +516,10 @@
   <div class="create-project-body">
     <section class="create-card">
       <h3>新建自由空间</h3>
+      <label for="spaceParent">新空间默认位置</label>
+      <input id="spaceParent" translate="no" autocomplete="off">
+      <div class="row"><button type="button" id="saveParent">保存位置</button><button type="button" id="resetParent">恢复默认</button></div>
+      <small>选择已有文件夹。仅影响以后新建的自由空间，原有文件不会移动。</small>
       <div class="row"><input id="newSpaceNameInput" maxlength="80" placeholder="空间名称（可选）"><button id="createSpaceBtn" type="button">创建空间</button></div>
     </section>
     <details class="create-card"><summary>打开本地文件夹 / 导入 Git 仓库</summary>

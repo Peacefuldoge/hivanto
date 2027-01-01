@@ -57,17 +57,27 @@
     const {head,diff,notes:saved}=view;
     const list=new Map(Object.entries(saved||{}));
     const buttons=new Map();
+    const ticket=round;
+    let pending=Promise.resolve();
     async function persistNotes(){
+      const notes=Object.fromEntries(list);
+      const message=tr(list.size?'批注已保存到本机':'已清空批注');
       try{
-        await send('notes',{notes:Object.fromEntries(list)});
-        $('reviewNote').textContent=tr(list.size?'批注已保存到本机':'已清空批注');
-      }catch(e){$('reviewNote').textContent=e.message;}
+        pending=pending.catch(()=>{}).then(()=>send('notes',{notes}));
+        await pending;
+        if(ticket===round)$('reviewNote').textContent=message;
+      }catch(e){if(ticket===round)$('reviewNote').textContent=e.message;}
     }
     function showNotes(){
       $('comments').replaceChildren();
       for(const [line,body] of list){
         const row=node('p','');
-        row.append(node('span',line+' · '+body));
+        const jump=node('button','');
+        jump.className='commentJump';
+        jump.append(node('strong',line),node('span',body));
+        jump.disabled=!buttons.has(line);
+        jump.onclick=()=>buttons.get(line).click();
+        row.append(jump);
         const del=node('button','×');
         del.type='button';
         del.className='commentDel';
@@ -84,7 +94,6 @@
       $('reviewCommentActions').hidden=!list.size;
       $('copyComments').hidden=!list.size;
     }
-    showNotes();
     $('copyComments').onclick=async()=>{
       try{
         await navigator.clipboard.writeText(tr('请依据批注返工并重新验收')+' · '+head+'\n'+[...list].map(x=>x.join(' · ')).join('\n'));
@@ -110,12 +119,76 @@
       }catch(e){$('reviewNote').textContent=e.message;}
       finally{$('dispatchRework').disabled=false;}
     };
-    let path='',old=0,next=0,hunk=false,box;
+    const editor=node('section','');
+    editor.className='noteEditor';
+    const title=node('strong',''),input=node('textarea',''),bar=node('footer','');
+    input.maxLength=2000;
+    input.placeholder=tr('描述需要修改的内容和验收要求');
+    const count=node('small',''),cancel=node('button',tr('取消')),save=node('button',tr('保存批注'));
+    bar.append(count,cancel,save);
+    editor.append(title,input,bar);
+    let active;
+    function closeEditor(){
+      editor.remove();
+      buttons.get(active)?.focus({preventScroll:true});
+      active=null;
+      showNotes();
+    }
+    cancel.onclick=closeEditor;
+    input.oninput=()=>{
+      count.textContent=input.value.length+'/2000 · Ctrl/⌘ ↵';
+      save.disabled=!input.value.trim();
+    };
+    save.onclick=()=>{
+      if(save.disabled)return;
+      list.set(active,input.value.trim());
+      buttons.get(active).classList.add('annotated');
+      closeEditor();
+      void persistNotes();
+    };
+    editor.onkeydown=e=>{
+      if(e.isComposing)return;
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeEditor();}
+      if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();save.click();}
+    };
+    function openEditor(key,btn){
+      if(active!==key){
+        if(active && input.value!==(list.get(active)||'')){
+          editor.parentElement.open=true;
+          input.focus();
+          editor.scrollIntoView({block:'center'});
+          return;
+        }
+        active=key;
+        title.textContent=key;
+        input.setAttribute('aria-label',key);
+        input.value=list.get(key)||'';
+        input.oninput();
+        btn.parentElement.open=true;
+        btn.after(editor);
+        $('reviewCommentActions').hidden=true;
+        for(const del of $('comments').querySelectorAll('.commentDel'))del.disabled=true;
+      }
+      btn.parentElement.open=true;
+      input.focus({preventScroll:true});
+      editor.scrollIntoView({block:'center'});
+    }
+    let path='',old=0,next=0,hunk=false,box,added,removed,adds,dels;
+    function codeLine(tag,left,right,line){
+      const row=node(tag,'');
+      row.className='codeLine';
+      row.append(node('span',left),node('span',right),node('code',line));
+      return row;
+    }
     for(const line of diff.split('\n')){
       if(line.startsWith('diff --git ')){
         hunk=false;
         box=node('details','');box.open=true;
-        box.append(node('summary',line.slice(11)));
+        const summary=node('summary','');
+        adds=dels=0;
+        added=node('span','+0');removed=node('span','−0');
+        summary.append(node('strong',line.slice(11).replace(/^a\/(.+) b\/\1$/,'$1')),added,removed);
+        box.append(summary);
         $('diff').append(box);
         continue;
       }
@@ -124,24 +197,20 @@
       if(!hunk&&line.startsWith('+++ ')&&line!=='+++ /dev/null')path=line.slice(4);
       const m=/^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
       if(m){old=+m[1];next=+m[2];hunk=true;}
-      if(hunk&&line.startsWith(' ')){old++;next++;}
+      if(hunk&&line.startsWith(' ')){box.append(codeLine('div',old++,next++,line));continue;}
+      if(m){const header=node('div',line);header.className='hunk';box.append(header);continue;}
       if(!hunk||!['+','-'].includes(line[0])){box.append(node('div',line));continue;}
       const plus=line[0]==='+',no=plus?next++:old++;
       const key=path+':'+no+' ('+line[0]+')';
-      const btn=node('button',no+'  '+line);
-      btn.className=plus?'add':'remove';
+      const btn=codeLine('button',plus?'':no,plus?no:'',line);
+      btn.classList.add(plus?'add':'remove');
+      if(plus)added.textContent='+'+(++adds);else removed.textContent='−'+(++dels);
       if(list.has(key))btn.classList.add('annotated');
       buttons.set(key,btn);
-      btn.onclick=async()=>{
-        const text=prompt(key,list.get(key)||'');
-        if(text===null)return;
-        if(text.trim())list.set(key,text.trim());else list.delete(key);
-        btn.classList.toggle('annotated',list.has(key));
-        showNotes();
-        await persistNotes();
-      };
+      btn.onclick=()=>openEditor(key,btn);
       box.append(btn);
     }
+    showNotes();
   }
   const viewBatch=id=>view(id);
   let round=0,poll;

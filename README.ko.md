@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#라이선스"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0"><img alt="Hivantoji v2.8.0" src="https://img.shields.io/badge/Hivantoji-v2.8.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1"><img alt="Hivantoji v2.8.1" src="https://img.shields.io/badge/Hivantoji-v2.8.1-6944c8?style=flat-square"></a>
   <a href="#설치-및-업그레이드"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,7 +17,7 @@
 **Codex, Antigravity, DeepSeek Harness, WorkBuddy, Kimi Code 또는 OpenCode**에서 목표를 말하면 현재 클라이언트가 역할 분담을 맡습니다. 단일 클라이언트의 기본 서브 에이전트만 활용할 수도 있고, 구현·테스트·리뷰를 여러 클라이언트에 나누어 맡길 수도 있습니다. 워크벤치에서 협업 메시지, 격리된 Git worktree, 납품 결과를 실시간으로 확인하세요.
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe"><strong>Windows용 다운로드</strong></a> · <a href="CHANGELOG.md">변경 기록</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe"><strong>Windows용 다운로드</strong></a> · <a href="CHANGELOG.md">변경 기록</a>
 </p>
 
 <p align="center">
@@ -116,12 +116,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows 설치 프로그램
 
 1. [Git](https://git-scm.com/downloads)과 [Node.js 22.16+](https://nodejs.org/)(npm 포함)를 설치하고 새 터미널에서 `git --version`, `node --version`, `npm --version`을 확인하세요. 설치 프로그램에는 포함되어 있지 않습니다.
-2. Windows에서 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe)를 더블클릭하고 **Install**을 누릅니다. `%LOCALAPPDATA%\Hivantoji\app`에 다운로드·의존성 설치·클라이언트 감지·MCP 등록을 자동 수행합니다(미서명 EXE, 릴리스 페이지에 SHA-256 제공). 명령줄 설치용 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Install-Hivantoji.cmd)도 사용할 수 있습니다.
+2. Windows에서 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe)를 더블클릭하고 **Install**을 누릅니다. `%LOCALAPPDATA%\Hivantoji\app`에 다운로드·의존성 설치·클라이언트 감지·MCP 등록을 자동 수행합니다(미서명 EXE, 릴리스 페이지에 SHA-256 제공). 명령줄 설치용 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Install-Hivantoji.cmd)도 사용할 수 있습니다.
 3. **설치 시 프로젝트를 선택할 필요가 없습니다.** 최초 설치 시 작업 디렉터리 권한은 자동으로 부여되지 않으며, 재설치 시 기존 권한을 유지합니다. 협업을 위해 로그인된 클라이언트가 최소 1개 필요하며, 등록 완료 후 유휴 상태에서 클라이언트를 재시작하세요.
 
 ### 기존 설치 업그레이드
 
-> **v2.3.1 이하에서 업그레이드하는 경우**　구버전 업데이터는 저장소 리디렉션을 따르지 못합니다. 작업 종료 후 클라이언트를 닫고 [최신 릴리스](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0)에서 설치하세요. 기존 데이터 디렉터리는 유지됩니다. 기본 경로는 `~/.hivantoji`이며 기존 공간을 유지하려면 설치 전 환경 변수 `HIVANTOJI_HOME`을 이전 데이터 디렉터리의 절대 경로로 설정하세요.
+> **v2.3.1 이하에서 업그레이드하는 경우**　구버전 업데이터는 저장소 리디렉션을 따르지 못합니다. 작업 종료 후 클라이언트를 닫고 [최신 릴리스](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1)에서 설치하세요. 기존 데이터 디렉터리는 유지됩니다. 기본 경로는 `~/.hivantoji`이며 기존 공간을 유지하려면 설치 전 환경 변수 `HIVANTOJI_HOME`을 이전 데이터 디렉터리의 절대 경로로 설정하세요.
 
 Project Workspace의 **Settings → Version and updates**를 열거나 설치 디렉터리에서 `node bin/hivantoji.mjs update`를 실행하세요. [업그레이드 가이드](docs/features/updates.en.md)
 
@@ -248,7 +248,7 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 **Execution limits**(승인 대기)를 열어 역할 분담·예산·선택 모델을 검토하고 승인하거나 코멘트와 함께 반려할 수 있습니다.
 
-<img src="docs/decision-28-en.png" width="360" alt="Hivantoji v2.8.0 계획 승인, 예산 및 모델 선택">
+<img src="docs/decision-28-en.png" width="360" alt="Hivantoji v2.8.1 계획 승인, 예산 및 모델 선택">
 
 Project Workspace에서 배치를 선택하고 **Phone view**에서 같은 서브넷의 사설 IPv4와 공유 시간(15 / 30 / 60 / 120분 또는 무제한)을 고른 뒤 일회용 QR 코드를 휴대폰 카메라로 스캔하세요. 2초마다 멤버·진행률·테스트·최근 60개 메시지가 동기화되며, 데스크톱에서 언제든 연결을 끊어도 작업은 계속 진행됩니다.
 
@@ -284,11 +284,12 @@ HTTPS가 필수이며, 별도 인증서가 없으면 인메모리 임시 인증�
 
 ## 최근 릴리스
 
+**New in v2.8.1** · 새 작업 공간의 기본 폴더를 선택할 수 있습니다. 파일당 최대 100 MiB까지 프로젝트와 대화별로 읽기 권한을 부여하거나 취소할 수 있습니다. 모델은 필요할 때 파일을 읽고, 지정한 Skill은 후속 메시지마다 전달됩니다. 변경 전후 줄 번호를 비교하고 Ctrl / Cmd + Enter로 여러 줄 주석을 저장하세요.
+
 **New in v2.8.0** · 프로젝트 그룹과 대화별 모델 및 추론 강도 선택을 지원합니다. Kimi Code, OpenCode, 로컬 vLLM 및 Ollama를 추가하고 클라이언트 사이드바와 Windows 시작 화면을 개선했습니다.
 
 **New in v2.7.0** · 통합 작업 공간에서 프로젝트를 전환하고 승인 대기 항목을 확인하세요. Ctrl+K로 이전 배치를 찾아 대화를 이어갈 수 있습니다. 검색과 로딩을 개선하고 저장, 승인, 재작업 및 Windows 바로 가기 문제를 수정했습니다. [변경 기록](CHANGELOG.md)
 
-**New in v2.6.4** · Diff 리뷰 단일 한도를 **10 MiB**로 확대하고 프로젝트/배치별 계층형 디스크 영속 저장(자동 정리 및 빈 디렉터리 회수)과 **원클릭 에이전트 재작업 배정**을 추가했습니다. 협업 그래프 노드에 실제 모델·추론 강도·Token 사용량을 표시하고, 그래프 및 리소스 화면에서 **순증(비캐시) Token**과 **캐시 포함 합계**를 구분 표시합니다. WorkBuddy 로컬 JSONL Token 집계를 수정하고, 무의미한 중간 재평가 라운드를 생략했으며, 워크벤치 이벤트/타임라인에서 커밋 해시를 숨겼습니다(Delivery 전용). 또한 `swarm_start` 시 Project Workspace 자동 열기와 사이드 패널의 대화 작업 동기화, UI 레이아웃 개선 및 6개 언어 README를 추가했습니다.
 
 ## 라이선스
 

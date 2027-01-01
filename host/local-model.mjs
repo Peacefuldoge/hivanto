@@ -103,7 +103,7 @@ export function localModels(env){
     selected.set(model,endpoint);
     return {models,model,efforts,source:'本机 · '+new URL(candidates[endpoint.index]).host};
   }
-  function open({model,effort},{timeoutMs,onSession,onUsage,onDelta,sourceFiles,scrub,sourceDraft}){
+  function open({model,effort},{timeoutMs,onSession,onUsage,onDelta,images,sourceFiles,scrub,sourceDraft}){
     const endpoint=selected.get(model);
     if(!endpoint)throw Error('请重新检测本机模型');
     const history=[],closed=new AbortController();
@@ -126,7 +126,7 @@ export function localModels(env){
         pending=true;
         try{
           if(!history.length)onSession?.('local');
-          const input={role:'user',content:prompt};
+          const input={role:'user',content:images?.length?[{type:'text',text:prompt},...images.map(url=>({type:'image_url',image_url:{url}}))]:prompt};
           const data=await endpoint.api('/chat/completions',stop,{
             model,stream:true,stream_options:{include_usage:true},
             ...(effort&&{reasoning_effort:effort}),messages:[...history,input]
