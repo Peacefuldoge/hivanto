@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -89,24 +90,122 @@ internal sealed partial class Setup {
     int commandGeneration;
     CheckBox showArchived;
     Label empty;
+    // The animation has no browser or network dependency at launch.
+    sealed class StudioBanner : Control {
+        readonly Timer timer = new Timer { Interval=50 };
+        readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
+        readonly Image frames;
+        readonly Stream source;
+        readonly Icon logo;
+        readonly Font brand, title, note;
+        readonly string greeting=T("今天想一起做什么？","What shall we work on?");
+        readonly string description=T("打开总控，和万朵叽开始一次 AI 对话。","Open the hub to start an AI chat with Hivantoji.");
+        public StudioBanner(Font basis,bool preview) {
+            DoubleBuffered=true;
+            AccessibleRole=AccessibleRole.StaticText;
+            AccessibleName="Hivantoji "+ReleaseTag+" "+greeting+" "+description;
+            source=Self.GetManifestResourceStream("companion.png");
+            if(source!=null)frames=Image.FromStream(source);
+            logo=new Icon(Self.GetManifestResourceStream("app.ico"),32,32);
+            brand=new Font(basis.FontFamily,10.5f,FontStyle.Bold);
+            title=new Font(basis.FontFamily,chinese?20f:18f,FontStyle.Bold);
+            note=new Font(basis.FontFamily,9.5f);
+            if(!preview && frames!=null && SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast){
+                timer.Tick+=delegate { Invalidate(); };
+                VisibleChanged+=delegate {
+                    if(Visible){clock.Start();timer.Start();}
+                    else {timer.Stop();clock.Stop();}
+                };
+                HandleCreated+=delegate { if(Visible){clock.Start();timer.Start();} };
+            }
+        }
+        protected override void Dispose(bool disposing) {
+            if(disposing){
+                timer.Dispose();brand.Dispose();title.Dispose();note.Dispose();logo.Dispose();
+                if(frames!=null)frames.Dispose();
+                if(source!=null)source.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+        protected override void OnPaint(PaintEventArgs e) {
+            var g=e.Graphics;
+            g.Clear(Parent.BackColor);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            var save=g.Save();
+            float scale=Width/584f;
+            g.ScaleTransform(scale,Height/180f);
+            bool contrast=SystemInformation.HighContrast;
+            using(var path=new GraphicsPath()){
+                path.AddArc(1,1,40,40,180,90);path.AddArc(543,1,40,40,270,90);
+                path.AddArc(543,139,40,40,0,90);path.AddArc(1,139,40,40,90,90);path.CloseFigure();
+                using(var brush=new LinearGradientBrush(new Rectangle(0,0,584,180),Color.White,Color.White,15f)){
+                    brush.InterpolationColors=new ColorBlend {
+                        Colors=new[]{Color.FromArgb(246,245,255),Color.FromArgb(228,223,255),Color.FromArgb(192,246,242)},
+                        Positions=new[]{0f,.57f,1f}
+                    };
+                    g.FillPath(contrast?SystemBrushes.Window:(Brush)brush,path);
+                }
+                g.SetClip(path);
+                if(!contrast){
+                    double phase=clock.ElapsedMilliseconds*Math.PI/4800.0;
+                    for(int i=0;i<28;i++){
+                        float sway=(float)Math.Sin(phase+i*.052)*18;
+                        using(var pen=new Pen(Color.FromArgb(94,113+i*4,91+i*5,242),.95f)){
+                            g.DrawBezier(pen,210f,195f+i,355f,66f+i*4+sway,380f,222f-i*5,464f,103f+i*.8f);
+                            g.DrawBezier(pen,464f,103f+i*.8f,510f,38f+i*4,540f,-58f+i*4+sway,606f,55f+i*1.9f);
+                        }
+                    }
+                    using(var shadow=new SolidBrush(Color.FromArgb(32,78,56,174)))g.FillEllipse(shadow,420,146,111,11);
+                    foreach(var pt in new[]{new Point(394,62),new Point(542,116),new Point(427,28)}){
+                        float d=4f+(float)Math.Sin(phase+pt.X)*1.5f;
+                        g.FillPolygon(Brushes.White,new[]{new PointF(pt.X,pt.Y-d*1.5f),new PointF(pt.X+d,pt.Y),
+                            new PointF(pt.X,pt.Y+d*1.5f),new PointF(pt.X-d,pt.Y)});
+                    }
+                }
+                if(frames!=null){
+                    int frame=(int)(clock.ElapsedMilliseconds/50%192);
+                    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(frames,new Rectangle(375,3,200,175),frame%16*192,frame/16*168,192,168,GraphicsUnit.Pixel);
+                }
+                using(var edge=new Pen(contrast?SystemColors.WindowText:Color.FromArgb(204,203,247)))g.DrawPath(edge,path);
+            }
+            g.Restore(save);
+            var dark=contrast?SystemColors.WindowText:Color.FromArgb(26,33,57);
+            var muted=contrast?SystemColors.WindowText:Color.FromArgb(83,94,128);
+            var flags=TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis;
+            g.DrawIcon(logo,new Rectangle((int)(25*scale),(int)(24*scale),(int)(26*scale),(int)(26*scale)));
+            var version=ReleaseTag;
+            #if LOCAL_PREVIEW
+            version+=" dev";
+            #endif
+            TextRenderer.DrawText(g,"Hivantoji",brand,Rectangle.Round(new RectangleF(55*scale,19*scale,88*scale,36*scale)),dark,flags);
+            TextRenderer.DrawText(g,version,note,Rectangle.Round(new RectangleF(145*scale,19*scale,150*scale,36*scale)),muted,flags);
+            TextRenderer.DrawText(g,greeting,title,Rectangle.Round(new RectangleF(22*scale,59*scale,363*scale,54*scale)),dark,flags);
+            TextRenderer.DrawText(g,description,note,Rectangle.Round(new RectangleF(24*scale,110*scale,357*scale,38*scale)),muted,flags);
+        }
+    }
+
     void ProjectHome(bool preview) {
         Text = T("Hivantoji · 工作空间","Hivantoji · Workspaces");
-        TitleRow(T("工作空间","Workspaces"));
-        Line(T("从总控开始一次 AI 对话，或继续下方空间里的任务。",
-               "Start an AI chat in the hub or continue work in a recent space."),
-             29,220,582,28,10,ink);
-        var hub = ActionButton(T("打开总控工作台","Open Workspace"),32,256,576,true);
+        BackColor=SystemInformation.HighContrast?SystemColors.Window:Color.FromArgb(248,249,254);
+        Controls.Add(new StudioBanner(Font,preview){Bounds=new Rectangle(28,18,584,180)});
+        var hub = ActionButton(T("打开总控工作台","Open Workspace"),28,210,584,true);
+        hub.Height=48;
         hub.Font = new Font(Font, FontStyle.Bold);
-        var create = ActionButton(T("新建空间","New workspace"),32,308,184,false);
-        var folder = ActionButton(T("打开文件夹","Open folder"),228,308,184,false);
-        var repo = ActionButton(T("导入 Git 仓库","Import Git repo"),424,308,184,false);
+        var create = ActionButton(T("新建空间","New workspace"),28,268,188,false);
+        var folder = ActionButton(T("打开文件夹","Open folder"),226,268,188,false);
+        var repo = ActionButton(T("导入 Git 仓库","Import Git repo"),424,268,188,false);
+        ((StudioButton)hub).Symbol="spark";
+        ((StudioButton)create).Symbol="plus";
+        ((StudioButton)folder).Symbol="folder";
+        ((StudioButton)repo).Symbol="repo";
         if (!preview) {
             hub.Click += delegate { Execute("hub",null); };
             create.Click += delegate { Execute("create",null); };
             folder.Click += delegate { Pick(false); };
             repo.Click += delegate { Pick(true); };
         }
-        var heading = Line(T("最近使用","Recent"),29,362,276,32,11,ink,true);
+        var heading = Line(T("最近使用","Recent"),27,328,276,32,11,ink,true);
         refresh = new LinkLabel { Text=T("刷新","Refresh"), AutoSize=false, LinkColor=purple,
             TextAlign=ContentAlignment.MiddleRight, LinkBehavior=LinkBehavior.HoverUnderline };
         if (!preview) refresh.LinkClicked += delegate { Execute("list",null); };
@@ -128,8 +227,8 @@ internal sealed partial class Setup {
         archive = ActionButton(T("归档","Archive"),132,592,92,false);
         git = ActionButton(T("启用 Git","Enable Git"),232,592,122,false);
         remove = ActionButton(T("移除授权","Remove access"),362,592,132,false);
-        recent = new ListView { Bounds = new Rectangle(32,402,576,141), BorderStyle = BorderStyle.None,
-            BackColor = Color.FromArgb(246,248,252), ForeColor = ink, View = View.Details,
+        recent = new ListView { Bounds = new Rectangle(29,370,582,177), BorderStyle = BorderStyle.None,
+            BackColor = SystemColors.Window, ForeColor = ink, View = View.Details,
             MultiSelect = false, FullRowSelect = true, HideSelection = false,
             ShowItemToolTips = true, HeaderStyle = ColumnHeaderStyle.Nonclickable };
         recent.Columns.Add(T("空间名称","Workspace name"),194);
@@ -144,12 +243,32 @@ internal sealed partial class Setup {
             else RefreshLocations();
         };
         // Increase row height without rescaling the labels.
-        recent.SmallImageList = new ImageList { ImageSize = new Size(1,27) };
-        empty = Line(T("新建空间或打开文件夹，开始第一次协作。","Create a workspace or open a folder to get started."),32,432,576,111,10,ink);
+        recent.SmallImageList = new ImageList { ImageSize = new Size(1,34) };
+        empty = Line(T("新建空间或打开文件夹，开始第一次协作。","Create a workspace or open a folder to get started."),29,405,582,142,10,ink);
         empty.TextAlign = ContentAlignment.MiddleCenter;
         empty.BackColor = recent.BackColor;
+        if(!SystemInformation.HighContrast) {
+            recent.OwnerDraw=true;
+            recent.DrawColumnHeader += (sender,e) => {
+                var r=e.Bounds;
+                using(var fill=new SolidBrush(Color.FromArgb(237,240,250)))e.Graphics.FillRectangle(fill,r);
+                r.Inflate(-8*recent.DeviceDpi/96,0);
+                TextRenderer.DrawText(e.Graphics,e.Header.Text,recent.Font,r,Color.FromArgb(82,93,126),
+                    TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+            };
+            recent.DrawSubItem += (sender,e) => {
+                bool selected=e.Item.Selected;
+                var r=e.Bounds;
+                using(var fill=new SolidBrush(selected?Color.FromArgb(233,230,255):Color.White))e.Graphics.FillRectangle(fill,r);
+                if(selected && e.ColumnIndex==0)using(var bar=new SolidBrush(purple))
+                    e.Graphics.FillRectangle(bar,r.Left,r.Top,3*recent.DeviceDpi/96,r.Height);
+                r.Inflate(-(e.ColumnIndex==2?5:8)*recent.DeviceDpi/96,0);
+                if(r.Width>0)TextRenderer.DrawText(e.Graphics,e.SubItem.Text,recent.Font,r,selected?purple:e.SubItem.ForeColor,
+                    TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+            };
+        }
         Controls.Add(recent);
-        status = Line("",29,546,582,40,9,ink);
+        status = Line("",26,549,588,38,9,ink);
         if (!preview) {
             open.Click += delegate { Execute("open-space",SelectedPath); };
             recent.DoubleClick += delegate { if (SelectedPath != null) open.PerformClick(); };

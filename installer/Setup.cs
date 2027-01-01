@@ -54,6 +54,37 @@ internal sealed partial class Setup : Form {
         readonly Timer motion = new Timer { Interval=16 };
         float hover, target;
         bool pressed;
+        public string Symbol;
+        void DrawLabel(Graphics g) {
+            var flags=TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix;
+            if(String.IsNullOrEmpty(Symbol)) {
+                TextRenderer.DrawText(g,Text,Font,ClientRectangle,ForeColor,flags);
+                return;
+            }
+            int size=18*DeviceDpi/96, gap=8*DeviceDpi/96;
+            int label=TextRenderer.MeasureText(g,Text,Font,Size.Empty,flags).Width;
+            if(label+gap+size+8>Width){TextRenderer.DrawText(g,Text,Font,ClientRectangle,ForeColor,flags);return;}
+            int x=(Width-label-gap-size)/2;
+            TextRenderer.DrawText(g,Text,Font,new Rectangle(x+gap+size,0,label,Height),ForeColor,flags);
+            var saved=g.Save();
+            g.TranslateTransform(x,(Height-size)/2);
+            g.ScaleTransform(size/20f,size/20f);
+            using(var pen=new Pen(ForeColor,1.65f)){
+                pen.StartCap=pen.EndCap=LineCap.Round;
+                pen.LineJoin=LineJoin.Round;
+                if(Symbol=="plus"){g.DrawLine(pen,10,3,10,17);g.DrawLine(pen,3,10,17,10);}
+                if(Symbol=="folder")g.DrawPolygon(pen,new[]{new Point(2,4),new Point(8,4),new Point(10,6),new Point(18,6),new Point(18,16),new Point(2,16)});
+                if(Symbol=="repo"){
+                    g.DrawLine(pen,5,6,5,14);g.DrawBezier(pen,5,14,5,9,15,13,15,6);
+                    g.DrawEllipse(pen,3,2,4,4);g.DrawEllipse(pen,3,14,4,4);g.DrawEllipse(pen,13,2,4,4);
+                }
+                if(Symbol=="spark"){
+                    g.DrawPolygon(pen,new[]{new Point(8,3),new Point(10,9),new Point(16,11),new Point(10,13),new Point(8,19),new Point(6,13),new Point(1,11),new Point(6,9)});
+                    g.DrawLine(pen,16,1,16,6);g.DrawLine(pen,13.5f,3.5f,18.5f,3.5f);
+                }
+            }
+            g.Restore(saved);
+        }
         public StudioButton(bool accent) {
             primary=accent;
             DoubleBuffered=true;
@@ -96,8 +127,7 @@ internal sealed partial class Setup : Form {
                 }
                 if(Focused&&ShowFocusCues)using(var outline=new Pen(primary?Color.MidnightBlue:ForeColor,2))g.DrawPath(outline,path);
             }
-            TextRenderer.DrawText(g,Text,Font,ClientRectangle,ForeColor,
-                TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+            DrawLabel(g);
         }
     }
 
@@ -127,7 +157,7 @@ internal sealed partial class Setup : Form {
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Controls.Add(new PictureBox { Image = Image.FromStream(Self.GetManifestResourceStream("hero.png")),
+        if (!home) Controls.Add(new PictureBox { Image = Image.FromStream(Self.GetManifestResourceStream("hero.png")),
             SizeMode = PictureBoxSizeMode.StretchImage, Bounds = new Rectangle(0,0,640,170) });
         if (home) {
             ProjectHome(preview);

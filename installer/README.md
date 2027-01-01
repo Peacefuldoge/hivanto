@@ -14,7 +14,11 @@
 
 首页「位置」列会根据列宽缩短路径。优先保留盘符、首级和末级文件夹，空间不足时只保留盘符和末级。末级仍放不下时，从完整路径末尾省略。鼠标悬停可查看完整路径。
 
-![自由空间与项目管理，演示数据](home-zh.png)
+首页横幅使用与工作空间相同的项目小兔。动画资源随程序打包，启动时无需联网。Windows 关闭菜单动画或开启高对比度时，横幅保持静止。
+
+![v2.8.0 本地预览版首页，演示数据](home-zh.png)
+
+[英文首页](home-en.png)
 
 ## 从源码构建
 
@@ -27,6 +31,8 @@ Get-FileHash .\dist\Hivantoji-Setup.exe -Algorithm SHA256
 ```
 
 从源码开发时，在构建后用 `npm run home:local` 打开当前源码的首页。这个入口不检出发行标签，也不改动客户端注册。首页统一管理自由空间、文件夹和 Git 项目。可以重命名、归档、恢复或把选中的成果转为新项目。详见[工作空间指南](../docs/free-spaces.md)。
+
+构建本地预览版可运行 `npm run build:installer -- --local-preview`。如果旧窗口还在使用预览程序，追加 `--staged` 可将新版先输出到 `dist/Hivantoji-Preview-next.exe`。
 
 图标来自 [兔耳花](../docs/hivantoji.svg)，横幅来自 [Watch 小兔与落日花园](../docs/hivantoji-hero.svg)。构建时在本机渲染并嵌入 EXE。图形适用[品牌授权](../BRAND_LICENSE.md)。
 
