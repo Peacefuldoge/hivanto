@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import './isolated-home.mjs';
 import {OfficeParser} from 'officeparser';
 import {extractDocument} from '../host/document-reader.mjs';
-import {addDocument,chatFiles,manageDocument,readPortion,fileTool} from '../host/chat-files.mjs';
+import {assignProjects,manageChatGrants,directoryDocuments,addDocument,chatFiles,manageDocument,readPortion,fileTool} from '../host/chat-files.mjs';
 
 for(const ext of ['pdf','docx','pptx','xlsx'])test('restricted '+ext,async()=>{
   const doc=await OfficeParser.parseOffice(Buffer.from('# Orchard sample\n\nhello satellite'),{fileType:'md'});
@@ -44,4 +44,20 @@ test('large document is only read in requested ranges and grants are checked aga
   manageDocument('big','save',id,[]);
   assert.throws(()=>tool.execute({op:'read',id}));
   assert.deepEqual(tool.execute({op:'list'}).result.files,[]);
+});
+test('only the hub shares between projects, chat edits cannot restore revoked access',()=>{
+  const {id}=addDocument('north','one','team.txt','private');
+  assert.throws(()=>manageChatGrants('north','save',id,[{project:'south',chat:'two'}]));
+  assert.throws(()=>manageChatGrants('south','save',id,[]));
+  assignProjects(id,['north','south']);
+  assert.throws(()=>readPortion('north','two',id));
+  assert.equal(readPortion('south','two',id).text,'private');
+  manageChatGrants('south','save',id,[]);
+  assert.equal(directoryDocuments('south').length,1);
+  assert.throws(()=>readPortion('south','two',id));
+  assert.equal(readPortion('north','one',id).text,'private');
+  assignProjects(id,['south']);
+  assert.equal(directoryDocuments('north').length,0);
+  assert.throws(()=>manageChatGrants('north','save',id,[{project:'north',chat:''}]));
+  assert.throws(()=>readPortion('south','two',id));
 });

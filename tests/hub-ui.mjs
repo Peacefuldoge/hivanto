@@ -112,23 +112,17 @@ try{
   await page.click('#tabChatStream');
   await page.locator('.chat-batch-card.is-active[data-batch-id="'+older+'"]').waitFor();
   await page.click('#spaceManage');
+  await page.click('#uploadOptions summary');
   await page.selectOption('#filePermission','chat');
   await page.waitForFunction(id=>Array.from(document.querySelector('#fileChat').options).some(o=>o.value===id),pair);
   await page.selectOption('#fileChat',pair);
   await page.locator('#spaceUpload').setInputFiles({name:'second.txt',mimeType:'text/plain',buffer:Buffer.from('orchardneedle only')});
   await page.locator('#privateFiles li').waitFor();
   await page.locator('#privateFiles button').filter({hasText:'权限'}).click();
-  await page.selectOption('#grantProject',projectId(second));
-  await page.selectOption('#grantChat','*');
-  await page.click('#grantAdd');
-  assert.equal(await page.locator('#grantList button').count(),2);
-  await page.click('#grantSave');
-  await page.locator('#accessDialog').waitFor({state:'hidden'});
-  await page.locator('#managedFiles button').filter({hasText:'授权 2'}).click();
-  await page.click('#grantClear');
-  await page.click('#grantSave');
-  await page.locator('#managedFiles button').filter({hasText:'授权 0'}).waitFor();
-  assert.equal(await page.locator('#privateFiles li').count(),0);
+  await page.locator('#accessDialog').waitFor();
+  assert.equal(await page.isVisible('#grantProject'),false);
+  assert.equal(await page.locator('#grantList button').count(),1);
+  await page.keyboard.press('Escape');
   await page.click('#fileSkills');
   await page.locator('#skillsDrawer').waitFor();
   assert.match(await page.innerText('#skillTarget'),/ffffffff/);
@@ -160,7 +154,24 @@ try{
   await open('Orchard');
   await waitBatch(original);
   await page.click('#tabChatStream');
-  await page.click('#unlockNativeReplyBtn');
+  await page.getByRole('button',{name:'打开 WorkBuddy',exact:true}).waitFor();
+  assert.equal(await page.isVisible('#chatReplyForm'),false);
+  assert.equal(await page.locator('#unlockNativeReplyBtn').count(),0);
+  await back();
+  await page.click('#libraryOpen');
+  await page.locator('#managedFiles button').filter({hasText:'second.txt'}).click();
+  await page.locator('#projectChecks label').filter({hasText:'Grove'}).locator('input').check();
+  await page.click('#grantSave');
+  await page.locator('#managedFiles li').filter({hasText:'Grove'}).waitFor();
+  await page.locator('#spaceDrawer').screenshot({path:'dist/files282.png'});
+  await page.keyboard.press('Escape');
+  await open('Orchard');
+  await waitBatch(original);
+  await page.fill('#search','orchardneedle');
+  await page.waitForFunction(()=>document.querySelectorAll('#sessions .conversation').length===1);
+  await sessions.first().click();
+  await waitBatch(newer);
+  await page.click('#tabChatStream');
   await page.click('#chatSkills');
   await page.locator('#skillUpload').setInputFiles({name:'SKILL.md',mimeType:'text/markdown',buffer:Buffer.from('---\nname: test-orchard\n---\norchard skill instructions')});
   await page.click('#bindSkill');
@@ -172,7 +183,7 @@ try{
   await page.locator('#spaceUpload').setInputFiles({name:'private.txt',mimeType:'text/plain',buffer:Buffer.from('only orchard')});
   await page.locator('#privateFiles li').waitFor();
   assert.equal(await page.locator('#spaceFiles [title$="private.txt"]').count(),0);
-  await page.locator('#privateFiles button').first().click();
+  await page.locator('#privateFiles li').filter({hasText:'private.txt'}).locator('button').first().click();
   await page.locator('#replyAttachments button').waitFor();
   await page.fill('#chatReplyInput','first');
   const done=page.waitForResponse(r=>r.url().endsWith('hub/chat-reply'));
@@ -194,7 +205,7 @@ try{
   assert.doesNotMatch(sent[1].prompt,/orchard skill instructions/);
   assert.doesNotMatch(sent[1].prompt,/only orchard/);
   assert.deepEqual(sent.map(r=>[r.cwd,r.lead,r.prepared.chatId]),[
-    [first,'workbuddy','workbuddy:'+'a'.repeat(24)],[second,'codex',otherChat]
+    [first,'codex',pair],[second,'codex',otherChat]
   ]);
   await back();
   await open('Empty');

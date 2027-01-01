@@ -619,3 +619,63 @@ body>#error{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-ind
 #managedFiles{max-height:22vh;overflow:auto}
 #managedFiles button{text-align:left;overflow-wrap:anywhere}
 #privateFiles img{max-width:100%;max-height:240px}
+
+/* File explorer shared by the hub, projects and chat file picker. */
+#libraryOpen{display:flex;align-items:center;gap:10px;justify-content:center;margin:6px 0;padding:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#spaceDrawer{width:min(1020px,100%);container-type:inline-size}
+#spaceDrawer .spaceBody{gap:10px;min-width:0}
+#spaceDrawer :is(input,select,button,section,details){min-width:0;max-width:100%;box-sizing:border-box}
+#spaceDrawer :is(input:not([type=checkbox]),select){height:38px;font-size:13px;padding:6px 10px}
+#spaceDrawer details{margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:9px}
+#spaceDrawer details[open]>summary{margin-bottom:10px}
+#spaceDrawer details>div{flex-wrap:wrap}
+#spaceDrawer :is(#fileDrop,#spacePaths,#copyOutputs){margin:8px 0}
+#spaceDrawer #fileDrop{width:100%;padding:10px}
+#spaceDrawer .fileBar{justify-content:flex-end;gap:8px}
+#fileLocation{margin-right:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+#spaceInput{color:white;background:var(--accent)}
+#spaceDrawer #libraryDestination{flex:0 1 216px}
+#spaceDrawer .fileFilter{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,145px) auto;gap:10px}
+#spaceDrawer .fileFilter>*{width:100%;white-space:nowrap}
+#spaceMessage:empty{display:none}
+#spaceDrawer .directory{display:grid;grid-template-columns:minmax(150px,21%) minmax(0,1fr);gap:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;min-height:260px;height:clamp(270px,53dvh,720px);background:var(--surface);--cols:minmax(0,1fr) 72px 86px minmax(110px,28%)}
+#folderTree{display:flex;flex-direction:column;align-items:stretch;gap:4px;overflow:auto;background:var(--bg);padding:10px;border-right:1px solid var(--line)}
+#folderTree button{display:flex;align-items:center;gap:7px;flex:none;text-align:left;justify-content:flex-start;padding:9px 7px;border:none;color:var(--ink);background:none;font-size:13px}
+#folderTree button:before{content:"";flex:none;width:15px;height:12px;background:currentColor;opacity:.68;clip-path:polygon(0 0,40% 0,52% 20%,100% 20%,100% 100%,0 100%)}
+#folderTree button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#folderTree button small{margin-left:auto;font-variant-numeric:tabular-nums}
+#folderTree button:is(:hover,[aria-pressed=true]){background:color-mix(in srgb,var(--accent) 11%,transparent);color:var(--accent)}
+#spaceDrawer #directoryGrid{display:block;min-height:0;overflow:auto}
+#directoryGrid #spaceFiles,#directoryGrid #managedFiles{display:block;border:0;max-height:none;overflow:visible;padding:0;margin:0;list-style:none}
+#directoryGrid header,#directoryGrid #spaceFiles li,#directoryGrid #managedFiles li{display:grid;grid-template-columns:var(--cols);align-items:center;gap:8px;padding:9px 13px;min-height:48px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:13px;line-height:1.45}
+#directoryGrid header{position:sticky;top:0;z-index:1;min-height:38px;color:var(--muted);font-size:12px;background:var(--bg)}
+#directoryGrid li:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+#directoryGrid .fileKind{justify-self:start;font:600 11px/1.6 monospace;max-width:100%;padding:1px 6px;border-radius:5px;color:var(--accent);background:var(--bg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#directoryGrid :is(small,.references){color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+#directoryGrid .nameCell{display:flex;align-items:center;gap:7px}
+#directoryGrid :is(#spaceFiles,#managedFiles) .fileName{font-size:13px;flex:1;min-width:0;background:none;border:none;box-shadow:none;padding:4px 0;text-align:left;color:var(--ink);overflow-wrap:anywhere;white-space:normal;word-break:normal;line-height:1.45}
+#directoryGrid #managedFiles .fileName{color:var(--accent)}
+#directoryGrid .fileName:hover{text-decoration:underline}
+#directoryGrid #noFiles{padding:40px;text-align:center}
+#projectChecks:not([hidden]){display:grid;gap:6px;max-height:44dvh;overflow:auto}
+#projectChecks label{display:flex;align-items:center;gap:12px;padding:10px;background:var(--bg);border-radius:8px}
+#projectChecks input{flex:none}
+#spaceDrawer #spaceSettings[open]{display:grid;gap:8px}
+@container(max-width:700px){
+ #spaceDrawer .directory{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);--cols:minmax(0,1fr) 58px 70px}
+ #folderTree{flex-direction:row;border-right:none;border-bottom:1px solid var(--line);padding:6px}
+ #folderTree button{max-width:175px}
+ #directoryGrid header span:last-child{display:none}
+ #directoryGrid .references{grid-column:1/-1}
+ #spaceDrawer #libraryDestination{flex:1 1 100%;order:2}
+ #spaceDrawer .fileFilter{grid-template-columns:1fr 105px}
+ #fileCount{display:none}
+ #spaceDrawer .fileBar button{font-size:12px;padding:7px}
+}
+
+#spaceDrawer .spaceBody,#spaceDrawer .nameCell,#spaceDrawer #directoryGrid,#spaceDrawer #chatFileScope{border:none;background:transparent;margin:0;border-radius:0;box-shadow:none}
+#spaceDrawer .nameCell,#spaceDrawer #directoryGrid,#spaceDrawer #chatFileScope{padding:0}
+#spaceDrawer .directory{padding:0;margin:0}
+#spaceDrawer #directoryGrid header{height:auto;min-height:38px;box-shadow:none;border-radius:0}
+#spaceDrawer #spaceFiles li,#spaceDrawer #managedFiles li{margin:0}
+#spaceDrawer .directory .nameCell .fileName:before{content:"";display:inline-block;width:10px;height:13px;border:1px solid currentColor;border-radius:2px;margin-right:9px;vertical-align:-2px;opacity:.58}

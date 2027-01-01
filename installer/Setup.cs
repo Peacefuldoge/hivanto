@@ -118,9 +118,10 @@ internal sealed partial class Setup : Form {
                 path.AddArc(r.Left,r.Top,d,d,180,90);path.AddArc(r.Right-d,r.Top,d,d,270,90);
                 path.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);path.AddArc(r.Left,r.Bottom-d,d,d,90,90);
                 path.CloseFigure();
-                var left=!Enabled?Color.FromArgb(244,245,249):primary?Color.FromArgb(85,77,204):Color.FromArgb(242,244,254);
-                var right=!Enabled?left:primary?Color.FromArgb(117,78,217):Color.FromArgb(240,237,255);
+                var left=!Enabled?Color.FromArgb(244,245,249):primary?Color.FromArgb(85,77,204):Color.White;
+                var right=!Enabled?left:primary?Color.FromArgb(117,78,217):Color.White;
                 using(var brush=new LinearGradientBrush(r,left,right,12f))g.FillPath(brush,path);
+                if(!primary)using(var border=new Pen(Color.FromArgb(217,221,235)))g.DrawPath(border,path);
                 if(Enabled){
                     using(var tint=new SolidBrush(Color.FromArgb(pressed?42:(int)(hover*26),primary?Color.White:Color.MediumSlateBlue)))
                         g.FillPath(tint,path);
@@ -134,7 +135,7 @@ internal sealed partial class Setup : Form {
     Button ActionButton(string text, int x, int y, int width, bool primary) {
         var button = new StudioButton(primary) { Text = text, Bounds = new Rectangle(x,y,width,40),
             BackColor = primary ? purple : Color.FromArgb(239,232,255),
-            ForeColor = primary ? Color.White : purple, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
+            ForeColor = primary ? Color.White : ink, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
             UseMnemonic = false, TextAlign = ContentAlignment.MiddleCenter, Padding = Padding.Empty };
         button.FlatAppearance.BorderSize = 0;
         button.EnabledChanged += delegate {
@@ -151,7 +152,7 @@ internal sealed partial class Setup : Form {
         Icon = new Icon(Self.GetManifestResourceStream("app.ico"), 32, 32);
         Font = new Font(chinese ? "Microsoft YaHei UI" : "Segoe UI", 10f);
         BackColor = Color.White;
-        ClientSize = new Size(640, home ? 656 : 406);
+        ClientSize = home ? new Size(856,570) : new Size(640,406);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;

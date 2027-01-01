@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授權說明"><img alt="程式碼授權 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1"><img alt="Hivantoji v2.8.1" src="https://img.shields.io/badge/Hivantoji-v2.8.1-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.2"><img alt="Hivantoji v2.8.2" src="https://img.shields.io/badge/Hivantoji-v2.8.2-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生對話" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作樹" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,7 +17,7 @@
 在 **Codex、Antigravity、DeepSeek Harness、WorkBuddy、Kimi Code 或 OpenCode** 裡說出目標，由目前用戶端負責分工。可以只用它內建的子智能體，也可以讓不同用戶端分別開發、測試和審查。在工作台檢視協作訊息、獨立 Git 工作樹與交付結果。
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe"><strong>下載 Windows 安裝程式</strong></a> · <a href="CHANGELOG.md">更新紀錄</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe"><strong>下載 Windows 安裝程式</strong></a> · <a href="CHANGELOG.md">更新紀錄</a>
 </p>
 
 <p align="center">
@@ -117,12 +117,12 @@
 ### Windows 安裝程式
 
 1. 自行安裝 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新終端機執行 `git --version`、`node --version` 和 `npm --version`，確認三者都在 PATH 中。安裝程式不捆綁這些工具。
-2. Windows 雙擊 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe)，點擊 **一鍵安裝**。連線安裝到 `%LOCALAPPDATA%\Hivantoji\app`，自動安裝專案相依套件、偵測用戶端並註冊 MCP。EXE 未簽章，發佈頁提供 SHA-256。也可以雙擊 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Install-Hivantoji.cmd) 使用命令列安裝。
+2. Windows 雙擊 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe)，點擊 **一鍵安裝**。連線安裝到 `%LOCALAPPDATA%\Hivantoji\app`，自動安裝專案相依套件、偵測用戶端並註冊 MCP。EXE 未簽章，發佈頁提供 SHA-256。也可以雙擊 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Install-Hivantoji.cmd) 使用命令列安裝。
 3. **安裝時無需選擇專案。** 首次安裝不會授權任何工作目錄，重裝保留已有授權。協作需要至少一款已登入的用戶端。若未偵測到用戶端，安裝用戶端後重新執行安裝程式。註冊完成後在閒置時重啟用戶端。
 
 ### 升級已有安裝
 
-> **從 v2.3.1 或更早版本升級**　舊版更新器無法跟隨倉庫重新導向。請等任務結束，結束用戶端，從[新版發佈頁](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1)安裝 Hivantoji。請保留原資料目錄。新版預設使用 `~/.hivantoji`，如需沿用原空間，請在安裝前把環境變數 `HIVANTOJI_HOME` 設為原資料目錄的絕對路徑。重啟用戶端並確認新版 MCP 連線正常後，再移除舊項目。
+> **從 v2.3.1 或更早版本升級**　舊版更新器無法跟隨倉庫重新導向。請等任務結束，結束用戶端，從[新版發佈頁](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.2)安裝 Hivantoji。請保留原資料目錄。新版預設使用 `~/.hivantoji`，如需沿用原空間，請在安裝前把環境變數 `HIVANTOJI_HOME` 設為原資料目錄的絕對路徑。重啟用戶端並確認新版 MCP 連線正常後，再移除舊項目。
 
 開啟專案協作空間的「設定 → 版本與更新」，或在安裝目錄執行 `node bin/hivantoji.mjs update`。[檢視升級指南](docs/features/updates.md)
 
@@ -189,6 +189,12 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 ![Hivantoji v2.8.0 嵌入卡片顯示 CSV 匯出任務中的三條成員訊息，使用演示資料](docs/card-28-zh.png)
 
 </details>
+
+## 檔案授權與對話 Skills
+
+在總控的「檔案管理」依名稱或路徑搜尋，選取受管檔案即可調整引用專案。新增的專案預設允許現有及未來的對話讀取，保留的專案沿用原有設定。專案內的「檔案與空間」只顯示該專案的檔案，只能更改對話權限。若只想分享給一個對話，請先在專案內指定對話再上傳。
+
+每份檔案上限為 100 MiB。模型按需讀取受管檔案，手動綁定的 Skill 則隨每輪工作台續聊傳送。桌面原生對話僅供檢視，請開啟對應的用戶端繼續。Windows 首頁按 Ctrl + F 搜尋名稱或目錄，按 Enter 開啟。[查看檔案目錄範例](docs/file-library-282-zh.png)。
 
 <a name="free-workspace"></a>
 
@@ -298,11 +304,12 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
+**v2.8.2 新增** · 總控統一管理檔案與專案授權，專案內可調整對話權限。桌面原生對話唯讀。Windows 首頁可搜尋最近專案。
+
 **v2.8.1 新增** · 可設定新空間的預設目錄。單份資料上限 100 MiB，可依專案與對話授權及撤銷，模型按需讀取。手動綁定的 Skill 隨工作台續聊送出。Diff 支援雙欄行號與行內多行批註，按 Ctrl / Cmd + Enter 儲存。
 
 **v2.8.0 新增** · 工作空間支援群組檢視、模型與思考強度選擇。新增 Kimi Code、OpenCode 及本機 vLLM / Ollama 模型，更新用戶端側欄與 Windows 首頁。
 
-**v2.7.0 新增** · 從總控工作台切換專案、查看待決策事項，用 Ctrl+K 找回舊批次並繼續對話。改善搜尋與多專案載入，修正任務儲存、審批、返工及 Windows 捷徑。 [更新紀錄](CHANGELOG.md)
 
 
 ## 授權說明

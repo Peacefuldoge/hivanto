@@ -1,5 +1,5 @@
 import {extractDocument} from './document-reader.mjs';
-import {addDocument,manageDocument,chatFiles,fileTool,skillsForChat,skillContext} from './chat-files.mjs';
+import {directoryDocuments,manageChatGrants,assignProjects,addDocument,manageDocument,chatFiles,fileTool,skillsForChat,skillContext} from './chat-files.mjs';
 import {localOnly} from './modes.mjs';
 import {clientEnvironment} from './local-model.mjs';
 import {wakeGoal} from './wake.mjs';
@@ -28,7 +28,7 @@ import {taskMaps} from './graph-stats.mjs';
 import {historyIndex} from './history-index.mjs';
 import {desktopHistory,workspaceHistory} from './desktop-history.mjs';
 import {projectId,aggregate,isWorkspaceSession,sessionFields} from './sessions.mjs';
-import {workspaceFor,workspaceInfo,spaceView,spaceCommand,readSharedInput,spaceLocation,addInput,spaces,ensureSpace,findSpace} from './spaces.mjs';
+import {filesOf,workspaceFor,workspaceInfo,spaceView,spaceCommand,readSharedInput,spaceLocation,addInput,spaces,ensureSpace,findSpace} from './spaces.mjs';
 import {projectEntries,manageProject,repositoryKind,privateSpacePath} from './projects.mjs';
 import {remoteSuggestionsReader,buildAutoMergedProjects,listGroups,getGroup,createGroup,renameGroup,addGroupMember,removeGroupMember,deleteGroup,detectGroupSuggestions,confirmSuggestion} from './project-groups.mjs';
 import {aggregateWatchStatus,withWatchFlowers,watchNoticeCounts,getProjectBriefing,generateNarrativeSummary} from './project-bunny.mjs';
@@ -1148,7 +1148,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const name=spParams.get('name');
         if(spParams.has('chat')){
           const chat=spParams.get('chat'),root=targetSpace.executionRoot;
-          if(!normalizeProjectChats(projectHistory(root).rows).some(c=>c.chatId===chat))
+          if(!normalizeProjectChats(projectHistory(root).rows).some(c=>c.chatId===chat&&c.origin==='cli'))
             return json({error:'请选择有效对话'},403);
           const {body,mime}=await extractDocument(name,bytes);
           return json(addDocument(projectId(root),chat,name,body,bytes,mime));
@@ -1262,18 +1262,44 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       }
       // Require a real conversation from this project's server-side history.
       // Never accept a root, file path or a grant from the reply payload.
-      if(route==='hub/file-access'){
+      if(route==='hub/file-library'){
+        const active=spaces().filter(s=>!s.archived);
+        const roots=new Map([...authorizedProjects(),...active].map(p=>[projectId(p.root),p]));
+        const projects=[...roots].map(([key,p])=>({key,id:active.includes(p)?p.id:key,name:p.alias||p.name||basename(p.root)}));
+        if(data.action==='list'){
+          const files=[],unavailable=[];
+          for(const p of projects){
+            try{
+              const ws=workspaceFor(roots.get(p.key).root,roots.get(p.key),'folder');
+              for(const f of filesOf(ws))files.push({...f,owner:p.key,projects:[p.key]});
+            }catch{unavailable.push(p.name);}
+          }
+          return json({projects,files,documents:directoryDocuments(),unavailable});
+        }
+        if(data.action==='assign'){
+          if(!Array.isArray(data.keys)||data.keys.some(k=>!roots.has(k)))return json({error:'项目已失效'},403);
+          return json(assignProjects(data.id,data.keys));
+        }
+        if(data.action==='delete'){
+          const doc=directoryDocuments().find(d=>d.id===data.id);
+          if(!doc)throw Error('文件已移除');
+          return json(manageDocument(doc.owner,'delete',doc.id));
+        }
+        if(data.action!=='convert')throw Error('未知文件操作');
+      }
+      if(route==='hub/file-access'||route==='hub/file-library'){
         const owner=resolveHubProj(data.projectId);
         if(!data.projectId||!owner)return json({error:'无效项目'},403);
         const key=projectId(owner.root);
-        if(data.action==='targets'){
-          const projects=[...authorizedProjects(),...spaces().filter(s=>!s.archived)];
-          return json({projects:projects.map(p=>({id:p.owner!==undefined?p.id:projectId(p.root),key:projectId(p.root),name:p.alias||p.name||basename(p.root)}))});
-        }
+        const globalFiles=route==='hub/file-library';
+        if(data.action==='targets')return json({projects:[{id:data.projectId,key,name:owner.name}]});
+        if(data.action==='owned')return json({files:directoryDocuments(key)});
         let grants;
         if(['save','convert'].includes(data.action)){
           if(!Array.isArray(data.grants)||data.grants.length>200)throw Error('授权列表无效');
           grants=data.grants.map(({project,chat})=>{
+            if(!globalFiles&&project!==data.projectId)throw Error('只能修改本项目的对话权限');
+            if(globalFiles&&chat!=='')throw Error('总控仅分配项目');
             const dest=project&&resolveHubProj(project);
             if(!dest||typeof chat!=='string'||(chat&&!normalizeProjectChats(projectHistory(dest.root).rows).some(c=>c.chatId===chat)))
               throw Error('项目或对话已失效');
@@ -1287,12 +1313,12 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const name=file.slice(7);
           const {body,mime}=await extractDocument(name,bytes);
           if(!readSharedInput(ws,file).equals(bytes))throw Error('资料已更改，请重新操作');
-          const result=addDocument(key,'',name,body,bytes,mime,grants);
+          const result=addDocument(key,'',name,body,bytes,mime,grants,!globalFiles);
           try{spaceCommand(ws,{action:'remove-input',file});}
           catch(err){manageDocument(key,'delete',result.id);throw err;}
           return json(result);
         }
-        return json(manageDocument(key,data.action,data.id,grants));
+        return json(manageChatGrants(key,data.action,data.id,grants));
       }
       if(route==='hub/chat-files'){
         const project=resolveHubProj(data.projectId);
@@ -1301,6 +1327,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const chat=(history.chats??=normalizeProjectChats(history.rows)).find(c=>c.chatId===data.chatId);
         if(!chat)return json({error:'此项目没有该对话'},403);
         try{
+          if(chat.origin==='native'&&!['skills','skill-names','list','read','download'].includes(data.action))
+            return json({error:'桌面原生对话只读'},403);
           if(['skills','skill-names','skill-preview','skill-bind','skill-remove'].includes(data.action)){
             const info=skillsForChat(project.root,projectId(project.root),chat.chatId,data);
             if(chat.origin==='native'&&['skills','skill-names'].includes(data.action)){
@@ -1317,6 +1345,9 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const proj=resolveHubProj(data.projectId);
         if(!proj)return json({error:'项目不存在或未授权'},404);
         const projRows=projectHistory(proj.root).rows;
+        const source=normalizeProjectChats(projRows).find(c=>c.chatId===data.chatId);
+        if(!source||source.origin!=='cli'||data.origin==='native'||data.nativeSessionId||data.continuedFromNative)
+          return json({error:'桌面原生对话只读，请在原客户端继续'},403);
         const batches=projRows.filter(r=>r.sessionId===data.chatId||`${r.origin}:${r.lead}:${r.id}`===data.chatId||r.id===data.chatId)
           .sort((a,b)=>b.activity-a.activity||b.start-a.start);
         const stream=await readChatStream({
@@ -1347,7 +1378,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           if(!original||original.lead!==prepared.lead)return json({error:'对话与 Skill 绑定不匹配'},403);
         }
         const instructions=skills.map(s=>'[本对话指定的 Skill：'+s.name+']\n'+s.body+'\n[Skill 结束]\n').join('');
-        const sourceChat=normalizeProjectChats(projRows).find(c=>c.chatId===prepared.chatId);
+        const sourceChat=source;
         let tool;
         try{
           if(sourceChat&&sourceChat.lead===prepared.lead){

@@ -331,7 +331,7 @@ test('Project Bunny narrative summary requires explicit user confirmation and ne
   assert.equal(invoked,1);
 });
 
-test('unified chat stream and bottom reply box support CLI direct resume and native handover continuation',async t=>{
+test('unified chat stream and bottom reply box support CLI direct resume and read-only native history',async t=>{
   const {projA,tasksFile,openHub}=setupFixture(t);
   await manageProject(['open',projA],async()=>({}));
   const pid=projectId(projA);
@@ -408,7 +408,7 @@ test('unified chat stream and bottom reply box support CLI direct resume and nat
   assert.match(calls[1].prompt,/已收到：请补充边界测试/);
   assert.match(calls[1].prompt,/再加一个空字符串用例/);
 
-  // 2) Desktop-native chat without live injection falls back to handover continuation and dispatches
+  // 2) Native conversations stay read-only, even when a stale client sends CLI origin
   const nativeReply=await post('hub/chat-reply',{
     projectId:pid,
     chatId:nativeChatId,
@@ -417,18 +417,10 @@ test('unified chat stream and bottom reply box support CLI direct resume and nat
     title:'Native DeepSeek Chat',
     prompt:'继续排查内存占用'
   });
-  assert.equal(nativeReply.status,200);
-  assert.equal(nativeReply.body.dispatched,true);
-  assert.equal(nativeReply.body.prepared.mode,'handover_continuation');
-  assert.equal(nativeReply.body.prepared.continuedFromNative,true);
-  assert.equal(nativeReply.body.prepared.badge,'已从原生对话续接');
-  assert.match(nativeReply.body.reply.text,/已收到：继续排查内存占用/);
-  assert.match(calls[2].prompt,/已从原生对话续接/);
-
-  // Continued CLI stream retains both user & assistant turns
-  const continuedStream=await get(`hub/chat-stream?projectId=${pid}&chatId=${encodeURIComponent(nativeChatId)}&origin=cli&lead=deepseek`);
-  assert.equal(continuedStream.status,200);
-  assert.ok(continuedStream.body.items.some(i=>i.kind==='message'&&i.role==='assistant'&&i.text.includes('已收到：继续排查内存占用')));
+  assert.equal(nativeReply.status,403);
+  const spoof=await post('hub/chat-reply',{projectId:pid,chatId:nativeChatId,origin:'cli',prompt:'retry'});
+  assert.equal(spoof.status,403);
+  assert.equal(calls.length,2);
 
   // 3) Provider failure returns explicit 502 error (never silently 200 with dispatched:false)
   shouldFail=true;

@@ -6,7 +6,7 @@
 
 Windows Home and the Hub project creation panel let you choose an existing parent folder for future free workspaces. Existing folders stay in place. Run `node bin/hivantoji.mjs space location` to see the current location. The default is `~/.hivantoji/spaces` unless HIVANTOJI_HOME is set.
 
-Select a shared input and edit its read permissions to move the workspace copy into managed storage. Its old shared path stops working. You can grant access to several projects or conversations. A project grant includes future chats. Clearing all grants keeps the managed copy.
+Select a shared input and edit its read permissions to move the workspace copy into managed storage. Its old shared path stops working. In Hub file management, select a file and change its projects. Each newly selected project includes current and future conversations. Existing restrictions on retained projects stay in place. Within a project you can only change its chat permissions. Clearing them keeps the project reference. Removing the project requires reassignment from the Hub to restore access.
 
 The upload limit is 100 MiB per file. Hub follow-ups support up to eight file requests per turn, with up to four 6,000-character ranges per request. The model must follow the request protocol. Scanned PDFs need OCR first. Windows can extract image text locally. Local vision models can also receive the original image.
 

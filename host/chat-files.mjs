@@ -20,6 +20,12 @@ function store(run){
       if(!migrated())db.exec('CREATE TABLE file_grants(id TEXT,project TEXT,chat TEXT,PRIMARY KEY(id,project,chat)); INSERT INTO file_grants SELECT id,project,chat FROM attachments');
       db.exec('COMMIT');
     }
+    if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='file_projects'").get()){
+      db.exec('BEGIN IMMEDIATE');
+      if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='file_projects'").get())
+        db.exec('CREATE TABLE file_projects(id TEXT,project TEXT,PRIMARY KEY(id,project)); INSERT OR IGNORE INTO file_projects SELECT id,project FROM file_grants');
+      db.exec('COMMIT');
+    }
     return run(db);
   }finally{db.close();}
 }
@@ -88,6 +94,8 @@ function validateName(name){
   if(typeof name!=='string'||!name.trim()||name.length>220||/[\x00-\x1f\\/]/.test(name))throw Error('文件名无效');
 }
 function grant(db,id,grants){
+  db.prepare('DELETE FROM file_projects WHERE id=?').run(id);
+  for(const g of grants)db.prepare('INSERT OR IGNORE INTO file_projects VALUES(?,?)').run(id,g.project);
   db.prepare('DELETE FROM file_grants WHERE id=?').run(id);
   for(const g of grants)db.prepare('INSERT OR IGNORE INTO file_grants VALUES(?,?,?)').run(id,g.project,g.chat);
 }
@@ -99,13 +107,14 @@ function write(fn){
     return result;
   });
 }
-export function addDocument(project,chat,name,body,bytes,mime,grants=[{project,chat}]){
+export function addDocument(project,chat,name,body,bytes,mime,grants=[{project,chat}],local=false){
   validateName(name);
   return write(db=>{
     const id=randomUUID();
     if(!db.prepare('INSERT OR IGNORE INTO attachments VALUES(?,?,?,?,?)').run(id,project,chat,name,body).changes)throw Error('同名文件已存在');
     if(bytes)db.prepare('INSERT INTO originals VALUES(?,?,?)').run(id,mime,bytes);
     grant(db,id,grants);
+    if(local)db.prepare('INSERT OR IGNORE INTO file_projects VALUES(?,?)').run(id,project);
     return {id};
   });
 }
@@ -123,6 +132,47 @@ export function manageDocument(project,action,id,grants){
     return {ok:true};
   });
 }
+// Project membership and the chat subset are independent. An empty chat list
+// must not revoke another project's membership or silently restore a wildcard.
+export function directoryDocuments(project){
+  return store(db=>{
+    const rows=db.prepare('SELECT a.id,a.name,a.project AS owner,coalesce(length(o.bytes),length(cast(a.body AS blob))) AS bytes FROM attachments a LEFT JOIN originals o ON a.id=o.id '+
+      (project?'WHERE EXISTS(SELECT 1 FROM file_projects p WHERE p.id=a.id AND p.project=?) ':'')+'ORDER BY a.rowid DESC').all(...(project?[project]:[]));
+    const refs=db.prepare('SELECT project FROM file_projects WHERE id=?');
+    const count=db.prepare('SELECT count(*) AS n FROM file_grants WHERE id=? AND project=?');
+    return rows.map(row=>project?{id:row.id,name:row.name,bytes:row.bytes,count:count.get(row.id,project).n}
+      :{...row,projects:refs.all(row.id).map(r=>r.project)});
+  });
+}
+
+export function manageChatGrants(project,action,id,grants){
+  return write(db=>{
+    if(!db.prepare('SELECT 1 FROM attachments a WHERE a.id=? AND EXISTS(SELECT 1 FROM file_projects p WHERE p.id=a.id AND p.project=?)').get(id,project))
+      throw Error('文件不属于当前项目');
+    if(action==='grants')return {grants:db.prepare('SELECT project,chat FROM file_grants WHERE id=? AND project=?').all(id,project)};
+    if(action!=='save'||grants.some(g=>g.project!==project))throw Error('只能调整本项目的对话权限');
+    db.prepare('DELETE FROM file_grants WHERE id=? AND project=?').run(id,project);
+
+    for(const g of grants)db.prepare('INSERT OR IGNORE INTO file_grants VALUES(?,?,?)').run(id,project,g.chat);
+    return {ok:true};
+  });
+}
+
+export function assignProjects(id,keys){
+  return write(db=>{
+    if(!db.prepare('SELECT 1 FROM attachments WHERE id=?').get(id))throw Error('找不到文件');
+    const previous=db.prepare('SELECT project FROM file_projects WHERE id=?').all(id).map(r=>r.project);
+    for(const key of previous.filter(k=>!keys.includes(k))){
+      db.prepare('DELETE FROM file_grants WHERE id=? AND project=?').run(id,key);
+      db.prepare('DELETE FROM file_projects WHERE id=? AND project=?').run(id,key);
+    }
+    for(const key of new Set(keys.filter(k=>!previous.includes(k)))){
+      db.prepare('INSERT INTO file_projects VALUES(?,?)').run(id,key);
+      db.prepare("INSERT INTO file_grants VALUES(?,?,'')").run(id,key);
+    }
+    return {ok:true};
+  });
+}
 export function chatFiles(project,chat,{action,id,name,body}){
   if(!project||!chat)throw Error('请选择项目和对话');
   if(action==='add'){
@@ -135,7 +185,7 @@ export function chatFiles(project,chat,{action,id,name,body}){
   if(!file)throw Error('此对话无权读取该文件');
   if(action==='read')return {name:file.name,body:file.body,mime:file.mime,...(file.mime?{image:Buffer.from(file.bytes).toString('base64')}:{})};
   if(action==='download')return {base64:Buffer.from(file.bytes||file.body).toString('base64')};
-  if(project===file.project&&chat===file.chat&&action==='remove')return manageDocument(project,'delete',id);
+  if(project===file.project&&chat===file.chat&&action==='remove')return write(db=>{db.prepare('DELETE FROM file_grants WHERE id=? AND project=? AND chat=?').run(id,project,chat);return {ok:true};});
   throw Error('请在所属项目管理文件');
 }
 

@@ -26,12 +26,13 @@ test('Hub uses probe/open for explicit summaries and keeps desktop and local tur
   await manageProject(['open',root], async () => ({}));
 
   const threadId = randomUUID();
-  const chatId = sessionKey('codex',threadId);
+  const nativeId = sessionKey('codex',threadId);
+  const chatId='workspace:'+'a'.repeat(24);
   const wbChat = sessionKey('workbuddy', randomUUID());
   const db = new DatabaseSync(tasksFile);
   try {
     db.exec('CREATE TABLE tasks(id TEXT PRIMARY KEY, data TEXT NOT NULL)');
-    for (const [sessionId,lead] of [[chatId,'codex'],[wbChat,'workbuddy']]) {
+    for (const [sessionId,lead] of [[nativeId,'codex'],[chatId,'codex'],[wbChat,'workbuddy']]) {
       const id = randomUUID();
       const run = {id,sessionId,start:10,end:50,mode:'solo',status:'done',result:'2 warnings resolved'};
       db.prepare('INSERT INTO tasks VALUES (?,?)').run(id, JSON.stringify({root,lead,goal:'review output',run}));
@@ -92,8 +93,8 @@ test('Hub uses probe/open for explicit summaries and keeps desktop and local tur
   assert.equal((await summary.json()).text,'synthetic answer 1');
   assert.equal(turns[0].spec.id,'workbuddy');
   assert.match(turns[0].prompt,/阶段汇报/);
-  const request = {chatId,lead:'codex',origin:'native',nativeSessionId:threadId,supportsNativeResume:true};
-  const info=action=>post('hub/chat-files',{action,chatId}).then(r=>r.json());
+  const request = {chatId,lead:'codex',origin:'cli'};
+  const info=action=>post('hub/chat-files',{action,chatId:action==='skills'?nativeId:chatId}).then(r=>r.json());
   assert.deepEqual((await info('skills')).nativeSkills,['imagegen','skill-creator']);
   const skill={chatId,name:'editor',body:'manual-skill-523'};
   assert.equal((await post('hub/chat-files',{...skill,action:'skill-bind'})).status,200);
@@ -120,32 +121,30 @@ test('Hub uses probe/open for explicit summaries and keeps desktop and local tur
   assert.match(turns[1].prompt,/private-data-3851/);
   assert.match(turns[1].prompt,/manual-skill-523/);
   assert.equal((await post('hub/chat-files',{chatId,name:'editor',action:'skill-remove'})).status,200);
-  const savedStream=await (await fetch(host.url+'hub/chat-stream?'+new URLSearchParams({projectId:pid,chatId,origin:'native',lead:'codex'}))).json();
+  const savedStream=await (await fetch(host.url+'hub/chat-stream?'+new URLSearchParams({projectId:pid,chatId,origin:'cli',lead:'codex'}))).json();
   assert.ok(savedStream.items.some(m=>m.filesRead?.includes('report.md')));
   assert.ok(savedStream.items.some(m=>m.skills?.includes('editor')));
-  assert.ok(savedStream.items.some(m=>m.nativeSkills?.includes('imagegen')));
+  assert.equal((await post('hub/chat-reply',{chatId:nativeId,origin:'cli',prompt:'blocked'})).status,403);
   assert.equal((await post('hub/chat-files',{action:'remove',id,chatId})).status,200);
   assert.equal((await post('hub/chat-files',{action:'read',id,chatId})).status,403);
   assert.equal(first.status,200);
-  assert.equal((await first.json()).prepared.mode,'handover_continuation');
-  assert.match(turns[1].prompt,/remember prior turn/);
+  assert.equal((await first.json()).prepared.mode,'direct_resume');
+  assert.doesNotMatch(turns[1].prompt,/remember prior turn/);
   assert.match(turns[1].prompt,/2 warnings resolved/);
   assert.equal((await post('hub/chat-reply',{...request,prompt:'second follow-up'})).status,200);
   assert.match(turns[2].prompt,/first follow-up/);
   assert.match(turns[2].prompt,/synthetic answer 2/);
-  const query = new URLSearchParams({projectId:pid,chatId,origin:'native',lead:'codex'});
+  const query = new URLSearchParams({projectId:pid,chatId,origin:'cli',lead:'codex'});
   const stream = await (await fetch(host.url+'hub/chat-stream?'+query)).json();
-  assert.equal(stream.continuedFromNative,true);
+  assert.equal(stream.continuedFromNative,false);
   assert.deepEqual(stream.items.filter(i=>i.kind==='message').map(i=>i.text),[
-    'remember prior turn','noted','noted','first follow-up','synthetic answer 2','second follow-up','synthetic answer 3'
+    'first follow-up','synthetic answer 2','second follow-up','synthetic answer 3'
   ]);
   assert.equal(readFileSync(file,'utf8'),rollout);
   const wb = await post('hub/chat-reply',{chatId:wbChat,origin:'native',lead:'workbuddy',prompt:'check again'});
-  assert.equal(wb.status,200);
-  assert.match(turns[3].prompt,/review output/);
-  assert.match(turns[3].prompt,/2 warnings resolved/);
-  assert.doesNotMatch(turns[2].prompt+turns[3].prompt,/private-data-3851|manual-skill-523/);
-  assert.equal(closed,5);
+  assert.equal(wb.status,403);
+  assert.doesNotMatch(turns[2].prompt,/private-data-3851|manual-skill-523/);
+  assert.equal(closed,4);
 });
 
 test('a failed text turn closes the client and propagates its error', async () => {

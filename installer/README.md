@@ -16,7 +16,7 @@
 
 首页横幅使用与工作空间相同的项目小兔。动画资源随程序打包，启动时无需联网。Windows 关闭菜单动画或开启高对比度时，横幅保持静止。
 
-![v2.8.0 首页，演示数据](home-zh.png)
+![v2.8.2 首页，演示数据](home-zh.png)
 
 [英文首页](home-en.png)
 
@@ -37,3 +37,5 @@ Get-FileHash .\dist\Hivantoji-Setup.exe -Algorithm SHA256
 图标来自 [兔耳花](../docs/hivantoji.svg)，安装横幅来自 [Watch 小兔与落日花园](../docs/hivantoji-hero.svg)。构建时在本机渲染并嵌入 EXE。图形适用[品牌授权](../BRAND_LICENSE.md)。
 
 在 `dist` 目录下使用 `Hivantoji-Setup.exe --preview zh` 或 `Hivantoji-Setup.exe --preview en` 可生成安装窗口预览。使用 `--preview-home zh` 或 `--preview-home en` 可生成首页预览图。运行 `Hivantoji-Setup.exe --preview-ui zh` 或 `Hivantoji-Setup.exe --preview-ui en` 可以并排查看安装和首页窗口。预览只使用演示数据，不执行安装或修改授权。
+
+在首页按 Ctrl + F 搜索名称或目录，按 Enter 打开匹配项。首页动画幅度已调低，并遵循系统动画设置。

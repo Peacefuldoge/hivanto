@@ -60,6 +60,8 @@ try{
   assert.equal(await page.locator('#spacePreview').textContent(),'<b>Preview as text</b>');
   assert.equal(await page.locator('#spacePreview b').count(),0);
   const name=english?'Study design':'研究方案';
+  await page.locator('#spaceDrawer').screenshot({path:'dist/project282.png'});
+  await page.click('#spaceSettings > summary');
   await page.locator('#spaceName').fill(name);
   await page.locator('#spaceRename').click();
   await page.waitForFunction(n=>document.querySelector('#projectName').textContent===n,name);
@@ -74,6 +76,8 @@ try{
   await page.waitForFunction(()=>document.querySelector('#spaceMessage').textContent.endsWith('1'));
   assert.equal(readFileSync(join(target,readdirSync(target)[0],'plan.md'),'utf8'),'<b>Preview as text</b>');
   await page.setViewportSize({width:390,height:760});
+  await page.locator('#spaceDrawer').evaluate(el=>el.scrollTop=0);
+  await page.locator('#spaceDrawer').screenshot({path:'dist/narrow282.png'});
   assert.equal(await page.locator('#spaceDrawer').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:1240,height:850});

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#lesen"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1"><img alt="Hivantoji v2.8.1" src="https://img.shields.io/badge/Hivantoji-v2.8.1-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.2"><img alt="Hivantoji v2.8.2" src="https://img.shields.io/badge/Hivantoji-v2.8.2-6944c8?style=flat-square"></a>
   <a href="#pemasangan-dan-naik-taraf"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,7 +17,7 @@
 Mulakan dalam **Codex, Antigravity, DeepSeek Harness, WorkBuddy, Kimi Code atau OpenCode**. Gunakan ejen terbina dalam klien semasa atau bahagikan pelaksanaan, ujian dan semakan merentas beberapa klien. Pantau perbualan, setiap Git worktree terasing dan perubahan kod sebelum menerima penyerahan.
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe"><strong>Muat turun untuk Windows</strong></a> · <a href="CHANGELOG.md">Log perubahan</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe"><strong>Muat turun untuk Windows</strong></a> · <a href="CHANGELOG.md">Log perubahan</a>
 </p>
 
 <p align="center">
@@ -116,12 +116,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Pemasang Windows
 
 1. Pasang [Git](https://git-scm.com/downloads) dan [Node.js 22.16+](https://nodejs.org/) (termasuk npm). Sahkan `git --version`, `node --version` dan `npm --version` dalam terminal baharu. Pemasang tidak menyertakan alat ini.
-2. Pada Windows, klik dua kali [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Hivantoji-Setup.exe) dan klik **Install**. Ia memuat turun Hivantoji ke `%LOCALAPPDATA%\Hivantoji\app`, memasang kebergantungan, mengesan klien dan mendaftar MCP (EXE tidak ditandatangani; SHA-256 disediakan di halaman keluaran). Alternatif baris arahan [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.1/Install-Hivantoji.cmd) turut tersedia.
+2. Pada Windows, klik dua kali [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe) dan klik **Install**. Ia memuat turun Hivantoji ke `%LOCALAPPDATA%\Hivantoji\app`, memasang kebergantungan, mengesan klien dan mendaftar MCP (EXE tidak ditandatangani; SHA-256 disediakan di halaman keluaran). Alternatif baris arahan [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Install-Hivantoji.cmd) turut tersedia.
 3. **Tiada projek perlu dipilih semasa pemasangan.** Pemasangan baharu tidak memberi kebenaran kepada mana-mana folder kerja, dan pemasangan semula mengekalkan kebenaran sedia ada. Sekurang-kurangnya satu klien yang dilog masuk diperlukan. Mulakan semula klien setelah pendaftaran selesai.
 
 ### Naik taraf pemasangan sedia ada
 
-> **Naik taraf daripada v2.3.1 atau lebih awal?** Pengemas kini lama tidak dapat mengikuti lencongan repositori. Tunggu tugasan selesai, tutup klien dan pasang daripada [keluaran baharu](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.1). Direktori data lama dikekalkan. Laluan lalai ialah `~/.hivantoji`; untuk mengekalkan ruang lama, tetapkan pemboleh ubah persekitaran `HIVANTOJI_HOME` ke laluan mutlak direktori lama sebelum pemasangan.
+> **Naik taraf daripada v2.3.1 atau lebih awal?** Pengemas kini lama tidak dapat mengikuti lencongan repositori. Tunggu tugasan selesai, tutup klien dan pasang daripada [keluaran baharu](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.2). Direktori data lama dikekalkan. Laluan lalai ialah `~/.hivantoji`; untuk mengekalkan ruang lama, tetapkan pemboleh ubah persekitaran `HIVANTOJI_HOME` ke laluan mutlak direktori lama sebelum pemasangan.
 
 Buka **Settings → Version and updates** dalam Project Workspace atau jalankan `node bin/hivantoji.mjs update` dalam direktori pemasangan. [Panduan naik taraf](docs/features/updates.en.md)
 
@@ -188,6 +188,12 @@ Membuka semula projek yang sama akan menggunakan semula perkhidmatan latar belak
 ![Contoh Inline Card v2.8.0 bagi eksport CSV](docs/card-28-en.png)
 
 </details>
+
+## Akses fail dan Skills mengikut perbualan
+
+Dalam pengurusan fail Hab, cari nama atau laluan dan pilih fail terurus untuk menukar projek yang berkongsi fail itu. Projek baharu yang dipilih memberi akses kepada perbualan semasa dan akan datang. Had sedia ada bagi projek lain dikekalkan. Dalam projek, hanya fail projek itu dipaparkan dan anda hanya boleh mengubah akses perbualan. Untuk berkongsi dengan satu perbualan sahaja, pilih perbualan itu sebelum memuat naik fail.
+
+Had setiap fail ialah 100 MiB. Model membaca fail apabila perlu. Skill yang ditetapkan secara manual dihantar bersama setiap mesej susulan dalam Hab. Perbualan desktop hanya boleh dibaca. Buka aplikasi asal untuk menyambungnya. Di halaman utama Windows, tekan Ctrl + F untuk mencari nama atau laluan dan Enter untuk membuka hasil carian. [Contoh direktori fail](docs/file-library-282-zh.png)
 
 <a name="free-workspace"></a>
 
@@ -284,11 +290,12 @@ Panduan ciri terperinci tersedia dalam bahasa Inggeris dan Cina Ringkas.
 
 ## Keluaran terkini
 
+**New in v2.8.2** · Urus fail dan akses projek melalui hab. Tetapkan akses perbualan dalam projek. Perbualan aplikasi desktop hanya boleh dibaca.
+
 **New in v2.8.1** · Pilih folder lalai untuk ruang kerja baharu. Beri atau tarik balik akses mengikut projek atau perbualan untuk fail sehingga 100 MiB setiap satu. Model membaca fail apabila perlu. Skill yang dipilih disertakan dalam setiap mesej susulan. Bandingkan nombor baris lama dan baharu serta simpan komen berbilang baris dengan Ctrl / Cmd + Enter.
 
 **New in v2.8.0** · Hab kini mengumpulkan projek dan membolehkan anda memilih model serta tahap penaakulan. Sokongan untuk Kimi Code, OpenCode dan model setempat vLLM atau Ollama ditambah. Panel sisi dan halaman utama Windows turut dikemas kini.
 
-**New in v2.7.0** · Tukar projek dan semak keputusan tertunda dalam hab ruang kerja. Gunakan Ctrl+K untuk mencari kelompok lama dan menyambung perbualan. Carian dan pemuatan projek kini lebih pantas. Masalah penyimpanan, kelulusan, kerja semula dan pintasan Windows telah dibaiki. [Log perubahan](CHANGELOG.md)
 
 
 ## Lesen

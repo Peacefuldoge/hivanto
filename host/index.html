@@ -55,6 +55,7 @@
       <small id="sidebarGroupHint">勾选 2 个及以上项目/空间合并为组</small>
     </div>
     <div id="hubProjectList"></div>
+    <button id="libraryOpen" type="button"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3zM3 12h18"/></svg>文件管理</button>
     <button id="openProjectCreate" type="button" class="hub-primary-btn">+ 新建或导入项目</button>
   </div>
   <div id="projectSidebar">
@@ -156,16 +157,13 @@
         <span>桌面原生对话 · 请在原客户端继续（工作空间只读查看）</span>
         <div class="row">
           <button id="openNativeClientBtn" type="button">打开客户端</button>
-          <button id="unlockNativeReplyBtn" type="button">带摘要新开 CLI 续聊</button>
         </div>
         <output id="nativeContinueStatus" role="status"></output>
       </div>
-      <form id="chatReplyForm" class="chat-reply-form">
+      <form hidden id="chatReplyForm" class="chat-reply-form">
         <div class="chat-reply-meta">
           <span id="chatReplyHint"></span>
           <div class="row">
-            <span id="chatHandoverBadge" class="hub-tag hub-tag-handover" hidden>已从原生对话续接</span>
-            <button id="cancelNativeReplyBtn" type="button" class="hub-cancel-reply" hidden>返回只读</button>
           </div>
         </div>
         <div id="replyTools" hidden>
@@ -215,10 +213,11 @@
   <section class="skillBody">
     <strong id="grantName" translate="no"></strong>
     <small id="grantWarning">保存后将共享副本移入受管存储，原共享路径失效，外部原件保留。</small>
+    <section id="projectChecks" hidden></section>
     <select id="grantProject" aria-label="项目" translate="no"></select>
     <select id="grantChat" aria-label="对话" translate="no"></select>
     <button id="grantAdd">添加授权范围</button>
-    <div class="row"><strong>可读取的项目和对话</strong><button id="grantClear">清空授权</button></div>
+    <div class="row"><strong id="grantLabel">可读取的对话</strong><button id="grantClear">清空授权</button></div>
     <section id="grantList" translate="no"></section>
     <small>保存后立即对后续访问生效。无法撤回已发送给模型或已下载的内容。</small>
     <output id="grantStatus" role="status"></output>
@@ -228,17 +227,9 @@
 <dialog id="spaceDrawer" aria-labelledby="spaceTitle">
   <div class="drawerHead"><h2 id="spaceTitle">文件与空间</h2><button data-close aria-label="关闭">×</button></div>
   <section class="spaceBody">
-    <label for="spaceName">空间名称</label>
-    <div><input id="spaceName" maxlength="80" autocomplete="off"><button id="spaceRename">重命名</button></div>
-    <details id="bindingOptions">
-      <summary>对话与项目关联</summary>
-      <label for="spacePolicy">后续批次</label>
-      <div><select id="spacePolicy"></select><button id="spaceBind">应用绑定</button></div>
-      <p>切换只影响后续批次。原任务继续使用原目录。</p>
-    </details>
-    <div><strong>空间文件</strong><button id="spaceInput">添加资料</button><button id="spaceReload">刷新</button></div>
+    <div class="fileBar"><strong id="fileLocation" translate="no"></strong><select id="libraryDestination" aria-label="上传到项目" hidden></select><button id="spaceInput">添加资料</button><button id="spaceReload">刷新</button></div>
     <input type="file" multiple id="spaceUpload" hidden>
-    <section id="managedSection" hidden><strong>受管资料 · 点击修改权限</strong><section id="managedFiles" translate="no"></section></section>
+    <details id="uploadOptions"><summary>导入选项与对话资料</summary>
     <section id="chatFileScope" hidden>
       <label for="filePermission">新资料读取权限</label>
       <select id="filePermission"><option value="chat">仅当前对话</option><option value="space">整个工作空间</option></select>
@@ -250,11 +241,20 @@
     </section>
     <button id="fileDrop" type="button">拖放文件到这里，或点击多选 · 每份 ≤ 100 MiB</button>
     <small>空间共享资料会插入本机路径，客户端需有读取权限。受管资料由获授权的对话按需读取。</small>
-    <div><input type="search" id="fileSearch" placeholder="搜索文件名或路径" aria-label="搜索文件名或路径">
-      <select id="fileArea" aria-label="文件类型"><option value="">全部文件</option><option value="inputs">导入资料</option><option value="outputs">成果</option><option value="members">成员文件</option><option value="shared">共享</option><option value="runs">批次</option></select>
+    </details>
+    <div class="fileFilter"><input type="search" id="fileSearch" placeholder="搜索文件名或路径" aria-label="搜索文件名或路径">
+      <select id="fileArea" aria-label="文件类型"><option value="">全部文件</option><option value="managed">受管资料</option><option value="inputs">导入资料</option><option value="outputs">成果</option><option value="members">成员文件</option><option value="shared">共享</option><option value="runs">批次</option></select>
       <small id="fileCount"></small></div>
     <output id="spaceMessage" role="status" translate="no"></output>
-    <ul id="spaceFiles" translate="no"></ul>
+    <section class="directory">
+      <nav id="folderTree" aria-label="文件目录"></nav>
+      <section id="directoryGrid">
+        <header><span>名称</span><span>类型</span><span>大小</span><span id="scopeLabel">所在目录</span></header>
+        <ul id="managedFiles" translate="no"></ul>
+        <ul id="spaceFiles" translate="no"></ul>
+        <p id="noFiles" hidden>没有匹配的文件</p>
+      </section>
+    </section>
     <section id="fileTools" hidden>
       <strong id="selectedFile" translate="no"></strong>
       <div><button id="insertFile">引用资料</button><button id="copyPath">复制路径</button><button id="downloadFile">下载</button><button id="fileAccess">读取权限</button><button id="editFile">重命名</button><button id="removeFile">移除副本</button></div>
@@ -267,8 +267,18 @@
       <div><select id="spaceTarget" translate="no"></select><button id="spaceImport">导入成果</button></div>
       <p>仅复制所选成果到新目录，保留原文件。</p>
     </section>
+    <details id="spaceSettings"><summary>空间设置与历史</summary>
+    <label for="spaceName">空间名称</label>
+    <div><input id="spaceName" maxlength="80" autocomplete="off"><button id="spaceRename">重命名</button></div>
+    <details id="bindingOptions">
+      <summary>对话与项目关联</summary>
+      <label for="spacePolicy">后续批次</label>
+      <div><select id="spacePolicy"></select><button id="spaceBind">应用绑定</button></div>
+      <p>切换只影响后续批次。原任务继续使用原目录。</p>
+    </details>
     <section id="spacePaths"><small>工作目录</small><code id="executionPath" translate="no"></code><small>资料存放位置</small><code id="storagePath" translate="no"></code></section>
     <details><summary>空间批次记录</summary><ol id="spaceRuns"></ol></details>
+    </details>
   </section>
 </dialog>
 <dialog id="guardDrawer" aria-labelledby="guardTitle">

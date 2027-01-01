@@ -639,7 +639,6 @@ const workspace=(()=>{
   let sidebarGroupMode=false;
   const selectedGroupMembers=new Map(); // `${type}:${key}` -> {type, key, name}
   const collapsedGroups=new Set(),filteredCollapsed=new Set(),editingGroups=new Set();
-  const unlockedNativeChats=new Set();
 
   function renderInlineMd(parent,text){
     const re=/(`[^`\n]+`|\*\*[^*\n]+\*\*|~~[^~\n]+~~|\*[^*\n]+\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))/g;
@@ -783,13 +782,10 @@ const workspace=(()=>{
   }
 
   function updateComposerVisibility(chat){
-    const isNative=Boolean(chat&&chat.origin==='native'&&!chat.continuedFromNative);
-    const isNativeUnlocked=isNative&&unlockedNativeChats.has(chat.chatId);
-    const isNativeLocked=isNative&&!isNativeUnlocked;
-    const nativeBar=$('nativeContinueBar'),form=$('chatReplyForm'),openBtn=$('openNativeClientBtn'),st=$('nativeContinueStatus'),cancelBtn=$('cancelNativeReplyBtn');
-    if(nativeBar)nativeBar.hidden=!isNativeLocked;
-    if(form)form.hidden=!chat||isNativeLocked;
-    if(cancelBtn)cancelBtn.hidden=!isNativeUnlocked;
+    const native=chat?.origin==='native';
+    const openBtn=$('openNativeClientBtn'),st=$('nativeContinueStatus');
+    $('nativeContinueBar').hidden=!native;
+    $('chatReplyForm').hidden=!chat||native;
     if(openBtn&&chat){
       const label=chat.leadLabel||({codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy',kimi:'Kimi Code',opencode:'OpenCode'})[chat.lead]||chat.lead||'客户端';
       openBtn.textContent='打开 '+label;
@@ -1539,10 +1535,10 @@ const workspace=(()=>{
   }
   async function refreshSkills(){
     const epoch=++skillEpoch,button=$('chatSkills'),scope=chatScope();
-    button.hidden=!scope;
+    button.hidden=!scope||activeChat?.origin==='native';
     button.textContent='Skills';
     button.title='管理对话 Skills';
-    if(!scope)return;
+    if(button.hidden)return;
     try{
       const {names,nativeSkills=[]}=await api('hub/chat-files',{...scope,action:'skill-names'});
       if(epoch!==skillEpoch)return;
@@ -1650,12 +1646,10 @@ const workspace=(()=>{
     input.disabled=$('chatReplySend').disabled=false;
     $('chatReplyStatus').textContent='';
     $('chatStreamWarning').hidden=true;
-    $('chatHandoverBadge').hidden=true;
     workspace.clearReplyModel?.();
     $('chatStreamHeader').replaceChildren();
     $('chatStreamMessages').replaceChildren();
     controllers.get('stream')?.abort();
-    unlockedNativeChats.clear();
     activeChat=null;
     void refreshSkills();
     streamSignature='';
@@ -1672,6 +1666,7 @@ const workspace=(()=>{
     }else if(activeChat?.continuedFromNative)chat={...chat,continuedFromNative:true};
     const changed=key!==chatKey(activeChat);
     activeChat=chat;
+    updateComposerVisibility(chat);
     if(changed)void refreshSkills();
     showAttachments(key);
   }
@@ -2128,14 +2123,8 @@ const workspace=(()=>{
       warn.hidden=!stream.warning;
       warn.textContent=stream.warning||'';
     }
-    workspace.showReplyModel(stream);
-    const hint=$('chatReplyHint'),badge=$('chatHandoverBadge');
-    if(hint){
-      hint.textContent=stream.origin==='cli'
-        ?'CLI 托管会话 · 续聊时携带近期对话上下文'
-        :'桌面原生会话 · 携带历史摘要通过 CLI 续聊，不会写入原桌面会话';
-    }
-    if(badge)badge.hidden=!activeChat?.continuedFromNative;
+    if(stream.origin!=='native')workspace.showReplyModel(stream);
+    $('chatReplyHint').textContent='工作台对话 · 续聊时携带近期对话上下文';
     updateComposerVisibility(activeChat||{chatId:stream.chatId,origin:stream.origin});
 
     box.replaceChildren();
@@ -2502,6 +2491,10 @@ const workspace=(()=>{
     });
     $('wsOpenSources')?.addEventListener('click',()=>loadSourcesDrawer());
     $('wsRefreshQuotas')?.addEventListener('click',()=>loadQuotasLazy(true));
+    $('libraryOpen').onclick=()=>{
+      $('spaceDrawer').showModal();
+      loadSpace(null,null,null,null,true).catch(e=>$('spaceMessage').textContent=e.message);
+    };
     $('openProjectCreate')?.addEventListener('click',openProjectCreate);
     $('quickForm').onsubmit=async e=>{
       e.preventDefault();
@@ -2578,26 +2571,12 @@ const workspace=(()=>{
       }
     });
 
-    $('unlockNativeReplyBtn')?.addEventListener('click',()=>{
-      if(!activeChat)return;
-      unlockedNativeChats.add(activeChat.chatId);
-      updateComposerVisibility(activeChat);
-      $('chatReplyInput')?.focus();
-    });
-    $('cancelNativeReplyBtn')?.addEventListener('click',()=>{
-      if(!activeChat)return;
-      unlockedNativeChats.delete(activeChat.chatId);
-      if($('chatReplyInput'))$('chatReplyInput').value='';
-      if($('chatReplyStatus'))$('chatReplyStatus').textContent='';
-      updateComposerVisibility(activeChat);
-    });
-
     $('chatReplyForm')?.addEventListener('submit',async e=>{
       e.preventDefault();
       const input=$('chatReplyInput'),status=$('chatReplyStatus'),box=$('chatStreamMessages');
       const prompt=(input?.value||'').trim();
       const chat=activeChat,key=chatKey(chat);
-      if(!prompt||!chat||pendingReplies.has(key)||$('chatReplyForm').hidden)return;
+      if(!prompt||!chat||chat.origin==='native'||pendingReplies.has(key)||$('chatReplyForm').hidden)return;
       const goal=wakeGoal(prompt);
       if(goal!==null){
         if(replyFiles.get(key)?.size){status.textContent='仅当前对话的资料不能转给协作任务';return;}
@@ -2675,21 +2654,12 @@ const workspace=(()=>{
         for(const name of res.reply?.filesRead||[])aMeta.append(mk('span','hub-tag','已读取 · '+name));
         skillTags(aMeta,res.reply?.skills);
         if(res.reply?.model)workspace.showReplyModel({lead:chat.lead,selection:res.reply});
-        if(res.prepared?.continuedFromNative){
-          aMeta.append(mk('span','hub-tag hub-tag-handover','已从原生对话续接'));
-        }
         const aBody=mk('div');
         renderRichText(aBody,res.reply?.text||'');
         pendingBubble.append(aMeta,aBody);
         if(box)box.scrollTop=box.scrollHeight;
 
-        if(res.prepared?.continuedFromNative){
-          // Keep the native origin for merged history. Only the CLI continuation is writable.
-          activeChat.continuedFromNative=true;
-          $('chatHandoverBadge').hidden=false;
-          updateComposerVisibility(activeChat);
-        }
-        status.textContent=res.prepared?.badge?('已回复 · '+res.prepared.badge):'已回复';
+        status.textContent='已回复';
       }catch(err){
         if(key!==chatKey(activeChat)){
           drafts.set(key,prompt);

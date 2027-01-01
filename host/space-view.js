@@ -1,7 +1,7 @@
 'use strict';
 // Only the local control surface can change the binding. Embedded cards remain read-only.
 let spaceGeneration=0;
-async function loadSpace(previewFile,field,project,chat){
+async function loadSpace(previewFile,field,project,chat,globalFiles=false){
   const generation=++spaceGeneration;
   const scope=workspace.scopePath('space');
   const current=()=>generation===spaceGeneration&&scope===workspace.scopePath('space')&&$('spaceDrawer').open;
@@ -14,6 +14,146 @@ async function loadSpace(previewFile,field,project,chat){
     return api(scoped('space'),data);
   };
   const area=$('fileArea'),search=$('fileSearch'),tools=$('fileTools'),image=$('fileImage');
+  const destination=$('libraryDestination'),folderTree=$('folderTree'),managed=$('managedFiles');
+  const drawer=$('spaceDrawer');
+  drawer.classList.toggle('library',!!globalFiles);
+  drawer.scrollTop=0;
+  $('spaceSettings').open=false;
+  $('spaceSettings').hidden=!!globalFiles||!!field;
+  $('uploadOptions').open=!!field;
+  $('uploadOptions').querySelector('summary').textContent=globalFiles?'拖放上传 · 每份最多 100 MiB':'导入选项与对话资料';
+  $('spaceInput').disabled=false;
+  $('spaceTitle').textContent=text(globalFiles?'文件管理':'文件与空间');
+  $('scopeLabel').textContent=globalFiles?'引用项目':'所在目录';
+  destination.hidden=!globalFiles;
+  destination.replaceChildren();
+  $('fileLocation').textContent=globalFiles?'全部项目':'';
+  $('copyOutputs').hidden=true;
+  managed.replaceChildren();folderTree.replaceChildren();
+  let library,folder='';
+  const make=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
+  const rows=()=>[...managed.children,...list.children];
+  const libraryApi=(action,extra)=>api('hub/file-library',{action,...extra});
+  const labelOf=k=>library?.projects.find(p=>p.key===k)?.name||'不可用项目';
+  function decorate(li,btn,item,detail){
+    const name=item.name||item.file.split('/').pop();
+    const type=name.includes('.')?name.split('.').pop().toUpperCase():'文件';
+    const badge=make('span',type);
+    badge.className='fileKind';
+    badge.title=type;
+    const info=make('span',detail);
+    info.className='references';
+    info.title=detail;
+    li.dataset.terms=[name,detail,item.file||'',type,item.owner?labelOf(item.owner):''].join(' ').toLowerCase();
+    li.dataset.keys=JSON.stringify(item.projects||[]);
+    btn.classList.add('fileName');
+    btn.title=item.file||name;
+    btn.textContent=name;
+    const cell=make('section','');
+    cell.className='nameCell';
+    cell.append(...li.childNodes,btn);
+    li.append(cell,badge,make('small',format(item.bytes)),info);
+  }
+  function tree(){
+    folderTree.replaceChildren();
+    const options=globalFiles?[['','全部项目'],...library.projects.map(p=>[p.key,p.name])]:
+      [...area.options].map(o=>[o.value,o.text]);
+    const counts=new Map();
+    for(const row of rows()){
+      const ids=globalFiles?JSON.parse(row.dataset.keys):[row.dataset.path.split('/')[0]];
+      for(const id of ids)counts.set(id,(counts.get(id)||0)+1);
+    }
+    for(const [id,label] of options){
+      const b=make('button','');b.type='button';
+      b.title=label;b.dataset.folder=id;
+      b.append(make('span',label),make('small',id?counts.get(id)||0:rows().length));
+      b.onclick=()=>{
+        if(globalFiles){
+          folder=id;
+          destination.value=library.projects.find(p=>p.key===id)?.id||'';
+        }else area.value=id;
+        filter();
+      };
+      folderTree.append(b);
+    }
+    filter();
+  }
+  function drawManaged(files){
+    managed.replaceChildren();
+    for(const item of files){
+      const li=make('li',''),btn=make('button','');
+      li.dataset.path='managed/'+item.name;
+      const detail=globalFiles?item.projects.map(labelOf).join('、')||'未分配':'受管资料 · 授权 '+item.count;
+      decorate(li,btn,item,detail);
+      btn.setAttribute('aria-label',item.name+' · '+detail+' · 修改权限');
+      btn.onclick=()=>editAccess(item).catch(e=>message.textContent=e.message);
+      managed.append(li);
+    }
+  }
+  async function globalView(){
+    const data=await libraryApi('list');
+    if(!current())return;
+    library=data;
+    const last=destination.value;
+    destination.replaceChildren(new Option('选择上传项目',''),...data.projects.map(p=>new Option(p.name,p.id)));
+    if(data.projects.some(p=>p.id===last))destination.value=last;
+    drawManaged(data.documents);
+    list.replaceChildren();
+    for(const item of data.files){
+      const li=make('li',''),button=make('button','');
+      li.dataset.path=item.file;
+      const p=data.projects.find(p=>p.key===item.owner);
+      const isInput=item.file.startsWith('inputs/');
+      decorate(li,button,item,p.name);
+      button.title=p.name+' / '+item.file;
+      button.onclick=async()=>{
+        try{
+          if(isInput)return await editAccess({...item,name:item.file.slice(7)});
+          reset();li.classList.add('selected');
+          const ticket=selection;
+          const value=await api('space?projectId='+encodeURIComponent(p.id),{action:'preview',file:item.file});
+          if(!current()||ticket!==selection)return;
+          preview.textContent=value.text;preview.hidden=false;preview.scrollIntoView({block:'nearest'});
+        }catch(e){message.textContent=e.message;}
+      };
+      list.append(li);
+    }
+    if(data.unavailable.length)message.textContent='未能读取：'+data.unavailable.join('、');
+    tree();
+  }
+  function projectAccess({id,name,projects=[],owner:key,file}){
+    const modal=$('accessDialog'),box=$('projectChecks'),status=$('grantStatus');
+    box.hidden=false;
+    box.replaceChildren();
+    $('grantHeading').textContent='项目读取权限';
+    $('grantName').textContent=name+' · 来源 '+labelOf(key);
+    $('grantLabel').textContent='新授权默认包含全部对话，已有对话限制保留';
+    $('grantWarning').hidden=!file;
+    $('grantList').replaceChildren();status.textContent='';
+    for(const control of ['grantProject','grantChat','grantAdd'])$(control).hidden=true;
+    for(const p of library.projects){
+      const label=make('label',''),check=document.createElement('input');
+      check.type='checkbox';check.value=p.key;check.checked=projects.includes(p.key);
+      label.append(check,make('span',p.name+' · '+p.id.slice(0,8)));box.append(label);
+    }
+    $('grantClear').onclick=()=>{for(const check of box.querySelectorAll('input'))check.checked=false;};
+    $('grantDelete').hidden=!id;
+    async function save(remove){
+      if(remove&&!confirm('删除此受管副本并撤销全部授权？'))return;
+      const keys=[...box.querySelectorAll('input:checked')].map(c=>c.value);
+      $('grantSave').disabled=true;
+      try{
+        const projectId=k=>library.projects.find(p=>p.key===k).id;
+        if(file)await libraryApi('convert',{projectId:projectId(key),file,grants:keys.map(k=>({project:projectId(k),chat:''}))});
+        else await libraryApi(remove?'delete':'assign',{id,keys});
+        modal.close();await globalView();message.textContent=remove?'已删除':'已更新项目授权';
+      }catch(e){status.textContent=e.message;}
+      finally{$('grantSave').disabled=false;}
+    }
+    $('grantSave').onclick=()=>save(false);
+    $('grantDelete').onclick=()=>save(true);
+    modal.showModal();
+  }
   search.value=area.value='';
   let selection=0;
   function reset(){
@@ -21,7 +161,7 @@ async function loadSpace(previewFile,field,project,chat){
     tools.hidden=preview.hidden=image.hidden=$('renameRow').hidden=true;
     image.removeAttribute('src');
     preview.textContent='';
-    for(const row of list.children)row.classList.remove('selected');
+    for(const row of rows())row.classList.remove('selected');
   }
   reset();
   list.replaceChildren();
@@ -29,12 +169,14 @@ async function loadSpace(previewFile,field,project,chat){
     reset();
     const query=search.value.trim().toLowerCase();
     let count=0;
-    for(const row of list.children){
+    for(const row of rows()){
       const path=row.dataset.path;
-      row.hidden=!!((area.value&&!path.startsWith(area.value+'/'))||!path.toLowerCase().includes(query));
+      row.hidden=!!((area.value&&!path.startsWith(area.value+'/'))||!row.dataset.terms.includes(query)||(folder&&!JSON.parse(row.dataset.keys).includes(folder)));
       if(!row.hidden)count++;
     }
-    $('fileCount').textContent=count+' / '+list.children.length;
+    $('fileCount').textContent=count+' / '+rows().length;
+    $('noFiles').hidden=count>0;
+    for(const b of folderTree.children)b.setAttribute('aria-pressed',String(b.dataset.folder===(globalFiles?folder:area.value)));
   }
   area.onchange=search.oninput=filter;
   const format=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(1)+' MiB';
@@ -107,10 +249,10 @@ async function loadSpace(previewFile,field,project,chat){
   const permission=$('filePermission'),privateList=$('privateFiles');
   $('fileSkills').hidden=!chat;
   $('fileSkills').onclick=()=>workspace.manageSkills(chat);
-  $('managedSection').hidden=true;
+
   $('managedFiles').replaceChildren();
   const manager=!field,chooser=$('fileChat');
-  $('chatFileScope').hidden=!chat&&!manager;
+  $('chatFileScope').hidden=globalFiles||(!chat&&!manager);
   chooser.hidden=true;
   chooser.disabled=false;
   chooser.replaceChildren(new Option(text('选择对话'),''));
@@ -157,7 +299,7 @@ async function loadSpace(previewFile,field,project,chat){
         $('spaceDrawer').close();
         field.focus();
       });
-      if(owned)button('权限',()=>editAccess({id,name}));
+      if(manager||owned)button('权限',()=>editAccess({id,name}));
       button('下载',async()=>{
         const {base64}=await personal('download',{id});
         const link=document.createElement('a');
@@ -187,17 +329,16 @@ async function loadSpace(previewFile,field,project,chat){
     if(!manager)return;
     const {files}=await access('owned');
     if(!current())return;
-    const box=$('managedFiles');
-    box.replaceChildren();
-    box.hidden=!files.length;
-    for(const item of files){
-      const button=document.createElement('button');
-      button.textContent=item.name+' · 授权 '+item.count;
-      button.onclick=()=>editAccess(item).catch(e=>message.textContent=e.message);
-      box.append(button);
-    }
+    drawManaged(files);
   }
-  async function editAccess({id,name,file}){
+  async function editAccess(item){
+    if(globalFiles)return projectAccess(item);
+    const {id,name,file}=item;
+    $('projectChecks').hidden=true;
+    $('grantProject').hidden=true;
+    $('grantChat').hidden=$('grantAdd').hidden=false;
+    $('grantLabel').textContent='本项目可读取的对话';
+    $('grantHeading').textContent='对话读取权限';
     const modal=$('accessDialog'),projects=$('grantProject'),chats=$('grantChat'),rows=$('grantList'),status=$('grantStatus');
     const targets=(await access('targets')).projects;
     const previous=id?(await access('grants',{id})).grants:[];
@@ -207,7 +348,7 @@ async function loadSpace(previewFile,field,project,chat){
     const key=g=>JSON.stringify([g.project,g.chat]);
     function draw(){
       rows.replaceChildren();
-      if(!selected.length)rows.textContent='未授权任何对话，文件仍保留在所属项目的管理列表。';
+      if(!selected.length)rows.textContent='本项目暂无可读取的对话。其他项目的设置不变。';
       for(const g of selected){
         const row=document.createElement('div'),label=document.createElement('span'),remove=document.createElement('button');
         const p=targets.find(p=>p.id===g.project);
@@ -225,7 +366,7 @@ async function loadSpace(previewFile,field,project,chat){
       do{
         const page=await api('hub/project-chats?projectId='+encodeURIComponent(project)+'&limit=100&offset='+offset);
         if(!modal.open||ticket!==seq)return;
-        for(const c of page.chats){
+        for(const c of page.chats.filter(c=>c.origin!=='native')){
           const title=c.title+' · '+c.chatId.slice(-8);
           titles.set(key({project,chat:c.chatId}),title);
           chats.add(new Option(title,c.chatId));
@@ -250,11 +391,8 @@ async function loadSpace(previewFile,field,project,chat){
       if(!g.chat)for(let i=selected.length-1;i>=0;i--)if(selected[i].project===g.project)selected.splice(i,1);
       selected.push(g);chats.value='';status.textContent='';draw();
     };
-    $('grantDelete').hidden=!id;
-    $('grantDelete').onclick=async()=>{
-      if(!confirm('删除此受管副本并撤销全部授权？'))return;
-      try{await access('delete',{id});modal.close();await render();}catch(e){status.textContent=e.message;}
-    };
+    $('grantDelete').hidden=true;
+    $('grantDelete').onclick=null;
     $('grantSave').onclick=async()=>{
       if(chats.value&&!selected.some(g=>g.project===projects.value&&(!g.chat||g.chat===chats.value))){
         status.textContent='请先添加所选范围或清空对话选择';return;
@@ -271,10 +409,12 @@ async function loadSpace(previewFile,field,project,chat){
   }
   async function render(){
     if(!current())return;
+    if(globalFiles)return globalView();
     const data=await call();
     if(!current())return;
     owner=data.id;
-    $('managedSection').hidden=!manager;
+    $('fileLocation').textContent=data.name;
+
     try{await owned();}catch(e){message.textContent=e.message;}
     if(!current())return;
     if(manager&&!loaded){
@@ -290,7 +430,7 @@ async function loadSpace(previewFile,field,project,chat){
           do{
             const page=await api('hub/project-chats?projectId='+encodeURIComponent(data.id)+'&limit=100&offset='+offset);
             if(!current())return;
-            for(const c of page.chats)chooser.add(new Option(c.title+' · '+c.chatId.slice(-8),c.chatId));
+            for(const c of page.chats.filter(c=>c.origin!=='native'))chooser.add(new Option(c.title+' · '+c.chatId.slice(-8),c.chatId));
             if(!page.hasMore||!page.chats.length)break;
             offset+=page.chats.length;
           }while(current());
@@ -306,7 +446,8 @@ async function loadSpace(previewFile,field,project,chat){
     name.value=data.name;
     name.disabled=$('spaceRename').disabled=!data.capabilities.rename;
     $('bindingOptions').hidden=!data.capabilities.bind;
-    $('copyOutputs').hidden=!data.projects.length;
+    $('copyOutputs').hidden=true;
+    list.onchange=()=>{$('copyOutputs').hidden=!list.querySelector('input:checked');};
     if(!project)workspace.setProjectName(data.name);
     $('executionPath').textContent=data.executionRoot;
     $('storagePath').textContent=data.storageRoot;
@@ -320,7 +461,7 @@ async function loadSpace(previewFile,field,project,chat){
     policy.value=data.policy==='pinned'?data.target:data.policy;
     target.value=data.target||(data.kind==='free'?'':data.id);
     list.replaceChildren();
-    if(!data.files.length)list.textContent=text('暂无文件');
+
     preview.hidden=true;
     preview.textContent='';
     for(const {file,bytes} of data.files){
@@ -337,9 +478,7 @@ async function loadSpace(previewFile,field,project,chat){
       btn.title=file;
       li.dataset.path=file;
       btn.onclick=()=>select(data,li,file,bytes);
-      const size=document.createElement('small');
-      size.textContent=format(bytes);
-      li.append(btn,size);
+      decorate(li,btn,{file,bytes},caption.textContent);
       if(file.startsWith('members/')){
         const publish=document.createElement('button');
         publish.className='publish';publish.textContent=text('发布');
@@ -348,11 +487,11 @@ async function loadSpace(previewFile,field,project,chat){
           try{await call({action:'publish',file});await render();message.textContent=text('已保存');}
           catch(e){message.textContent=e.message;}
         };
-        li.append(publish);
+        li.querySelector('.nameCell').append(publish);
       }
       list.append(li);
     }
-    filter();
+    tree();
     $('spaceRuns').replaceChildren(...data.history.map(r=>{
       const li=document.createElement('li');
       li.textContent=[new Date(r.started).toLocaleString(),r.origin,r.mode,r.run.slice(0,8)].join(' · ');
@@ -378,6 +517,8 @@ async function loadSpace(previewFile,field,project,chat){
   let busy=false;
   async function add(files){
     if(!files.length||busy||!current())return;
+    const uploadProject=destination.value;
+    if(globalFiles&&!uploadProject){message.textContent='请先选择上传项目';return;}
     const restricted=permission.value==='chat';
     if(restricted&&!chat){message.textContent=text('请选择对话');return;}
     busy=true;
@@ -398,7 +539,7 @@ async function loadSpace(previewFile,field,project,chat){
             done++;continue;
           }
           if(file.size>100*1024*1024)throw Error(text('文件超过 100 MiB'));
-          const res=await fetch(scoped('space-input?name='+encodeURIComponent(file.name)),{
+          const res=await fetch(globalFiles?'space-input?projectId='+encodeURIComponent(uploadProject)+'&name='+encodeURIComponent(file.name):scoped('space-input?name='+encodeURIComponent(file.name)),{
             method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});
           if(!res.ok)throw Error((await res.json()).error||text('上传失败'));
           done++;
@@ -406,13 +547,14 @@ async function loadSpace(previewFile,field,project,chat){
       }
       if(!current())return;
       search.value=area.value='';
+      if(globalFiles)folder=library.projects.find(p=>p.id===uploadProject)?.key||'';
       await render();
       if(current())message.textContent=[text('已保存')+' '+done+' / '+files.length,...failures].join('\n');
     }catch(e){if(current())message.textContent=e.message;}
     finally{busy=false;if(current())chooser.disabled=permission.disabled=$('spaceInput').disabled=drop.disabled=false;}
   }
   permission.disabled=$('spaceInput').disabled=drop.disabled=false;
-  drop.onclick=$('spaceInput').onclick=()=>upload.click();
+  drop.onclick=$('spaceInput').onclick=()=>{if(globalFiles&&!destination.value){message.textContent='请先选择上传项目';destination.focus();return;}upload.click();};
   upload.onchange=()=>{const files=[...upload.files];upload.value='';void add(files);};
   drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag');};
   drop.ondragleave=()=>drop.classList.remove('drag');
