@@ -4,7 +4,7 @@ import './isolated-home.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {chromium} from 'playwright-core';
 import {manageProject} from '../host/projects.mjs';
@@ -99,19 +99,28 @@ test('project companions, six flower poses and private actionable Watch updates'
   await page.locator('#sessions .task-flower').first().waitFor();
   assert.equal(await page.locator('#sessions .task-flower').count(),6);
   const panel=page.frameLocator('iframe');
-  await panel.locator('#watch[data-health=normal] .flower-sprig').waitFor();
+  await panel.locator('#watch[data-health=normal] .held-flower').waitFor();
+  assert.ok(await panel.locator('#watch .flower-sprig').isVisible());
+  assert.equal(await page.locator('#sidebarBunny .project-bunny .flower-sprig').first().isVisible(),false);
   assert.equal(await panel.locator('#watch .ear').first().isVisible(),false);
   await page.click('#monitor');
   await page.locator('.activity .task-flower').first().waitFor();
   const flowers=page.locator('.activity .task-flower');
+  const mark=readFileSync(new URL('../docs/hivantoji.svg',import.meta.url),'utf8');
+  const brand=await page.evaluate(source=>{
+    const doc=new DOMParser().parseFromString(source,'text/html');
+    return doc.querySelector('svg').innerHTML.replace(/>\s+</g,'><').trim();
+  },mark);
   const poses=await flowers.evaluateAll(list=>list.map(node=>({
     health:node.dataset.health,
     animation:getComputedStyle(node.querySelector('.held-flower')).animationName,
-    face:node.querySelector('.flower-face').getBoundingClientRect().width>0,
+    icon:node.querySelector('.held-flower').innerHTML.replace(/>\s+</g,'><').trim(),
+    badge:node.querySelector('svg>.'+node.dataset.health).getBoundingClientRect().width>0,
     rabbit:node.querySelector('.ear').getBoundingClientRect().width>0
   })));
   assert.deepEqual(poses.map(p=>p.health),healths);
-  assert.ok(poses.every(p=>p.face&&!p.rabbit&&p.animation.startsWith('flower')));
+  for(const pose of poses)assert.equal(pose.icon,brand);
+  assert.ok(poses.every(p=>p.badge&&!p.rabbit&&p.animation.startsWith('flower')));
   assert.equal(new Set(poses.map(p=>p.animation)).size,6);
   await shot('bunny-watch');
   await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});

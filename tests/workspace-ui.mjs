@@ -65,7 +65,7 @@ try{
     assert.equal(await page.locator('.activity').count(),5);
     assert.equal(await page.locator('#sessions .conversation').count(),3);
     assert.equal(await page.locator('#pulse .watch-bunny').getAttribute('data-health'),'decision');
-    assert.equal(await page.locator('#pulse .held-flower').evaluate(el=>getComputedStyle(el).fill),'rgb(223, 80, 142)');
+    assert.equal(await page.locator('#pulse .held-flower path').first().evaluate(el=>getComputedStyle(el).fill),'rgb(136, 89, 221)');
     await page.selectOption('#language',locale);
     for(const i of [2,1,0]){
       await page.locator('.conversation').nth(i).click();
@@ -87,7 +87,7 @@ try{
     await frame.locator('[data-tab=messages]').click();
     await page.click('#home');
     await shot('overview');
-    assert.equal(await page.locator('.activity .watch-bunny .bunny').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+    assert.equal(await page.locator('.activity .watch-bunny .held-flower').first().evaluate(el=>getComputedStyle(el).animationName),'none');
     if(!en){
       await page.selectOption('#language','zh-TW');
       assert.equal(await page.innerText('.brandZh'),'萬朵嘰');

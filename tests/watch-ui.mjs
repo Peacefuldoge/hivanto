@@ -32,18 +32,18 @@ try{
   await page.locator('#watchWaiting:text("Waiting for chat identification")').waitFor();
   await page.selectOption('#language','zh-CN');
   const snapshot={tint:['#ffbfda','#df508e','#ffdaea','#f27caf','#ffabcf'],enabled:true,active:true,checkedAt:start,delivery:'accepted',incidents:[{code:'W04',member:'M1',at:start,open:false}]};
-  for(const [health,name] of Object.entries({normal:'Breathe',attention:'Hop',decision:'Tilt',done:'Dance',paused:'Sleep',offline:'Sigh'})){
+  for(const [health,name] of Object.entries({normal:'Sway',attention:'Shake',decision:'Ponder',done:'Open',paused:'Rest',offline:'Droop'})){
     run.watch={...snapshot,health,dot:{enabled:true}};
     side.notify();
     await page.waitForSelector('#watch[data-health='+health+']');
     assert.equal(await page.isVisible('#watchWaiting'),false);
-    assert.equal(await page.locator('#watch .bunny').evaluate(el=>getComputedStyle(el).animationName),'watch'+name);
-    assert.ok(await page.locator('#watch .'+health).first().isVisible());
+    assert.equal(await page.locator('#watch .held-flower').evaluate(el=>getComputedStyle(el).animationName),'flower'+name);
+    assert.ok(await page.locator('#watch svg>.'+health).first().isVisible());
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
   const fills=await page.locator('#watch svg[data-watch-bunny]').evaluate(svg=>
-    ['.ear path','.ear path+path','.held-flower','.paws','.bloom','.bloom path'].map(q=>getComputedStyle(svg.querySelector(q)).fill));
-  assert.deepEqual(fills,['rgb(255, 191, 218)','rgb(223, 80, 142)','rgb(223, 80, 142)',
+    ['.ear path','.ear path+path','.held-flower path','.paws','.bloom','.bloom path'].map(q=>getComputedStyle(svg.querySelector(q)).fill));
+  assert.deepEqual(fills,['rgb(255, 191, 218)','rgb(223, 80, 142)','rgb(136, 89, 221)',
     'rgb(255, 218, 234)','rgb(242, 124, 175)','rgb(223, 80, 142)']);
   await page.click('#watch summary');
   const garden=page.locator('#watch .garden');
@@ -73,7 +73,7 @@ try{
   assert.match(await page.innerText('#watchMeta'),/Dot summary available/);
   assert.doesNotMatch(await page.innerText('#watch'),/[一-鿿]/);
   await page.emulateMedia({reducedMotion:'reduce'});
-  assert.equal(await page.locator('#watch .bunny').evaluate(el=>getComputedStyle(el).animationName),'none');
+  assert.equal(await page.locator('#watch .held-flower').evaluate(el=>getComputedStyle(el).animationName),'none');
   const calls=[];
   run.watch={health:'waiting',enabled:false,active:false,manual:true};
   const prompt='请只读摘要 · demo-A';

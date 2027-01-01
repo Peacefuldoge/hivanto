@@ -415,24 +415,24 @@ details.event-text[open] summary .reduce{display:inline}
 #watch[data-health=normal] svg .normal,#watch[data-health=attention] svg .attention,
 #watch[data-health=decision] svg .decision,#watch[data-health=done] svg .done,
 #watch[data-health=paused] svg .paused,#watch[data-health=offline] svg .offline{display:inline}
-#watch .bunny{transform-origin:32px 57px;animation:watchBreathe 3s ease-in-out infinite}
+#watch.project-bunny .bunny{transform-origin:32px 57px;animation:watchBreathe 3s ease-in-out infinite}
 #watch .eyes{transform-origin:32px 33.5px;animation:watchBlink 3.6s infinite}
 #watch .ear{transform-origin:22px 24px;animation:watchEar 4s ease-in-out infinite}
 #watch[data-health=normal] .look{animation:watchLook 4s ease-in-out infinite}
 #watch[data-health=attention] .ear{animation:watchUp 2.5s ease-in-out infinite}
-#watch[data-health=attention] .bunny{animation:watchHop 2.5s ease-in-out infinite}
+#watch.project-bunny[data-health=attention] .bunny{animation:watchHop 2.5s ease-in-out infinite}
 #watch svg>.attention{transform-origin:61px 15px;animation:watchPop 2.5s ease-out infinite}
-#watch[data-health=decision] .bunny{transform:rotate(-10deg);animation:watchTilt 3.6s ease-in-out infinite}
+#watch.project-bunny[data-health=decision] .bunny{transform:rotate(-10deg);animation:watchTilt 3.6s ease-in-out infinite}
 #watch svg>.decision{animation:watchFloat 1.8s ease-in-out infinite}
-#watch[data-health=done] .bunny{animation:watchDance 1.7s ease-in-out infinite}
+#watch.project-bunny[data-health=done] .bunny{animation:watchDance 1.7s ease-in-out infinite}
 #watch .wave{transform-origin:51px 54px;animation:watchWave .55s ease-in-out infinite alternate}
 #watch svg>.done path{transform-box:fill-box;transform-origin:center;animation:watchShine 1.7s ease-in-out infinite}
 #watch svg>.done path+path{animation-delay:-.8s}
-#watch[data-health=paused] .bunny{animation:watchSleep 3.8s ease-in-out infinite}
+#watch.project-bunny[data-health=paused] .bunny{animation:watchSleep 3.8s ease-in-out infinite}
 #watch:is([data-health=paused],[data-health=offline]) .ear{animation:none;transform:rotate(-38deg)}
 #watch svg>.paused path{animation:watchZ 3.8s linear infinite}
 #watch svg>.paused path+path{animation-delay:-1.9s}
-#watch[data-health=offline] .bunny{animation:watchSigh 4s ease-in-out infinite}
+#watch.project-bunny[data-health=offline] .bunny{animation:watchSigh 4s ease-in-out infinite}
 @keyframes watchBreathe{50%{transform:scale(1.015,.965)}}
 @keyframes watchBlink{0%,42%,48%,100%{transform:scaleY(1)}45%{transform:scaleY(.07)}}
 @keyframes watchLook{0%,100%,42%{transform:translateX(-1.5px)}55%,86%{transform:translateX(1.5px)}}
@@ -460,28 +460,27 @@ details.event-text[open] summary .reduce{display:inline}
 #watch[data-garden=sprout] .stems{transform:scaleY(0)}
 #watch:is([data-garden=sprout],[data-garden=stem]) .buds{opacity:0}
 #watch:not([data-garden=flower]) .bloom{transform:scale(0)}
-/* A project keeps the full companion. A watched conversation grows the
-   rabbit-shaped flower from its paws, with a distinct pose for each state. */
-#watch.project-bunny :is(.flower-sprig,.flower-face),
-#watch:not(.project-bunny) .bunny>:not(.flower-head,.flower-sprig),
-#watch:not(.project-bunny):is([data-health=done],[data-health=paused]) .flower-eyes{display:none}
-#watch:not(.project-bunny) .flower-head{transform:translate(32px,28px) scale(2.23) translate(-32px,-51px)}
-#watch:not(.project-bunny) .held-flower{transform-origin:32px 59px}
-#watch:not(.project-bunny) .flower-eyes{transform-origin:32px 51px;animation:watchBlink 4.8s infinite}
+/* The project rabbit holds the 32-unit brand mark. Tasks add a stem and leaves,
+   with uniform scaling so each pose preserves the original silhouette. */
+#watch.project-bunny .flower-sprig,
+#watch.project-bunny svg>.normal,
+#watch:not(.project-bunny) .bunny>:not(.flower-head,.flower-sprig){display:none}
+#watch:not(.project-bunny) svg>.normal{translate:4px -2px}
+#watch:not(.project-bunny) svg>.paused{translate:10px -10px}
+#watch:not(.project-bunny) .flower-head{transform:translate(6.4px,-6px) scale(1.6)}
+#watch:not(.project-bunny) .held-flower{transform-origin:16px 20px}
 #watch[data-health=normal]:not(.project-bunny) .held-flower{animation:flowerSway 3.6s ease-in-out infinite}
 #watch[data-health=attention]:not(.project-bunny) .held-flower{animation:flowerShake 2.5s ease-in-out infinite}
 #watch[data-health=decision]:not(.project-bunny) .held-flower{animation:flowerPonder 3.6s ease-in-out infinite}
 #watch[data-health=done]:not(.project-bunny) .held-flower{animation:flowerOpen 1.7s ease-in-out infinite}
-#watch[data-health=paused]:not(.project-bunny) .held-flower{transform:scaleY(.86);animation:flowerRest 4.2s ease-in-out infinite}
-#watch[data-health=offline]:not(.project-bunny) .held-flower{transform:rotate(-13deg);filter:saturate(.52);animation:flowerDroop 4s ease-in-out infinite}
-#watch .flower-sprig .offline{animation:flowerDew 4s ease-in infinite}
-@keyframes flowerSway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+#watch[data-health=paused]:not(.project-bunny) .held-flower{animation:flowerRest 4.2s ease-in-out infinite}
+#watch[data-health=offline]:not(.project-bunny) .held-flower{animation:flowerDroop 4s ease-in-out infinite}
+@keyframes flowerSway{0%,100%{transform:rotate(-4deg)}50%{transform:translateY(-2px) rotate(4deg)}}
 @keyframes flowerShake{0%,34%,100%{transform:none}7%,21%{transform:rotate(-11deg)}14%,28%{transform:rotate(10deg)}}
-@keyframes flowerPonder{0%,44%{transform:rotate(-5deg)}58%,85%{transform:rotate(10deg) scaleY(1.06)}100%{transform:rotate(-5deg)}}
-@keyframes flowerOpen{0%,100%{transform:scale(.93,.88)}23%{transform:scale(1.11,1.08)}42%,83%{transform:none}}
-@keyframes flowerRest{0%,100%{transform:scaleY(.92)}50%{transform:scaleY(.81) rotate(-6deg)}}
-@keyframes flowerDroop{0%,100%{transform:rotate(-7deg)}43%,61%{transform:rotate(-22deg) scaleY(.93)}}
-@keyframes flowerDew{0%,38%,82%,100%{opacity:0}36%{transform:translateY(-4px)}47%,63%{opacity:1}82%{transform:translateY(16px)}}
+@keyframes flowerPonder{0%,44%,100%{transform:rotate(-5deg)}58%,85%{transform:translateY(-1px) rotate(12deg)}}
+@keyframes flowerOpen{0%,100%{transform:scale(.93)}23%{transform:translateY(-1px) scale(1.08)}42%,83%{transform:none}}
+@keyframes flowerRest{0%,100%{transform:scale(.95)}50%{transform:translateY(1px) scale(.89) rotate(-5deg)}}
+@keyframes flowerDroop{0%,100%{transform:rotate(-7deg)}43%,61%{transform:translateY(1.5px) rotate(-19deg)}}
 /* watch-bunny:end */
 @media(min-width:381px){
   html:not([data-mcp],[data-workspace]) #watch[open][data-garden] summary>svg{width:98px;height:82px}
