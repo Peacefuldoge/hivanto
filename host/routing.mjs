@@ -10,6 +10,9 @@ export async function lightSelection(rt,spec){
     // does not guarantee that two models share a trust boundary.
     const account=id=>{
       if(spec.id==='local'||spec.id==='kimi')return id;
+      // A gateway can list several upstreams in Claude Code. Its short aliases
+      // then do not say which one they use.
+      if(spec.id==='claude')return id.includes('/')?id.split('/')[0]+'/':base.models.some(m=>m.includes('/'))?id:'';
       if(spec.id==='opencode')return id.includes('/')?id.split('/')[0]+'/':id;
       return id.startsWith('[')?JSON.parse(id)[0]:null;
     };

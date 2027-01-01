@@ -5,6 +5,7 @@ export const labels={solo:'独立',native:'原生',homogeneous:'同厂商',feder
 function providerId(name){
   name=name?.toLowerCase();
   if(name==='kimi code')return 'kimi';
+  if(name==='claude code')return 'claude';
   return /^(?:vllm|ollama|qwen4?|本机模型|本地模型)$/.test(name)?'local':name;
 }
 
@@ -14,7 +15,7 @@ export function localOnly(text){
 
 function requestedWorkers(goal,lead){
   const wanted=new Set(),excluded=new Set();
-  const mention=/(不要用|不使用|不用|禁止使用|排除|without |do not use |don't use |使用|调用|加入|交给|用|use )\s*(codex|deepseek|antigravity|workbuddy|kimi(?: code)?|opencode|local\b|vllm|ollama|qwen4?|本机模型|本地模型)(?![a-z0-9_])/ig;
+  const mention=/(不要用|不使用|不用|禁止使用|排除|without |do not use |don't use |使用|调用|加入|交给|用|use )\s*(codex|deepseek|antigravity|workbuddy|claude(?: code)?|kimi(?: code)?|opencode|local\b|vllm|ollama|qwen4?|本机模型|本地模型)(?![a-z0-9_])/ig;
   for(const [,verb,name] of goal.matchAll(mention)){
     const provider=providerId(name);
     if(/^(?:不|禁止|排除|without|do)/i.test(verb))excluded.add(provider);
@@ -32,8 +33,8 @@ export function chooseMode({goal='',mode},lead){
   const native=/原生(?:的)?(?:蜂群|子智能体|多智能体|代理|群组)|\bnative (?:swarm|agents?|subagents?)\b|\/swarm\b/i.test(text);
   const same=/同厂商|单厂商|同构蜂群|同一客户端|\bhomogeneous\b/.test(text);
   const many=/子智能体|多个|多智能体|蜂群|团队|并行|[两二三四五六七八2-8]\s*(?:个|名)|\bagents\b/.test(text);
-  const only=text.match(/(?:只(?:想)?(?:用|使用|允许|要)|仅(?:用|使用|限)?|纯|only use)\s*(?:(?:多|[两二三四五六七八2-8])[个名]\s*)?(codex|deepseek|antigravity|workbuddy|kimi(?: code)?|opencode|local|vllm|ollama|qwen4?|本机模型|本地模型)(?=$|[^a-z0-9_])/i)
-    ??text.match(/\b(codex|deepseek|antigravity|workbuddy|kimi(?: code)?|opencode|vllm|ollama|qwen4?|本机模型|本地模型)[ -]only\b/i);
+  const only=text.match(/(?:只(?:想)?(?:用|使用|允许|要)|仅(?:用|使用|限)?|纯|only use)\s*(?:(?:多|[两二三四五六七八2-8])[个名]\s*)?(codex|deepseek|antigravity|workbuddy|claude(?: code)?|kimi(?: code)?|opencode|local|vllm|ollama|qwen4?|本机模型|本地模型)(?=$|[^a-z0-9_])/i)
+    ??text.match(/\b(codex|deepseek|antigravity|workbuddy|claude(?: code)?|kimi(?: code)?|opencode|vllm|ollama|qwen4?|本机模型|本地模型)[ -]only\b/i);
   const locked=providerId(only?.[1]);
   // A solo observation records the foreground conversation and never dispatches a worker.
   if(localOnly(text)&&lead!=='local'&&mode!=='solo')
@@ -80,8 +81,8 @@ export function policy(input,config,available){
   const {wanted,excluded}=requestedWorkers(input.goal,lead);
   const localRequested=input.members?.some(m=>m.provider==='local')||
     Object.values(input.jobs||{}).some(j=>j?.provider==='local')||wanted.has('local');
-  const eligible=['deepseek','antigravity','codex','workbuddy','kimi','opencode',...(localRequested?['local']:[])];
-  const ordered=available.filter(id=>!['kimi','opencode','local'].includes(id)).concat(['kimi','opencode','local']);
+  const eligible=['deepseek','antigravity','codex','workbuddy','claude','kimi','opencode',...(localRequested?['local']:[])];
+  const ordered=available.filter(id=>!['claude','kimi','opencode','local'].includes(id)).concat(['claude','kimi','opencode','local']);
   const workers=mode==='homogeneous'?[lead]:[...new Set([...wanted,...ordered])]
     .filter(id=>id!==lead&&eligible.includes(id)&&available.includes(id)&&!excluded.has(id));
   if(mode==='federated'&&[...wanted].some(id=>!workers.includes(id)))throw Error('指定的协作客户端不可用');

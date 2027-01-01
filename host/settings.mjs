@@ -5,13 +5,13 @@ import {homedir} from 'node:os';
 import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {existsSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
-import {kimiHome} from './client-history.mjs';
+import {claudeHome,kimiHome} from './client-history.mjs';
 
 export const settingsPath=join(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'),'config.json');
-export const clients=Object.freeze(['codex','antigravity','deepseek','workbuddy','kimi','opencode']);
+export const clients=Object.freeze(['codex','antigravity','deepseek','workbuddy','claude','kimi','opencode']);
 const openCodeHome=()=>join(process.env.XDG_CONFIG_HOME||join(homedir(),'.config'),'opencode');
 const envKeys=new Set(['SWARM_AGY','SWARM_CODEX','SWARM_DSH_BIN','SWARM_DSH_MODEL','SWARM_WORKBUDDY','WORKBUDDY_HOME','HIVANTOJI_PHONE_CERT','HIVANTOJI_PHONE_KEY','HIVANTOJI_PHONE_HOST','SWARM_LOCAL_URL',
-  'SWARM_KIMI','KIMI_CODE_HOME','SWARM_OPENCODE','XDG_CONFIG_HOME','XDG_DATA_HOME','SWARM_LOCAL_MODEL',
+  'SWARM_CLAUDE','CLAUDE_CONFIG_DIR','SWARM_KIMI','KIMI_CODE_HOME','SWARM_OPENCODE','XDG_CONFIG_HOME','XDG_DATA_HOME','SWARM_LOCAL_MODEL',
   'SWARM_LOCAL_EFFORTS','SWARM_BRIDGE_CONFIG','SWARM_PYTHON','SWARM_CARGO','SWARM_TEST_TMPDIR','SWARM_DB']);
 const keys=['clients','allowDirs','scope','maxMembers','autoOpen','env','sources'];
 const strings=a=>Array.isArray(a)&&a.length>0&&a.every(s=>typeof s==='string'&&s.trim());
@@ -174,7 +174,7 @@ export async function configure(prev,args,refresh=false,failures){
         // MCP servers or creating skills in another client's profile.
         const base={codex:process.env.CODEX_HOME||join(homedir(),'.codex'),
           workbuddy:process.env.WORKBUDDY_HOME||join(homedir(),'.workbuddy'),
-          kimi:kimiHome(),opencode:openCodeHome()}[id];
+          claude:claudeHome(),kimi:kimiHome(),opencode:openCodeHome()}[id];
         if(base)for(const name of id==='codex'?['hivantoji','hivantoji-watch-dot']:['hivantoji']){
           const file=join(base,'skills',name,'SKILL.md');
           if(existsSync(file)&&readFileSync(file,'utf8').includes('<!-- managed by hivantoji init -->'))installSkill(name,base);
@@ -190,6 +190,7 @@ export async function configure(prev,args,refresh=false,failures){
       if(id==='workbuddy'){
         installSkill('hivantoji',process.env.WORKBUDDY_HOME||join(homedir(),'.workbuddy'));
       }
+      if(id==='claude')installSkill('hivantoji',claudeHome());
       if(id==='kimi'||id==='opencode')installSkill('hivantoji',id==='kimi'?kimiHome():openCodeHome());
       console.log(id+' · 已注册 hivantoji');
     }catch(e){
@@ -203,6 +204,7 @@ export async function configure(prev,args,refresh=false,failures){
 
 export async function doctor(config,version){
   const {providers}=await import('./providers.mjs');
+  const {claudeConfig}=await import('./chat.mjs');
   const rt=await providers();
   const git=execFileSync('git',['--version'],{encoding:'utf8',windowsHide:true}).trim();
   console.log('Hivantoji '+version+' · Node '+process.version+' · '+git);
@@ -211,12 +213,12 @@ export async function doctor(config,version){
     const client=rt.client(id);
     const status=client?.available?'已检测到':(id==='workbuddy'&&client?.desktop?'已检测到桌面端（缺少 codebuddy CLI）':'未检测到');
     let details='';
-    if((id==='kimi'||id==='opencode')&&(client?.available||config.clients?.includes(id))){
-      const home=id==='kimi'?kimiHome():openCodeHome();
-      const files=id==='kimi'?['mcp.json']:['opencode.json','opencode.jsonc'];
-      const file=files.find(name=>existsSync(join(home,name)));
+    if((id==='claude'||id==='kimi'||id==='opencode')&&(client?.available||config.clients?.includes(id))){
+      const home=id==='claude'?claudeHome():id==='kimi'?kimiHome():openCodeHome();
+      const files=id==='claude'?[claudeConfig()]:(id==='kimi'?['mcp.json']:['opencode.json','opencode.jsonc']).map(name=>join(home,name));
+      const file=files.find(path=>existsSync(path));
       const skill=existsSync(join(home,'skills','hivantoji','SKILL.md'));
-      details=' · '+(file?'配置文件 '+join(home,file):'缺少配置文件')+' · '+(skill?'已安装唤醒技能':'缺少唤醒技能');
+      details=' · '+(file?'配置文件 '+file:'缺少配置文件')+' · '+(skill?'已安装唤醒技能':'缺少唤醒技能');
     }
     console.log(id+' · '+status+(config.clients?.includes(id)?' · 配置中':'')+details);
   }

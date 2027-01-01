@@ -23,7 +23,7 @@ const hubUnavailable='无法启动统一工作台，请检查本机安装。';
 const idle=5*60*1000;
 
 export function workspaceUrl(base,{id,session,view}){
-  if(!loopback.test(base)||id&&!uuid.test(id)||session&&!/^(codex|antigravity|deepseek|workbuddy|kimi|opencode):[a-f0-9]{24}$/.test(session)||
+  if(!loopback.test(base)||id&&!uuid.test(id)||session&&!/^(codex|antigravity|deepseek|workbuddy|claude|kimi|opencode):[a-f0-9]{24}$/.test(session)||
       id&&session||view&&!['overview','current','delivery'].includes(view))
     throw Error('项目协作空间的视图或批次无效');
   const url=new URL(base);

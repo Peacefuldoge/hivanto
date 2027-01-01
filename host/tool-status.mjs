@@ -28,7 +28,7 @@ export function toolStatus(){
       const path=join(directory,name),stat=lstatSync(path);
       if(!stat.isFile()||stat.size>16384)continue;
       const info=JSON.parse(readFileSync(path,'utf8'));
-      if(['codex','antigravity','deepseek','workbuddy','kimi','opencode'].includes(info.lead)&&/^\d+\.\d+\.\d+$/.test(info.version)&&
+      if(['codex','antigravity','deepseek','workbuddy','claude','kimi','opencode'].includes(info.lead)&&/^\d+\.\d+\.\d+$/.test(info.version)&&
         Array.isArray(info.tools))result.push(info);
     }catch{/* Stale process or a concurrent refresh. */}
   }

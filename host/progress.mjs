@@ -27,7 +27,7 @@ function rejection(r){
 }
 
 function transfers(run){
-  const allowed=p=>['deepseek','antigravity','codex','workbuddy','kimi','opencode','local'].includes(p);
+  const allowed=p=>['deepseek','antigravity','codex','workbuddy','claude','kimi','opencode','local'].includes(p);
   return (run.reassignments||[]).filter(r=>safeMember(r?.id)&&allowed(r.from)&&allowed(r.to))
     .map(r=>({id:r.id,from:r.from,to:r.to,seq:number(r.seq),t:number(r.t),afterCommits:number(r.afterCommits),
       ...(r.live===true?{live:true,units:number(r.units),completed:number(r.completed)}:{}),
@@ -91,7 +91,7 @@ export function describe(e,code){
   }
   const t=e.text||'';
   if(['委派接手步骤','执行接手步骤','交回接手步骤','子成员交付完成','子成员已停止'].includes(t))return t;
-  if(e.kind==='reassign'&&/^M[1-8] (?:换人|移交) · (deepseek|antigravity|codex|workbuddy|kimi|opencode|local) → (deepseek|antigravity|codex|workbuddy|kimi|opencode|local)$/.test(t))return t;
+  if(e.kind==='reassign'&&/^M[1-8] (?:换人|移交) · (deepseek|antigravity|codex|workbuddy|claude|kimi|opencode|local) → (deepseek|antigravity|codex|workbuddy|claude|kimi|opencode|local)$/.test(t))return t;
   if(e.kind==='resume'&&t==='接手原工作树与任务')return t;
   if(e.kind==='progress'&&/^(?:移交后拆分为 [1-8] 项|接手进度 [1-8]\/[1-8])$/.test(t))return t;
   if(e.kind==='replan')return /^分工调整 · 新增 [0-8] · 移除 [0-8] · 调整 [0-8]$/.test(t)?t:'主控调整分工';

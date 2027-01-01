@@ -3,7 +3,7 @@
 // not transcripts, message contents, local addresses, or Dot capabilities.
 const workspace=(()=>{
   const health={normal:'巡检正常',decision:'等待决策',attention:'需要关注',offline:'监控连接中断',paused:'已暂停',done:'批次完成'};
-  const vendors={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy',kimi:'Kimi Code',opencode:'OpenCode'};
+  const vendors={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy',claude:'Claude Code',kimi:'Kimi Code',opencode:'OpenCode'};
   const text=s=>window.hivantojiLanguage.text(s);
   const key=r=>r.sessionId||r.id;
   const chosen=r=>r.id===(selected||currentId);
@@ -618,7 +618,7 @@ const workspace=(()=>{
     if(txt)n.textContent=txt;
     return n;
   };
-  const LEAD_OPTIONS=[['all','全部'],['codex','Codex'],['antigravity','Antigravity'],['deepseek','DeepSeek'],['workbuddy','WorkBuddy'],['kimi','Kimi Code'],['opencode','OpenCode'],['local','本机模型']];
+  const LEAD_OPTIONS=[['all','全部'],['codex','Codex'],['antigravity','Antigravity'],['deepseek','DeepSeek'],['workbuddy','WorkBuddy'],['claude','Claude Code'],['kimi','Kimi Code'],['opencode','OpenCode'],['local','本机模型']];
   const SCOPE_OPTIONS=[['','全部'],['projects','项目'],['chats','对话'],['tasks','批次'],['spaces','自由空间'],['artifacts','产物'],['external','外部源']];
 
   let viewMode='project'; // 'workspace' | 'project'
@@ -787,7 +787,7 @@ const workspace=(()=>{
     $('nativeContinueBar').hidden=!native;
     $('chatReplyForm').hidden=!chat||native;
     if(openBtn&&chat){
-      const label=chat.leadLabel||({codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy',kimi:'Kimi Code',opencode:'OpenCode'})[chat.lead]||chat.lead||'客户端';
+      const label=chat.leadLabel||({codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy',claude:'Claude Code',kimi:'Kimi Code',opencode:'OpenCode'})[chat.lead]||chat.lead||'客户端';
       openBtn.textContent='打开 '+label;
     }
     if(st)st.textContent='';
@@ -2638,7 +2638,7 @@ const workspace=(()=>{
           prompt
         };
         let partial='';
-        const res=['local','kimi','opencode'].includes(chat.lead)?await localReply(payload,token=>{
+        const res=['local','claude','kimi','opencode'].includes(chat.lead)?await localReply(payload,token=>{
           if(key!==chatKey(activeChat))return;
           partial+=token;
           pendingBubble.textContent=partial;

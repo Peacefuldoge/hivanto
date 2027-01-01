@@ -52,7 +52,7 @@
     const lead=run.agents['/root']||{};
     const model=lead.model||run.resources?.agents?.['/root']?.model;
     const name=String(model||'').replace(/^(gpt-[0-9.]+)-/i,'$1 ');
-    const client=({codex:'Codex',kimi:'Kimi Code',opencode:'OpenCode',deepseek:'DeepSeek',antigravity:'Antigravity',workbuddy:'WorkBuddy'})[lead.name]||lead.name;
+    const client=({codex:'Codex',claude:'Claude Code',kimi:'Kimi Code',opencode:'OpenCode',deepseek:'DeepSeek',antigravity:'Antigravity',workbuddy:'WorkBuddy'})[lead.name]||lead.name;
     set('sideModel',[client,name,lead.effort].filter(Boolean).join('  ·  '));
     if(inline)return;
     const buddy=byId('sideBuddy');

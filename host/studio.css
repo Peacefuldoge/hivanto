@@ -146,6 +146,7 @@ dialog::backdrop{background:#16193242;backdrop-filter:blur(4px)}
 .bunny-narrative-box>.row{flex-wrap:wrap}
 #narrativeClient{width:auto;max-width:100%;font-size:13px}
 
+.hub-tag-claude{background:light-dark(#fbe9e0,#46291d);color:light-dark(#a8481f,#f0a582)}
 .hub-tag-kimi{background:light-dark(#e2efff,#183963);color:light-dark(#2453a4,#98c9ff)}
 .hub-tag-opencode{background:light-dark(#ede8ff,#383052);color:var(--accent)}
 .hub-tag-local{background:light-dark(#dff4ef,#193834);color:var(--green)}

@@ -41,7 +41,7 @@ export function phoneView(state,includeText=false,scrub=String){
   const status=states.includes(run.status)?run.status:'idle';
   const roster=new Map(Object.entries(run.agents).map(([key,a],i)=>[key,{
     id:key==='/root'?'Lead':/^[MH]\d+$/.test(key.split('/').at(-1))?key.split('/').at(-1):'A'+(i+1),
-    name:['codex','deepseek','antigravity','workbuddy','kimi','opencode','local'].includes(a.name)?a.name:'Agent',status:'idle'
+    name:['codex','deepseek','antigravity','workbuddy','claude','kimi','opencode','local'].includes(a.name)?a.name:'Agent',status:'idle'
   }]));
   const messages=[];
   for(const e of run.events){

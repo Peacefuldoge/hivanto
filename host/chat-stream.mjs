@@ -27,7 +27,7 @@ const {scrub} = await load('process');
 const decompress = promisify(zstdDecompress);
 
 const UUID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const NATIVE_SESSION_RE = /^(codex|antigravity|deepseek|workbuddy|kimi|opencode):[a-f0-9]{24}$/;
+const NATIVE_SESSION_RE = /^(codex|antigravity|deepseek|workbuddy|claude|kimi|opencode):[a-f0-9]{24}$/;
 const SAFE_SEGMENT_RE = /^[a-zA-Z0-9_.:-]{1,128}$/;
 const DSH_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -38,13 +38,14 @@ const DEFAULT_LIMIT = 200;
 const MAX_PROMPT_LENGTH = 16000;
 const MAX_REPLY_LENGTH = 64000;
 
-export const KNOWN_LEADS = Object.freeze(['codex', 'antigravity', 'deepseek', 'workbuddy', 'kimi', 'opencode', 'local']);
+export const KNOWN_LEADS = Object.freeze(['codex', 'antigravity', 'deepseek', 'workbuddy', 'claude', 'kimi', 'opencode', 'local']);
 
 const LEAD_LABELS = Object.freeze({
   codex: 'Codex',
   antigravity: 'Antigravity',
   deepseek: 'DeepSeek Harness',
   workbuddy: 'WorkBuddy',
+  claude: 'Claude Code',
   kimi: 'Kimi Code',
   opencode: 'OpenCode',
   local: '本机模型',
@@ -61,6 +62,8 @@ const LEAD_ALIASES = Object.freeze({
   dsh: 'deepseek',
   workbuddy: 'workbuddy',
   codebuddy: 'workbuddy',
+  claude: 'claude',
+  'claude-code': 'claude',
   kimi: 'kimi',
   'kimi-code': 'kimi',
   opencode: 'opencode',
@@ -1139,7 +1142,7 @@ export async function readChatStream({
       result = await readAntigravityTranscript({chatId, nativeSessionId, homes});
     } else if (resolvedLead === 'deepseek') {
       result = await readDeepSeekTranscript({root, chatId, nativeSessionId, homes});
-    } else if (resolvedLead === 'kimi' || resolvedLead === 'opencode') {
+    } else if (['claude', 'kimi', 'opencode'].includes(resolvedLead)) {
       const filter = key => sessionKey(resolvedLead, key) === chatId;
       for (const row of clientSessions({root, lead: resolvedLead, home: homes?.[resolvedLead], filter,
         sessionId: nativeSessionId, messages: true})) {

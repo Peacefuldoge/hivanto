@@ -26,6 +26,7 @@ On Windows, double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/h
 | Antigravity | Install the desktop app and [Antigravity CLI](https://antigravity.google/docs/getting-started/?platform=windows) with ACP and MCP support. Run `agy login`. If the app shipped without the CLI, put a trusted `agy.exe` on PATH or in `$HOME\.hivantoji\bin`, or set `SWARM_AGY` to its absolute path. |
 | DeepSeek Harness | Launch the desktop app and sign in to create the desktop profile. Use a version supporting ACP and `dsh plugin --profile desktop`. Testing used 0.4.0-rc.2. |
 | WorkBuddy | Install the WorkBuddy desktop app to register Hivantoji MCP into `~/.workbuddy/mcp.json` as a lead. To also dispatch WorkBuddy as an ACP worker, install the official CLI with `npm install -g @tencent-ai/codebuddy-code` and sign in via `codebuddy` (`/login`), or set `SWARM_WORKBUDDY` to its path. |
+| Claude Code | Install the Claude Code CLI (native or npm) and sign in. Use `SWARM_CLAUDE` to specify its executable and `CLAUDE_CONFIG_DIR` for a custom profile. |
 | Kimi Code | Install the Kimi Code CLI and sign in. Use `SWARM_KIMI` to specify its executable if needed. |
 | OpenCode | Configure an upstream model in OpenCode. Use `SWARM_OPENCODE` to specify its executable if needed. |
 | Local model | Start vLLM or Ollama with a Chat Completions endpoint. Select the local provider in the hub. |
@@ -92,6 +93,14 @@ node bin/hivantoji.mjs init --client codex --client deepseek --allow-dir "$proje
 [Back to feature guides](../../README.en.md#feature-guides) · [Choose a run mode](modes.en.md)
 
 <a id="local-models"></a>
+## Claude Code
+
+Run `node bin/hivantoji.mjs init --add-client claude`. Registration goes through `claude mcp add --scope user` and adds no directory access. Open a new Claude Code session afterwards.
+
+- Hivantoji drives the installed CLI over its stream-json protocol with your own sign-in, gateway and model settings. Repository settings, hooks, MCP servers, project `CLAUDE.md` files and slash commands are not loaded, and sessions started by Hivantoji are not saved to your Claude Code history.
+- Conversations and code drafts run without tools. Direct project and worktree jobs can read, edit and run commands. Requests that your Claude Code rules do not already allow wait for approval in the dashboard. In a separate worktree, `read-only` offers no editing or command tools and `accept-edits` approves file edits only.
+- Native delegation supports one level. Account quotas are not shown, and model detection does not verify sign-in or quota.
+
 ## Kimi Code, OpenCode and local models
 
 To add both clients to an existing installation, run `node bin/hivantoji.mjs init --add-client kimi --add-client opencode`. Reconnect MCP in the clients, then use `node bin/hivantoji.mjs doctor` to check the setup.

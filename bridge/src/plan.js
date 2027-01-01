@@ -49,12 +49,14 @@ export function checkPlan(data, providers) {
   function walk(p) {
     if (++count > 24) throw new Error('单批最多 24 个任务节点');
     if (p.permission !== undefined) {
-      if (p.workspace !== 'worktree' || !['codex', 'antigravity'].includes(p.provider))
-        throw new Error('任务权限仅适用于显式选择独立工作树的 Codex 或 Antigravity');
-      if (p.permission === 'read-only' && p.provider !== 'codex')
-        throw new Error('只读沙箱仅适用于 Codex');
-      if (p.permission === 'accept-edits' && p.provider !== 'antigravity')
-        throw new Error('自动编辑模式仅适用于 Antigravity');
+      if (p.workspace !== 'worktree' || !['codex', 'antigravity', 'claude'].includes(p.provider))
+        throw new Error('任务权限仅适用于显式选择独立工作树的 Codex、Antigravity 或 Claude Code');
+      if (p.permission === 'read-only' && !['codex', 'claude'].includes(p.provider))
+        throw new Error('只读模式仅适用于 Codex 或 Claude Code');
+      if (p.permission === 'accept-edits' && !['antigravity', 'claude'].includes(p.provider))
+        throw new Error('自动编辑模式仅适用于 Antigravity 或 Claude Code');
+      if (p.permission === 'edit-test' && p.provider === 'claude')
+        throw new Error('Claude Code 不支持自动执行测试命令，请使用 accept-edits 并逐次批准命令');
     }
     if (!p.provider) {
       if (!p.children?.length) throw new Error('请指定智能体或添加子任务');
@@ -66,7 +68,7 @@ export function checkPlan(data, providers) {
       if (p.swarm && p.provider !== 'antigravity') throw new Error('原生蜂群仅适用于 Antigravity');
       if (p.prompt.startsWith('/') && p.provider === 'antigravity')
         throw new Error('请输入普通任务文本，原生 /swarm 请单独启用');
-      if (p.prompt.startsWith('/') && ['kimi', 'opencode'].includes(p.provider))
+      if (p.prompt.startsWith('/') && ['kimi', 'opencode', 'claude'].includes(p.provider))
         throw new Error('请使用普通任务文本，禁止将斜杠命令作为任务发送');
     }
     p.children?.forEach(walk);

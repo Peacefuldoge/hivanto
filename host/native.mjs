@@ -33,7 +33,7 @@ import {spaceRouter} from './space-router.mjs';
 import {search as runSearch} from './query-engine.mjs';
 import {logicalGroupRoots} from './search-index.mjs';
 
-export const harnesses=['deepseek','antigravity','codex','workbuddy','kimi','opencode'];
+export const harnesses=['deepseek','antigravity','codex','workbuddy','claude','kimi','opencode'];
 // Some MCP clients filter KEY_* variables but retain Git's indexed count.
 // Preserve every complete pair, never combine keys with a different value.
 export function repairGitEnv(env){
@@ -555,7 +555,7 @@ export async function router(config,rt){
   const spaces=spaceRouter(config,rt,(project,roots)=>resolveProject(config,{project},roots));
   let lastStarted=null;
   return {
-    registered:config.registered,dynamic:!!config.allowed,cardPage,
+    registered:config.registered,dynamic:!!config.allowed,plainResults:config.lead==='claude',cardPage,
     cardData:result=>({...cardData(result),...result[panelCards],space:result.space}),
     error:e=>rt.scrub(e.message||String(e),400),
     async invoke(name,input,roots=[]){

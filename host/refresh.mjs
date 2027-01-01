@@ -69,7 +69,7 @@ export function manage(initial,fingerprint,load,dispose=()=>{}){
   return {
     refresh:reload,
     onTools:fn=>{install=fn;},
-    registered:initial.registered,dynamic:initial.dynamic,
+    registered:initial.registered,dynamic:initial.dynamic,plainResults:initial.plainResults,
     active:()=>current.active(),
     get cardPage(){return current.cardPage;},
     cardData:s=>current.cardData(s),

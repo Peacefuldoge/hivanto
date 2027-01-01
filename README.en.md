@@ -14,7 +14,7 @@
 
 <p align="center"><strong>Coordinate agents across clients from the first discussion to project delivery</strong></p>
 
-Start in **Codex, Antigravity, DeepSeek Harness, WorkBuddy, Kimi Code or OpenCode**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
+Start in **Codex, Antigravity, DeepSeek Harness, WorkBuddy, Claude Code, Kimi Code or OpenCode**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
 <p align="center">
   <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe"><strong>Download for Windows</strong></a> · <a href="CHANGELOG.md">Changelog</a>

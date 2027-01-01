@@ -62,7 +62,7 @@ const pages = new Map([
 
 const QUOTA_TTL_MS=5*60*1000;
 const DISCOVERY_TTL_MS=30*1000;
-const QUOTA_LABELS=Object.freeze({codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy',kimi:'Kimi Code',opencode:'OpenCode',local:'本机模型'});
+const QUOTA_LABELS=Object.freeze({codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy',claude:'Claude Code',kimi:'Kimi Code',opencode:'OpenCode',local:'本机模型'});
 
 function normPathKey(p){
   if(typeof p!=='string'||!p.trim())return '';
@@ -215,7 +215,7 @@ function hubChatReader(tasksFile,desktopDir,scrub=String){
           if(!UUID_RE.test(r.id)||seenIds.has(r.id))continue;
           seenIds.add(r.id);
           const lead=r.lead||'codex',sessionId=r.sessionId||null;
-          const origin=isDesktop||/^(codex|antigravity|deepseek|workbuddy|kimi|opencode):[a-f0-9]{24}$/.test(sessionId)?'native':'cli';
+          const origin=isDesktop||/^(codex|antigravity|deepseek|workbuddy|claude|kimi|opencode):[a-f0-9]{24}$/.test(sessionId)?'native':'cli';
           const rawTitle=scrub(String(r.title||''),96).replace(/[\p{C}\s]+/gu,' ').trim();
           const safeTitle=!rawTitle||/[\\/@=<>]|bearer|token|password|secret|api[-_ ]?key|密钥|密码|口令|[A-Za-z0-9_-]{22,}/i.test(rawTitle)
             ? (origin==='native'?`桌面 · ${lead} · ${r.id.slice(0,8)}`:`任务 ${r.id.slice(0,8)}`)
@@ -491,7 +491,7 @@ function lightweightWatchSummary(root){
   };
 }
 
-const OPEN_CLIENT_LEADS=new Set(['codex','antigravity','deepseek','workbuddy','kimi','opencode']);
+const OPEN_CLIENT_LEADS=new Set(['codex','antigravity','deepseek','workbuddy','claude','kimi','opencode']);
 
 function findDesktopClientExecutable(lead,runtime){
   const local=process.env.LOCALAPPDATA||join(homedir(),'AppData','Local');
@@ -499,9 +499,10 @@ function findDesktopClientExecutable(lead,runtime){
   const pf86=process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)';
   const clientInfo=runtime?.client?.(lead);
   const candidates=[];
-  if(lead==='kimi'||lead==='opencode'){
-    if(!clientInfo?.available||!clientInfo.command||clientInfo.args?.at(-1)!=='acp')return;
-    const cli=[clientInfo.command,...clientInfo.args.slice(0,-1)];
+  if(lead==='claude'||lead==='kimi'||lead==='opencode'){
+    const claude=lead==='claude'&&clientInfo?.kind==='claude';
+    if(!clientInfo?.available||!clientInfo.command||!claude&&clientInfo.args?.at(-1)!=='acp')return;
+    const cli=[clientInfo.command,...(claude?clientInfo.args:clientInfo.args.slice(0,-1))];
     if(process.platform==='win32'){
       const terminal=join(local,'Microsoft','WindowsApps','wt.exe');
       if(!existsSync(terminal)||cli.some(s=>/[;\r\n]/.test(s)))return;
@@ -1422,7 +1423,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
               if(out&&typeof out==='object'&&typeof out.model==='string')replyModel=out.model;
             }else{
               const options={images,signal:ctrl.signal};
-              if(['local','kimi','opencode'].includes(prepared.lead)&&req.headers.accept==='application/x-ndjson'){
+              if(['local','claude','kimi','opencode'].includes(prepared.lead)&&req.headers.accept==='application/x-ndjson'){
                 let prefix='',checking=!!tool;
                 options.onDelta=delta=>{
                   if(checking){

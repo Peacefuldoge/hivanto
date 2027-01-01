@@ -71,7 +71,7 @@ export function nativeEvents({provider,limit,nested,emit}){
   const meters=new Map();
   function usage(thread,data){
     const id=get(thread);
-    if(id&&provider==='kimi'&&Number.isSafeInteger(data?.total)&&data.total>(meters.get(id)??-1)){
+    if(id&&['claude','kimi'].includes(provider)&&Number.isSafeInteger(data?.total)&&data.total>(meters.get(id)??-1)){
       meters.set(id,data.total);
       emit({kind:'usage',id,usage:data});
       return;
@@ -86,9 +86,19 @@ export function nativeEvents({provider,limit,nested,emit}){
   // member text. OpenCode's completed tool can mean a *running* child.
   function delegate(u,key,prev){
     const type=prev?.type||String(u.name||u.title||'').toLowerCase();
-    if(type!==(provider==='kimi'?'agent':'subagent'))return;
+    if(type!==(provider==='opencode'?'subagent':'agent'))return;
     if(!prev&&calls.size>=512)throw Error('原生事件超过观察上限');
     calls.set(key,{type});
+    if(provider==='claude'){
+      // The adapter reports the runtime's own task records, never tool text.
+      const {agentId,status}=u.rawOutput||{};
+      if(agentId){
+        const id=spawn(agentId);
+        if(u.status==='completed')finish(id,status==='completed'?'done':'failed');
+      }else if(u.status==='failed')failed=true;
+      if(u.status==='completed'||u.status==='failed')seen.add(key);
+      return;
+    }
     if(u.status!=='completed'&&u.status!=='failed')return;
     seen.add(key);
     if(u.status==='failed'){failed=true;return;}
@@ -112,7 +122,7 @@ export function nativeEvents({provider,limit,nested,emit}){
     const key=u.toolCallId;
     if(!key||seen.has(key))return;
     const prev=calls.get(key);
-    if(provider==='kimi'||provider==='opencode')return delegate(u,key,prev);
+    if(['claude','kimi','opencode'].includes(provider))return delegate(u,key,prev);
     const args=u.rawInput||u.args||{};
     const type=(u.name||u.title||prev?.type||'').replace(/^Run /i,'').toLowerCase();
     const action=args.action??prev?.action;

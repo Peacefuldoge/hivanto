@@ -985,7 +985,7 @@
     }
   }
   const providers=new Map([['codex',['Codex','blue']],['deepseek',['DeepSeek','purp']],
-    ['antigravity',['Antigravity','green']],['workbuddy',['WorkBuddy','amber']],['kimi',['Kimi Code','blue']],['opencode',['OpenCode','green']],['local',['本机','amber']]]);
+    ['antigravity',['Antigravity','green']],['workbuddy',['WorkBuddy','amber']],['claude',['Claude Code','amber']],['kimi',['Kimi Code','blue']],['opencode',['OpenCode','green']],['local',['本机','amber']]]);
   const tokens=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
   const percent=n=>Number(n.toFixed(2))+'%';
   const usage=(n,partial)=>`<b>${tokens(n)}</b> Token${partial&&Number.isFinite(n)?' · 部分':''}`;
@@ -1235,7 +1235,7 @@
     const current=runs.at(-1).sessionStats?.currentId;
     if(current)runs.sort((a,b)=>Number(a.id===current)-Number(b.id===current));
     const picker=$('sessionPicker');
-    const labels={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',kimi:'Kimi Code',opencode:'OpenCode',workbuddy:'WorkBuddy',local:'本机模型'};
+    const labels={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',claude:'Claude Code',kimi:'Kimi Code',opencode:'OpenCode',workbuddy:'WorkBuddy',local:'本机模型'};
     const ordered=[...sessions].reverse().sort(([a],[b])=>Number(b===home)-Number(a===home));
     const options=ordered.map(([id,batches])=>{
       const [provider,hash='']=id.split(':');

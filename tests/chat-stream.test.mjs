@@ -31,7 +31,8 @@ function makeTempDir(t, prefix = 'hivantoji-chat-stream-') {
 }
 
 test('normalizeLead and normalizeOrigin identify native clients and local CLI origins', () => {
-  assert.deepEqual(KNOWN_LEADS, ['codex', 'antigravity', 'deepseek', 'workbuddy', 'kimi', 'opencode', 'local']);
+  assert.deepEqual(KNOWN_LEADS, ['codex', 'antigravity', 'deepseek', 'workbuddy', 'claude', 'kimi', 'opencode', 'local']);
+  assert.equal(normalizeLead('claude-code'), 'claude');
   assert.equal(normalizeLead('kimi-code'), 'kimi');
   assert.equal(normalizeLead('OpenCode'), 'opencode');
   assert.equal(normalizeLead('Ollama'), 'local');

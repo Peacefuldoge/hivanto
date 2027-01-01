@@ -15,7 +15,7 @@ export function previewReassignment(state,request,available){
   const job=jobs[member],lead=plan.team[0].id;
   if(job.nativeChildren||state.inflightNative?.[member])throw Error('原生咨询成员不可换人，请保留旧批次并另行规划');
   if(provider===job.provider)throw Error('成员已使用该厂商');
-  if(!['codex','deepseek','antigravity','workbuddy','kimi','opencode','local'].includes(provider)||!available.includes(provider)||
+  if(!['codex','deepseek','antigravity','workbuddy','claude','kimi','opencode','local'].includes(provider)||!available.includes(provider)||
      !plan.team.some(s=>s.id===provider)||plan.mode!=='federated')
     throw Error('厂商不可用或超出原批次授权，未更改任何成员');
   const team=Object.entries(jobs).map(([id,j])=>({
