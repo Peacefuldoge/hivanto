@@ -469,6 +469,7 @@ export function appendCliChatMessage({root, chatId, role, text, time = Date.now(
     ...(meta.batchId ? {batchId: meta.batchId} : {}),
     ...(meta.lead && normalizeLead(meta.lead) !== 'unknown' ? {lead: normalizeLead(meta.lead)} : {}),
     ...(typeof meta.model === 'string' && meta.model ? {model: redactText(meta.model, 160)} : {}),
+    ...(typeof meta.effort === 'string' ? {effort: redactText(meta.effort, 80)} : {}),
     ...(meta.continuedFromNative ? {continuedFromNative: true} : {}),
     ...(meta.handoverSummary ? {handoverSummary: redactText(meta.handoverSummary, 2000)} : {})
   };
@@ -505,6 +506,7 @@ function readCliStoreMessages({root, chatId, storeDir, transcriptFile}) {
         ...(row.batchId ? {batchId: row.batchId} : {}),
         ...(row.lead && normalizeLead(row.lead) !== 'unknown' ? {lead: normalizeLead(row.lead)} : {}),
         ...(typeof row.model === 'string' && row.model ? {model: redactText(row.model, 160)} : {}),
+        ...(typeof row.effort === 'string' ? {effort: redactText(row.effort, 80)} : {}),
         ...(row.continuedFromNative ? {continuedFromNative: true} : {}),
         ...(row.handoverSummary ? {handoverSummary: redactText(row.handoverSummary, 2000)} : {})
       });
@@ -1114,6 +1116,20 @@ export async function readChatStream({
   const chatBatches = loadBatchesForChat({root, chatId, origin: resolvedOrigin, batches, tasksFile, desktopDir});
   const cards = chatBatches.map(b => buildBatchCard(b, batchAnchors.get(b.id)));
 
+  // Both the composer and the next turn use the most recent explicit selection
+  // in this conversation. Native transcript content never selects a model.
+  let latest = null;
+  for (const batch of chatBatches) {
+    if (batch.lead !== resolvedLead || !batch.model || resolvedOrigin !== 'cli') continue;
+    const time = batch.start || batch.activity || 0;
+    if (!latest || time > latest.time) latest = {model: batch.model, effort: batch.effort || '', time};
+  }
+  for (const msg of messages) {
+    if (msg.source !== 'cli-store' || msg.role !== 'assistant' || msg.lead !== resolvedLead ||
+        !msg.model || typeof msg.effort !== 'string') continue;
+    if (!latest || msg.time >= latest.time) latest = msg;
+  }
+
   // Stable chronological interleaving of messages and batch cards.
   const combined = [
     ...messages.map((item, idx) => ({item, idx})),
@@ -1137,6 +1153,7 @@ export async function readChatStream({
     leadLabel: LEAD_LABELS[resolvedLead] || resolvedLead,
     nativeSessionId: resolvedNativeId,
     items,
+    ...(latest ? {selection: {model: latest.model, effort: latest.effort}} : {}),
     messagesCount: messages.length,
     continuedFromNative: messages.some(item => item.continuedFromNative),
     batchCount: cards.length,

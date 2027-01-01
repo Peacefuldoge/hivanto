@@ -27,7 +27,7 @@
     <button id="crumbWorkspace" type="button" class="crumb-btn">总控工作台</button>
     <span id="crumbSep" class="crumb-sep">/</span>
     <button id="projectSwitcherBtn" type="button" class="crumb-switcher" aria-haspopup="listbox" aria-expanded="false">
-      <b id="projectName" translate="no"></b><span class="caret" aria-hidden="true">▾</span>
+      <span id="crumbGroup" translate="no" hidden></span><b id="projectName" translate="no"></b><span class="caret" aria-hidden="true">▾</span>
     </button>
     <div id="projectSwitcherMenu" class="switcher-menu" role="listbox" hidden></div>
   </div>
@@ -87,6 +87,9 @@
           <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3zM3 12h18"/></svg>
           <select id="quickProject" aria-label="工作空间" translate="no"><option value="">新建自由空间</option></select>
           <select id="quickClient" aria-label="主控"></select>
+          <button id="quickDiscover" type="button">选择模型</button>
+          <select id="quickModel" aria-label="首页模型" translate="no" hidden></select>
+          <select id="quickEffort" aria-label="首页思考强度" hidden></select>
           <button id="quickSend" type="submit">开始对话<svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
         </div>
       </form>
@@ -162,6 +165,12 @@
             <span id="chatHandoverBadge" class="hub-tag hub-tag-handover" hidden>已从原生对话续接</span>
             <button id="cancelNativeReplyBtn" type="button" class="hub-cancel-reply" hidden>返回只读</button>
           </div>
+        </div>
+        <div id="replyTools" hidden>
+          <span id="replyLead" translate="no"></span>
+          <button id="replyDiscover" type="button" title="选择模型">选择模型</button>
+          <select id="replyModel" aria-label="续聊模型" translate="no" hidden></select>
+          <select id="replyEffort" aria-label="续聊思考强度" hidden></select>
         </div>
         <div class="chat-reply-row">
           <textarea id="chatReplyInput" rows="2" maxlength="16000" placeholder="发消息，或输入「嗨万朵叽」发起协作…"></textarea>

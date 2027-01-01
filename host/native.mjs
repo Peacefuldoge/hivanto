@@ -25,7 +25,8 @@ import {store} from './store.mjs';
 import {previewReassignment} from './reassign.mjs';
 import {modes,policy,providerSpec,chooseMode} from './modes.mjs';
 import {startObservation,actionFor} from './observation.mjs';
-import {sessionManager,sessionFields,aggregate,sessionColumns} from './sessions.mjs';
+import {sidebarGroups} from './project-groups.mjs';
+import {projectId,sessionManager,sessionFields,aggregate,sessionColumns} from './sessions.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {workspace} from './workspace-launch.mjs';
 import {spaceRouter} from './space-router.mjs';
@@ -199,6 +200,10 @@ export async function controls(config,rt){
         panels.set(id,sidePanel(history=>{
           const card=cardData(summary(panelState(id)));
           if(spaceViews.has(id))card.space=spaceViews.get(id)();
+          if(history){
+            const spaceId=card.space?.execution==='free'?card.space.spaceId:null;
+            card.sidebar={id:spaceId||projectId(root),groups:sidebarGroups(root,spaceId)};
+          }
           return history?{...card,...recentCards(card.run)}:card;
         },frame=>{
           if(file===':memory:'||!existsSync(file))return;

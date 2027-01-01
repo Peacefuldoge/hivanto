@@ -142,7 +142,9 @@ export function progress(state){
     const duty=[modelName(spec?.model),spec?.effort,job&&languages(job.files),job&&job.files.length+' 个文件',
       job?.dependsOn.length&&'依赖 '+job.dependsOn.join(' + '),
       run.sessions?.[id]&&run.sessions[id]+' 次会话'].filter(Boolean).join(' · ');
-    agents[key]={name:a.name,role:id==='lead'?'主控':id+' · '+role,
+    agents[key]={name:a.name,
+      ...(id==='lead'&&spec?.model?{model:modelName(spec.model),effort:spec.effort||''}:{}),
+      role:id==='lead'?'主控':id+' · '+role,
       parent:id==='lead'?'':a.parent||'/root',native:!!a.native,...(a.handoffChild?{handoffChild:true}:{}),duty:duty||(a.native?'原生子智能体':code?'等待分工':'当前会话')};
   }
   let integration,resuming=false;

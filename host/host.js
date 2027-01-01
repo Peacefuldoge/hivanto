@@ -36,6 +36,123 @@ function detectClient(id,model){
   if(!probing.has(key))probing.set(key,api('probe',{id,model}).finally(()=>probing.delete(key)));
   return probing.get(key);
 }
+// Changing either selection invalidates the previous model's effort list.
+// Share discovery with the team editor and with a submit during discovery.
+function modelLabel(id,x){
+  let name=x;
+  if(id==='codex')name=x.replace(/^(gpt-[0-9.]+)-/i,'$1 ');
+  if(id==='deepseek'&&x.startsWith('[')){
+    try{const parts=JSON.parse(x);if(Array.isArray(parts))name=parts.join(' / ');}catch{}
+  }
+  return name;
+}
+function modelPicker(prefix,status){
+  const model=$(prefix+'Model'),effort=$(prefix+'Effort'),discover=$(prefix+'Discover');
+  const hint=status.textContent;
+  let id='',generation=0,pending=null,ready=null,requested='',initial=null;
+  const label=value=>window.hivantojiLanguage.text(value);
+  const resetEffort=()=>{
+    effort.replaceChildren(new Option(label('默认强度'),''));
+    effort.hidden=true;
+  };
+  function load(value=''){
+    const ticket=++generation;
+    requested=value;
+    ready=null;
+    resetEffort();
+    discover.hidden=true;
+    model.hidden=false;
+    if(!value||!model.options.length){
+      model.replaceChildren(new Option(label('正在检测')+'…',''));
+      model.disabled=true;
+    }
+    status.textContent=label('正在检测')+'…';
+    const request=detectClient(id,value).then(info=>{
+      if(ticket!==generation)return;
+      if(!info.model||!info.models?.includes(info.model)||value&&info.model!==value)
+        throw Error(label('所选模型不可用，请重新选择'));
+      const options=info.models.map(x=>new Option(modelLabel(id,x),x));
+      model.replaceChildren(...options);
+      model.value=info.model;
+      model.title=info.model;
+      model.disabled=false;
+      for(const level of new Set(info.efforts||[]))if(level)effort.add(new Option(level,level));
+      effort.hidden=effort.options.length===1;
+      if(initial?.model===info.model&&info.efforts?.includes(initial.effort))effort.value=initial.effort;
+      initial=null;
+      ready={id,model:info.model};
+      status.textContent=hint;
+    }).catch(error=>{
+      if(ticket!==generation)return;
+      discover.textContent=label('重新检测');
+      discover.hidden=false;
+      model.hidden=true;
+      status.textContent=error.message;
+    }).finally(()=>{if(ticket===generation)pending=null;});
+    pending=request;
+    return request;
+  }
+  function reset(clientId,selection){
+    ++generation;
+    id=clientId;
+    initial=selection;
+    pending=ready=null;
+    requested='';
+    model.hidden=true;
+    model.replaceChildren();
+    resetEffort();
+    discover.hidden=false;
+    discover.disabled=!id;
+    discover.textContent=selection?.model?[modelLabel(id,selection.model),selection.effort].filter(Boolean).join(' · '):label('选择模型');
+    if(prefix==='quick')status.textContent=hint;
+  }
+  model.onchange=()=>load(model.value);
+  discover.onclick=()=>load(requested?'':initial?.model||'');
+  return {
+    reset,load,
+    get active(){return !!(pending||ready||requested);},
+    async selection(){
+      if(!ready)await (pending||load(requested));
+      if(!ready||ready.id!==id||ready.model!==model.value)throw Error(status.textContent);
+      return {...ready,automatic:false,effort:effort.value};
+    },
+    // Untouched conversations use the server's selection without opening
+    // a client just to display history.
+    reply(){
+      if(pending||requested&&!ready)throw Error(status.textContent);
+      return ready?{model:ready.model,effort:effort.value}:{};
+    }
+  };
+}
+function initQuickModels(){
+  const client=$('quickClient'),picker=modelPicker('quick',$('quickStatus'));
+  picker.reset(client.value);
+  client.addEventListener('change',()=>{
+    picker.reset(client.value);
+    if(client.value)picker.load();
+  });
+  // Codex only reads a local catalog. Other clients may open an ACP session.
+  workspace.prepareQuick=()=>{
+    if(client.value==='codex'&&!picker.active)picker.load();
+  };
+  workspace.quickSelection=()=>picker.selection();
+  if(!$('workspaceView').hidden)workspace.prepareQuick();
+}
+function initReplyModels(list){
+  const picker=modelPicker('reply',$('chatReplyStatus'));
+  const clients=new Map(list.map(c=>[c.id,c.name]));
+  workspace.clearReplyModel=()=>{
+    picker.reset('');
+    $('replyTools').hidden=true;
+  };
+  workspace.showReplyModel=stream=>{
+    if(!clients.has(stream.lead)||picker.active)return;
+    $('replyLead').textContent=clients.get(stream.lead);
+    $('replyTools').hidden=false;
+    picker.reset(stream.lead,stream.selection);
+  };
+  workspace.replySelection=()=>picker.reply();
+}
 function add(list,preferred,role){
   const box=document.querySelector('template').content.firstElementChild.cloneNode(true);
   const [client,model,effort]=box.querySelectorAll('select');
@@ -418,6 +535,7 @@ function watchChoice(){
 }
 async function init(){
   const [list,project]=await Promise.all([api('providers'),api('workspace')]);
+  initReplyModels(list);
   await workspace.boot(project);
   const code=await api('code-plan');
   workspace.hasCodePlan=Boolean(code);
@@ -447,6 +565,7 @@ async function init(){
     $(id).value=lead||'';
   }
   if(list.some(p=>p.id==='local'))$('narrativeClient').value='local';
+  initQuickModels();
   $('quickClient').onchange=()=>{$('narrativeClient').value=$('quickClient').value;};
   $('primaryClient').onchange=()=>{
     $('narrativeClient').value=$('primaryClient').value;

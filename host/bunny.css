@@ -4,7 +4,6 @@
 #hubProjectList .hub-side-item.is-pick-mode:has(.project-bunny){grid-template-columns:16px var(--buddy-size) minmax(0,1fr) auto;column-gap:6px}
 #hubProjectList .hub-side-item :is(.hub-side-check,.bunny-badge,.project-bunny){align-self:center}
 #hubProjectList .hub-side-item small{align-self:start}
-#hubProjectList .hub-group-row{grid-template-columns:12px var(--buddy-size) minmax(0,1fr) auto;gap:7px;padding-block:5px}
 #hubProjectList :is(.hub-side-item,.hub-group-row) .bunny-badge{max-width:88px;white-space:normal;justify-content:center;text-align:center;font-size:11px;line-height:1.35;padding:4px 6px}
 #hubProjectList .project-bunny,#sidebarBunny .project-bunny,.bunny-notice .project-bunny{
   width:var(--buddy-size);height:var(--buddy-size);display:grid;place-content:center;
@@ -27,7 +26,14 @@
 }
 #sidebarBunny:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
 #sidebarBunny .project-bunny{background:none}
-#sidebarBunny .bunny-caption{display:grid;font-size:13px;line-height:1.4}
+#sidebarBunny .bunny-caption{display:grid;min-width:0;font-size:13px;line-height:1.4}
+#sidebarBunny .bunny-caption>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sidebarBunny:has(.project-parent){
+  background:color-mix(in srgb,var(--group-color) 11%,var(--surface));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--group-color) 25%,var(--surface))
+}
+#sidebarBunny .project-parent{font-weight:600}
+#sidebarBunny:has(.project-parent):hover{box-shadow:inset 0 0 0 1px var(--group-color)}
 #sidebarBunny small,.bunny-notice small{color:var(--muted);font-size:11px;margin:0}
 #sidebarBunny .bunny-more{margin-left:auto;font-size:19px;color:var(--accent)}
 .conversation .task-flower,.conversation .task-flower svg{width:40px;height:39px}

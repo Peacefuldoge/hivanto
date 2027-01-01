@@ -100,3 +100,44 @@
   [data-workspace] .report .sheet{margin:0}
   [data-workspace] .report .sheet:last-of-type:nth-of-type(odd){grid-column:1/-1}
 }
+
+/* Embedded webview and compact MCP card share a single task header. */
+[data-embedded] body{background:radial-gradient(ellipse at 78% 0%,color-mix(in srgb,var(--blue) 8%,transparent),transparent 430px),var(--bg)}
+[data-embedded] .mast{min-height:56px}
+[data-embedded] #releaseLine{margin:0 0 8px;font-size:11px}
+#sideContext{
+  --group-color:#8e60df;position:relative;isolation:isolate;overflow:hidden;
+  margin-bottom:10px;padding:12px 14px;border-radius:18px;
+  background:linear-gradient(118deg,color-mix(in srgb,var(--group-color) 13%,var(--surface)),var(--surface) 70%,color-mix(in srgb,#41d9d1 11%,var(--surface)));
+  border:1px solid color-mix(in srgb,var(--group-color) 26%,var(--surface));box-shadow:var(--shadow)
+}
+#sideContext:before{
+  content:"";position:absolute;z-index:-1;width:240px;height:100px;right:-65px;top:-18px;
+  background:repeating-radial-gradient(ellipse at 50% 100%,transparent 0 5px,var(--group-color) 6px,transparent 7px);
+  opacity:.13;transform:rotate(-16deg);mask-image:linear-gradient(80deg,transparent,#000);
+  animation:panelDrift 10s ease-in-out infinite alternate;pointer-events:none
+}
+@keyframes panelDrift{to{transform:translate(16px,4px) rotate(-7deg)}}
+#activity #sideIdentity{flex-wrap:nowrap;gap:10px}
+#sideBuddy{flex:none}
+#sideBuddy svg{width:64px;height:60px}
+#sideScope{display:grid;min-width:0;line-height:1.5;gap:1px}
+#sideScope>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sideGroups{font-weight:650;color:var(--blue);font-size:11px}
+#sideProject{font-weight:700;font-size:16px;color:var(--ink)}
+#sideContext .runbar{margin:0;gap:7px;flex-wrap:wrap}
+#sideContext :is(#runPicker,#sessionPicker){background:var(--surface);border:1px solid var(--line);border-radius:10px}
+#sideModel{width:fit-content;max-width:100%;padding:3px 9px;margin-top:9px;border-radius:8px;font-size:12px;font-weight:600;
+  background:var(--blue-soft);color:var(--blue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-embedded] :is(#tabs,#watch,.map-wrap){border-radius:14px}
+[data-embedded] #tabs button[aria-selected=true]{box-shadow:0 2px 8px #5836d31a}
+@media(max-width:440px){
+  #sideContext{padding:10px;border-radius:15px}
+  #sideBuddy svg{width:66px;height:59px}
+  #sideContext .runbar .select-run{flex:1 1 100%;min-width:0;max-width:100%}
+  #sideContext #sessionBar .select-run{min-width:0;max-width:100%}
+  #sideContext #follow{margin-left:auto}
+  #sideContext #batchStatus{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#sideContext:before,#sideBuddy *{animation:none!important}}
+[data-mcp] #sideContext:before{animation:none}

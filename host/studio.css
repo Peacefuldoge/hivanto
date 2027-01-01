@@ -35,13 +35,47 @@ h1 .brandZh{font-weight:550}
 #quickForm:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--halo),0 7px 25px #4d39cb12}
 #quickGoal{display:block;width:100%;resize:none;min-height:52px;max-height:23vh;font:inherit;line-height:1.65;font-size:15px;background:transparent;border:0;box-shadow:none;outline:none;margin:0;padding:1px 4px 10px;field-sizing:content}
 #quickGoal::placeholder{color:var(--muted)}
-.quick-tools{display:flex;align-items:center;gap:8px;min-width:0}
-.quick-tools>.ic{margin-left:4px;color:var(--muted);flex:none}
-.quick-tools select,.quick-lead select{font-size:13px;color:var(--ink);max-width:min(35%,250px);width:auto;min-width:0;height:34px;border:1px solid transparent;border-radius:9px;background-color:var(--bg);padding:4px 8px}
-.quick-lead select{max-width:73%}
-#quickProject{flex:0 1 200px;margin-left:-5px;background-color:transparent;text-overflow:ellipsis}
-#quickClient{flex:0 1 225px;max-width:45%;text-overflow:ellipsis}
-#quickSend{margin-left:auto;display:flex;gap:8px;align-items:center;justify-content:center;min-height:38px;padding:7px 16px;font-size:14px}
+#quickForm{container-type:inline-size}
+.quick-tools{
+  display:grid;align-items:center;gap:7px;
+  grid-template-columns:18px minmax(96px,1fr) minmax(96px,.9fr) minmax(155px,1.2fr) minmax(92px,.65fr) auto;
+  grid-template-areas:"folder project client model effort send"
+}
+.quick-tools>.ic{grid-area:folder;color:var(--muted)}
+.quick-tools select,.quick-lead select,#quickDiscover{
+  font-size:13px;color:var(--ink);width:100%;min-width:0;height:34px;border:1px solid transparent;
+  border-radius:9px;background-color:var(--bg);padding:4px 8px;text-overflow:ellipsis
+}
+.quick-lead select{width:auto;max-width:73%}
+#quickProject{grid-area:project;background-color:transparent;padding-left:2px}
+#quickClient{grid-area:client}
+#quickModel,#quickDiscover{grid-area:model}
+#quickEffort{grid-area:effort}
+#quickModel,#quickEffort{background:var(--tint);color:var(--accent);font-weight:560}
+.quick-tools:has(#quickEffort[hidden]) :is(#quickModel,#quickDiscover){grid-column-end:effort-end}
+#quickSend{grid-area:send;display:flex;gap:8px;align-items:center;justify-content:center;min-height:38px;padding:7px 16px;font-size:14px}
+@container (width < 690px){
+  .quick-tools{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(92px,.78fr);
+    grid-template-areas:"project project send" "client model effort"}
+  .quick-tools>.ic{display:none}
+  #quickSend{padding:6px 8px;font-size:13px}
+  .quick-tools select,#quickDiscover{padding:3px 5px;font-size:12px}
+}
+@container (width < 435px){
+  .quick-tools{grid-template-columns:minmax(0,1.35fr) minmax(96px,1fr);
+    grid-template-areas:"project client" "model effort" "send send"}
+}
+#replyTools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;font-size:12px}
+#replyTools>*{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#replyTools :is(select,button){font-size:12px;border-radius:9px;border:0;padding:5px 8px;min-height:31px;background:var(--tint);color:var(--accent);font-weight:560}
+#replyLead{font-weight:600;margin-right:3px}
+#replyDiscover:after{content:"▾";margin-left:8px}
+#replyTools select{max-width:min(100%,310px)}
+#replyTools[inert]{opacity:.7}
+#chatReplyForm{grid-template-columns:minmax(0,1fr)}
+#chatReplyInput{min-width:0}
+#sessions .conversation{border-radius:13px;transition:background .16s,box-shadow .16s}
+#sessions .conversation[aria-current=true]{box-shadow:inset 3px 0 var(--accent);background:linear-gradient(105deg,var(--tint),color-mix(in srgb,var(--accent) 5%,var(--surface)))}
 #quickStatus{display:block;min-height:16px;color:var(--muted);font-size:11px;margin:10px 3px -5px;overflow-wrap:anywhere}
 #newTeam,#quickSend,#create #start,#openProjectCreate,#empty button,#chatReplySend,#createSpaceBtn{
   border:0;font-weight:600;color:white;background:linear-gradient(113deg,#5853d5,#7752dc 85%);
@@ -81,10 +115,6 @@ dialog::backdrop{background:#16193242;backdrop-filter:blur(4px)}
 .chat-msg-user{background:var(--tint);border-color:transparent}
 @media(max-width:820px){
  .signal-art{width:48%;opacity:.62;top:-27px}
- .quick-tools>.ic{display:none}
- #quickSend{font-size:13px;padding:6px 10px;gap:3px}
- .quick-tools{gap:5px}
- .quick-tools select{max-width:34%;padding:3px;font-size:12px}
 }
 @media(max-width:600px){
  #workspaceView{padding:14px 12px 24px;scrollbar-gutter:auto}
@@ -93,14 +123,10 @@ dialog::backdrop{background:#16193242;backdrop-filter:blur(4px)}
  .signal-art{opacity:.35;top:-39px}
  #workspaceSubtitle{font-size:12px}
  #quickForm{padding:10px}
- .quick-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px}
- .quick-tools select,#quickSend,#quickProject,#quickClient{width:100%;max-width:none;margin:0}
- #quickSend{grid-column:1/-1}
  #quotaUpdatedAt{order:3;width:100%}
  #wsRefreshQuotas{margin-left:auto}
  .quick-modes button{font-size:12px}
 }
-@media(max-width:410px){.quick-tools{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){
  :is(button,select,input,textarea,.hub-card,.hub-side-item,#quickForm){transition:transform .24s var(--ease),background-color .2s,color .2s,border-color .2s,box-shadow .24s,filter .18s}
  :is(#newTeam,#quickSend,#start,#openProjectCreate,#chatReplySend):hover{filter:brightness(1.08);transform:translateY(-1px)}

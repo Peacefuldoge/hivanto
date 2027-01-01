@@ -1,4 +1,5 @@
 import {strict as assert} from 'node:assert';
+import {join} from 'node:path';
 import {sidePanel} from '../host/card.mjs';
 
 // Reproduce the old A → B transition and the next batch in a local browser.
@@ -39,7 +40,17 @@ export async function checkHistory(browser){
   let data=a(66),offline=false;
   const panel=await sidePanel(()=>{
     if(offline)throw Error('offline');
-    return data;
+    const card=structuredClone(data);
+    if(process.env.HIVANTOJI_STUDIO_SHOTS&&card.run.id==='A'){
+      const now=Date.now()-72000;
+      card.run.start=now;
+      card.run.events.forEach((e,i)=>e.t=now+i*1000);
+    }
+    card.space={name:'Atlas Web',kind:'folder'};
+    card.sidebar={id:'atlas',groups:[{name:'Atlas',id:'example'}]};
+    card.run.agents['/root'].model='gpt-6.3-astra';
+    card.run.agents['/root'].effort='low';
+    return card;
   });
   const page=await browser.newPage({viewport:{width:320,height:860}});
   page.setDefaultTimeout(5000);
@@ -63,10 +74,22 @@ export async function checkHistory(browser){
   try{
     await page.goto(panel.url);
     await has('#projectStatus','项目空闲');
+    await has('#sideGroups','Atlas');
+    await has('#sideProject','Atlas Web');
+    await has('#sideModel','gpt-6.3 astra · low');
+    await page.locator('#sideBuddy[data-health=attention] svg').waitFor();
     await has('#roster','deepseek · 失败');
     await checkMode('A','自动跟随','固定此批次');
     send(a(67));
     await has('#projectStatus','运行中');
+    await page.locator('#sideBuddy[data-health=normal]').waitFor();
+    if(process.env.HIVANTOJI_STUDIO_SHOTS){
+      for(const width of [320,440]){
+        await page.setViewportSize({width,height:860});
+        await page.screenshot({path:join(process.env.HIVANTOJI_STUDIO_SHOTS,'client-'+width+'.png')});
+      }
+      await page.setViewportSize({width:320,height:860});
+    }
     send(a(72));
     await has('#now','72 / 72');
     await page.click('[data-tab=delivery]');

@@ -32,12 +32,43 @@
       first.resolve();
       poll?.resolve();
     });
-    send('ui/initialize',{appInfo:{name:'hivantoji',version:'2.6.3'},appCapabilities:{},protocolVersion:'2026-01-26'},1);
+    send('ui/initialize',{appInfo:{name:'hivantoji',version:document.getElementById('releaseLine').dataset.release},appCapabilities:{},protocolVersion:'2026-01-26'},1);
     new ResizeObserver(()=>send('ui/notifications/size-changed',{height:document.body.scrollHeight})).observe(document.body);
   }
   const cards=new WeakMap();
   let frame,paint,latest;
+  function showContext(run){
+    const byId=id=>document.getElementById(id);
+    const set=(id,value)=>{
+      const node=byId(id);
+      node.hidden=!value;
+      if(node.textContent!==value)node.title=node.textContent=value;
+    };
+    const groups=current.sidebar?.groups||[];
+    const tone=companionTint(groups[0]?.id||current.sidebar?.id||'default').tint[1];
+    byId('sideContext').style.setProperty('--group-color',tone);
+    set('sideGroups',groups.map(g=>g.name).join(' · '));
+    set('sideProject',current.space?.name||'');
+    const lead=run.agents['/root']||{};
+    const model=lead.model||run.resources?.agents?.['/root']?.model;
+    const name=String(model||'').replace(/^(gpt-[0-9.]+)-/i,'$1 ');
+    const client=({codex:'Codex',kimi:'Kimi Code',opencode:'OpenCode',deepseek:'DeepSeek',antigravity:'Antigravity',workbuddy:'WorkBuddy'})[lead.name]||lead.name;
+    set('sideModel',[client,name,lead.effort].filter(Boolean).join('  ·  '));
+    if(inline)return;
+    const buddy=byId('sideBuddy');
+    if(!buddy.firstChild)buddy.append(byId('watch').querySelector('svg').cloneNode(true));
+    buddy.hidden=false;
+    const {tint}=companionTint(current.sidebar?.id||'default');
+    tint.forEach((c,i)=>buddy.style.setProperty('--bunny-'+i,c));
+    const latestRun=latest||run;
+    const health=latestRun.watch?.enabled&&latestRun.watch.health;
+    const fallback={running:'normal',failed:'attention',needs_input:'decision',done:'done'};
+    buddy.dataset.health=byId('connection').dataset.net==='error'?'offline':
+      ['normal','decision','attention','done','paused','offline'].includes(health)?health:
+      fallback[latestRun.status]||'paused';
+  }
   function afterRender(run,live){
+    showContext(run);
     // Always render the report for the selected run, including a pinned one.
     renderDelivery(cards.get(run));
     if(inline)return;
@@ -78,12 +109,12 @@
       location.reload();
       return {runs:[]};
     }
-    const label=update?.current?'v'+update.current+' · '+update.label+
+    const label=current.preview?current.preview+' dev':update?.current?'v'+update.current+' · '+update.label+
       (update.auto?' · 自动更新已开启':' · 自动更新已关闭'):'v'+line.dataset.release;
     const space=current.space;
     const phase={PENDING:'项目待生效',CHANGED:'新目录已生效，请在下一轮核对',CONFLICT:'空间绑定冲突',DETACHED:'空间已解除关联'};
     const kind={free:'自由空间',folder:'文件夹',unborn:'Git 项目',git:'Git 项目'}[space?.kind];
-    const tag=space?[kind||(space.execution==='free'?'自由空间':'项目空间'),space.name,phase[space.phase],space.next,space.temporary?'临时空间':''].filter(Boolean).join(' · '):'';
+    const tag=space?[kind||(space.execution==='free'?'自由空间':'项目空间'),phase[space.phase],space.next,space.temporary?'临时空间':''].filter(Boolean).join(' · '):'';
     const caption=tag?tag+' ｜ '+label:label;
     if(line.textContent!==caption)line.textContent=caption;
     if(update?.checkedAt)line.title='上次检查 '+new Date(update.checkedAt).toLocaleString();

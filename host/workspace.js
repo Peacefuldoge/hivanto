@@ -638,7 +638,7 @@ const workspace=(()=>{
   let bunnyTarget=null; // {projectId, groupId}
   let sidebarGroupMode=false;
   const selectedGroupMembers=new Map(); // `${type}:${key}` -> {type, key, name}
-  const expandedGroups=new Set();
+  const collapsedGroups=new Set(),filteredCollapsed=new Set(),editingGroups=new Set();
   const unlockedNativeChats=new Set();
 
   function renderInlineMd(parent,text){
@@ -804,6 +804,10 @@ const workspace=(()=>{
     const inWs=viewMode==='workspace';
     if(sep)sep.hidden=inWs;
     if(switcher)switcher.hidden=inWs;
+    const group=$('crumbGroup');
+    const parents=inWs?[]:(skeletonData?.groups||[]).filter(g=>g.members.some(m=>m.id===activeProjectId));
+    group.hidden=!parents.length;
+    group.textContent=group.title=parents.map(g=>g.name).join(' · ');
     if(nameEl&&activeProjectName)nameEl.textContent=activeProjectName;
   }
 
@@ -828,29 +832,12 @@ const workspace=(()=>{
     }
   }
 
-  const BUNNY_PALETTE=[
-    ['#ba9af7','#8e60df','#d7bfff','#a17be7','#cbaafa'],
-    ['#ade1ff','#298dcc','#d0efff','#59b9eb','#97d9ff'],
-    ['#a6eacf','#149773','#cff5e7','#4bc59f','#90e8c8'],
-    ['#b6c7fa','#5065cf','#d2ddff','#7a94ed','#acbfff'],
-    ['#a8e8e8','#159fa5','#d0f5f5','#4cc5c8','#87dadd'],
-    ['#e7bdf5','#b658d3','#f2dafa','#d287eb','#e0a4f2'],
-    ['#fabfdc','#c74b8d','#ffe0f0','#f37cb5','#f9a4c8'],
-    ['#b8adfc','#6355da','#d9d3ff','#9387fc','#c9bfff']
-  ];
   const BUNNY_HEALTH_MAP={running:'normal','needs-decision':'decision',error:'attention',disconnected:'offline',done:'done',idle:'paused'};
   const STATUS_ZH={idle:'待命',running:'协作中',done:'已汇总',failed:'执行失败',stop:'已取消',paused:'已暂停',archive:'只读快照',needs_input:'等待决策'};
 
-  function companionHash(seed){
-    const s=String(seed||'default');
-    let h=2166136261;
-    for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
-    return Math.abs(h);
-  }
-
   function animatedProjectBunny(seed,bunnyData){
     const wrap=mk('span','watch-bunny project-bunny');
-    const hash=companionHash(seed),tint=BUNNY_PALETTE[hash%BUNNY_PALETTE.length];
+    const {hash,tint}=companionTint(seed);
     for(let i=0;i<5;i++)wrap.style.setProperty('--bunny-'+i,tint[i]);
     // Give adjacent companions independent timing, stable across Hub refreshes.
     wrap.style.setProperty('--phase',-(hash%9600)+'ms');
@@ -884,11 +871,16 @@ const workspace=(()=>{
       $('backToWorkspace').after(companion);
     }
     companion.hidden=false;
-    const signature=JSON.stringify([activeProjectId,label,bunny?.status,bunny?.label,bunny?.badgeCount]);
+    const parent=skeletonData?.groups?.find(g=>g.members.some(m=>m.id===activeProjectId));
+    const signature=JSON.stringify([activeProjectId,label,parent?.id,parent?.name,bunny?.status,bunny?.label,bunny?.badgeCount]);
     if(companion.bunnyKey===signature)return;
     companion.bunnyKey=signature;
     const copy=mk('span','bunny-caption');
-    copy.append(mk('b','','项目小兔'),mk('small','',bunny?.label||'空闲'));
+    if(parent){
+      companion.style.setProperty('--group-color',groupColor(parent.id));
+      copy.append(mk('small','project-parent',$('crumbGroup').textContent));
+    }else companion.style.removeProperty('--group-color');
+    copy.append(mk('b','',label),mk('small','',bunny?.label||'空闲'));
     companion.replaceChildren(animatedProjectBunny(activeProjectId,bunny),copy,mk('span','bunny-more','›'));
     companion.title='查看项目简报';
     btn.replaceChildren(animatedProjectBunny(activeProjectId,bunny),mk('span','',label+' · 小兔'));
@@ -1035,7 +1027,32 @@ const workspace=(()=>{
     return badge;
   }
 
-  function renderSwitcherMenu(){
+  // Group membership is visual. Every destination remains an individual,
+  // authorized project/space. An item can belong to more than one group.
+  function projectSections(data){
+    const items=[...(data.projects||[]),...(data.spaces||[])].filter(t=>!t.archived);
+    const byId=new Map(items.map(t=>[t.id,t]));
+    const grouped=new Set();
+    const groups=(data.groups||[]).map(g=>{
+      const children=g.members.map(m=>byId.get(m.id)).filter(Boolean);
+      for(const child of children)grouped.add(child.id);
+      return {...g,children};
+    });
+    const loose=items.filter(t=>!grouped.has(t.id));
+    return {groups,loose,items};
+  }
+  const groupColor=id=>companionTint(id).tint[1];
+  function groupBlock(g,cls){
+    const block=mk('section','hub-group-wrap '+cls);
+    block.dataset.group=g.id;
+    block.setAttribute('aria-label',g.name);
+    block.style.setProperty('--group-color',groupColor(g.id));
+    return block;
+  }
+  const itemKind=t=>t.kind==='free'?'自由空间':t.kind==='git'?'Git 项目':'文件夹';
+  const groupMember=t=>({type:t.kind==='free'?'space':'project',key:t.kind==='free'?t.id:t.root,name:t.name});
+
+  function renderSwitcherMenu(sections){
     const menu=$('projectSwitcherMenu');
     if(!menu||!skeletonData)return;
     menu.replaceChildren();
@@ -1045,47 +1062,47 @@ const workspace=(()=>{
     wsBtn.onclick=()=>{menu.hidden=true;enterWorkspaceView();};
     menu.append(wsBtn);
 
-    if(skeletonData.projects?.length){
-      menu.append(mk('h4','','项目列表'));
-      for(const p of skeletonData.projects.filter(x=>!x.archived)){
-        const b=mk('button');
-        b.type='button';
-        b.setAttribute('aria-selected',String(viewMode==='project'&&activeProjectId===p.id));
-        b.append(mk('span','',p.name),bunnyBadge(p.bunny));
-        b.onclick=()=>{menu.hidden=true;enterProjectView(p.id,p.name);};
-        menu.append(b);
-      }
+    const {groups,loose}=sections||projectSections(skeletonData);
+    const addTarget=(parent,t)=>{
+      const b=mk('button');
+      b.type='button';
+      b.setAttribute('aria-selected',String(viewMode==='project'&&activeProjectId===t.id));
+      b.append(mk('span','',t.name),mk('small','',itemKind(t)));
+      b.onclick=()=>{menu.hidden=true;enterProjectView(t.id,t.name);};
+      parent.append(b);
+    };
+    for(const g of groups){
+      const section=groupBlock(g,'switcher-group');
+      section.append(mk('h4','',g.name));
+      for(const t of g.children)addTarget(section,t);
+      menu.append(section);
     }
-    if(skeletonData.groups?.length){
-      menu.append(mk('h4','','组'));
-      for(const g of skeletonData.groups){
-        const b=mk('button');
-        b.type='button';
-        b.append(mk('span','',g.name),bunnyBadge(g.bunny));
-        b.onclick=()=>{menu.hidden=true;openProjectBunny({groupId:g.id,name:g.name});};
-        menu.append(b);
-      }
-    }
-    if(skeletonData.spaces?.length){
-      menu.append(mk('h4','','自由空间'));
-      for(const s of skeletonData.spaces.filter(x=>!x.archived)){
-        const b=mk('button');
-        b.type='button';
-        b.setAttribute('aria-selected',String(viewMode==='project'&&activeProjectId===s.id));
-        b.append(mk('span','',s.name),mk('span','hub-tag','自由空间'));
-        b.onclick=()=>{menu.hidden=true;enterProjectView(s.id,s.name);};
-        menu.append(b);
-      }
-    }
+    if(loose.length)menu.append(mk('h4','',groups.length?'未分组':'项目与空间'));
+    for(const t of loose)addTarget(menu,t);
   }
 
   function renderWorkspaceSkeleton(data){
     skeletonData=data;
+    const sections=projectSections(data),{groups,loose,items}=sections;
     const picker=$('quickProject'),selection=picker.value;
-    const targets=[...(data.projects||[]),...(data.spaces||[]).filter(x=>!x.archived)];
-    picker.replaceChildren(new Option(window.hivantojiLanguage.text('新建自由空间'),''),...targets.map(t=>new Option(t.name,t.id)));
-    if(targets.some(t=>t.id===selection))picker.value=selection;
-    renderSwitcherMenu();
+    const option=t=>new Option(t.name,t.id);
+    picker.replaceChildren(new Option(window.hivantojiLanguage.text('新建自由空间'),''));
+    for(const g of groups){
+      if(!g.children.length)continue;
+      const bucket=mk('optgroup');
+      bucket.label=g.name;
+      bucket.append(...g.children.map(option));
+      picker.append(bucket);
+    }
+    if(groups.length&&loose.length){
+      const bucket=mk('optgroup');
+      bucket.label=window.hivantojiLanguage.text('未分组');
+      bucket.append(...loose.map(option));
+      picker.append(bucket);
+    }else picker.append(...loose.map(option));
+    if(items.some(t=>t.id===selection))picker.value=selection;
+    renderSwitcherMenu(sections);
+    updateBreadcrumb();
 
     // Pending decisions badge & rollup bar
     const pending=data.pendingDecisions||[];
@@ -1112,7 +1129,7 @@ const workspace=(()=>{
       }
     }
 
-    // Sidebar single-layer list + multi-select & drag-and-drop grouping
+    // Sidebar and overview use the same membership and colour.
     const side=$('hubProjectList');
     const q=($('hubSidebarSearch')?.value||'').trim().toLowerCase();
     const groupBar=$('sidebarGroupBar'),groupHint=$('sidebarGroupHint');
@@ -1130,7 +1147,7 @@ const workspace=(()=>{
         e.dataTransfer.effectAllowed='move';
       });
       node.addEventListener('dragover',e=>{
-        if(e.dataTransfer.types.includes('application/x-hivantoji-member')){
+        if(!node.closest('.hub-group-wrap')&&e.dataTransfer.types.includes('application/x-hivantoji-member')){
           e.preventDefault();
           node.classList.add('is-drop-target');
         }
@@ -1138,6 +1155,7 @@ const workspace=(()=>{
       node.addEventListener('dragleave',()=>node.classList.remove('is-drop-target'));
       node.addEventListener('drop',e=>{
         node.classList.remove('is-drop-target');
+        if(node.closest('.hub-group-wrap'))return;
         const raw=e.dataTransfer.getData('application/x-hivantoji-member');
         if(!raw)return;
         e.preventDefault();
@@ -1154,6 +1172,27 @@ const workspace=(()=>{
         }catch{}
       });
     };
+    function allowMemberDrop(wrap,g){
+      wrap.addEventListener('dragover',e=>{
+        if(e.dataTransfer.types.includes('application/x-hivantoji-member')){
+          e.preventDefault();wrap.classList.add('is-drop-target');
+        }
+      });
+      wrap.addEventListener('dragleave',()=>wrap.classList.remove('is-drop-target'));
+      wrap.addEventListener('drop',async e=>{
+        wrap.classList.remove('is-drop-target');
+        const raw=e.dataTransfer.getData('application/x-hivantoji-member');
+        if(!raw)return;
+        e.preventDefault();
+        try{
+          const {type,key}=JSON.parse(raw);
+          await hubFetch('hub/groups',{action:'add-member',id:g.id,member:{type,key}});
+          collapsedGroups.delete(g.id);
+          filteredCollapsed.delete(g.id);
+          await loadWorkspaceSkeleton();
+        }catch(err){workspace.error(err.message);}
+      });
+    }
     const buildMemberItem=(member,id,name,subLabel,bunnyData)=>{
       const memId=`${member.type}:${member.key}`;
       const item=mk('button','hub-side-item'+(sidebarGroupMode?' is-pick-mode':''));
@@ -1191,119 +1230,52 @@ const workspace=(()=>{
 
     if(side){
       side.replaceChildren();
-      const activeProjects=(data.projects||[]).filter(p=>!p.archived&&(!q||p.name.toLowerCase().includes(q)));
-      const archivedProjects=(data.projects||[]).filter(p=>p.archived&&(!q||p.name.toLowerCase().includes(q)));
-      const groups=(data.groups||[]).filter(g=>!q||g.name.toLowerCase().includes(q));
-      const freeSpaces=(data.spaces||[]).filter(s=>!s.archived&&(!q||s.name.toLowerCase().includes(q)));
-
-      if(activeProjects.length){
+      const matches=t=>!q||t.name.toLowerCase().includes(q);
+      const archivedProjects=(data.projects||[]).filter(p=>p.archived&&matches(p));
+      const memberItem=t=>buildMemberItem(groupMember(t),t.id,t.name,itemKind(t),t.bunny);
+      if(items.length||groups.length){
         const head=mk('div','hub-side-head');
-        head.append(mk('h4','','项目列表 · '+activeProjects.length));
+        head.append(mk('h4','','项目与空间 · '+items.length));
         const grpBtn=mk('button','',sidebarGroupMode?'完成':'分组');
         grpBtn.type='button';
         grpBtn.setAttribute('aria-pressed',String(sidebarGroupMode));
         grpBtn.onclick=()=>{
           sidebarGroupMode=!sidebarGroupMode;
+          filteredCollapsed.clear();
           if(!sidebarGroupMode)selectedGroupMembers.clear();
           renderWorkspaceSkeleton(data);
         };
         head.append(grpBtn);
         side.append(head);
-        for(const p of activeProjects){
-          side.append(buildMemberItem({type:'project',key:p.root,name:p.name},p.id,p.name,p.kind==='git'?'Git 项目':'文件夹',p.bunny));
-        }
       }
-      if(groups.length){
-        side.append(mk('h4','','组 · '+groups.length));
-        for(const g of groups){
-          const wrap=mk('div','hub-group-wrap');
-          const isOpen=expandedGroups.has(g.id);
-          const row=mk('button','hub-group-row');
-          row.type='button';
-          row.append(
-            mk('span','',isOpen?'▾':'▸'),
-            animatedProjectBunny(g.id,g.bunny),
-            mk('b','',g.name),
-            bunnyBadge(g.bunny,()=>openProjectBunny({groupId:g.id,name:g.name}))
-          );
-          row.onclick=()=>{
-            if(expandedGroups.has(g.id))expandedGroups.delete(g.id);
-            else expandedGroups.add(g.id);
-            renderWorkspaceSkeleton(data);
-          };
-          wrap.addEventListener('dragover',e=>{
-            if(e.dataTransfer.types.includes('application/x-hivantoji-member')){
-              e.preventDefault();
-              wrap.classList.add('is-drop-target');
-            }
-          });
-          wrap.addEventListener('dragleave',()=>wrap.classList.remove('is-drop-target'));
-          wrap.addEventListener('drop',async e=>{
-            wrap.classList.remove('is-drop-target');
-            const raw=e.dataTransfer.getData('application/x-hivantoji-member');
-            if(!raw)return;
-            e.preventDefault();
-            try{
-              const dragged=JSON.parse(raw);
-              await hubFetch('hub/groups',{action:'add-member',id:g.id,member:{type:dragged.type,key:dragged.key}});
-              expandedGroups.add(g.id);
-              await loadWorkspaceSkeleton();
-            }catch(err){workspace.error(err.message);}
-          });
-          wrap.append(row);
-          if(isOpen){
-            const memList=mk('div','hub-group-members');
-            for(const m of (g.members||[])){
-              const mRow=mk('div','hub-group-member-row');
-              const mBtn=mk('button','hub-group-member',(m.type==='space'?'[空间] ':'')+m.name);
-              mBtn.type='button';
-              mBtn.onclick=()=>enterProjectView(m.id,m.name);
-              const rmBtn=mk('button','hub-group-remove','移出');
-              rmBtn.type='button';
-              rmBtn.title=`将 ${m.name} 移出组`;
-              rmBtn.onclick=async e=>{
-                e.stopPropagation();
-                try{
-                  await hubFetch('hub/groups',{action:'remove-member',id:g.id,member:{type:m.type,key:m.key}});
-                  await loadWorkspaceSkeleton();
-                }catch(err){workspace.error(err.message);}
-              };
-              mRow.append(mBtn,rmBtn);
-              memList.append(mRow);
-            }
-            const acts=mk('div','hub-group-actions');
-            const ren=mk('button','','重命名');
-            ren.type='button';
-            ren.onclick=async()=>{
-              const next=prompt('输入新的组名',g.name);
-              if(!next||!next.trim()||next.trim()===g.name)return;
-              try{
-                await hubFetch('hub/groups',{action:'rename',id:g.id,name:next.trim()});
-                await loadWorkspaceSkeleton();
-              }catch(err){workspace.error(err.message);}
-            };
-            const del=mk('button','hub-group-dissolve','解散组');
-            del.type='button';
-            del.onclick=async()=>{
-              if(!confirm(`确认解散组「${g.name}」？（不会删除任何项目或文件）`))return;
-              try{
-                await hubFetch('hub/groups',{action:'delete',id:g.id});
-                expandedGroups.delete(g.id);
-                await loadWorkspaceSkeleton();
-              }catch(err){workspace.error(err.message);}
-            };
-            acts.append(ren,del);
-            wrap.append(memList,acts);
-          }
-          side.append(wrap);
+      for(const g of groups){
+        const children=matches(g)?g.children:g.children.filter(matches);
+        if(!matches(g)&&!children.length)continue;
+        const wrap=groupBlock(g,'sidebar-cluster');
+        const collapsed=q||sidebarGroupMode?filteredCollapsed:collapsedGroups;
+        const isOpen=!collapsed.has(g.id);
+        const header=mk('div','hub-group-row'),toggle=mk('button','group-toggle');
+        toggle.type='button';
+        toggle.setAttribute('aria-expanded',String(isOpen));
+        toggle.append(mk('span','',isOpen?'▾':'▸'),mk('b','',g.name),mk('small','',String(children.length)));
+        toggle.onclick=()=>{
+          if(isOpen)collapsed.add(g.id);else collapsed.delete(g.id);
+          renderWorkspaceSkeleton(data);
+        };
+        header.append(toggle,bunnyBadge(g.bunny,()=>openProjectBunny({groupId:g.id,name:g.name})));
+        wrap.append(header);
+        if(isOpen){
+          for(const t of children)wrap.append(memberItem(t));
+          if(!children.length)wrap.append(mk('small','group-empty','拖入项目或空间'));
         }
+        allowMemberDrop(wrap,g);
+        side.append(wrap);
       }
-      if(freeSpaces.length){
-        side.append(mk('h4','','自由空间 · '+freeSpaces.length));
-        for(const s of freeSpaces){
-          side.append(buildMemberItem({type:'space',key:s.id,name:s.name},s.id,s.name,'自由空间 · '+(s.policy||'auto'),s.bunny));
-        }
-      }
+      const standalone=loose.filter(matches);
+      if(standalone.length&&groups.length)side.append(mk('h4','','未分组'));
+      for(const t of standalone)side.append(memberItem(t));
+      if(q&&!side.querySelector('.hub-side-item,.hub-group-wrap')&&!archivedProjects.length)
+        side.append(mk('p','','无匹配结果'));
       if(archivedProjects.length){
         const det=mk('details');
         det.append(mk('summary','','已归档 ('+archivedProjects.length+')'));
@@ -1323,73 +1295,80 @@ const workspace=(()=>{
     const grid=$('workspaceCards');
     if(grid){
       grid.replaceChildren();
-      for(const p of (data.projects||[]).filter(x=>!x.archived)){
-        const card=mk('div','hub-card');
-        card.tabIndex=0;
-        const head=mk('div','hub-card-head');
-        const titleBox=mk('div','hub-card-title');
-        titleBox.append(mk('b','',p.name),mk('small','',p.kind==='git'?'Git 项目':'文件夹'));
-        head.append(animatedProjectBunny(p.id,p.bunny),titleBox,bunnyBadge(p.bunny,()=>openProjectBunny({projectId:p.id,name:p.name})));
-        const meta=mk('div','hub-card-meta');
-        for(const lead of (p.bunny?.leads||[])){
-          meta.append(mk('span','hub-tag hub-tag-'+lead,lead));
-        }
-        card.append(head,meta);
-        card.onclick=()=>enterProjectView(p.id,p.name);
-        card.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')enterProjectView(p.id,p.name);};
-        grid.append(card);
+      async function editGroup(g,action,extra={}){
+        try{
+          await hubFetch('hub/groups',{action,id:g.id,...extra});
+          if(action==='delete'){collapsedGroups.delete(g.id);editingGroups.delete(g.id);}
+          await loadWorkspaceSkeleton();
+        }catch(err){workspace.error(err.message);}
       }
-      for(const g of (data.groups||[])){
+      function memberCard(t,g){
         const card=mk('div','hub-card');
         card.tabIndex=0;
         const head=mk('div','hub-card-head');
-        const titleBox=mk('div','hub-card-title');
-        titleBox.append(mk('b','','[组] '+g.name),mk('small','','组 · '+(g.members?.length||0)+' 个关联项'));
-        head.append(animatedProjectBunny(g.id,g.bunny),titleBox,bunnyBadge(g.bunny,()=>openProjectBunny({groupId:g.id,name:g.name})));
+        const title=mk('div','hub-card-title');
+        title.append(mk('b','',t.name),mk('small','',t.kind==='free'?'自由空间 · 策略 '+(t.policy||'auto'):itemKind(t)));
+        head.append(animatedProjectBunny(t.id,t.bunny),title,bunnyBadge(t.bunny,()=>openProjectBunny({projectId:t.id,name:t.name})));
         const meta=mk('div','hub-card-meta');
-        for(const m of (g.members||[])){
-          const chip=mk('span','hub-tag hub-member-chip');
-          chip.append(mk('span','',m.name));
-          const x=mk('button','','×');
-          x.type='button';
-          x.title=`将 ${m.name} 移出组`;
-          x.onclick=async e=>{
+        for(const lead of (t.bunny?.leads||[]))meta.append(mk('span','hub-tag hub-tag-'+lead,lead));
+        if(g){
+          const remove=mk('button','hub-group-remove','移出');
+          remove.type='button';
+          remove.title='将 '+t.name+' 移出组';
+          remove.onclick=e=>{
             e.stopPropagation();
-            try{
-              await hubFetch('hub/groups',{action:'remove-member',id:g.id,member:{type:m.type,key:m.key}});
-              await loadWorkspaceSkeleton();
-            }catch(err){workspace.error(err.message);}
+            const {type,key}=groupMember(t);
+            editGroup(g,'remove-member',{member:{type,key}});
           };
-          chip.append(x);
-          meta.append(chip);
+          meta.append(remove);
         }
-        const dissolveBtn=mk('button','hub-group-dissolve','解散组');
-        dissolveBtn.type='button';
-        dissolveBtn.onclick=async e=>{
-          e.stopPropagation();
-          if(!confirm(`确认解散组「${g.name}」？（不会删除任何项目或文件）`))return;
-          try{
-            await hubFetch('hub/groups',{action:'delete',id:g.id});
-            expandedGroups.delete(g.id);
-            await loadWorkspaceSkeleton();
-          }catch(err){workspace.error(err.message);}
-        };
-        meta.append(dissolveBtn);
         card.append(head,meta);
-        card.onclick=()=>openProjectBunny({groupId:g.id,name:g.name});
-        grid.append(card);
+        card.onclick=()=>enterProjectView(t.id,t.name);
+        card.onkeydown=e=>{
+          if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();card.click();}
+        };
+        return card;
       }
-      for(const s of (data.spaces||[]).filter(x=>!x.archived)){
-        const card=mk('div','hub-card');
-        card.tabIndex=0;
-        const head=mk('div','hub-card-head');
-        const titleBox=mk('div','hub-card-title');
-        titleBox.append(mk('b','',s.name),mk('small','','自由空间 · 策略 '+(s.policy||'auto')));
-        head.append(animatedProjectBunny(s.id,s.bunny),titleBox,bunnyBadge(s.bunny,()=>openProjectBunny({projectId:s.id,name:s.name})));
-        card.append(head);
-        card.onclick=()=>enterProjectView(s.id,s.name);
-        grid.append(card);
+      for(const g of groups){
+        const block=groupBlock(g,'workspace-cluster');
+        allowMemberDrop(block,g);
+        const header=mk('div','cluster-heading');
+        const name=mk('button','cluster-name',g.name);
+        name.type='button';
+        name.onclick=()=>openProjectBunny({groupId:g.id,name:g.name});
+        const manage=mk('button','cluster-manage','管理');
+        manage.type='button';
+        const actions=mk('div','hub-group-actions');
+        const rename=mk('button','','重命名'),dissolve=mk('button','hub-group-dissolve','解散组');
+        rename.type=dissolve.type='button';
+        rename.onclick=()=>{
+          const next=prompt('输入新的组名',g.name)?.trim();
+          if(next&&next!==g.name)editGroup(g,'rename',{name:next});
+        };
+        dissolve.onclick=()=>{
+          if(confirm('确认解散组「'+g.name+'」？（不会删除任何项目或文件）'))editGroup(g,'delete');
+        };
+        actions.append(rename,dissolve);
+        const setEditing=value=>{
+          block.classList.toggle('editing',value);
+          manage.setAttribute('aria-expanded',String(value));
+          manage.textContent=value?'完成':'管理';
+          actions.hidden=!value;
+        };
+        setEditing(editingGroups.has(g.id));
+        manage.onclick=()=>{
+          if(editingGroups.has(g.id))editingGroups.delete(g.id);else editingGroups.add(g.id);
+          setEditing(editingGroups.has(g.id));
+        };
+        header.append(name,mk('span','group-count',String(g.children.length)),bunnyBadge(g.bunny,name.onclick),manage);
+        const body=mk('div','hub-card-grid');
+        for(const child of g.children)body.append(memberCard(child,g));
+        if(!g.children.length)body.append(mk('small','group-empty','从左侧拖入项目或空间'));
+        block.append(header,actions,body);
+        grid.append(block);
       }
+      if(groups.length&&loose.length)grid.append(mk('h3','loose-heading','未分组'));
+      for(const t of loose)grid.append(memberCard(t));
     }
     updateTopBunnyButton();
 
@@ -1560,6 +1539,7 @@ const workspace=(()=>{
     $('chatReplyStatus').textContent='';
     $('chatStreamWarning').hidden=true;
     $('chatHandoverBadge').hidden=true;
+    workspace.clearReplyModel?.();
     $('chatStreamHeader').replaceChildren();
     $('chatStreamMessages').replaceChildren();
     controllers.get('stream')?.abort();
@@ -1572,6 +1552,7 @@ const workspace=(()=>{
     const key=chatKey(chat);
     if(key!==chatKey(activeChat)){
       resetChat();
+      $('replyTools').inert=pendingReplies.has(key);
       $('chatReplyInput').value=drafts.get(key)||'';
       $('chatReplyInput').disabled=$('chatReplySend').disabled=pendingReplies.has(key);
       if(pendingReplies.has(key))$('chatReplyStatus').textContent='正在等待回复…';
@@ -1634,6 +1615,7 @@ const workspace=(()=>{
     $('workspaceSidebar').hidden=false;
     $('projectSidebar').hidden=true;
     $('workspaceView').hidden=false;
+    workspace.prepareQuick?.();
     $('dashboard').hidden=true;
     $('batch').hidden=true;
     subscribeSse('workspace',null);
@@ -2029,6 +2011,7 @@ const workspace=(()=>{
       warn.hidden=!stream.warning;
       warn.textContent=stream.warning||'';
     }
+    workspace.showReplyModel(stream);
     const hint=$('chatReplyHint'),badge=$('chatHandoverBadge');
     if(hint){
       hint.textContent=stream.origin==='cli'
@@ -2104,7 +2087,7 @@ const workspace=(()=>{
     if(chat.nativeSessionId)params.set('nativeSessionId',chat.nativeSessionId);
     const stream=await hubFetch('hub/chat-stream?'+params,undefined,'stream');
     if(key!==chatKey(activeChat)||pendingReplies.has(key))return;
-    const signature=JSON.stringify([stream.warning,stream.items,stream.origin,activeChat.title]);
+    const signature=JSON.stringify([stream.warning,stream.items,stream.origin,stream.selection,activeChat.title]);
     if(background&&streamSignature===signature)return;
     const box=$('chatStreamMessages');
     const scroll=box.scrollTop,atEnd=box.scrollHeight-box.clientHeight-scroll<16;
@@ -2402,12 +2385,13 @@ const workspace=(()=>{
       if(!id){output.textContent='请先连接一个客户端';return;}
       const epoch=navigation,project=$('quickProject').value;
       if($('quickSend').disabled)return;
-      const controls=[...e.currentTarget.elements].filter(el=>'disabled' in el);
-      for(const control of controls)control.disabled=true;
-      output.textContent='正在检测…';
+      const form=e.currentTarget;
+      form.inert=true;
+      $('quickSend').disabled=true;
       try{
-        const info=await hubFetch('probe',{id,model:''},'quickProbe');
+        const selection=await workspace.quickSelection();
         if(epoch!==navigation)return;
+        output.textContent='正在启动…';
         const target=project||((await hubFetch('hub/projects',{action:'create-space'})).space.id);
         if(epoch!==navigation)return;
         if(!project){
@@ -2416,18 +2400,21 @@ const workspace=(()=>{
           if(epoch!==navigation)return;
         }
         const started=await hubFetch('start?projectId='+encodeURIComponent(target),{
-          goal,mode:'solo',conversation:'new',team:[{id,automatic:true,model:info.model,effort:'',role:'分工与汇总'}]
+          goal,mode:'solo',conversation:'new',team:[{...selection,role:'分工与汇总'}]
         });
         field.value='';
         output.textContent='仅发送上面的文字给所选模型，可能产生费用。';
         if(epoch===navigation)await enterProjectView(target,null,{runId:started.id,pane:'chat'});
       }catch(e){if(epoch===navigation)output.textContent=e.message;}
-      finally{for(const control of controls)control.disabled=false;}
+      finally{form.inert=false;$('quickSend').disabled=false;}
     };
     $('quickGoal').onkeydown=e=>{
       if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('quickForm').requestSubmit();}
     };
-    $('hubSidebarSearch')?.addEventListener('input',()=>{if(skeletonData)renderWorkspaceSkeleton(skeletonData);});
+    $('hubSidebarSearch')?.addEventListener('input',()=>{
+      filteredCollapsed.clear();
+      if(skeletonData)renderWorkspaceSkeleton(skeletonData);
+    });
 
     $('hubChatsMore')?.addEventListener('click',()=>{
       if(activeProjectId&&activeProjectId===serverProjectId){
@@ -2503,6 +2490,9 @@ const workspace=(()=>{
       }
       const projectId=activeProjectId||serverProjectId;
       controllers.get('stream')?.abort();
+      let selection;
+      try{selection=workspace.replySelection();}catch(err){status.textContent=err.message;return;}
+      $('replyTools').inert=true;
       pendingReplies.add(key);
       drafts.delete(key);
       $('chatReplySend').disabled=true;
@@ -2533,6 +2523,7 @@ const workspace=(()=>{
           nativeSessionId:chat.nativeSessionId,
           title:chat.title,
           continuedFromNative:chat.continuedFromNative,
+          ...selection,
           prompt
         };
         let partial='';
@@ -2547,6 +2538,7 @@ const workspace=(()=>{
         pendingBubble.replaceChildren();
         const aMeta=mk('div','chat-msg-meta');
         aMeta.append(mk('strong','',leadName),mk('span','',new Date().toLocaleTimeString()));
+        if(res.reply?.model)workspace.showReplyModel({lead:chat.lead,selection:res.reply});
         if(res.prepared?.continuedFromNative){
           aMeta.append(mk('span','hub-tag hub-tag-handover','已从原生对话续接'));
         }
@@ -2575,6 +2567,7 @@ const workspace=(()=>{
       }finally{
         pendingReplies.delete(key);
         if(key===chatKey(activeChat)){
+          $('replyTools').inert=false;
           $('chatReplySend').disabled=input.disabled=false;
           if(!pendingBubble.isConnected)refreshStream().catch(handleError);
           else if(batchSubView==='chat'&&!document.querySelector('dialog[open]'))input.focus();
@@ -2642,7 +2635,7 @@ const workspace=(()=>{
         sidebarGroupMode=false;
         selectedGroupMembers.clear();
         if($('sidebarGroupName'))$('sidebarGroupName').value='';
-        if(res.group?.id)expandedGroups.add(res.group.id);
+        if(res.group?.id)collapsedGroups.delete(res.group.id);
         await loadWorkspaceSkeleton();
       }catch(err){
         if($('sidebarGroupHint'))$('sidebarGroupHint').textContent=err.message;

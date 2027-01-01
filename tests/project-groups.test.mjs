@@ -16,6 +16,7 @@ import {
   getGroup,
   gitCommonDir,
   listGroups,
+  sidebarGroups,
   normalizeGitRemote,
   recordSpaceImport,
   removeGroupMember,
@@ -207,6 +208,10 @@ test('Tier 3: manual group CRUD and security non-expansion of write grants',asyn
   // Create
   const group=createGroup('Platform',[{type:'project',key:authA},{type:'space',key:space.id}]);
   assert.equal(group.name,'Platform');
+  for(const groups of [sidebarGroups(authA),sidebarGroups(null,space.id)]){
+    assert.deepEqual(groups.map(g=>({...g})),[{id:group.id,name:group.name}]);
+  }
+  assert.deepEqual(sidebarGroups(authB),[]);
   assert.equal(group.members.length,2);
   assert.deepEqual(projectList(),grantsBefore,'creating group must not expand write grants');
 

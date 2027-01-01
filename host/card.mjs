@@ -1,3 +1,4 @@
+import {companionTint} from './watch/bunny.mjs';
 import {quotasFor} from './resources.mjs';
 import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
@@ -13,8 +14,10 @@ const panel='../native-swarm/assets/panel/';
 const release=JSON.parse(asset('../package.json')).version;
 const template=deliveryHtml(asset(panel+'index.html'));
 const mark=template.match(/<svg data-brand-mark\b[\s\S]*?<\/svg>/)?.[0]||'';
-const styles='<style>'+asset(panel+'panel.css')+'\n'+asset('report.css')+'\n'+asset('history-view.css')+'</style>';
-const client=asset(panel+'labels.js')+'\n'+asset(panel+'language.js')+'\n'+deliveryClient+asset('history-view.js')+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel.js')
+const sheet=asset(panel+'panel.css').replace(/\/\* watch-bunny:start \*\/[\s\S]*?\/\* watch-bunny:end \*\//,
+  block=>block.replaceAll('#watch',':is(#watch,#sideBuddy)'));
+const styles='<style>'+sheet+'\n'+asset('report.css')+'\n'+asset('history-view.css')+'</style>';
+const client=asset(panel+'labels.js')+'\n'+asset(panel+'language.js')+'\n'+deliveryClient+asset('history-view.js')+'\n'+companionTint.toString()+'\n'+asset('embedded.js')+'\n'+asset(panel+'panel.js')
   .replace('若服务已退出，请让 Codex 重新打开蜂群视窗。','请在当前对话中重新打开工作台。');
 
 // Package the original graph, inspector, message filters, workflow and replay
@@ -32,10 +35,14 @@ function embedded(inline){
       '<section id="about" hidden class="info"><strong>本机只读工作台</strong> · <span id="checked"></span>'+
       '<p>仅显示同项目、同主控授权范围内的协作和交付摘要。请在原生对话中查询任务状态或继续已暂停的任务。</p>'+
       '<button id="closeAbout">收起</button><button hidden id="shutdown"></button></section>')
-    .replace('<div class="runbar">','<section id="activity" aria-label="当前项目协作">'+
-      '<div><b id="projectStatus"></b><span id="batchStatus"></span></div>'+
+    .replace('<section id="sessionBar"', '<section id="sideContext">'+
+      '<section id="activity" aria-label="当前项目协作">'+
+      '<div id="sideIdentity"><span id="sideBuddy" class="project-bunny" aria-hidden="true" hidden></span>'+
+      '<div id="sideScope"><small id="sideGroups" translate="no" hidden></small><strong id="sideProject" translate="no" hidden></strong>'+
+      '<b id="projectStatus"></b><span id="batchStatus"></span></div></div>'+
       '<div id="historyNote" hidden><span id="pinnedStatus"></span><button id="goCurrent" type="button">回到当前</button></div>'+
-      '</section><div class="runbar">')
+      '</section><section id="sessionBar"')
+    .replace('<details id="inheritance"', '<div id="sideModel" translate="no" hidden></div></section><details id="inheritance"')
     .replace('</body>',()=>'<script>'+client+'</script></body>');
 }
 export const sidePage=embedded(false);
@@ -179,7 +186,8 @@ export async function sidePanel(snapshot,onFrame,readQuota,readOutcome,decisionA
         page=fresh.sidePage;
         loaded=update.current;
       }
-      if(json)card={...snapshot(req.headers['x-hivantoji-history']==='1'),update,viewVersion:loaded};
+      if(json)card={...snapshot(req.headers['x-hivantoji-history']==='1'),update,viewVersion:loaded,
+        ...(/^v\d+\.\d+\.\d+$/.test(process.env.HIVANTOJI_PREVIEW)&&{preview:process.env.HIVANTOJI_PREVIEW})};
       body=json?JSON.stringify(card):page;
     }
     catch{res.writeHead(503);res.end();return;}

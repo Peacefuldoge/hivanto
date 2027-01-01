@@ -15,7 +15,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {disabledWorkspaceChats} from './watch/conversations.mjs';
 import {control,watchForRun,list as watchList} from './watch/service.mjs';
-import {bunnySvg,bunnyCss} from './watch/bunny.mjs';
+import {bunnySvg,bunnyCss,companionTint} from './watch/bunny.mjs';
 import {deliveryHtml,deliveryClient,deliveryStyle,workspaceDelivery} from './delivery.mjs';
 import {buildOutcome} from './outcome.mjs';
 import {store,schedulerIdle} from './store.mjs';
@@ -48,7 +48,7 @@ const pages = new Map([
   ...['labels.js','language.js'].flatMap(file=>[[file,asset(panel+file)],['panel/'+file,asset(panel+file)]]),
   ['',asset('index.html').replace('</html>',()=>'<template id="watchBunny">'+bunnySvg+'</template></html>')],
   ['host.css',asset('host.css')+'\n'+asset('history-view.css')+'\n'+bunnyCss],
-  ['actions.js',asset('actions.js')],['workspace.js',asset('workspace.js')+'\n'+wakeGoal.toString()+'\n'+localOnly.toString()],['workspace.css',asset('workspace.css')+'\n'+asset('studio.css')+'\n'+asset('bunny.css')],
+  ['actions.js',asset('actions.js')],['workspace.js',asset('workspace.js')+'\n'+companionTint.toString()+'\n'+wakeGoal.toString()+'\n'+localOnly.toString()],['workspace.css',asset('workspace.css')+'\n'+asset('studio.css')+'\n'+asset('bunny.css')],
   ['host.js',asset('decisions.js')+'\n'+asset('space-view.js')+'\n'+asset('host.js')+'\n'+asset('history-view.js')],
   ['panel/',deliveryHtml(asset(panel+'index.html')).replace('<html ','<html data-federated ').replace(' · Codex',' · 联合协作')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
@@ -147,6 +147,7 @@ const CHAT_ROWS=`SELECT id, json_extract(data,'$.run.executionId') AS executionI
     coalesce(nullif(json_extract(data,'$.lead'),''),json_extract(data,'$.plan.team[0].id'),json_extract(data,'$.team[0].id')) AS lead,
     coalesce(json_extract(data,'$.run.mode'),json_extract(data,'$.mode')) AS mode,
     substr(coalesce(json_extract(data,'$.models.lead.model'),json_extract(data,'$.team[0].model')),1,240) AS model,
+    substr(coalesce(json_extract(data,'$.models.lead.effort'),json_extract(data,'$.team[0].effort')),1,80) AS effort,
     json_extract(data,'$.run.status') AS status,
     json_extract(data,'$.run.start') AS start,
     json_extract(data,'$.run.end') AS end,
@@ -221,6 +222,7 @@ function hubChatReader(tasksFile,desktopDir,scrub=String){
             id:r.id,executionId:r.executionId,sessionId,origin,desktop:origin==='native',lead,
             mode:r.mode||'solo',status:r.status||'idle',
             ...(origin==='cli'&&typeof r.model==='string'&&{model:r.model}),
+            ...(origin==='cli'&&typeof r.effort==='string'&&r.effort&&{effort:r.effort}),
             start:Number(r.start)||0,end:Number.isFinite(r.end)?r.end:null,
             activity:Number(r.activity||r.end||r.start)||0,
             title:safeTitle,goal:rawTitle||safeTitle,
@@ -1283,14 +1285,15 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
 
         // Preserve the actual upstream on follow-up (especially a local
         // OpenCode model) even when the client has since changed defaults.
-        const previous=batches.find(r=>r.lead===prepared.lead&&r.model);
+        const previous=stream.lead===prepared.lead?stream.selection:undefined;
         let replyText='',replyModel=data.model||previous?.model||'';
+        const replyEffort=data.effort??(previous&&previous.model===replyModel?previous.effort:'');
         try{
           if(typeof replyRunner==='function'){
             const out=await replyRunner({
               lead:prepared.lead,
               model:replyModel,
-              effort:data.effort||'',
+              effort:replyEffort,
               prompt:dispatchPrompt,
               rawPrompt:prepared.prompt,
               cwd:proj.root,
@@ -1312,7 +1315,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
                 res.write(JSON.stringify({delta})+'\n');
               };
             }
-            const out=await runTextTurn(runtime,{id:prepared.lead,model:replyModel,effort:data.effort||''},dispatchPrompt,120000,options);
+            const out=await runTextTurn(runtime,{id:prepared.lead,model:replyModel,effort:replyEffort},dispatchPrompt,120000,options);
             replyText=out.text;
             replyModel=out.model;
           }
@@ -1333,7 +1336,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           text:String(replyText).trim(),
           meta:{
             lead:prepared.lead,
-            ...(replyModel?{model:replyModel}:{}),
+            ...(replyModel?{model:replyModel,effort:replyEffort}:{}),
             continuedFromNative:prepared.continuedFromNative
           }
         });

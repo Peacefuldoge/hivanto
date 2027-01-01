@@ -364,6 +364,21 @@ function hydrateGroupRow(row,memberRows,authorizedByKey,spacesById){
   };
 }
 
+// The local client sidebar may see labels for its own project, never the
+// list of other members. Missing or busy catalogs do not block the panel.
+export function sidebarGroups(root,spaceId){
+  try{
+    return groupCatalog(false,db=>{
+      db.exec('PRAGMA busy_timeout=40');
+      if(!hasTable(db,'project_group_members'))return [];
+      return db.prepare(`SELECT g.id,g.name FROM project_groups g
+        JOIN project_group_members m ON g.id=m.group_id
+        WHERE m.member_type=? AND m.member_key=? ${process.platform==='win32'?'COLLATE NOCASE':''}
+        ORDER BY g.updated_at DESC`).all(spaceId?'space':'project',spaceId||canonicalPath(root));
+    })||[];
+  }catch{return [];}
+}
+
 export function listGroups(projects){
   const rows=groupCatalog(false,db=>{
     if(!hasTable(db,'project_groups'))return [];
