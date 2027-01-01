@@ -65,6 +65,58 @@ test('project companions, six flower poses and private actionable Watch updates'
   assert.equal(await companions.count(),3);
   assert.ok((await companions.first().boundingBox()).width>=50);
   assert.ok(await companions.first().locator('.ear').first().isVisible());
+  // Sample a copy at the sidebar's actual size without changing any live project.
+  const companionsByState=await companions.first().evaluate((original,states)=>{
+    const copy=original.cloneNode(true);
+    original.after(copy);
+    const part=selector=>copy.querySelector(selector);
+    try{
+      return states.map((health,i)=>{
+        copy.dataset.health=health;
+        copy.style.setProperty('--bunny-1',['#8e60df','#c74b8d','#298dcc','#149773','#b658d3','#5065cf'][i]);
+        const tint=getComputedStyle(part('.ear-tip')).fill;
+        const flower=part('.held-flower'),eyes=flower.querySelector('g');
+        const blink=eyes.getAnimations()[0];
+        const body=part('.bunny'),paws=part('.paws'),plant=part('.flower-plant');
+        const running=copy.getAnimations({subtree:true});
+        for(const a of running)a.pause();
+        const time=t=>{
+          for(const a of running){
+            const {delay,duration}=a.effect.getTiming();
+            a.currentTime=delay+(8+t)*duration;
+          }
+        };
+        const heights=[.12,.30,.32].map(t=>{
+          time(t);
+          return new DOMMatrix(getComputedStyle(eyes).transform).d;
+        });
+        const x=[],y=[],grips=new Set(),ears=new Set();
+        let attached=true;
+        for(let step=0;step<=40;step++){
+          time(step/40);
+          const center=new DOMPoint(32,34).matrixTransform(body.getScreenCTM());
+          x.push(center.x);y.push(center.y);
+          const grip=getComputedStyle(paws).transform;
+          attached&&=grip===getComputedStyle(plant).transform;
+          grips.add(grip);ears.add(getComputedStyle(part('.near-ear')).transform);
+        }
+        return {pose:getComputedStyle(body).animationName,tint,fill:getComputedStyle(flower.firstElementChild).fill,
+          heights,blink:blink.animationName,attached,grips:grips.size,ears:ears.size,
+          dx:Math.max(...x)-Math.min(...x),dy:Math.max(...y)-Math.min(...y)};
+      });
+    }finally{copy.remove();}
+  },healths);
+  assert.equal(new Set(companionsByState.map(c=>c.pose)).size,6);
+  assert.equal(new Set(companionsByState.map(c=>c.tint)).size,6);
+  for(const c of companionsByState){
+    assert.equal(c.fill,c.tint);
+    assert.equal(c.blink,'flowerBlink');
+    assert.ok(c.heights[0]===1&&c.heights[1]<.2&&c.heights[2]===1);
+    assert.ok(c.attached&&c.grips>2&&c.ears>2,c.pose+' should keep the flower in moving paws');
+  }
+  const [,alertRabbit,,happyRabbit]=companionsByState;
+  assert.ok(alertRabbit.dx>4&&alertRabbit.dy<.1);
+  assert.ok(happyRabbit.dy>6&&happyRabbit.dx<.1);
   const notice=page.locator('#bunnyNotice');
   assert.equal(await notice.count(),0,'existing alerts must not pop on entry');
   setWatch(0,'decision',true);
@@ -173,8 +225,9 @@ test('project companions, six flower poses and private actionable Watch updates'
   await shot('bunny-watch');
   await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
   assert.equal(await flowers.evaluateAll(list=>list.some(n=>n.getAnimations({subtree:true}).length)),false);
+  assert.equal(await page.locator('#sidebarBunny .project-bunny').evaluate(n=>n.getAnimations({subtree:true}).length),0);
   assert.ok(await flowers.nth(1).locator('.alert-sign').isVisible());
-  assert.ok(await flowers.nth(2).locator('.decision .task-mark').isVisible());
+  assert.ok(await flowers.nth(2).locator('.decision .state-mark').isVisible());
   assert.ok(await flowers.nth(3).locator('.success-check').isVisible());
   await page.clock.fastForward(8500);
   setWatch(0,'done');

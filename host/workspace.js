@@ -841,17 +841,19 @@ const workspace=(()=>{
   const BUNNY_HEALTH_MAP={running:'normal','needs-decision':'decision',error:'attention',disconnected:'offline',done:'done',idle:'paused'};
   const STATUS_ZH={idle:'待命',running:'协作中',done:'已汇总',failed:'执行失败',stop:'已取消',paused:'已暂停',archive:'只读快照',needs_input:'等待决策'};
 
-  function tintForKey(seed){
+  function companionHash(seed){
     const s=String(seed||'default');
     let h=2166136261;
     for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
-    return BUNNY_PALETTE[Math.abs(h)%BUNNY_PALETTE.length];
+    return Math.abs(h);
   }
 
   function animatedProjectBunny(seed,bunnyData){
     const wrap=mk('span','watch-bunny project-bunny');
-    const tint=tintForKey(seed);
+    const hash=companionHash(seed),tint=BUNNY_PALETTE[hash%BUNNY_PALETTE.length];
     for(let i=0;i<5;i++)wrap.style.setProperty('--bunny-'+i,tint[i]);
+    // Give adjacent companions independent timing, stable across Hub refreshes.
+    wrap.style.setProperty('--phase',-(hash%9600)+'ms');
     const st=bunnyData?.status||'idle';
     wrap.dataset.health=BUNNY_HEALTH_MAP[st]||'paused';
     const tpl=$('watchBunny');
