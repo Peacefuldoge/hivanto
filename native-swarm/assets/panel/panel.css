@@ -421,13 +421,13 @@ details.event-text[open] summary .reduce{display:inline}
 #watch[data-health=normal] .look{animation:watchLook 4s ease-in-out infinite}
 #watch[data-health=attention] .ear{animation:watchUp 2.5s ease-in-out infinite}
 #watch.project-bunny[data-health=attention] .bunny{animation:watchHop 2.5s ease-in-out infinite}
-#watch svg>.attention{transform-origin:61px 15px;animation:watchPop 2.5s ease-out infinite}
+#watch.project-bunny svg>.attention{transform-origin:61px 15px;animation:watchPop 2.5s ease-out infinite}
 #watch.project-bunny[data-health=decision] .bunny{transform:rotate(-10deg);animation:watchTilt 3.6s ease-in-out infinite}
-#watch svg>.decision{animation:watchFloat 1.8s ease-in-out infinite}
+#watch.project-bunny svg>.decision{animation:watchFloat 1.8s ease-in-out infinite}
 #watch.project-bunny[data-health=done] .bunny{animation:watchDance 1.7s ease-in-out infinite}
 #watch .wave{transform-origin:51px 54px;animation:watchWave .55s ease-in-out infinite alternate}
-#watch svg>.done path{transform-box:fill-box;transform-origin:center;animation:watchShine 1.7s ease-in-out infinite}
-#watch svg>.done path+path{animation-delay:-.8s}
+#watch.project-bunny svg>.done path{transform-box:fill-box;transform-origin:center;animation:watchShine 1.7s ease-in-out infinite}
+#watch.project-bunny svg>.done path+path{animation-delay:-.8s}
 #watch.project-bunny[data-health=paused] .bunny{animation:watchSleep 3.8s ease-in-out infinite}
 #watch:is([data-health=paused],[data-health=offline]) .ear{animation:none;transform:rotate(-38deg)}
 #watch svg>.paused path{animation:watchZ 3.8s linear infinite}
@@ -466,13 +466,34 @@ details.event-text[open] summary .reduce{display:inline}
 #watch.project-bunny svg>.normal,
 #watch:not(.project-bunny) .bunny>:not(.flower-plant){display:none}
 #watch:not(.project-bunny) svg>.normal{translate:7px -3px}
-#watch:not(.project-bunny) svg>.attention{translate:11px -6px;animation-duration:2.4s}
-#watch:not(.project-bunny) svg>.decision{translate:9px -5px;animation-duration:2.4s}
-#watch:not(.project-bunny) svg>.done path{animation-duration:2.4s}
+#watch.project-bunny .task-mark,#watch:not(.project-bunny) .project-mark{display:none}
+#watch:not(.project-bunny) svg>:is(.attention,.done){translate:none}
+#watch:not(.project-bunny) .alert-sign{transform-origin:64px 5px;animation:alertPulse var(--cycle) ease-out var(--phase,0s) infinite}
+#watch:not(.project-bunny) .alert-lines{animation:alertFlash var(--cycle) ease-out var(--phase,0s) infinite}
+#watch:not(.project-bunny) .celebration path{
+  transform-box:fill-box;transform-origin:center;
+  animation:starRise var(--cycle) ease-out calc(var(--phase,0s) + var(--spark,0s)) infinite
+}
+#watch .celebration path:nth-child(2){--spark:-2.98s}
+#watch .celebration path:nth-child(3){--spark:-2.74s}
+#watch:not(.project-bunny) svg>.decision{
+  translate:2px -1px;transform-origin:54px 18px;
+  animation:thoughtBubble var(--cycle) cubic-bezier(.42,0,.3,1) var(--phase,0s) infinite
+}
 #watch:not(.project-bunny) svg>.paused path{animation-duration:4.8s}
 #watch:not(.project-bunny) svg>.paused path+path{animation-delay:-2.4s}
 #watch:not(.project-bunny) svg>.paused{translate:10px -10px}
 #watch:not(.project-bunny) .flower-head{transform:translate(6.4px,-5px) scale(1.6)}
+#watch:not(.project-bunny)[data-health=attention] .flower-head{transform:translate(8px,-1px) scale(1.5)}
+/* The original mark groups both eyes at y=19. Leave the face and nose still. */
+#watch:not(.project-bunny) .held-flower>g{
+  transform-origin:16px 19px;
+  animation:flowerBlink 9.6s ease-in-out calc(var(--phase,0s) + var(--blink,0s)) infinite
+}
+@keyframes flowerBlink{
+  0%,29%,31.4%,83%,85.4%,100%{transform:none}
+  30%,30.35%,84%,84.35%{transform:scaleY(.14)}
+}
 #watch:not(.project-bunny) .flower-plant{transform-origin:32px 63px;animation-name:var(--plant)}
 #watch:not(.project-bunny) .flower-stem{transform-origin:32px 63px;animation-name:var(--stem)}
 #watch:not(.project-bunny) .held-flower{transform-origin:16px 23px;animation-name:var(--petals)}
@@ -483,31 +504,37 @@ details.event-text[open] summary .reduce{display:inline}
   animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.42,0,.3,1)
 }
 #watch[data-health=normal]{--cycle:3.2s;--plant:rootBreeze;--stem:stemBreathe;--leaves:leafFlutter;--petals:flowerSway}
-#watch[data-health=attention]{--cycle:2.4s;--plant:rootRattle;--stem:stemSpring;--leaves:leafSignal;--petals:flowerShake}
-#watch[data-health=decision]{--cycle:4.8s;--plant:rootLean;--stem:stemBreathe;--leaves:leafAsk;--petals:flowerPonder}
-#watch[data-health=done]{--cycle:2.4s;--plant:rootDance;--stem:stemSpring;--leaves:leafClap;--petals:flowerOpen}
-#watch[data-health=paused]{--cycle:4.8s;--plant:rootDoze;--stem:stemRest;--leaves:leafFold;--petals:flowerRest}
-#watch[data-health=offline]{--cycle:4.8s;--plant:rootWilt;--stem:stemWilt;--leaves:leafFall;--petals:flowerDroop}
+#watch[data-health=attention]{--cycle:1.6s;--plant:rootRattle;--stem:stemQuiver;--leaves:leafSignal;--petals:flowerShake;--blink:-1.08s}
+#watch[data-health=decision]{--cycle:4.8s;--plant:rootLean;--stem:stemThink;--leaves:leafAsk;--petals:flowerPonder;--blink:-.56s}
+#watch[data-health=done]{--cycle:3.2s;--plant:rootRise;--stem:stemGrow;--leaves:leafUnfold;--petals:flowerOpen;--blink:-1.64s}
+#watch[data-health=paused]{--cycle:4.8s;--plant:rootDoze;--stem:stemRest;--leaves:leafFold;--petals:flowerRest;--blink:-3.2s}
+#watch[data-health=offline]{--cycle:4.8s;--plant:rootWilt;--stem:stemWilt;--leaves:leafFall;--petals:flowerDroop;--blink:-4.3s}
 @keyframes stemBreathe{0%,100%{transform:rotate(-6deg) scaleY(.93)}50%{transform:rotate(5deg) scaleY(1.1)}}
-@keyframes stemSpring{0%,53%,100%{transform:none}9%,31%{transform:scaleY(.77)}19%,42%{transform:scaleY(1.18)}}
 @keyframes stemRest{0%,100%{transform:rotate(-4deg) scaleY(.8)}50%{transform:rotate(3deg) scaleY(1.05)}}
 @keyframes stemWilt{0%,100%{transform:rotate(-5deg)}42%,76%{transform:rotate(-12deg) scaleY(.76)}}
 /* A gentle figure eight. */
 @keyframes rootBreeze{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(8deg)}}
 @keyframes flowerSway{0%,100%{transform:rotate(5deg)}25%,75%{transform:translateY(-1.6px)}50%{transform:rotate(-5deg)}}
 @keyframes leafFlutter{0%,100%{transform:rotate(-13deg)}50%{transform:rotate(13deg)}}
-/* Two quick calls for attention, then settle. */
-@keyframes rootRattle{0%,53%,100%{transform:none}10%,31%{transform:rotate(-9deg)}20%,42%{transform:rotate(8deg)}}
-@keyframes flowerShake{0%,53%,100%{transform:none}9%,31%{transform:translateY(3px) rotate(-5deg) scale(.94)}19%,42%{transform:translateY(-2px) rotate(4deg)}}
-@keyframes leafSignal{0%,53%,100%{transform:none}9%,31%{transform:rotate(calc(-23deg * var(--side,1)))}19%,42%{transform:rotate(calc(27deg * var(--side,1)))}}
-/* Lean into the question, then glance the other way. */
-@keyframes rootLean{0%,100%{transform:none}18%,43%{transform:rotate(-12deg)}60%,83%{transform:rotate(6deg)}}
-@keyframes flowerPonder{0%,100%{transform:none}23%,42%{transform:rotate(-9deg) translateY(1px)}66%,83%{transform:rotate(10deg)}}
-@keyframes leafAsk{0%,100%{transform:none}21%,44%{transform:rotate(22deg)}64%,82%{transform:rotate(-20deg)}}
-/* A double bounce with a leaf clap on the upbeat. */
-@keyframes rootDance{0%,55%,100%{transform:none}17%{transform:rotate(-8deg)}40%{transform:rotate(7deg)}}
-@keyframes flowerOpen{0%,56%,100%{transform:none}9%,31%{transform:translateY(3px) scale(.85)}19%,42%{transform:translateY(-1px) scale(1.08)}}
-@keyframes leafClap{0%,56%,100%{transform:none}8%,30%{transform:rotate(calc(-22deg * var(--side,1)))}19%,43%{transform:rotate(calc(37deg * var(--side,1))) scale(.91)}}
+/* Urgent: shake across the stem, with no bounce or change in head size. */
+@keyframes rootRattle{0%,44%,100%{transform:none}6%,22%{transform:rotate(-10deg)}14%,30%{transform:rotate(7deg)}37%{transform:rotate(-4deg)}}
+@keyframes stemQuiver{0%,46%,100%{transform:none}8%,24%{transform:skewX(9deg)}16%,32%{transform:skewX(-7deg)}}
+@keyframes flowerShake{0%,46%,100%{transform:none}8%,24%{transform:rotate(8deg)}16%,32%{transform:rotate(-7deg)}}
+@keyframes leafSignal{0%,46%,100%{transform:rotate(calc(14deg * var(--side,1)))}9%,25%{transform:rotate(-12deg)}17%,33%{transform:rotate(23deg)}}
+@keyframes alertPulse{0%,44%,100%{transform:scale(.9)}12%,30%{transform:none}21%{transform:scale(.83)}}
+@keyframes alertFlash{0%,17%,35%,100%{opacity:0;transform:translateX(4px)}9%,26%{opacity:1;transform:translateX(-1px)}}
+/* One curious tilt. Hold the thought, then gently straighten. */
+@keyframes rootLean{0%,10%,90%,100%{transform:none}36%,62%{transform:rotate(-5deg)}}
+@keyframes stemThink{0%,10%,90%,100%{transform:none}36%,62%{transform:skewX(4deg) scaleY(.91)}}
+@keyframes flowerPonder{0%,12%,90%,100%{transform:none}38%,64%{transform:translateY(1px) rotate(-8deg)}}
+@keyframes leafAsk{0%,12%,90%,100%{transform:none}38%,64%{transform:rotate(calc(6deg * var(--side,1) - 8deg))}}
+@keyframes thoughtBubble{0%,12%,90%,100%{transform:scale(.88)}38%,64%{transform:translate(-2px,0)}}
+/* Success: grow once on the vertical axis, fan out and hold the bloom. */
+@keyframes rootRise{0%,100%{transform:translateY(2px)}32%,76%{transform:translateY(-1px)}}
+@keyframes stemGrow{0%,100%{transform:scaleY(.64)}31%,76%{transform:scaleY(1.08)}}
+@keyframes flowerOpen{0%,100%{transform:translateY(3px) scale(.67)}32%,76%{transform:scale(1.1)}}
+@keyframes leafUnfold{0%,100%{transform:rotate(calc(28deg * var(--side,1))) scale(.67)}36%,76%{transform:rotate(calc(-19deg * var(--side,1))) scale(1.18)}}
+@keyframes starRise{0%,20%,80%,100%{opacity:0;transform:translateY(9px) scale(.2)}38%{opacity:1;transform:scale(1.08)}65%{opacity:0;transform:translateY(-11px) rotate(55deg) scale(.6)}}
 /* Slow breathing, with the two leaves folding inwards. */
 @keyframes rootDoze{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(-2deg)}}
 @keyframes flowerRest{0%,100%{transform:translateY(4px) rotate(-7deg) scale(.89)}50%{transform:scale(.97)}}

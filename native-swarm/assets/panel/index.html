@@ -203,16 +203,43 @@
             </g>
             <path class="normal" d="M59 2q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8" fill="#35c9ac"/>
             <g class="attention" fill="#f38542">
-              <rect x="58" y="3" width="6" height="14" rx="3" transform="rotate(10 61 10)"/>
-              <circle cx="59" cy="22" r="3"/>
+              <g class="project-mark">
+                <rect x="58" y="3" width="6" height="14" rx="3" transform="rotate(10 61 10)"/>
+                <circle cx="59" cy="22" r="3"/>
+              </g>
+              <g class="task-mark">
+                <path class="alert-lines" d="M1 11l-6-5M-2 19h-8M1 27l-6 5" stroke="#ff8136" stroke-width="3.5" stroke-linecap="round"/>
+                <g class="alert-sign">
+                  <path d="M61 -7Q64 -12 67 -7L78 12Q80 17 75 17H53Q48 17 50 12Z" fill="#f46b24"/>
+                  <path d="M64 1v6M64 12v.1" stroke="white" stroke-width="4.3" stroke-linecap="round"/>
+                </g>
+              </g>
             </g>
             <g class="decision" fill="#9061e4">
-              <path d="M54 10C54 1 68 2 66 10C65 14 60 13 60 17" stroke="#9061e4" stroke-width="4" fill="none" stroke-linecap="round"/>
-              <circle cx="60" cy="23" r="2.4"/>
+              <g class="project-mark">
+                <path d="M54 10C54 1 68 2 66 10C65 14 60 13 60 17" stroke="#9061e4" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <circle cx="60" cy="23" r="2.4"/>
+              </g>
+              <g class="task-mark">
+                <path fill="#6754d9" d="M64 -8a13 13 0 1 1-4 25l-7 3 2-7A13 13 0 0 1 64-8Z"/>
+                <path d="M60 1c0-5 9-5 9 0 0 3-5 3-5 6" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round"/>
+                <circle cx="64" cy="12" r="2" fill="white"/>
+              </g>
             </g>
             <g class="done" fill="#ffce66">
-              <path d="M-5 9Q-4 16 3 17Q-4 18 -5 25Q-6 18 -13 17Q-6 16 -5 9"/>
-              <path d="M63 20Q64 27 71 28Q64 29 63 36Q62 29 55 28Q62 27 63 20"/>
+              <g class="project-mark">
+                <path d="M-5 9Q-4 16 3 17Q-4 18 -5 25Q-6 18 -13 17Q-6 16 -5 9"/>
+                <path d="M63 20Q64 27 71 28Q64 29 63 36Q62 29 55 28Q62 27 63 20"/>
+              </g>
+              <g class="task-mark">
+                <g class="celebration" fill="#ffb522">
+                  <path d="M1 2Q2 10 10 11Q2 12 1 20Q0 12 -8 11Q0 10 1 2"/>
+                  <path d="M65 25Q66 32 73 33Q66 34 65 41Q64 34 57 33Q64 32 65 25"/>
+                  <path d="M0 31Q1 36 6 37Q1 38 0 43Q-1 38 -6 37Q-1 36 0 31"/>
+                </g>
+                <circle cx="65" cy="4" r="12.8" fill="#0aaa78"/>
+                <path class="success-check" d="M58 4l5 5 9-10" fill="none" stroke="white" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
             </g>
             <g class="paused" stroke="#9479d0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none">
               <path d="M53 23h6l-6 6h6"/>

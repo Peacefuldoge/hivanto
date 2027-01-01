@@ -135,9 +135,47 @@ test('project companions, six flower poses and private actionable Watch updates'
       return samples.size>=3;
     })));
   for(const [i,parts] of motion.entries())assert.ok(parts.every(Boolean),healths[i]+' needs full plant motion');
+  // Compare actual movement, not just keyframe names, at the monitor's icon size.
+  const tracks=await flowers.evaluateAll(nodes=>nodes.map(node=>{
+    const head=node.querySelector('.held-flower'),eyes=head.querySelector('g');
+    const animations=node.getAnimations({subtree:true});
+    const blink=eyes.getAnimations()[0];
+    for(const anim of animations)anim.pause();
+    // Sample a later cycle to keep currentTime positive for staggered negative delays.
+    const eyeHeight=t=>{
+      const {duration,delay}=blink.effect.getTiming();
+      blink.currentTime=delay+(2+t)*duration;
+      return new DOMMatrix(getComputedStyle(eyes).transform).d;
+    };
+    const open=eyeHeight(.12),closed=eyeHeight(.30),again=eyeHeight(.32);
+    const x=[],y=[],angles=[],sizes=[];
+    for(let i=0;i<=40;i++){
+      for(const anim of animations){
+        const {duration,delay}=anim.effect.getTiming();
+        anim.currentTime=delay+duration*(2+i/40);
+      }
+      const matrix=head.getScreenCTM(),center=new DOMPoint(16,16).matrixTransform(matrix);
+      x.push(center.x);y.push(center.y);
+      angles.push(Math.atan2(matrix.b,matrix.a)*180/Math.PI);
+      sizes.push(Math.hypot(matrix.a,matrix.b));
+    }
+    const range=values=>Math.max(...values)-Math.min(...values);
+    return {open,closed,again,blinkDelay:blink.effect.getTiming().delay,
+      dx:range(x),dy:range(y),min:Math.min(...angles),max:Math.max(...angles),
+      growth:Math.max(...sizes)/Math.min(...sizes)};
+  }));
+  for(const track of tracks)assert.ok(track.open===1&&track.closed<.2&&track.again===1);
+  assert.ok(new Set(tracks.map(track=>track.blinkDelay)).size>=4);
+  const [,alarm,thinking,success]=tracks;
+  assert.ok(alarm.dx>4&&alarm.dy<1&&alarm.growth<1.01,'attention shakes sideways at constant size');
+  assert.ok(success.dx<.1&&success.dy>4&&success.growth>1.5,'completion grows straight up');
+  assert.ok(thinking.min>=-14&&thinking.min<-8&&thinking.max<.1,'decision tilts gently in one direction');
   await shot('bunny-watch');
   await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
   assert.equal(await flowers.evaluateAll(list=>list.some(n=>n.getAnimations({subtree:true}).length)),false);
+  assert.ok(await flowers.nth(1).locator('.alert-sign').isVisible());
+  assert.ok(await flowers.nth(2).locator('.decision .task-mark').isVisible());
+  assert.ok(await flowers.nth(3).locator('.success-check').isVisible());
   await page.clock.fastForward(8500);
   setWatch(0,'done');
   await sync();
