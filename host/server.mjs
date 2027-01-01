@@ -34,6 +34,7 @@ import {normalizeLead,normalizeProjectChats,readChatStream,prepareChatReply,appe
 import {search as runGlobalSearch} from './query-engine.mjs';
 import {hivantojiHome} from './search-index.mjs';
 import {validate as validateSettings,validateSource} from './settings.mjs';
+import {quotaClients as QUOTA_CLIENTS} from './quota.mjs';
 import {resources,quotasFor} from './resources.mjs';
 import {progress,safeSuites} from './progress.mjs';
 import {options,bounds} from './planner.mjs';
@@ -59,7 +60,6 @@ const pages = new Map([
 
 const QUOTA_TTL_MS=5*60*1000;
 const DISCOVERY_TTL_MS=30*1000;
-const QUOTA_CLIENTS=['codex','antigravity','deepseek','workbuddy'];
 const QUOTA_LABELS=Object.freeze({codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy',kimi:'Kimi Code',opencode:'OpenCode',local:'本机模型'});
 
 function normPathKey(p){
@@ -316,6 +316,8 @@ function formatQuotaSummary(entry){
       return `${w.label||w.group||'额度'} ${pct}`;
     }).join(' · ');
   }
+  if(entry.noLimits)return '已连接，账户未返回套餐额度。';
+  if(entry.stats)return '近 7 天本机用量 · '+entry.stats.sessions+' 个会话';
   if(entry.error)return String(entry.error);
   return '额度暂不可用，请检查客户端登录状态';
 }
@@ -611,7 +613,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
         const entry=map[id];
         const windows=Array.isArray(entry?.windows)?entry.windows:[];
         const balances=Array.isArray(entry?.balances)?entry.balances:[];
-        const hasData=windows.length>0||balances.length>0||Boolean(entry?.plan);
+        const stats=id==='opencode'?entry?.stats:null;
+        const hasData=windows.length>0||balances.length>0||Boolean(entry?.plan||stats||entry?.noLimits);
         const error=typeof entry?.error==='string'&&entry.error?runtime.scrub(entry.error,120):(!hasData?'额度暂不可用，请检查客户端登录状态':null);
         items.push({
           client:id,
@@ -621,6 +624,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           plan:typeof entry?.plan==='string'&&entry.plan?entry.plan:null,
           windows,
           balances,
+          ...(stats&&{stats}),
+          ...(entry?.noLimits&&{noLimits:true}),
           updatedAt:Number.isFinite(entry?.updatedAt)?entry.updatedAt:null,
           error,
           summary:formatQuotaSummary(entry||{error})

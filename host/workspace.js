@@ -1445,7 +1445,19 @@ const workspace=(()=>{
       if(item.stale)head.append(mk('span','hub-tag hub-tag-handover','缓存'));
       box.append(head);
 
-      if(Array.isArray(item.balances)&&item.balances.length){
+      if(item.noLimits){
+        head.append(mk('span','hub-tag','已连接'));
+        box.append(mk('small','hub-quota-err','账户未返回套餐额度。'));
+      }else if(item.stats){
+        head.append(mk('span','hub-tag','近 7 天 · 本机'));
+        const {sessions,input,output}=item.stats;
+        for(const [label,value] of [['会话',sessions],['输入 Token',input],['输出 Token',output]]){
+          const row=mk('div','hub-quota-row');
+          row.append(mk('span','',label),mk('b','',value.toLocaleString('en-US')));
+          box.append(row);
+        }
+        box.append(mk('small','hub-quota-err','未获取到 Go 额度，仅显示本机用量。'));
+      }else if(Array.isArray(item.balances)&&item.balances.length){
         for(const b of item.balances){
           const row=mk('div','hub-quota-row');
           const totalStr=Number(b.total??0).toFixed(2).replace(/\.00$/,'');
@@ -1454,7 +1466,7 @@ const workspace=(()=>{
           box.append(row);
         }
       }else if(Array.isArray(item.windows)&&item.windows.length){
-        for(const w of item.windows.slice(0,4)){
+        for(const w of item.windows.slice(0,item.client==='kimi'?5:4)){
           const pct=Number.isFinite(w.remaining)?Math.max(0,Math.min(100,Math.round(w.remaining))):null;
           const row=mk('div','hub-quota-row');
           const title=w.group&&w.group.toLowerCase()!==(item.client||'').toLowerCase()?`${w.group} · ${w.label||'额度'}`:(w.label||w.group||'额度');

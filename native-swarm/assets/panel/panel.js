@@ -1001,6 +1001,12 @@
     if(id==='local')return '';
     if(!q)return `<div class="account">${quotaRequest?'正在查询账户额度…':inline?'请在本机侧栏查看账户额度':'账户额度暂不可用'}</div>`;
     let html='';
+    if(q.noLimits)html+='<small>已连接，账户未返回套餐额度。</small>';
+    if(q.stats){
+      html+=`<div class="spread"><span>近 7 天 · 本机</span><b>${tokens(q.stats.sessions)} 个会话</b></div>
+        <small>输入 ${tokens(q.stats.input)} Token · 输出 ${tokens(q.stats.output)} Token</small>
+        <p class="usage-note">未获取到 Go 额度，仅显示本机用量。</p>`;
+    }
     for(const b of q.balances||[]){
       const money=n=>new Intl.NumberFormat('zh-CN',{style:'currency',currency:b.currency}).format(n);
       html+=`<div class="spread"><span>可用余额 · ${esc(b.currency)}</span><b>${money(b.total)}</b></div>
@@ -1015,7 +1021,8 @@
         minutes>=60?`${Math.floor(minutes/60)} 小时 ${minutes%60} 分钟`:`${minutes} 分钟`;
       const detail=w.detail||(!reset?'':minutes<=0?'已到重置时间，等待刷新':
         `${wait}后重置 · ${date(reset)} ${hh(reset).slice(0,5)}`);
-      html+=meter(w.label+'剩余',w.remaining,detail);
+      if(w.remaining==null&&w.detail)html+=`<div class="spread"><span>${esc(w.label)}</span><b>${esc(w.detail)}</b></div>`;
+      else html+=meter(w.label+'剩余',w.remaining,detail);
     }
     return `<div class="account"><div class="spread"><span>${id==='deepseek'?'Harness 登录账户':'账户额度'}${q.plan?' · '+esc(q.plan):''}</span>
       ${quotaRequest?'<small>正在更新…</small>':q.updatedAt?`<small>${date(q.updatedAt)} ${hh(q.updatedAt)} 更新</small>`:''}</div>

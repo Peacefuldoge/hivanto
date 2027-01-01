@@ -3,7 +3,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createInterface} from 'node:readline';
 
-const supported=new Set(['codex','antigravity','deepseek','workbuddy']);
+export const quotaClients=Object.freeze(['codex','antigravity','deepseek','workbuddy','kimi','opencode']);
+const supported=new Set(quotaClients);
 const unavailable='额度暂不可用，请检查客户端登录状态';
 const name=s=>typeof s==='string'&&/^[\p{L}\d ._()+-]{1,64}$/u.test(s)?s:'';
 const reset=ms=>Number.isFinite(ms)&&ms>0&&ms<8640000000000000?ms:null;
@@ -29,7 +30,36 @@ export function normalizeQuota(id,data,plan){
     return {balances:[...byCurrency.values()].sort((a,b)=>a.currency.localeCompare(b.currency))};
   }
   const windows=[];
-  if(id==='codex'){
+  if(id==='kimi'||id==='opencode'){
+    if(id==='opencode'&&data?.stats){
+      const {sessions,prompts,tokens}=data.stats;
+      const values=[sessions,prompts,tokens?.input,tokens?.output];
+      if(!values.every(n=>Number.isSafeInteger(n)&&n>=0))throw Error(unavailable);
+      return {stats:{sessions,prompts,input:tokens.input,output:tokens.output}};
+    }
+    const kimi=id==='kimi';
+    const meters=kimi?data?.usages:data?.usage;
+    const kinds=kimi?['limit5h','limit7d','monthTotal','monthCode']:['rolling','weekly','monthly'];
+    for(const [index,key] of kinds.entries()){
+      const meter=meters?.[key];
+      const value=kimi?meter?.usedRatio:meter?.percent;
+      if(typeof value!=='number'&&!(typeof value==='string'&&/^\d+(?:\.\d+)?$/.test(value)))continue;
+      const used=Number(value);
+      if(!Number.isFinite(used)||used<0||used>(kimi?1:100))continue;
+      const time=kimi?meter.resetAt:meter.resetsAt;
+      windows.push({group:id,label:['5 小时','每周','每月','每月代码'][index],
+        remaining:Math.round((100-used*(kimi?100:1))*100)/100,
+        resetsAt:typeof time==='string'?reset(Date.parse(time)):null});
+    }
+    if(kimi){
+      const extra=data?.extraUsage;
+      if(Number.isSafeInteger(extra?.balanceCents)&&extra.balanceCents>=0&&['CNY','USD'].includes(extra.currency)){
+        windows.push({group:id,label:'加量包',detail:extra.currency+' '+(extra.balanceCents/100).toFixed(2)});
+      }
+      if(!windows.length&&meters&&typeof meters==='object'&&!Array.isArray(meters)&&!Object.keys(meters).length)
+        return {noLimits:true};
+    }else plan='Go';
+  }else if(id==='codex'){
     // The legacy rateLimits entry is also present in rateLimitsByLimitId.
     const groups=new Map(Object.entries(data.rateLimitsByLimitId||{}));
     const primary=data.rateLimits;
@@ -152,7 +182,51 @@ function workbuddyArgs(){
   return ['-e','('+workbuddyQuota.toString()+')().catch(()=>process.exit(1))'];
 }
 
-function readStream(child,id){
+// Kimi's temporary loopback service owns its sign-in and token refresh.
+// Its one-time ready token is scoped to this process and never returned to the UI.
+async function kimiUsage(ready){
+  if(!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(ready?.origin)||typeof ready.token!=='string'||!ready.token)throw Error(unavailable);
+  const options={redirect:'error',headers:{Authorization:'Bearer '+ready.token}};
+  try{
+    const response=await fetch(ready.origin+'/api/v1/oauth/usage',{...options,signal:AbortSignal.timeout(10000)});
+    if(!response.ok)throw Error(unavailable);
+    const {data}=await response.json();
+    if(data?.kind!=='ok')throw Error(unavailable);
+    return normalizeQuota('kimi',data.quota);
+  }finally{
+    await fetch(ready.origin+'/api/v1/shutdown?if_idle=true',{...options,method:'POST',signal:AbortSignal.timeout(800)}).catch(()=>{});
+  }
+}
+
+// Only Go credentials are used for the official Go usage endpoint. The child
+// never returns credentials, provider records or diagnostic messages.
+async function goUsage(){
+  const {readFileSync}=require('node:fs');
+  const {homedir}=require('node:os');
+  const {join}=require('node:path');
+  const env=process.env;
+  let key=env.OPENCODE_GO_API_KEY||env.OPENCODE_API_KEY;
+  if(!key){
+    const file=join(env.XDG_DATA_HOME||join(homedir(),'.local','share'),'opencode','auth.json');
+    const go=JSON.parse(readFileSync(file,'utf8'))['opencode-go'];
+    if(go?.type==='api')key=go.key;
+  }
+  if(typeof key!=='string'||!key.trim())return;
+  const response=await fetch('https://opencode.ai/inference/go/v1/usage',{
+    redirect:'error',signal:AbortSignal.timeout(7000),
+    headers:{Authorization:'Bearer '+key,Accept:'application/json'}});
+  if(!response.ok)return;
+  const data=await response.json(),usage={};
+  for(const field of ['rolling','weekly','monthly']){
+    const row=data?.usage?.[field];
+    if(!Number.isFinite(row?.percent))continue;
+    const time=Date.parse(row.resetsAt);
+    usage[field]={percent:row.percent,resetsAt:Number.isFinite(time)?new Date(time).toISOString():null};
+  }
+  console.log(JSON.stringify({usage}));
+}
+
+function readStream(child,id,stats=false){
   return new Promise((resolve,reject)=>{
     const {stdout,stdin}=child.proc;
     const send=data=>stdin.write(JSON.stringify(data)+'\n');
@@ -161,11 +235,16 @@ function readStream(child,id){
     lines.on('line',line=>{
       size+=line.length;
       if(size>1024*1024)return reject(Error(unavailable));
-      if(id==='antigravity'){output+=line+'\n';return;}
+      if(['antigravity','opencode'].includes(id)){output+=line+'\n';return;}
       let msg;
       try{msg=JSON.parse(line);}catch{return;}
       try{
-        if(id==='deepseek'){
+        if(id==='kimi'){
+          if(msg?.origin){
+            lines.close();
+            resolve(kimiUsage(msg));
+          }
+        }else if(id==='deepseek'){
           if(msg.wallet)resolve(normalizeQuota(id,msg.wallet));
         }else if(id==='workbuddy'){
           if(msg.workbuddy)resolve(normalizeQuota(id,msg.workbuddy));
@@ -184,7 +263,10 @@ function readStream(child,id){
     if(id==='codex')send({id:1,method:'initialize',params:{clientInfo:{name:'swarm_bridge',version:'1.0.0'}}});
     child.closed.then(({code})=>{
       try{
-        if(id==='antigravity'&&code===0)resolve(normalizeQuota(id,JSON.parse(output)));
+        if(['antigravity','opencode'].includes(id)&&code===0){
+          const data=JSON.parse(output);
+          resolve(normalizeQuota(id,stats?{stats:data}:data));
+        }
         else reject(Error(unavailable));
       }catch(e){reject(e);}
     });
@@ -193,17 +275,32 @@ function readStream(child,id){
 
 async function query(client,id,launch){
   if(!(client?.available||(id==='workbuddy'&&client?.desktop))||typeof launch!=='function')throw Error(unavailable);
+  if(id==='kimi'||id==='opencode'){
+    const args=client.args||[];
+    if(args.at(-1)!=='acp')throw Error(unavailable);
+    const prefix=args.slice(0,-1);
+    if(id==='kimi')return probe(client.command,[...prefix,'web','--json','--port','0','--no-open'],id,launch,{});
+    try{
+      return await probe(process.execPath,['-e','('+goUsage.toString()+')().catch(()=>process.exit(1))'],id,launch,{});
+    }catch{
+      return probe(client.command,[...prefix,'stats','--days','7','--json','--standalone'],id,launch,{},true);
+    }
+  }
   const command=id==='workbuddy'&&(!client.command||/\.(?:exe|cmd|bat)$/i.test(client.command)&&client.command!==process.execPath)?
     process.execPath:client.command;
   const args=id==='antigravity'?['usage','--json']:id==='codex'?
     [...client.args,'app-server','--stdio']:id==='workbuddy'?workbuddyArgs():walletArgs(client);
+  return probe(command,args,id,launch,{standaloneCodex:id==='codex',electronNode:client.electronNode});
+}
+
+async function probe(command,args,id,launch,options,stats=false){
   const cwd=await mkdtemp(join(tmpdir(),'swarm-quota-'));
   let child,timer;
   try{
     // The shared Bridge launcher drains diagnostics and handles early stdin closes.
-    child=launch(command,args,cwd,{standaloneCodex:id==='codex',electronNode:client.electronNode});
-    return await Promise.race([readStream(child,id),new Promise((_,reject)=>{
-      timer=setTimeout(()=>reject(Error(unavailable)),20000);
+    child=launch(command,args,cwd,options);
+    return await Promise.race([readStream(child,id,stats),new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error(unavailable)),stats?6000:20000);
     })]);
   }finally{
     clearTimeout(timer);

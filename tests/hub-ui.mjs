@@ -37,7 +37,18 @@ const otherChat='workspace:'+'d'.repeat(24);
 const other=turn(second,otherChat,'Grove note',6000);
 db.close();
 const gate=Promise.withResolvers(),received=Promise.withResolvers(),sent=[];
+let reads=0;
 const runtime={
+  async readQuota(){
+    reads++;
+    return reads===1?{
+      kimi:{noLimits:true},
+      opencode:{stats:{sessions:2,input:1234,output:56,prompts:3}}
+    }:{
+      kimi:{windows:[{group:'kimi',label:'5 小时',remaining:70}]},
+      opencode:{plan:'Go',windows:[{group:'opencode',label:'每周',remaining:0}]}
+    };
+  },
   list:['codex','workbuddy'].map(id=>({id,name:id})),scrub:String,validate(){},
   probe:async()=>({model:'test',models:['test'],efforts:[],source:'mock'}),
   turn:async()=>'mock completed'
@@ -67,7 +78,23 @@ try{
   await page.locator('#quotaUpdatedAt').filter({hasText:'刷新失败'}).waitFor();
   await page.click('#wsRefreshQuotas');
   await page.locator('#quotaGrid .hub-quota-item').first().waitFor();
-  assert.equal(await page.locator('#quotaGrid .hub-quota-item').count(),4);
+  const cards=page.locator('#quotaGrid .hub-quota-item');
+  assert.equal(await cards.count(),6);
+  const kimi=cards.filter({hasText:'Kimi Code'}),openCode=cards.filter({hasText:'OpenCode'});
+  assert.match(await kimi.innerText(),/未返回套餐额度/);
+  assert.match(await openCode.innerText(),/1,234/);
+  assert.equal(await openCode.locator('.hub-quota-bar').count(),0);
+  for(const width of [360,960,1280,1800]){
+    await page.setViewportSize({width,height:900});
+    assert.ok(await cards.evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1)));
+    const cols=await cards.evaluateAll(items=>new Set(items.map(el=>el.offsetLeft)).size);
+    assert.ok([1,2,3,6].includes(cols));
+  }
+  await page.setViewportSize({width:1280,height:720});
+  await page.click('#wsRefreshQuotas');
+  await kimi.getByText('70%',{exact:true}).waitFor();
+  assert.equal(await openCode.locator('.hub-quota-fill').getAttribute('data-low'),'true');
+  assert.doesNotMatch(await openCode.innerText(),/本机用量/);
   await page.locator('#workspaceCards .hub-card').first().waitFor();
   const fresh=join(dir,'Fresh');
   mkdirSync(fresh);

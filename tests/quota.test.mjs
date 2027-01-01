@@ -136,3 +136,67 @@ test('read-only client probes use existing sign-in, close their processes and ne
   assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);
   assert.ok((await createQuotaReader({client})(['codex'])).codex.error);
 });
+
+test('Kimi ratios and Go percent windows keep zero, reset times and balances separate',()=>{
+  const resetAt='2030-01-01T00:00:00Z';
+  const kimi=normalizeQuota('kimi',{usages:{
+    limit5h:{usedRatio:.32,resetAt},limit7d:{usedRatio:1},monthTotal:{usedRatio:0},monthCode:{usedRatio:null}
+  },extraUsage:{balanceCents:123,currency:'CNY',token:'PRIVATE'}});
+  assert.deepEqual(kimi.windows.map(w=>w.remaining),[68,0,100,undefined]);
+  assert.equal(kimi.windows[0].resetsAt,Date.parse(resetAt));
+  assert.equal(kimi.windows.at(-1).detail,'CNY 1.23');
+  assert.deepEqual(normalizeQuota('kimi',{usages:{}}),{noLimits:true});
+  assert.throws(()=>normalizeQuota('kimi',{usages:{limit5h:{usedRatio:23}}}));
+  const go=normalizeQuota('opencode',{usage:{
+    rolling:{percent:30,resetsAt:resetAt},weekly:{percent:100},monthly:{percent:50},user:'PRIVATE'
+  }});
+  assert.equal(go.plan,'Go');
+  assert.deepEqual(go.windows.map(w=>w.remaining),[70,0,50]);
+  assert.equal(go.windows[0].resetsAt,Date.parse(resetAt));
+  assert.doesNotMatch(JSON.stringify([kimi,go]),/PRIVATE/);
+  assert.throws(()=>normalizeQuota('opencode',{usage:{weekly:{percent:null}}}));
+  assert.throws(()=>normalizeQuota('opencode',{stats:{sessions:1,prompts:3,tokens:{input:-1,output:0}}}));
+});
+
+test('Kimi uses an ephemeral authenticated service, OpenCode falls back to stats without starting model turns',async t=>{
+  const requests=[],disposed=[];
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    requests.push([url,options.method||'GET',options.redirect]);
+    assert.equal(options.headers.Authorization,'Bearer PRIVATE');
+    return Response.json({data:{kind:'ok',quota:{usages:{limit5h:{usedRatio:.22}}}}});
+  });
+  let badOrigin=false;
+  const client=id=>({command:id,args:['entry.js','acp'],available:true});
+  function launch(command,args){
+    const stdout=new PassThrough(),stdin=new PassThrough(),end=Promise.withResolvers();
+    setImmediate(()=>{
+      if(command==='kimi'){
+        stdout.write(JSON.stringify({origin:badOrigin?'https://example.org':'http://127.0.0.1:1234',token:'PRIVATE'})+'\n');
+      }else if(command===process.execPath){
+        stdout.end();end.resolve({code:1});
+      }else{
+        stdout.end(JSON.stringify({sessions:0,prompts:0,tokens:{input:0,output:0},models:['PRIVATE']}));
+        end.resolve({code:0});
+      }
+    });
+    return {proc:{stdout,stdin},closed:end.promise,dispose(){
+      disposed.push(args[0]==='-e'?'go':args);stdout.end();stdin.end();end.resolve({code:0});
+    }};
+  }
+  const read=createQuotaReader({client,launch});
+  const result=await read(['kimi','opencode']);
+  assert.equal(result.kimi.windows[0].remaining,78);
+  assert.deepEqual(result.opencode.stats,{sessions:0,prompts:0,input:0,output:0});
+  assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);
+  assert.deepEqual(requests,[
+    ['http://127.0.0.1:1234/api/v1/oauth/usage','GET','error'],
+    ['http://127.0.0.1:1234/api/v1/shutdown?if_idle=true','POST','error']
+  ]);
+  assert.ok(disposed.includes('go'));
+  assert.deepEqual(disposed.find(a=>a[1]==='web'),['entry.js','web','--json','--port','0','--no-open']);
+  assert.deepEqual(disposed.find(a=>a[1]==='stats'),['entry.js','stats','--days','7','--json','--standalone']);
+  badOrigin=true;
+  const next=await read(['kimi'],true);
+  assert.equal(next.kimi.stale,true);
+  assert.equal(requests.length,2);
+});

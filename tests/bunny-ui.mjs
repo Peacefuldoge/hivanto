@@ -122,6 +122,19 @@ test('project companions, six flower poses and private actionable Watch updates'
   for(const pose of poses)assert.equal(pose.icon,brand);
   assert.ok(poses.every(p=>p.badge&&!p.rabbit&&p.animation.startsWith('flower')));
   assert.equal(new Set(poses.map(p=>p.animation)).size,6);
+  // Sample an entire cycle so a still leaf or a single moving parent cannot pass.
+  const motion=await flowers.evaluateAll(nodes=>nodes.map(node=>
+    ['.flower-plant','.flower-stem','.left-leaf','.right-leaf','.held-flower'].map(selector=>{
+      const part=node.querySelector(selector),animation=part.getAnimations()[0];
+      if(!animation)return false;
+      const samples=new Set();
+      for(let i=0;i<12;i++){
+        animation.currentTime=animation.effect.getTiming().duration*i/12;
+        samples.add(getComputedStyle(part).transform);
+      }
+      return samples.size>=3;
+    })));
+  for(const [i,parts] of motion.entries())assert.ok(parts.every(Boolean),healths[i]+' needs full plant motion');
   await shot('bunny-watch');
   await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
   assert.equal(await flowers.evaluateAll(list=>list.some(n=>n.getAnimations({subtree:true}).length)),false);
