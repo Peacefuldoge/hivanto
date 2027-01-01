@@ -1,10 +1,16 @@
 <!-- SPDX-License-Identifier: LicenseRef-Hivantoji-Brand | See ../BRAND_LICENSE.md -->
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="340" viewBox="0 0 1280 340" role="img" aria-labelledby="title desc">
   <title id="title">Hivantoji</title>
-  <desc id="desc">The Watch bunny holds a rabbit-flower among daisies and bellflowers at sunset.</desc>
+  <desc id="desc">The Watch bunny holds a rabbit-flower among daisies and bellflowers under a flowing lavender and mint sky.</desc>
   <style>
     /* The unanimated artwork is the fallback for reduced motion and static viewers. */
     @media (prefers-reduced-motion: no-preference) {
+      .ribbon { transform-origin: 804px 106px; animation: tide 10s cubic-bezier(.45,0,.55,1) infinite; }
+      .ribbon.far { animation-delay: -3.8s; animation-direction: reverse; }
+      .signal { animation: send 10s linear infinite; }
+      .orbit { transform-origin: 813px 201px; animation: orbit 40s linear infinite; }
+      .star { transform-box: fill-box; transform-origin: center; animation: shine 5s ease-in-out infinite; }
+      .held-flower,.paws { transform-origin: 32px 54px; animation: cradle 5s ease-in-out infinite; }
       .eyes { transform-origin: 32px 33.5px; animation: blink 10s ease-in-out infinite; }
       .flower-eye { transform-origin: 0 0; animation: blink 10s .4s ease-in-out infinite; }
       .ear { transform-origin: 22px 21px; animation: listen 10s ease-in-out infinite; }
@@ -13,6 +19,14 @@
       .glow { animation: glimmer 5s ease-in-out infinite; }
       .glow.quick { animation-duration: 3.333333s; }
     }
+    @keyframes tide {
+      0%,100% { transform: translate(-10px,5px) rotate(-2deg) scaleY(1); }
+      50% { transform: translate(11px,-3px) rotate(2deg) scaleY(.78); }
+    }
+    @keyframes send { to { stroke-dashoffset: -1400; } }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    @keyframes shine { 0%,100%{opacity:.45;transform:scale(.68)} 50%{opacity:1;transform:scale(1.19)} }
+    @keyframes cradle { 0%,100%{ transform:translateY(.2px) rotate(0) } 50%{ transform:translateY(-1.3px) rotate(-3deg) } }
     @keyframes blink {
       0%, 14%, 16.5%, 55%, 57.5%, 90%, 92.5%, 100% { transform: scaleY(1); }
       15%, 15.5%, 56%, 56.5%, 91%, 91.5% { transform: scaleY(.14); }
@@ -34,31 +48,33 @@
   </style>
   <defs>
     <clipPath id="edge"><rect width="1280" height="340" rx="22"/></clipPath>
-    <radialGradient id="sky" cx=".635" cy=".69" r=".7" gradientTransform="translate(0 .04) scale(1 .94)">
-      <stop stop-color="#fff0af"/>
-      <stop offset=".135" stop-color="#ffae75"/>
-      <stop offset=".32" stop-color="#ed899b"/>
-      <stop offset=".51" stop-color="#a06bbd"/>
-      <stop offset=".72" stop-color="#4d408b"/>
-      <stop offset="1" stop-color="#282552"/>
-    </radialGradient>
-    <linearGradient id="dusk">
-      <stop stop-color="#252148"/>
-      <stop offset=".35" stop-color="#30285b" stop-opacity=".76"/>
-      <stop offset=".61" stop-color="#392453" stop-opacity="0"/>
-      <stop offset="1" stop-color="#593172" stop-opacity=".28"/>
+    <linearGradient id="sky" x2="1" y2=".25">
+      <stop stop-color="#f4f4ff"/><stop offset=".42" stop-color="#e5e0ff"/>
+      <stop offset=".72" stop-color="#c7dcff"/><stop offset="1" stop-color="#abf4ea"/>
     </linearGradient>
+    <radialGradient id="dusk" cx=".63" cy=".63" r=".52" gradientTransform="translate(.25 0) scale(.6 1)">
+      <stop stop-color="#fff4ca"/><stop offset=".37" stop-color="#fff3fa" stop-opacity=".88"/>
+      <stop offset=".78" stop-color="#e0b8ff" stop-opacity=".18"/><stop offset="1" stop-color="#cda9ff" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="sun" x2="0" y2="1">
-      <stop stop-color="#fffde1"/><stop offset="1" stop-color="#ffdc88"/>
+      <stop stop-color="#fffef1"/><stop offset="1" stop-color="#ffe2a2"/>
     </linearGradient>
     <linearGradient id="hedge">
-      <stop stop-color="#403067"/><stop offset=".39" stop-color="#76468a"/>
-      <stop offset=".64" stop-color="#ed8485"/><stop offset="1" stop-color="#603d87"/>
+      <stop stop-color="#a2b1f0"/><stop offset=".39" stop-color="#a98be0"/>
+      <stop offset=".64" stop-color="#ffc3df"/><stop offset="1" stop-color="#6cc6cb"/>
     </linearGradient>
     <linearGradient id="ground">
-      <stop stop-color="#282450"/><stop offset=".38" stop-color="#41376d"/>
-      <stop offset=".64" stop-color="#965693"/><stop offset="1" stop-color="#3f346c"/>
+      <stop stop-color="#6768b7"/><stop offset=".38" stop-color="#8e73d3"/>
+      <stop offset=".64" stop-color="#c589cd"/><stop offset="1" stop-color="#5b9fbe"/>
     </linearGradient>
+    <linearGradient id="wave">
+      <stop stop-color="#826cf9" stop-opacity="0"/><stop offset=".23" stop-color="#7957f4" stop-opacity=".6"/>
+      <stop offset=".52" stop-color="#678bff"/><stop offset=".77" stop-color="#fff"/><stop offset="1" stop-color="#3bb8c6"/>
+    </linearGradient>
+    <linearGradient id="lawn">
+      <stop stop-color="#464880"/><stop offset=".55" stop-color="#6655a5"/><stop offset="1" stop-color="#44688c"/>
+    </linearGradient>
+    <path id="star" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10"/>
     <radialGradient id="light">
       <stop stop-color="#fffec4"/><stop offset=".22" stop-color="#ffdf91" stop-opacity=".7"/>
       <stop offset="1" stop-color="#ffcc83" stop-opacity="0"/>
@@ -92,10 +108,63 @@
   <g clip-path="url(#edge)">
     <rect width="1280" height="340" fill="url(#sky)"/>
     <rect width="1280" height="340" fill="url(#dusk)"/>
-    <g fill="#ffd4ae" opacity=".39">
+    <g class="ribbon far" stroke="#fff" stroke-width="1.5" fill="none" opacity=".48">
+      <path d="M446 221Q606 90 764 144T1062 112T1360 82"/>
+      <path d="M446 224Q606 97 764 142T1062 115T1360 87"/>
+      <path d="M446 227Q606 104 764 140T1062 118T1360 92"/>
+      <path d="M446 230Q606 111 764 138T1062 121T1360 97"/>
+      <path d="M446 233Q606 118 764 136T1062 124T1360 102"/>
+      <path d="M446 236Q606 125 764 134T1062 127T1360 107"/>
+      <path d="M446 239Q606 132 764 132T1062 130T1360 112"/>
+      <path d="M446 242Q606 139 764 130T1062 133T1360 117"/>
+      <path d="M446 245Q606 146 764 128T1062 136T1360 122"/>
+      <path d="M446 248Q606 153 764 126T1062 139T1360 127"/>
+      <path d="M446 251Q606 160 764 124T1062 142T1360 132"/>
+      <path d="M446 254Q606 167 764 122T1062 145T1360 137"/>
+      <path d="M446 257Q606 174 764 120T1062 148T1360 142"/>
+      <path d="M446 260Q606 181 764 118T1062 151T1360 147"/>
+    </g>
+    <g class="ribbon" stroke="url(#wave)" stroke-width="1.05" fill="none" opacity=".57">
+      <path d="M417 241C610 257 662 -65 819 72S1114 -86 1375 8"/>
+      <path d="M417 242C610 254 662 -63 819 74S1114 -79 1375 13"/>
+      <path d="M417 243C610 251 662 -61 819 76S1114 -72 1375 18"/>
+      <path d="M417 244C610 248 662 -59 819 78S1114 -65 1375 23"/>
+      <path d="M417 245C610 245 662 -57 819 80S1114 -58 1375 28"/>
+      <path d="M417 246C610 242 662 -55 819 82S1114 -51 1375 33"/>
+      <path d="M417 247C610 239 662 -53 819 84S1114 -44 1375 38"/>
+      <path d="M417 248C610 236 662 -51 819 86S1114 -37 1375 43"/>
+      <path d="M417 249C610 233 662 -49 819 88S1114 -30 1375 48"/>
+      <path d="M417 250C610 230 662 -47 819 90S1114 -23 1375 53"/>
+      <path d="M417 251C610 227 662 -45 819 92S1114 -16 1375 58"/>
+      <path d="M417 252C610 224 662 -43 819 94S1114 -9 1375 63"/>
+      <path d="M417 253C610 221 662 -41 819 96S1114 -2 1375 68"/>
+      <path d="M417 254C610 218 662 -39 819 98S1114 5 1375 73"/>
+      <path d="M417 255C610 215 662 -37 819 100S1114 12 1375 78"/>
+      <path d="M417 256C610 212 662 -35 819 102S1114 19 1375 83"/>
+      <path d="M417 257C610 209 662 -33 819 104S1114 26 1375 88"/>
+      <path d="M417 258C610 206 662 -31 819 106S1114 33 1375 93"/>
+      <path d="M417 259C610 203 662 -29 819 108S1114 40 1375 98"/>
+      <path d="M417 260C610 200 662 -27 819 110S1114 47 1375 103"/>
+      <path d="M417 261C610 197 662 -25 819 112S1114 54 1375 108"/>
+      <path d="M417 262C610 194 662 -23 819 114S1114 61 1375 113"/>
+      <path d="M417 263C610 191 662 -21 819 116S1114 68 1375 118"/>
+      <path class="signal" stroke="white" stroke-width="3.5" stroke-dasharray="14 686" stroke-linecap="round" d="M417 247C610 239 662 -53 819 84S1114 -44 1375 38"/>
+    </g>
+    <g fill="#fff" opacity=".65">
       <path d="M620 126Q657 123 675 120Q694 108 716 118Q739 118 774 126Z"/>
       <path d="M839 94Q872 89 889 90Q910 77 936 89L980 94Z"/>
       <path d="M1110 143Q1141 139 1157 139Q1195 116 1226 136L1280 143Z"/>
+    </g>
+    <g class="orbit" fill="none" stroke="white" opacity=".88">
+      <circle cx="813" cy="201" r="80" stroke-dasharray="132 15 89 17"/>
+      <circle cx="813" cy="201" r="91" stroke-dasharray="1 8" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="813" cy="121" r="4" fill="#fefeff"/>
+    </g>
+    <g fill="#fff">
+      <g transform="translate(566 67)"><use class="star" xlink:href="#star"/></g>
+      <g transform="translate(1176 113) scale(1.4)"><use class="star" xlink:href="#star" style="animation-delay:-1.3s"/></g>
+      <g transform="translate(889 63) scale(.85)"><use class="star" xlink:href="#star" style="animation-delay:-2.2s"/></g>
+      <g transform="translate(91 60) scale(.8)" fill="#8d76ee"><use class="star" xlink:href="#star" style="animation-delay:-.9s"/></g>
     </g>
     <circle cx="813" cy="201" r="67" fill="url(#sun)"/>
     <path fill="url(#hedge)" d="M0 169Q28 158 44 190Q81 184 103 225Q144 215 180 247H481Q496 221 549 224Q582 187 623 209Q645 182 681 207Q719 194 740 230Q770 218 799 238Q838 211 882 222Q903 191 942 205L1113 212Q1130 175 1165 185Q1187 150 1223 162Q1248 108 1280 133V340H0Z"/>
@@ -113,8 +182,8 @@
     <use class="glow" style="animation-delay:-0.3s" xlink:href="#firefly" transform="translate(914 133) rotate(0) scale(0.92)"/>
     <use class="glow quick" style="animation-delay:-2.3s" xlink:href="#firefly" transform="translate(1177 80) rotate(0) scale(1.06)"/>
     <use class="glow" style="animation-delay:-0.8s" xlink:href="#firefly" transform="translate(1220 116) rotate(0) scale(0.5)"/>
-    <path fill="#363264" d="M0 291Q164 251 343 289T670 271Q771 287 883 267T1280 271V340H0Z"/>
-    <ellipse cx="1042" cy="290" rx="137" ry="14" fill="#28224c"/>
+    <path fill="url(#lawn)" d="M0 291Q164 251 343 289T670 271Q771 287 883 267T1280 271V340H0Z"/>
+    <ellipse cx="1042" cy="290" rx="137" ry="14" fill="#383771" opacity=".45"/>
     <g id="watch-bunny" transform="translate(909 43) scale(4.15)">
       <g class="ear">
         <path fill="#ba9af7" d="M16 25C9 13 14 2 20 3Q29 4 30 23Z"/>
@@ -145,7 +214,7 @@
         <path class="normal" d="M29.5 34.5q1.25 1.6 2.5 0q1.25 1.6 2.5 0"/>
       </g>
       <path fill="#ffcc55" d="M49 12Q50 18 55 19Q50 20 49 26Q48 20 43 19Q48 18 49 12"/>
-      <g class="held-flower" fill="#8954dc">
+      <g class="held-flower" fill="#8e60df">
         <ellipse cx="32" cy="51" rx="7" ry="6"/>
         <g transform="translate(32 51) scale(1 1)">
           <ellipse cx="3.2" cy="-6" rx="3.5" ry="6.7" transform="rotate(20 3.2 -6)"/>
@@ -236,6 +305,7 @@
       <path fill="#d8baff" d="M13 13Q7 7 10 5Q13 6 13 13M19 13Q25 7 22 5Q19 6 19 13"/>
       <g fill="#321943"><circle cx="12" cy="19" r="1.5"/><circle cx="20" cy="19" r="1.5"/></g><ellipse cx="16" cy="21" rx="1.65" ry="1.35" fill="#ffce65"/>
     </g>
-    <text x="225" y="190" fill="#fffaf5" font-family="Segoe UI,Arial,sans-serif" font-size="112" font-weight="700" letter-spacing="-2.55">Hivantoji</text>
+    <text x="225" y="190" fill="#202341" font-family="Segoe UI,Arial,sans-serif" font-size="112" font-weight="700" letter-spacing="-2.55">Hivantoji</text>
   </g>
+  <rect x="1" y="1" width="1278" height="338" rx="21" fill="none" stroke="#8e8ade" stroke-opacity=".32" stroke-width="2"/>
 </svg>

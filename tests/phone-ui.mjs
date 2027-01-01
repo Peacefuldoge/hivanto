@@ -81,7 +81,7 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   run.events.push({who:'/root/M1',kind:'done',t:now});save();now+=2500;
   await page.getByText('1 / 3',{exact:false}).waitFor();
-  if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-25-zh.png'});
+  if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-28-zh.png'});
   await page.emulateMedia({colorScheme:'dark'});
   await page.reload();
   await page.getByText('1 / 3',{exact:false}).waitFor();
@@ -143,7 +143,7 @@ try{
     await page.goto(link.href);
     const action=page.getByText('批准继续',{exact:true});
     await action.waitFor();
-    if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-approval-25-zh.png'});
+    if(process.env.HIVANTOJI_DOC_SHOTS)await page.screenshot({path:'docs/phone-approval-28-zh.png'});
     const token=await page.evaluate(()=>sessionStorage.getItem('session'));
     const g=job.run.guard;
     const body=JSON.stringify({epoch:g.epoch,request:g.pending[0].id,action:'continue'});

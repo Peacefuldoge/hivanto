@@ -1,12 +1,12 @@
 <a name="hivantoji"></a>
 <p align="center"><a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <strong>Bahasa Melayu</strong></p>
 <p align="center">
-  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji · Arnab Watch memegang bunga telinga arnab di taman senja"></a>
+  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji · Arnab memeluk bunga di taman dengan alunan ungu dan hijau pudina"></a>
 </p>
 
 <p align="center">
   <a href="#lesen"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0"><img alt="Hivantoji v2.7.0" src="https://img.shields.io/badge/Hivantoji-v2.7.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0"><img alt="Hivantoji v2.8.0" src="https://img.shields.io/badge/Hivantoji-v2.8.0-6944c8?style=flat-square"></a>
   <a href="#pemasangan-dan-naik-taraf"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -14,10 +14,10 @@
 
 <p align="center"><strong>Selaraskan ejen merentas klien daripada perbincangan awal hingga penyerahan projek</strong></p>
 
-Mulakan dalam **Codex, Antigravity, DeepSeek Harness atau WorkBuddy**. Gunakan ejen terbina dalam klien semasa atau bahagikan pelaksanaan, ujian dan semakan merentas beberapa klien. Pantau perbualan, setiap Git worktree terasing dan perubahan kod sebelum menerima penyerahan.
+Mulakan dalam **Codex, Antigravity, DeepSeek Harness, WorkBuddy, Kimi Code atau OpenCode**. Gunakan ejen terbina dalam klien semasa atau bahagikan pelaksanaan, ujian dan semakan merentas beberapa klien. Pantau perbualan, setiap Git worktree terasing dan perubahan kod sebelum menerima penyerahan.
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe"><strong>Muat turun untuk Windows</strong></a> · <a href="CHANGELOG.md">Log perubahan</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe"><strong>Muat turun untuk Windows</strong></a> · <a href="CHANGELOG.md">Log perubahan</a>
 </p>
 
 <p align="center">
@@ -39,11 +39,11 @@ Demo ini menggunakan data contoh. Klik GIF untuk membesarkannya.
 <table>
   <tr>
     <td width="44%" valign="middle">
-      <h3>Pantau kemajuan projek</h3>
-      <p>Lihat projek dan ruang kerja bebas pada satu halaman. Pilih arnab pada kad projek untuk menyemak aktiviti terkini dan perkara yang memerlukan keputusan anda.</p>
+      <h3>Mulakan sembang dalam kumpulan projek</h3>
+      <p>Projek sekumpulan berkongsi satu blok warna. Pilih Orchard, kemudian pilih Codex, gpt-6.3 astra dan low. Klik arnab untuk melihat ringkasan projek.</p>
     </td>
     <td width="56%" valign="middle">
-      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="Pantau kemajuan projek" width="100%"></a>
+      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="Mulakan sembang dalam kumpulan projek" width="100%"></a>
     </td>
   </tr>
   <tr>
@@ -57,11 +57,11 @@ Demo ini menggunakan data contoh. Klik GIF untuk membesarkannya.
   </tr>
   <tr>
     <td width="44%" valign="middle">
-      <h3>Sambung perbualan</h3>
-      <p>Bandingkan hasil dua kelompok dan tanya ujian yang lulus. CLI menggunakan ringkasan terkini apabila anda menyambung perbualan desktop dan mengekalkan rekod asal.</p>
+      <h3>Pilih model untuk setiap sembang</h3>
+      <p>Buka sembang eksport CSV dan klik nama model untuk melihat tahap penaakulan. Pilihan disimpan apabila jawapan diterima.</p>
     </td>
     <td width="56%" valign="middle">
-      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="Sambung perbualan" width="100%"></a>
+      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="Pilih model untuk setiap sembang" width="100%"></a>
     </td>
   </tr>
   <tr>
@@ -93,6 +93,10 @@ Demo ini menggunakan data contoh. Klik GIF untuk membesarkannya.
   </tr>
 </table>
 
+Pilih projek dan taip matlamat. Taip “Hi vantoji, semak laporan ini” untuk membuka tetapan kerjasama. Anda juga boleh menyambung ke vLLM atau Ollama setempat.
+
+![Mulakan sembang dalam kumpulan projek](docs/hub-28-en.png)
+
 **Buka hab ruang kerja** · `node bin/hivantoji.mjs hub --open --app`
 
 ## Pemasangan dan naik taraf
@@ -112,12 +116,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Pemasang Windows
 
 1. Pasang [Git](https://git-scm.com/downloads) dan [Node.js 22.16+](https://nodejs.org/) (termasuk npm). Sahkan `git --version`, `node --version` dan `npm --version` dalam terminal baharu. Pemasang tidak menyertakan alat ini.
-2. Pada Windows, klik dua kali [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe) dan klik **Install**. Ia memuat turun Hivantoji ke `%LOCALAPPDATA%\Hivantoji\app`, memasang kebergantungan, mengesan klien dan mendaftar MCP (EXE tidak ditandatangani; SHA-256 disediakan di halaman keluaran). Alternatif baris arahan [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Install-Hivantoji.cmd) turut tersedia.
+2. Pada Windows, klik dua kali [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe) dan klik **Install**. Ia memuat turun Hivantoji ke `%LOCALAPPDATA%\Hivantoji\app`, memasang kebergantungan, mengesan klien dan mendaftar MCP (EXE tidak ditandatangani; SHA-256 disediakan di halaman keluaran). Alternatif baris arahan [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Install-Hivantoji.cmd) turut tersedia.
 3. **Tiada projek perlu dipilih semasa pemasangan.** Pemasangan baharu tidak memberi kebenaran kepada mana-mana folder kerja, dan pemasangan semula mengekalkan kebenaran sedia ada. Sekurang-kurangnya satu klien yang dilog masuk diperlukan. Mulakan semula klien setelah pendaftaran selesai.
 
 ### Naik taraf pemasangan sedia ada
 
-> **Naik taraf daripada v2.3.1 atau lebih awal?** Pengemas kini lama tidak dapat mengikuti lencongan repositori. Tunggu tugasan selesai, tutup klien dan pasang daripada [keluaran baharu](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0). Direktori data lama dikekalkan. Laluan lalai ialah `~/.hivantoji`; untuk mengekalkan ruang lama, tetapkan pemboleh ubah persekitaran `HIVANTOJI_HOME` ke laluan mutlak direktori lama sebelum pemasangan.
+> **Naik taraf daripada v2.3.1 atau lebih awal?** Pengemas kini lama tidak dapat mengikuti lencongan repositori. Tunggu tugasan selesai, tutup klien dan pasang daripada [keluaran baharu](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0). Direktori data lama dikekalkan. Laluan lalai ialah `~/.hivantoji`; untuk mengekalkan ruang lama, tetapkan pemboleh ubah persekitaran `HIVANTOJI_HOME` ke laluan mutlak direktori lama sebelum pemasangan.
 
 Buka **Settings → Version and updates** dalam Project Workspace atau jalankan `node bin/hivantoji.mjs update` dalam direktori pemasangan. [Panduan naik taraf](docs/features/updates.en.md)
 
@@ -166,7 +170,7 @@ Melihat kelompok sedia ada tidak memulakan ejen baharu. Untuk terus ke hasil, mi
 
 Satu **ruang kerja** menghimpunkan beberapa **perbualan**, dan setiap kolaborasi menghasilkan satu **kelompok (batch)**.
 
-![Gambaran keseluruhan projek dengan tiga sembang dan lima kelompok](docs/overview-25-en.png)
+![Gambaran keseluruhan projek dengan tiga sembang dan lima kelompok](docs/overview-28-en.png)
 
 Jalankan arahan berikut dalam direktori pemasangan (gantikan laluan dengan akar Git projek anda):
 
@@ -181,7 +185,7 @@ Membuka semula projek yang sama akan menggunakan semula perkhidmatan latar belak
 <details>
 <summary>Lihat mesej ahli dalam Inline Card</summary>
 
-![Contoh Inline Card v2.5.0 bagi eksport CSV](docs/card-25-en.png)
+![Contoh Inline Card v2.8.0 bagi eksport CSV](docs/card-28-en.png)
 
 </details>
 
@@ -195,13 +199,13 @@ Pilih **New workspace** pada skrin utama atau minta dalam klien, “$hivantoji, 
 2. **Pilih hasil.** Buka **Files and workspace** untuk menambah input, pratonton teks dan menerbitkan draf ahli. Pilih fail seperti `plan.md` dan sahkan **Import outputs** ke projek dibenarkan tanpa menimpa fail sedia ada.
 3. **Jadikan projek.** Daripada skrin utama Windows, tukarkan hasil terpilih kepada projek baharu dengan pengesahan berasingan untuk inisialisasi Git dan komit pertama.
 
-[![Ruang bebas dengan dua perbualan dan lima kelompok](docs/free-space-25-en.png)](docs/free-spaces.en.md)
+[![Ruang bebas dengan dua perbualan dan lima kelompok](docs/free-space-28-en.png)](docs/free-spaces.en.md)
 
-[Lihat gambaran keseluruhan perbualan](docs/space-overview-25-en.png) · [Urus ruang kerja, pautan projek dan fail](docs/free-spaces.en.md)
+[Lihat gambaran keseluruhan perbualan](docs/space-overview-28-en.png) · [Urus ruang kerja, pautan projek dan fail](docs/free-spaces.en.md)
 
 ## Bekerja dalam projek Git
 
-[![Hivantoji v2.5.0 Project Workspace dengan graf pasukan dan status Watch](docs/workspace-25-en.png)](docs/features/workbench.en.md)
+[![Hivantoji v2.8.0 Project Workspace dengan graf pasukan dan status Watch](docs/workspace-28-en.png)](docs/features/workbench.en.md)
 
 *Project Workspace (data sampel). Codex menyelaras tiga ejen untuk melaksanakan, menguji dan menyemak eksport CSV. Pilih ahli untuk melihat aliran kerja atau buka tab Delivery untuk menyemak komit dan ujian.*
 
@@ -211,17 +215,17 @@ Pilih **New workspace** pada skrin utama atau minta dalam klien, “$hivantoji, 
 
 ## Watch dan Dot
 
-Watch setempat diaktifkan secara lalai untuk sembang baharu. Sembang yang dipantau serentak dalam ruang yang sama dibezakan dengan warna arnab, manakala pergerakannya menunjukkan status pemantauan, amaran, menunggu keputusan atau selesai.
+Watch setempat diaktifkan secara lalai untuk sembang baharu. Sembang yang dipantau serentak dalam ruang yang sama dibezakan dengan warna bunga, manakala pergerakannya menunjukkan status pemantauan, amaran, menunggu keputusan atau selesai.
 
 <p align="center">
-  <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="Animasi arnab Watch menunjukkan status pemantauan"></a>
-  <br><em>Ekspresi arnab menunjukkan status Watch, manakala tumbuhan berkembang mengikut kemajuan kelompok.</em>
+  <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="Arnab menunjukkan kemajuan projek. Bunga menjejaki satu sembang. Setiap satu mempunyai enam keadaan."></a>
+  <br><em>Arnab menunjukkan kemajuan projek. Bunga menjejaki satu sembang. Setiap satu mempunyai enam keadaan.</em>
 </p>
 
 <details>
 <summary>Lihat butiran Watch dan mod gelap</summary>
 
-![Butiran Watch dalam Project Workspace](docs/monitor-25-en.png)
+![Butiran Watch dalam Project Workspace](docs/monitor-28-en.png)
 
 Tunas muncul ketika kelompok bermula, batang semasa pelaksanaan, kudup apabila ahli menyerah atau semakan bermula, dan bunga mekar apabila selesai. Semak ujian serta kelulusan dalam tab Delivery.
 
@@ -234,9 +238,9 @@ Tunas muncul ketika kelompok bermula, batang semasa pelaksanaan, kudup apabila a
 Buka **Review changes** pada kelompok kod yang diterima untuk memeriksa Diff baris demi baris, menulis anotasi setempat dan menyalin maklum balas ke sembang asal. Sahkan cantuman fast-forward dari cabang bersih, atau gunakan GitHub CLI berdaftar untuk menyemak dan mencipta PR, memantau CI, mengulang semula Actions yang gagal dan mengesahkan cantuman.
 
 <details>
-<summary>Lihat tab Delivery Conversation Panel v2.5.0</summary>
+<summary>Lihat tab Delivery Conversation Panel v2.8.0</summary>
 
-![Tab Delivery dalam panel sembang Hivantoji dengan data sampel](docs/delivery-25-en.png)
+![Tab Delivery dalam panel sembang Hivantoji dengan data sampel](docs/delivery-28-en.png)
 
 </details>
 
@@ -244,7 +248,7 @@ Buka **Review changes** pada kelompok kod yang diterima untuk memeriksa Diff bar
 
 Buka **Execution limits** (menunggu keputusan) untuk menyemak agihan tugas, bajet dan pilihan model, kemudian luluskan pelan atau pulangkan dengan komen.
 
-<img src="docs/decision-25-en.png" width="360" alt="Kelulusan pelan, had pelaksanaan dan pemilihan model Hivantoji v2.5.0">
+<img src="docs/decision-28-en.png" width="360" alt="Kelulusan pelan, had pelaksanaan dan pemilihan model Hivantoji v2.8.0">
 
 Pilih kelompok dalam Project Workspace, klik **Phone view**, pilih antara muka IPv4 peribadi dalam subnet yang sama dan tempoh perkongsian (15 / 30 / 60 / 120 minit atau tanpa had). Imbas kod QR sekali guna dengan kamera telefon untuk menyegerak ahli, kemajuan, ujian dan 60 mesej terkini setiap 2 saat. Anda boleh memutuskan sambungan dari komputer pada bila-bila masa tanpa membatalkan tugasan.
 
@@ -280,11 +284,11 @@ Panduan ciri terperinci tersedia dalam bahasa Inggeris dan Cina Ringkas.
 
 ## Keluaran terkini
 
+**New in v2.8.0** · Hab kini mengumpulkan projek dan membolehkan anda memilih model serta tahap penaakulan. Sokongan untuk Kimi Code, OpenCode dan model setempat vLLM atau Ollama ditambah. Panel sisi dan halaman utama Windows turut dikemas kini.
+
 **New in v2.7.0** · Tukar projek dan semak keputusan tertunda dalam hab ruang kerja. Gunakan Ctrl+K untuk mencari kelompok lama dan menyambung perbualan. Carian dan pemuatan projek kini lebih pantas. Masalah penyimpanan, kelulusan, kerja semula dan pintasan Windows telah dibaiki. [Log perubahan](CHANGELOG.md)
 
 **New in v2.6.4** · Meningkatkan had Diff tunggal kepada **10 MiB**, menambah storan anotasi berterusan tersusun mengikut projek/kelompok (dengan pemangkasan automatik dan pembersihan direktori kosong) serta **penghantaran semula kerja satu klik kepada ejen**; nod graf kolaborasi kini memaparkan model sebenar, tahap penaakulan dan penggunaan Token dengan pemisahan **Token bersih (bukan cache)** daripada jumlah termasuk cache; membaiki pengiraan Token sesi JSONL setempat WorkBuddy; melangkau pusingan penilaian semula tanpa kesan; menyembunyikan hash komit daripada acara meja kerja (hanya dipaparkan di tab Delivery); menyegerakkan `swarm_start` untuk membuka Project Workspace serta mengikat panel sisi kepada tugas sembang aktif; menambah baik susun atur UI dan menambah README 6 bahasa.
-
-**New in v2.6.3** · Menambah semakan kuota akaun WorkBuddy yang dilog masuk dalam paparan Sumber melalui proses anak baca sahaja terasing (menyokong pakej kredit peribadi dan pelan perusahaan tanpa had) serta melengkapkan gaya penyedia WorkBuddy.
 
 ## Lesen
 

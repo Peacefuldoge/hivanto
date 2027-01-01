@@ -33,15 +33,18 @@ try{
     page.setDefaultTimeout(6000);
     page.on('pageerror',e=>errors.push(e.message));
     card=sample(locale==='en');
+    card.space={name:'Orchard',kind:'folder'};
+    card.sidebar={id:'orchard',groups:[{id:'atlas',name:locale==='en'?'Analytics':locale==='zh-TW'?'資料分析':'数据分析'}]};
+    Object.assign(card.run.agents['/root'],{model:'gpt-6.3-astra',effort:'low'});
     await page.goto(side.url);
     await page.locator('#watch[data-garden=flower]').waitFor();
     await page.selectOption('#language',locale);
     if(!process.env.HIVANTOJI_DOC_SHOTS)await page.locator('.mast').screenshot({path:'docs/workbench-'+locale+'.png'});
     await page.click('#watch summary');
-    await page.locator('.garden').waitFor();
+    await page.locator('#watch .garden').waitFor();
     if(!process.env.HIVANTOJI_DOC_SHOTS)await page.locator('#watch').screenshot({path:'docs/watch-'+locale+'.png'});
     await page.click('[data-tab=delivery]');
-    await page.screenshot({path:'docs/delivery-25-'+suffix+'.png',fullPage:true,animations:'disabled'});
+    await page.screenshot({path:'docs/delivery-28-'+suffix+'.png',fullPage:true,animations:'disabled'});
     if(locale!=='zh-TW'){
       await page.setViewportSize({width:840,height:980});
       await page.goto('about:blank');
@@ -60,7 +63,7 @@ try{
       await frame.locator('[data-tab=messages]').click();
       await frame.locator('#messagesView').waitFor();
       await page.locator('iframe').evaluate(f=>{f.style.height=f.contentDocument.body.scrollHeight+'px'});
-      await page.locator('iframe').screenshot({path:'docs/card-25-'+suffix+'.png',animations:'disabled'});
+      await page.locator('iframe').screenshot({path:'docs/card-28-'+suffix+'.png',animations:'disabled'});
     }
     await page.close();
   }

@@ -1,12 +1,12 @@
 <a name="hivantoji"></a>
 <p align="center"><strong>简体中文</strong> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ms.md">Bahasa Melayu</a></p>
 <p align="center">
-  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji 万朵叽 · 落日下的暮色花园，Watch 小兔抱着兔耳花坐在雏菊和风铃草之间"></a>
+  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji · 万朵叽 · 紫青色波纹掠过花园，小兔抱着兔耳花坐在雏菊与风铃草之间"></a>
 </p>
 
 <p align="center">
   <a href="#授权说明"><img alt="代码许可 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0"><img alt="Hivantoji v2.7.0" src="https://img.shields.io/badge/Hivantoji-v2.7.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0"><img alt="Hivantoji v2.8.0" src="https://img.shields.io/badge/Hivantoji-v2.8.0-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生对话" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作树" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -14,14 +14,13 @@
 
 <p align="center"><strong>万朵叽 · 从自由讨论到项目交付的跨客户端多智能体协作</strong></p>
 
-在 **Codex、Antigravity、DeepSeek Harness 或 WorkBuddy** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
+在 **Codex、Antigravity、DeepSeek Harness、WorkBuddy、Kimi Code 或 OpenCode** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe"><strong>下载 Windows 安装器</strong></a> · <a href="CHANGELOG.md">更新日志</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe"><strong>下载 Windows 安装器</strong></a> · <a href="CHANGELOG.md">更新日志</a>
 </p>
 
 <p align="center">
-  <a href="docs/preview-2.8.md">v2.8.0 本地预览指南</a> ·
   <a href="#tour"><strong>功能演示</strong></a> ·
   <a href="#安装与升级"><strong>安装与升级</strong></a> ·
   <a href="#用-ai-对话安装">AI 对话安装</a> ·
@@ -41,11 +40,11 @@
 <table>
   <tr>
     <td width="44%" valign="middle">
-      <h3>从总控看项目进度</h3>
-      <p>把项目和自由空间放在同一页。点开项目小兔，先看谁在工作、哪里需要你决定，再进入对应项目。</p>
+      <h3>从项目组开始对话</h3>
+      <p>同组项目和自由空间放在一个色块里。选中 Orchard，在对话框依次选择 Codex、gpt-6.3 astra 和 low，点项目小兔查看简报。</p>
     </td>
     <td width="56%" valign="middle">
-      <a href="docs/tour/hub-zh.gif"><img src="docs/tour/hub-zh.gif" alt="从总控看项目进度" width="100%"></a>
+      <a href="docs/tour/hub-zh.gif"><img src="docs/tour/hub-zh.gif" alt="从项目组开始对话" width="100%"></a>
     </td>
   </tr>
   <tr>
@@ -59,11 +58,11 @@
   </tr>
   <tr>
     <td width="44%" valign="middle">
-      <h3>沿着原问题追问</h3>
-      <p>在对话里查看前后两次任务的结论，再问一句「通过了哪些测试？」。从桌面对话续接时，CLI 会带上近期摘要，原客户端记录保持不变。</p>
+      <h3>沿用模型，也能随时切换</h3>
+      <p>打开 CSV 导出对话，点击输入框旁的模型名查看思考强度，再追问「通过了哪些测试？」。成功回复后，这个对话会记住你的选择。</p>
     </td>
     <td width="56%" valign="middle">
-      <a href="docs/tour/chat-zh.gif"><img src="docs/tour/chat-zh.gif" alt="沿着原问题追问" width="100%"></a>
+      <a href="docs/tour/chat-zh.gif"><img src="docs/tour/chat-zh.gif" alt="沿用模型，也能随时切换" width="100%"></a>
     </td>
   </tr>
   <tr>
@@ -95,6 +94,10 @@
   </tr>
 </table>
 
+选好项目后，直接输入目标即可开始。需要分工时，输入「嗨万朵叽，帮我复核这份报告」。本机服务支持通过 vLLM 或 Ollama 提供的 Chat Completions 接口接入，例如本机部署的 Qwen4。
+
+![从项目组开始对话](docs/hub-28-zh.png)
+
 **打开总控工作台** · `node bin/hivantoji.mjs hub --open --app`
 
 ## 安装与升级
@@ -114,12 +117,12 @@
 ### Windows 安装器
 
 1. 自行安装 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新终端运行 `git --version`、`node --version` 和 `npm --version`，确认三者都在 PATH 中。安装器不捆绑这些工具。
-2. Windows 双击 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivantoji\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Install-Hivantoji.cmd) 使用命令行安装。
+2. Windows 双击 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe)，点击 **一键安装**。联网安装到 `%LOCALAPPDATA%\Hivantoji\app`，自动安装项目依赖、检测客户端并注册 MCP。EXE 未签名，发布页提供 SHA-256。也可以双击 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Install-Hivantoji.cmd) 使用命令行安装。
 3. **安装时无需选择项目。** 首次安装不会授权任何工作目录，重装保留已有授权。协作需要至少一款已登录的客户端。若未检测到客户端，安装客户端后重新运行安装器。注册完成后在空闲时重启客户端。
 
 ### 升级已有安装
 
-> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
+> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
 
 打开项目协作空间的「设置 → 版本与更新」，或在安装目录运行 `node bin/hivantoji.mjs update`。[查看升级指南](docs/features/updates.md)
 
@@ -137,6 +140,10 @@
 源码安装时，在安装目录运行 `node bin/hivantoji.mjs setup` 完成注册。CMD 安装器会自动执行此步骤。运行 `node bin/hivantoji.mjs space create` 新建空间。旧版 `project new` 仍可创建普通文件夹项目。如需指定客户端，请参考 `node bin/hivantoji.mjs init --client codex`。[安装与项目管理](docs/features/install.md)
 
 ## 第一次协作
+
+**从一句话开始。** 在总控选择项目或新建自由空间，输入目标，选好客户端和模型后发送。只有支持思考强度的模型才会显示档位。对话开头可使用 `hivantoji`、`Hi vantoji`、`vantoji`、`万朵叽` 或 `嗨万朵叽` 唤醒协作设置。
+
+[配置 Kimi Code、OpenCode 和本机模型](docs/v2.8.md) · [了解首页额度和任务提醒](docs/v2.8.md#首页账户额度)
 
 **没有仓库也能开始。** 从首页点「新建空间」，在浏览器点「新建协作」，选择客户端和模型，输入讨论目标，例如「请从开发和测试两个角度列出首版发布清单」。运行真实任务会消耗模型额度。
 
@@ -169,7 +176,7 @@
 
 一个 **空间** 可由 Hivantoji 管理，也可以关联本地文件夹或 Git 仓库。每个空间可包含多个 **对话**。每次协作产生一个 **批次**。各类空间共用总览、文件和监控，已有提交的 Git 根目录还支持工作树和代码交付。[了解工作空间](docs/free-spaces.md)。空间只汇总已有的 Hivantoji 记录，无法确认对话归属的批次单独列出。选择对话可跟随最新活动，选择具体批次可固定回放。
 
-![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-25-zh.png)
+![项目总览示例，三段对话共五个批次，右上角小兔提示其中一个批次需要决策](docs/overview-28-zh.png)
 
 在 Hivantoji 安装目录运行下列命令，将路径换成当前项目的 Git 根目录。
 
@@ -184,7 +191,7 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>展开查看嵌入卡片中的成员消息</summary>
 
-![Hivantoji v2.5.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-25-zh.png)
+![Hivantoji v2.8.0 嵌入卡片显示 CSV 导出任务中的三条成员消息，使用演示数据](docs/card-28-zh.png)
 
 </details>
 
@@ -198,13 +205,13 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 2. **挑选成果。** 打开 **文件与空间**，添加资料、预览文本，把成员的候选文件发布为成果。勾选 `plan.md`，选择已授权的项目并确认 **导入成果**。文件会复制到独立子目录，原件保留，项目里已有的文件不会被覆盖。
 3. **继续做成项目。** 也可以从 Windows 首页选择 **转为项目**，把选中的成果放到新目录。初始化 Git 和首次提交分别确认。切换对话关联只影响后续批次，运行中的任务留在原目录。
 
-[![自由空间演示，两个对话共五个批次，勾选 plan.md 导入 ResearchHub](docs/free-space-25-zh.png)](docs/free-spaces.md)
+[![自由空间演示，两个对话共五个批次，勾选 plan.md 导入 ResearchHub](docs/free-space-28-zh.png)](docs/free-spaces.md)
 
-[查看多对话总览](docs/space-overview-25-zh.png) · [空间管理、项目绑定与文件交付](docs/free-spaces.md)
+[查看多对话总览](docs/space-overview-28-zh.png) · [空间管理、项目绑定与文件交付](docs/free-spaces.md)
 
 ## 在 Git 项目中协作
 
-[![Hivantoji v2.5.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-25-zh.png)](docs/features/workbench.md)
+[![Hivantoji v2.8.0 项目协作空间，左侧为三个对话，当前批次显示四位成员的协作图、消息和巡检状态](docs/workspace-28-zh.png)](docs/features/workbench.md)
 
 *项目协作空间 · 演示数据。Codex 负责分工，三名成员分别实现、测试和审查 CSV 导出功能。点成员查看工作流，在「交付」核对提交和验收结果。*
 
@@ -216,21 +223,21 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## Watch 与 Dot
 
-新对话默认开启本机监控。可在「新建协作」调整「自动开启监控」，或在运行中点小兔切换。Hivantoji 会记住每个对话的选择，关闭后再次启动仍保持关闭，直到你主动开启。Dot 共享和外发通知需要单独开启。同一空间中同时监控的对话用不同颜色的小兔区分，动作表示巡检状态。小兔跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
+新对话默认开启本机监控。可在「新建协作」调整「自动开启监控」，或在运行中点小兔切换。Hivantoji 会记住每个对话的选择，关闭后再次启动仍保持关闭，直到你主动开启。Dot 共享和外发通知需要单独开启。同一空间内的对话用不同颜色的兔子花区分。兔子花跟踪本次执行，不占成员名额。切换批次只改变视图，原批次继续监控，Dot 授权也留在原批次。
 
 <p align="center">
-  <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch 小兔用动画展示正常巡检、发现异常、等待决策、任务完成、暂停监控和连接中断"></a>
-  <br><em>兔子的表情提示巡检状态，身边的花草随批次进展从萌芽到盛开。</em>
+  <a href="docs/features/watch.md"><img src="docs/watch-bunny.gif" width="100%" alt="项目小兔汇总进度，兔子花跟踪单个对话。两者都有六种状态。"></a>
+  <br><em>项目小兔汇总进度，兔子花跟踪单个对话。两者都有六种状态。</em>
 </p>
 
 <details>
 <summary>查看监控详情与深色模式</summary>
 
-![项目协作空间内展开的批次监控](docs/monitor-25-zh.png)
+![项目协作空间内展开的批次监控](docs/monitor-28-zh.png)
 
 展开监控，可看到批次启动时的嫩芽、执行中的枝叶、成员交付或进入检查时的花苞。花开表示批次完成，测试与验收结果请查看「交付」。
 
-![繁體中文 · 深色项目总览](docs/overview-25-zh-TW.png)
+![繁體中文 · 深色项目总览](docs/overview-28-zh-TW.png)
 
 </details>
 
@@ -243,9 +250,9 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 项目协作空间、对话侧栏和嵌入卡片共用「交付」页。选择代码批次，点「资源」右侧的「交付」，查看各成员的依赖与提交、集成测试和审查结果。回放时，交付页仍展示该批次最新的验收状态。
 
 <details>
-<summary>展开 v2.5.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
+<summary>展开 v2.8.0 对话侧栏的「交付」截图 · CSV 导出示例</summary>
 
-![Hivantoji 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-25-zh.png)
+![Hivantoji 对话侧栏的交付标签，展示三个成员的依赖、提交和集成验收结果，使用演示数据](docs/delivery-28-zh.png)
 
 </details>
 
@@ -254,8 +261,8 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 在项目协作空间点击 **等待决策**，可核对分工、执行预算与成员选模。审批时可批准继续，也可附上批注打回修改。
 
 <p align="center">
-  <img src="docs/decision-25-zh.png" width="350" alt="v2.5.0 电脑端等待决策抽屉">
-  <img src="docs/phone-approval-25-zh.png" width="270" alt="v2.5.0 手机 HTTPS 审批示例">
+  <img src="docs/decision-28-zh.png" width="350" alt="v2.8.0 电脑端等待决策抽屉">
+  <img src="docs/phone-approval-28-zh.png" width="270" alt="v2.8.0 手机 HTTPS 审批示例">
 </p>
 
 在电脑的项目协作空间选择一个批次，点 **手机查看**，选择与手机同网段的私有 IPv4 地址，选择 15、30、60、120 分钟或「无限制」，手动开启只读共享。默认 15 分钟。选择「无限制」后，请在用完时手动断开或停止工作台服务。用手机相机扫码，每 2 秒同步成员、进度、测试状态和最近 60 条协作消息。扫码后二维码失效。可随时点 **立即断开** 或顶部 **断开手机**，电脑上的任务继续运行。
@@ -264,7 +271,7 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 **[v2.1.0 真机实测](docs/v2.1.md#live-zh)**　手机扫码后正常显示协作面板。测试者在电脑上断开共享后，Codex、DeepSeek 和 Antigravity 继续协作并完成讨论。全程共 8 条消息，其中 4 条由两位成员直接互发。
 
-<img src="docs/phone-25-zh.png" width="270" alt="手机竖屏只读视图，展示三位成员和一条演示讨论消息">
+<img src="docs/phone-28-zh.png" width="270" alt="手机竖屏只读视图，展示三位成员和一条演示讨论消息">
 
 手机共享强制 HTTPS。可额外授权 30 分钟、60 分钟或无限制审批，包含决策正文，并在手机端直接展示脱敏后的异常原因。关闭抽屉不会停止共享。[证书配置与审批范围](docs/v2.5.md)
 
@@ -296,11 +303,11 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
+**v2.8.0 新增** · 工作空间支持按组查看项目、选择模型与思考强度。新增 Kimi Code、OpenCode 和本机 vLLM / Ollama 模型，更新客户端侧栏、Windows 首页和六态监控动画。
+
 **v2.7.0 新增** · 在总控工作台切换项目、查看待决策事项，用 Ctrl+K 找到旧批次并继续对话。改进搜索和多项目加载，修复任务保存、审批、返工及 Windows 快捷方式。 [更新日志](CHANGELOG.md)
 
 **v2.6.4 新增** · 审阅交付单次 Diff 上限提升至 **10 MiB**，行级批注按项目/批次分层持久化落盘（自动裁剪与空目录回收）并支持**一键直接派发给 Agent 返工**；协作图节点新增显示实际模型、思考强度与 Token 用量，协作图与资源页区分展示**净新增（非缓存）Token** 与**含缓存总计**；修复 WorkBuddy 本地会话 Token 统计；跳过代码交付中无意义的波次评估轮次；工作台事件与时间线脱敏隐藏提交哈希（仅交付页可见）；MCP `swarm_start` 同步打开项目协作空间并锁定侧栏与当前对话任务一致；优化审阅按钮与「新建协作」抽屉排版，新增六语 README 切换与核心特性总览。
-
-**v2.6.3 新增** · 资源页新增 WorkBuddy 登录账户额度查询，在独立只读子进程中复用本机 CodeBuddy/WorkBuddy 登录态获取套餐与剩余积分（支持个人资源包汇总与企业不限量账户），并补全资源面板 WorkBuddy 厂商标识。
 
 ## 授权说明
 

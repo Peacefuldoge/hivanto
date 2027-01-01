@@ -2,7 +2,7 @@
 
 # 新机器安装
 
-> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
+> **从 v2.3.1 或更早版本升级**　旧版更新器无法跟随仓库重定向。请等任务结束，退出客户端，从[新版发布页](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0)安装 Hivantoji。请保留原数据目录。新版默认使用 `~/.hivantoji`，如需沿用原空间，请在安装前把环境变量 `HIVANTOJI_HOME` 设为原数据目录的绝对路径。重启客户端并确认新版 MCP 连接正常后，再移除旧条目。
 
 **简体中文** · [English](install.en.md)
 
@@ -17,7 +17,7 @@
 不要添加任何项目或目录授权。请汇报版本、客户端注册状态以及需要我完成的登录或重启步骤。
 ```
 
-Windows 也可以下载 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe)，双击后点 **一键安装**。安装器未签名，需要联网。安装时不选择项目。安装后从开始菜单打开 Hivantoji，或直接点 **打开首页**。
+Windows 也可以下载 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe)，双击后点 **一键安装**。安装器未签名，需要联网。安装时不选择项目。安装后从开始菜单打开 Hivantoji，或直接点 **打开首页**。
 
 ## 1. 准备环境
 
@@ -31,6 +31,9 @@ Windows 也可以下载 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hi
 | Antigravity | 安装桌面端和支持 ACP、MCP 的 [Antigravity CLI](https://antigravity.google/docs/getting-started/?platform=windows)，运行 `agy login`。仅安装桌面端时可能缺少 CLI。可以将可信的 `agy.exe` 放在 PATH 或 `$HOME\.hivantoji\bin`，也可用 `SWARM_AGY` 指定绝对路径。 |
 | DeepSeek Harness | 先运行桌面端并登录，生成 desktop 配置。需要支持 ACP 和 `dsh plugin --profile desktop` 的版本，实测 0.4.0-rc.2。 |
 | WorkBuddy | 安装 WorkBuddy 桌面端即可作为主控注册到 `~/.workbuddy/mcp.json`；如需作为 ACP 协作成员被调度，运行 `npm install -g @tencent-ai/codebuddy-code` 安装官方 CLI 并执行 `codebuddy` 登录（`/login`），也可用 `SWARM_WORKBUDDY` 指定绝对路径。 |
+| Kimi Code | 安装并登录 Kimi Code CLI。若程序不在 PATH 中，可用 `SWARM_KIMI` 指定可执行文件路径。 |
+| OpenCode | 安装 OpenCode 并配置模型。可用 `SWARM_OPENCODE` 指定可执行文件路径。 |
+| 本机模型 | 启动支持 Chat Completions 的 vLLM 或 Ollama 服务。在总控选择本机模型，详见[模型配置](../v2.8.md#vllm-与-qwen4)。 |
 
 运行 Python 工程的测试还需 Python 3.10+ 和 unittest。Rust 工程需 Cargo、Rust 编译器、系统链接器及已缓存的依赖。普通启动无需安装 Python、Rust、Chromium 或独立数据库。
 

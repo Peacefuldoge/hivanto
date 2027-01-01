@@ -1,5 +1,35 @@
 # 更新日志 · Changelog
 
+## [v2.8.0](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0) · 2027-01-01
+
+### 工作空间与对话
+
+- 在首页输入目标，选择工作空间、客户端、模型和思考强度即可开始。支持的档位由客户端提供。续聊可切换模型，成功回复后按对话保留选择，刷新页面仍可沿用。
+- 项目组现在是首页和侧栏的上级容器。同组项目与自由空间共用色块，已入组的项目不再重复出现在未分组列表。分组不改变目录授权。
+- 在消息开头输入 `hivantoji`、`Hi vantoji`、`vantoji`、`万朵叽` 或 `嗨万朵叽` 可打开协作设置。原生客户端中的响应取决于其技能与工具支持。
+- 修复快速切换客户端时旧模型列表覆盖新选择的问题。模型变更后重新读取思考强度，避免沿用不支持的档位。
+
+### 客户端与本机模型
+
+- 接入 Kimi Code 和 OpenCode，支持 MCP、协作成员、对话历史和任务监控。首页显示 Kimi Code 额度与 OpenCode Go 额度。没有 Go 额度时，兼容客户端可显示近七天的本机使用统计。
+- 支持通过 vLLM 或 Ollama 连接本机模型，提供模型发现、流式续聊、多人复核和跨模型协作。选择混合团队时，相应任务内容会发送给所选服务商。
+- 客户端内嵌侧栏集中显示组名、项目、批次状态和可用的模型信息。保留批次固定、历史回放和派发前确认。
+
+### 界面与提醒
+
+- 项目小兔和任务兔子花各有六种动画。工作台可主动提醒待决策、异常、交付与掉线，支持静默和减少动态效果。
+- Windows 首页加入动态小兔和渐变波纹，改进按钮、列表和中英文排版。重绘花园横幅，更新六种语言的 README、示例截图和动图。
+
+[工作空间与模型配置指南](docs/v2.8.md)
+
+### English
+
+- Start a chat from the hub, choose a supported reasoning level and keep model settings per conversation. Late discovery results no longer overwrite a newer client choice.
+- Browse projects and free workspaces inside color-coded groups. Group membership leaves project permissions unchanged.
+- Connect Kimi Code, OpenCode and local Chat Completions servers such as vLLM or Ollama. The hub distinguishes provider quotas from local usage statistics.
+- Open collaboration settings with any of five wake phrases. The embedded sidebar shows the project, batch and available model information.
+- Follow projects and tasks with separate six-state animations and in-app alerts. Windows Home, the animated garden banner and the six README editions have been refreshed.
+
 ## [v2.7.0](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0) · 2027-01-01
 
 ### 总控工作台

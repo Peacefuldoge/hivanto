@@ -56,7 +56,7 @@ try{
       assert.doesNotMatch(body,/undefined|NaN|localhost|127\.0\.0\.1/);
       if(en)assert.doesNotMatch(body.replace('简体中文','').replace('繁體中文',''),/[一-鿿]/);
       if(process.env.HIVANTOJI_DOC_SHOTS==='1'){
-        const file=name==='overview-tw-dark'?'overview-25-zh-TW':name+'-25-'+suffix;
+        const file=name==='overview-tw-dark'?'overview-28-zh-TW':name+'-28-'+suffix;
         await page.screenshot({path:'docs/'+file+'.png',animations:'disabled'});
       }
     };
@@ -81,7 +81,7 @@ try{
     await shot('workspace');
     if(process.env.HIVANTOJI_DOC_SHOTS==='1'){
       await page.click('#guardOpen');
-      await page.locator('#guardDrawer').screenshot({path:'docs/decision-25-'+suffix+'.png',animations:'disabled'});
+      await page.locator('#guardDrawer').screenshot({path:'docs/decision-28-'+suffix+'.png',animations:'disabled'});
       await page.keyboard.press('Escape');
     }
     await frame.locator('[data-tab=messages]').click();

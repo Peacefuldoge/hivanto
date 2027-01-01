@@ -1,12 +1,12 @@
 <a name="hivantoji"></a>
 <p align="center"><a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.en.md">English</a> · <strong>日本語</strong> · <a href="README.ko.md">한국어</a> · <a href="README.ms.md">Bahasa Melayu</a></p>
 <p align="center">
-  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji · 夕暮れの花園でウサギの花を抱える Watch バニー"></a>
+  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji · 紫とミントの波が流れる庭で花を抱くウサギ"></a>
 </p>
 
 <p align="center">
   <a href="#ライセンス"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0"><img alt="Hivantoji v2.7.0" src="https://img.shields.io/badge/Hivantoji-v2.7.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0"><img alt="Hivantoji v2.8.0" src="https://img.shields.io/badge/Hivantoji-v2.8.0-6944c8?style=flat-square"></a>
   <a href="#インストールとアップグレード"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -14,10 +14,10 @@
 
 <p align="center"><strong>最初の議論からプロジェクト納品まで、クライアント横断でエージェントを協調</strong></p>
 
-**Codex、Antigravity、DeepSeek Harness、または WorkBuddy** から目標を伝えるだけで、現在のクライアントが役割分担を行います。単一クライアントのネイティブエージェントだけを使うことも、実装・テスト・レビューを複数クライアントで分担することも可能です。ワークベンチ上で会話、独立した Git worktree、納品前の変更内容をリアルタイムに確認できます。
+**Codex、Antigravity、DeepSeek Harness、WorkBuddy、Kimi Code、または OpenCode** から目標を伝えるだけで、現在のクライアントが役割分担を行います。単一クライアントのネイティブエージェントだけを使うことも、実装・テスト・レビューを複数クライアントで分担することも可能です。ワークベンチ上で会話、独立した Git worktree、納品前の変更内容をリアルタイムに確認できます。
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe"><strong>Windows 版をダウンロード</strong></a> · <a href="CHANGELOG.md">変更履歴</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe"><strong>Windows 版をダウンロード</strong></a> · <a href="CHANGELOG.md">変更履歴</a>
 </p>
 
 <p align="center">
@@ -39,11 +39,11 @@
 <table>
   <tr>
     <td width="44%" valign="middle">
-      <h3>複数のプロジェクトを見渡す</h3>
-      <p>プロジェクトとフリーワークスペースを一覧表示。カードのウサギを選ぶと、最近の作業や判断が必要な項目を確認できます。</p>
+      <h3>グループから会話を始める</h3>
+      <p>同じグループのプロジェクトがひとつの色枠にまとまります。Orchard を開き、Codex、gpt-6.3 astra、low を選びます。</p>
     </td>
     <td width="56%" valign="middle">
-      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="複数のプロジェクトを見渡す" width="100%"></a>
+      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="グループから会話を始める" width="100%"></a>
     </td>
   </tr>
   <tr>
@@ -57,11 +57,11 @@
   </tr>
   <tr>
     <td width="44%" valign="middle">
-      <h3>会話の続きを質問する</h3>
-      <p>同じ会話で複数の結果を確認し、どのテストが通ったかを質問できます。デスクトップからの引き継ぎでは CLI に要約を渡し、元のログを残します。</p>
+      <h3>会話ごとにモデルを選ぶ</h3>
+      <p>CSV 出力の会話を開き、入力欄のモデル名から推論の強度を確認します。返信が成功すると設定が保存されます。</p>
     </td>
     <td width="56%" valign="middle">
-      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="会話の続きを質問する" width="100%"></a>
+      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="会話ごとにモデルを選ぶ" width="100%"></a>
     </td>
   </tr>
   <tr>
@@ -93,6 +93,10 @@
   </tr>
 </table>
 
+プロジェクトを選んで目標を入力します。「Hi vantoji, このレポートを確認して」で協作設定を開けます。ローカルの vLLM や Ollama にも接続できます。
+
+![グループから会話を始める](docs/hub-28-en.png)
+
 **総合ワークスペースを開く** · `node bin/hivantoji.mjs hub --open --app`
 
 ## インストールとアップグレード
@@ -112,12 +116,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows インストーラー
 
 1. [Git](https://git-scm.com/downloads) と [Node.js 22.16+](https://nodejs.org/)（npm 含む）をインストールし、新しいターミナルで `git --version`、`node --version`、`npm --version` を確認してください。インストーラーには同梱されていません。
-2. Windows で [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe) をダブルクリックし、**Install** をクリックします。`%LOCALAPPDATA%\Hivantoji\app` にダウンロード・依存導入・クライアント検出・MCP 登録を行います（未署名 EXE、リリースページに SHA-256 あり）。コマンドライン版の [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Install-Hivantoji.cmd) も利用できます。
+2. Windows で [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe) をダブルクリックし、**Install** をクリックします。`%LOCALAPPDATA%\Hivantoji\app` にダウンロード・依存導入・クライアント検出・MCP 登録を行います（未署名 EXE、リリースページに SHA-256 あり）。コマンドライン版の [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Install-Hivantoji.cmd) も利用できます。
 3. **セットアップ時のプロジェクト選択は不要です。** 初回インストールで作業ディレクトリが自動認可されることはなく、再インストール時も既存認可を保持します。協調にはサインイン済みクライアントが 1 つ以上必要です。登録後はアイドル時にクライアントを再起動してください。
 
 ### 既存インストールのアップグレード
 
-> **v2.3.1 以前からのアップグレード**　旧アップデータはリポジトリのリダイレクトに追従できません。タスク完了後にクライアントを閉じ、[最新リリース](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0)から導入してください。旧データディレクトリは保持されます。既定は `~/.hivantoji` で、既存スペースを引き継ぐ場合はセットアップ前に環境変数 `HIVANTOJI_HOME` を旧ディレクトリの絶対パスに設定してください。
+> **v2.3.1 以前からのアップグレード**　旧アップデータはリポジトリのリダイレクトに追従できません。タスク完了後にクライアントを閉じ、[最新リリース](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0)から導入してください。旧データディレクトリは保持されます。既定は `~/.hivantoji` で、既存スペースを引き継ぐ場合はセットアップ前に環境変数 `HIVANTOJI_HOME` を旧ディレクトリの絶対パスに設定してください。
 
 Project Workspace の **Settings → Version and updates** を開くか、インストール先で `node bin/hivantoji.mjs update` を実行します。[アップグレードガイド](docs/features/updates.en.md)
 
@@ -166,7 +170,7 @@ Project Workspace の **Settings → Version and updates** を開くか、イン
 
 1 つの **ワークスペース** は複数の **会話** を束ね、各協調実行が 1 つの **バッチ** を生成します。
 
-![3 つの会話と 5 つのバッチを表示するプロジェクト概要](docs/overview-25-en.png)
+![3 つの会話と 5 つのバッチを表示するプロジェクト概要](docs/overview-28-en.png)
 
 インストールディレクトリで以下を実行します（パスは対象 Git ルートに置換）。
 
@@ -181,7 +185,7 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 <details>
 <summary>インラインカードでのメンバー間メッセージ表示を展開</summary>
 
-![CSV エクスポートにおけるインラインカードのサンプル表示](docs/card-25-en.png)
+![CSV エクスポートにおけるインラインカードのサンプル表示](docs/card-28-en.png)
 
 </details>
 
@@ -195,13 +199,13 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 2. **成果を選別。** **Files and workspace** で資料追加・プレビュー・ドラフト公開を行い、選んだファイル（例：`plan.md`）を認可済みプロジェクトへ **Import outputs** で安全にコピー（既存ファイルは上書きしません）。
 3. **プロジェクト化。** Windows ホームから **Turn into project** で選択成果物を新規プロジェクト化し、Git 初期化と初回コミットを段階確認できます。
 
-[![2 つの会話と 5 つのバッチを含むフリーワークスペース](docs/free-space-25-en.png)](docs/free-spaces.en.md)
+[![2 つの会話と 5 つのバッチを含むフリーワークスペース](docs/free-space-28-en.png)](docs/free-spaces.en.md)
 
-[会話概要を見る](docs/space-overview-25-en.png) · [スペース・プロジェクト連携とファイル管理](docs/free-spaces.en.md)
+[会話概要を見る](docs/space-overview-28-en.png) · [スペース・プロジェクト連携とファイル管理](docs/free-spaces.en.md)
 
 ## Git プロジェクトでの協調
 
-[![Hivantoji v2.5.0 Project Workspace · チームグラフと Watch ステータス](docs/workspace-25-en.png)](docs/features/workbench.en.md)
+[![Hivantoji v2.8.0 Project Workspace · チームグラフと Watch ステータス](docs/workspace-28-en.png)](docs/features/workbench.en.md)
 
 *Project Workspace（サンプルデータ）。Codex が 3 名のエージェントに CSV エクスポートの実装・テスト・レビューを分担。メンバー選択でワークフローを、Delivery タブでコミットと検証結果を確認できます。*
 
@@ -211,17 +215,17 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## Watch と Dot
 
-新規チャットではローカル Watch が既定でオンになります。同一スペース内の同時監視チャットはウサギの色で区別され、動きで監視・異常・承認待ち・完了などの状態を示します。
+新規チャットではローカル Watch が既定でオンになります。同一スペース内の同時監視チャットは花の色で区別され、動きで監視・異常・承認待ち・完了などの状態を示します。
 
 <p align="center">
-  <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="Watch バニーのステータスアニメーション"></a>
-  <br><em>ウサギの表情が Watch ステータスを、周囲の花草がバッチの進行段階を表します。</em>
+  <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="ウサギはプロジェクト、花は個々の会話を表します。それぞれに 6 種類の状態があります。"></a>
+  <br><em>ウサギはプロジェクト、花は個々の会話を表します。それぞれに 6 種類の状態があります。</em>
 </p>
 
 <details>
 <summary>Watch の詳細表示とダークモードを展開</summary>
 
-![Project Workspace 内の Watch 詳細](docs/monitor-25-en.png)
+![Project Workspace 内の Watch 詳細](docs/monitor-28-en.png)
 
 開始時の芽、実行中の茎葉、提出・検証時のつぼみ、完了時の開花へと変化します。テストと承認結果は Delivery タブで確認してください。
 
@@ -234,9 +238,9 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 承認済みコードバッチで **Review changes** を開くと、行単位の Diff 閲覧、ローカル注釈の記述、元チャットへのフィードバック貼り付けが行えます。クリーンなベースからの Fast-forward マージに加え、認証済み GitHub CLI による PR 確認・作成、CI 追跡、失敗 Actions の再実行、マージ確認に対応します。
 
 <details>
-<summary>v2.5.0 Conversation Panel の Delivery タブを展開</summary>
+<summary>v2.8.0 Conversation Panel の Delivery タブを展開</summary>
 
-![Conversation Panel の Delivery タブ（サンプルデータ）](docs/delivery-25-en.png)
+![Conversation Panel の Delivery タブ（サンプルデータ）](docs/delivery-28-en.png)
 
 </details>
 
@@ -244,7 +248,7 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 **Execution limits**（承認待ち）を開いて役割分担・実行予算・モデル設定を確認し、承認またはコメント付きで差し戻せます。
 
-<img src="docs/decision-25-en.png" width="360" alt="Hivantoji v2.5.0 計画承認・予算・モデル選択">
+<img src="docs/decision-28-en.png" width="360" alt="Hivantoji v2.8.0 計画承認・予算・モデル選択">
 
 Project Workspace でバッチを選び **Phone view** から同一サブネットのプライベート IPv4 と共有時間（15 / 30 / 60 / 120 分または無制限）を選択し、ワンタイム QR コードをスマホカメラで読み取ります。2 秒ごとにメンバー・進捗・テスト・最新 60 件のメッセージが同期され、デスクトップ側からいつでも切断してもジョブは継続します。
 
@@ -280,11 +284,11 @@ HTTPS が必須で、カスタム証明書未設定時はインメモリ一時�
 
 ## 最近のリリース
 
+**New in v2.8.0** · グループ表示と、会話ごとのモデル・推論強度の選択に対応しました。Kimi Code、OpenCode、ローカルの vLLM / Ollama を追加し、サイドバーと Windows ホームを刷新しました。
+
 **New in v2.7.0** · 総合ワークスペースでプロジェクトを切り替え、承認待ちの項目を確認できます。Ctrl+K で過去のバッチを検索して会話を再開できます。検索と読み込みを高速化し、保存、承認、修正依頼、Windows ショートカットの不具合を修正しました。 [変更履歴](CHANGELOG.md)
 
 **New in v2.6.4** · 納品レビューの単一 Diff 上限を **10 MiB** に拡張し、プロジェクト／バッチ別の永続化注釈保存（自動トリミング・空ディレクトリ回収対応）および**ワンクリックでのエージェント再作業派発**を追加。チームグラフノードに実モデル・思考強度・Token 消費を表示し、グラフおよびリソース画面で**純増（非キャッシュ）Token** と**キャッシュ込み合計**を分離表示。WorkBuddy のローカル JSONL Token 集計を修正し、無意味な波次再評価ラウンドを省略、ワークベンチのイベント／タイムラインからコミットハッシュを非表示（Delivery 専用）にしました。また `swarm_start` 時の Project Workspace 自動起動とサイドパネルの会話タスク同期、UI レイアウト改善、6 言語 README を追加しました。
-
-**New in v2.6.3** · リソース画面に WorkBuddy サインイン済みアカウントのクォータ照会を追加（独立した読み取り専用子プロセスで個人クレジットパックおよび企業無制限プランに対応）し、WorkBuddy プロバイダ表示を補完しました。
 
 ## ライセンス
 

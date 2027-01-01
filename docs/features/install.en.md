@@ -2,7 +2,7 @@
 
 # Install Hivantoji
 
-> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
 [简体中文](install.md) · **English**
 
@@ -12,7 +12,7 @@ These steps were tested on Windows with PowerShell. On macOS and Linux, use `npm
 
 > Check Git, Node.js 22.16+ and npm. Clone https://github.com/Peacefuldoge/hivantoji.git into a separate directory under my home folder. For existing installs, verify the origin and preserve local changes, settings and grants. Run `node bin/hivantoji.mjs setup --dry-run` and `node bin/hivantoji.mjs setup` in the installation directory. Do not authorize any directories or projects. Report the version, registered clients and any login or restart steps.
 
-On Windows, double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe) and choose **Install**. The unsigned online installer requires no project. Click **Open home** after setup or launch Hivantoji from the Start menu.
+On Windows, double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe) and choose **Install**. The unsigned online installer requires no project. Click **Open home** after setup or launch Hivantoji from the Start menu.
 
 ## 1. Prerequisites
 
@@ -26,6 +26,9 @@ On Windows, double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/h
 | Antigravity | Install the desktop app and [Antigravity CLI](https://antigravity.google/docs/getting-started/?platform=windows) with ACP and MCP support. Run `agy login`. If the app shipped without the CLI, put a trusted `agy.exe` on PATH or in `$HOME\.hivantoji\bin`, or set `SWARM_AGY` to its absolute path. |
 | DeepSeek Harness | Launch the desktop app and sign in to create the desktop profile. Use a version supporting ACP and `dsh plugin --profile desktop`. Testing used 0.4.0-rc.2. |
 | WorkBuddy | Install the WorkBuddy desktop app to register Hivantoji MCP into `~/.workbuddy/mcp.json` as a lead. To also dispatch WorkBuddy as an ACP worker, install the official CLI with `npm install -g @tencent-ai/codebuddy-code` and sign in via `codebuddy` (`/login`), or set `SWARM_WORKBUDDY` to its path. |
+| Kimi Code | Install the Kimi Code CLI and sign in. Use `SWARM_KIMI` to specify its executable if needed. |
+| OpenCode | Configure an upstream model in OpenCode. Use `SWARM_OPENCODE` to specify its executable if needed. |
+| Local model | Start vLLM or Ollama with a Chat Completions endpoint. Select the local provider in the hub. |
 
 Python project tests need Python 3.10+ and unittest. Rust tests need Cargo, rustc, a system linker, and cached dependencies. Normal startup requires none of those tools, Chromium, or a separate database.
 
@@ -87,3 +90,10 @@ node bin/hivantoji.mjs init --client codex --client deepseek --allow-dir "$proje
 ---
 
 [Back to feature guides](../../README.en.md#feature-guides) · [Choose a run mode](modes.en.md)
+
+<a id="local-models"></a>
+## Kimi Code, OpenCode and local models
+
+To add both clients to an existing installation, run `node bin/hivantoji.mjs init --add-client kimi --add-client opencode`. Reconnect MCP in the clients, then use `node bin/hivantoji.mjs doctor` to check the setup.
+
+The hub checks local ports 8000 and 11434 for models. To target a specific server, set `SWARM_LOCAL_URL` to a base URL such as `http://127.0.0.1:8000/v1` and set `SWARM_LOCAL_MODEL` to the model ID reported by that server. Keep `SWARM_LOCAL_API_KEY` in the environment. Restart the hub after changing these settings. For local-only work, use a local lead and local members. In a mixed team, other providers receive the parts of the task you assign to them.

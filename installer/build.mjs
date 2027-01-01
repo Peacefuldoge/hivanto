@@ -8,7 +8,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const preview=process.argv.includes('--local-preview');
-const version=preview?'2.8.0':JSON.parse(readFileSync('package.json')).version;
+const version=JSON.parse(readFileSync('package.json')).version;
 const output=preview?(process.argv.includes('--staged')?'dist/Hivantoji-Preview-next.exe':'dist/Hivantoji-Preview.exe'):'dist/Hivantoji-Setup.exe';
 if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Expected a stable release version');
 const compiler=join(process.env.SystemRoot,'Microsoft.NET/Framework64/v4.0.30319/csc.exe');

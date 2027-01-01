@@ -1,12 +1,12 @@
 <a name="hivantoji"></a>
 <p align="center"><a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <strong>English</strong> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ms.md">Bahasa Melayu</a></p>
 <p align="center">
-  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji · The Watch bunny holds a rabbit-flower among daisies and bellflowers at sunset"></a>
+  <a href="docs/hivantoji.svg"><img src="docs/hivantoji-hero.svg" width="100%" alt="Hivantoji · A rabbit holds a flower beneath lavender and mint waves in the Hivantoji garden"></a>
 </p>
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0"><img alt="Hivantoji v2.7.0" src="https://img.shields.io/badge/Hivantoji-v2.7.0-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0"><img alt="Hivantoji v2.8.0" src="https://img.shields.io/badge/Hivantoji-v2.8.0-6944c8?style=flat-square"></a>
   <a href="#install-and-upgrade"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -14,10 +14,10 @@
 
 <p align="center"><strong>Coordinate agents across clients from the first discussion to project delivery</strong></p>
 
-Start in **Codex, Antigravity, DeepSeek Harness or WorkBuddy**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
+Start in **Codex, Antigravity, DeepSeek Harness, WorkBuddy, Kimi Code or OpenCode**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
 <p align="center">
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe"><strong>Download for Windows</strong></a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe"><strong>Download for Windows</strong></a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
@@ -39,11 +39,11 @@ These demos use sample data. Select a GIF to enlarge it.
 <table>
   <tr>
     <td width="44%" valign="middle">
-      <h3>See what needs your attention</h3>
-      <p>Open the hub to see projects and free workspaces together. Select the bunny on a project card to check recent activity and pending decisions before opening the project.</p>
+      <h3>Start a chat in a project group</h3>
+      <p>Pick Orchard in the Analytics group, then choose Codex, gpt-6.3 astra and low. Select the project bunny for a progress summary.</p>
     </td>
     <td width="56%" valign="middle">
-      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="See what needs your attention" width="100%"></a>
+      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="Start a chat in a project group" width="100%"></a>
     </td>
   </tr>
   <tr>
@@ -57,11 +57,11 @@ These demos use sample data. Select a GIF to enlarge it.
   </tr>
   <tr>
     <td width="44%" valign="middle">
-      <h3>Ask a follow-up</h3>
-      <p>Read the results of two batches in one chat, then ask which tests passed. When you continue a desktop chat, the CLI carries over a short summary and leaves the original log intact.</p>
+      <h3>Pick up where you left off</h3>
+      <p>Open the CSV export chat, select the model beside the composer to inspect reasoning effort, then ask which tests passed. The chat keeps your selection after a successful reply.</p>
     </td>
     <td width="56%" valign="middle">
-      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="Ask a follow-up" width="100%"></a>
+      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="Pick up where you left off" width="100%"></a>
     </td>
   </tr>
   <tr>
@@ -93,6 +93,10 @@ These demos use sample data. Select a GIF to enlarge it.
   </tr>
 </table>
 
+Choose a project and type a goal. To bring in a team, try “Hi vantoji, review this report.” You can also connect a local Chat Completions endpoint served by vLLM or Ollama.
+
+![Start a chat in a project group](docs/hub-28-en.png)
+
 **Open the workspace hub** · `node bin/hivantoji.mjs hub --open --app`
 
 ## Install and upgrade
@@ -112,12 +116,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows installer
 
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Install-Hivantoji.cmd).
+2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.0/Install-Hivantoji.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
 ### Upgrade an existing installation
 
-> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
 Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivantoji.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
 
@@ -135,6 +139,8 @@ Click **Open home** after installation or launch Hivantoji from the Windows Star
 For a source install, run `node bin/hivantoji.mjs setup` from the install directory. The CMD launcher does this automatically. Use `node bin/hivantoji.mjs space create` to create a workspace. The legacy `project new` command continues to create a folder project. Use `node bin/hivantoji.mjs init --client codex` to limit registration to one client. [Setup and projects](docs/features/install.en.md)
 
 ## Your first task
+
+**Start with one message.** Pick a project or a free workspace in the hub. Select a client and model. Reasoning effort appears when the model exposes it. Begin a message with `hivantoji`, `Hi vantoji`, `vantoji`, `万朵叽` or `嗨万朵叽` to open the collaboration settings. [Connect Kimi Code, OpenCode or a local model](docs/features/install.en.md#local-models).
 
 **Start without a repository.** Choose **New workspace** on the home screen, create a collaboration in the browser, select clients and models, and enter a goal such as “Draft a release checklist from the development and testing perspectives.” Live tasks use model credits.
 
@@ -164,7 +170,7 @@ Viewing an existing batch starts no new agents. The panel and card are read-only
 
 A **workspace** can use a Hivantoji-managed directory, a local folder or a Git repository. Each workspace groups multiple **conversations** and provides the same file, history and monitoring controls. Each new collaboration creates a **batch**. The workspace lists Hivantoji activity only. Unbound batches appear separately. Pick a chat to follow the latest activity or choose a specific batch to pin its replay.
 
-![Project overview with five batches across three chats and one awaiting a decision](docs/overview-25-en.png)
+![Project overview with five batches across three chats and one awaiting a decision](docs/overview-28-en.png)
 
 Run this in the Hivantoji installation directory with your project’s Git root.
 
@@ -179,7 +185,7 @@ Reopening the same project reuses its background service. When there are no conn
 <details>
 <summary>View agent messages in an Inline Card</summary>
 
-![Hivantoji v2.5.0 Inline Card showing three messages about CSV export with sample data](docs/card-25-en.png)
+![Hivantoji v2.8.0 Inline Card showing three messages about CSV export with sample data](docs/card-28-en.png)
 
 </details>
 
@@ -193,13 +199,13 @@ Choose **New workspace** on the home screen or ask your client, “$hivantoji, u
 2. **Choose what to share.** Open **Files and workspace** to add inputs, preview text and publish a member’s draft. Select `plan.md`, choose an authorized project and confirm **Import outputs**. Hivantoji copies the selection into a new subfolder and keeps the originals.
 3. **Create a project.** From Windows home, turn selected outputs into a new project. Git initialization and the first commit each require confirmation. Changing the linked project affects future runs. Active work stays in its original directory.
 
-[![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-25-en.png)](docs/free-spaces.en.md)
+[![Free workspace with two conversations and five runs, selecting plan.md for ResearchHub](docs/free-space-28-en.png)](docs/free-spaces.en.md)
 
-[View the conversation overview](docs/space-overview-25-en.png) · [Manage workspaces, project links and files](docs/free-spaces.en.md)
+[View the conversation overview](docs/space-overview-28-en.png) · [Manage workspaces, project links and files](docs/free-spaces.en.md)
 
 ## Work in a Git project
 
-[![Hivantoji v2.5.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-25-en.png)](docs/features/workbench.en.md)
+[![Hivantoji v2.8.0 Project Workspace with three chats, a four-member team graph and live Watch status](docs/workspace-28-en.png)](docs/features/workbench.en.md)
 
 *Project Workspace with sample data. Codex coordinates three agents implementing, testing and reviewing CSV export. Select a member to inspect the workflow or open Delivery to review commits and checks.*
 
@@ -211,17 +217,17 @@ Questions and progress checks create no batches. Say “Exit Hivantoji” to sto
 
 ## Watch and Dot
 
-Local Watch is on by default for new chats. Change **Start Watch automatically** when creating a collaboration or select the bunny during a run. Each chat remembers your choice until you change it. Dot sharing and outbound notifications require separate approval. Bunny colors distinguish simultaneous chats in a workspace. Motion indicates status. The bunny tracks this execution without taking a team slot. Switching batches changes the view. The original watch continues, and sharing stays with its batch.
+Local Watch is on by default for new chats. Change **Start Watch automatically** when creating a collaboration or select the bunny during a run. Each chat remembers your choice until you change it. Dot sharing and outbound notifications require separate approval. Flower colors distinguish chats in a workspace. Motion indicates status. Each flower tracks this execution without taking a team slot. Switching batches changes the view. The original watch continues, and sharing stays with its batch.
 
 <p align="center">
-  <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="Animated Watch bunny showing monitoring, an alert, a request for input, completion, a pause and a lost connection"></a>
-  <br><em>The bunny shows Watch status. The garden follows batch milestones from first activity to completion.</em>
+  <a href="docs/features/watch.en.md"><img src="docs/watch-bunny.gif" width="100%" alt="The rabbit tracks the project. The flower tracks a single chat. Each has six states."></a>
+  <br><em>The rabbit tracks the project. The flower tracks a single chat. Each has six states.</em>
 </p>
 
 <details>
 <summary>See Watch in dark mode and learn how the garden grows</summary>
 
-![Watch details in Project Workspace](docs/monitor-25-en.png)
+![Watch details in Project Workspace](docs/monitor-28-en.png)
 
 Expand Watch to see sprouts when the batch starts, stems during execution, buds after a member delivers or checks begin, and open flowers on completion. Review tests and approval separately in Delivery.
 
@@ -236,9 +242,9 @@ Open **Review changes** on an accepted code batch to inspect the diff, annotate 
 Project Workspace, Conversation Panel and Inline Card share a Delivery tab next to Resources. Select a coding batch to review dependencies, commits, integration tests and approval. During replay, Delivery still shows the latest checks for that batch.
 
 <details>
-<summary>View the v2.5.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
+<summary>View the v2.8.0 Conversation Panel’s Delivery tab for the CSV export example</summary>
 
-![Delivery in the Hivantoji chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-25-en.png)
+![Delivery in the Hivantoji chat panel, showing dependencies, commits, tests and approval with sample data](docs/delivery-28-en.png)
 
 </details>
 
@@ -246,7 +252,7 @@ Project Workspace, Conversation Panel and Inline Card share a Delivery tab next 
 
 Open **Execution limits** to review assignments, check budgets and see which model each supervisor selected. Approve the plan or send it back with a comment.
 
-<img src="docs/decision-25-en.png" width="360" alt="Hivantoji v2.5.0 plan approval, limits and model selection">
+<img src="docs/decision-28-en.png" width="360" alt="Hivantoji v2.8.0 plan approval, limits and model selection">
 
 Open a batch in Project Workspace, choose **Phone view**, select a private IPv4 interface on the phone’s subnet and enable sharing for 15 (default), 30, 60 or 120 minutes, or choose **No time limit** to share until you disconnect or stop the workspace service. Scan the one-use QR in the phone camera. The browser shows agents, progress, tests and the latest 60 messages every two seconds. Disconnect from the desktop at any time without cancelling the job.
 
@@ -286,11 +292,11 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 
 ## Recent releases
 
+**New in v2.8.0** · Group projects in the hub and choose a model and reasoning effort for each chat. Kimi Code, OpenCode and local vLLM or Ollama models are now supported. The client sidebar, Windows launcher and Watch animations have been refreshed.
+
 **New in v2.7.0** · Switch projects and check pending decisions in the workspace hub. Press Ctrl+K to find a past batch and continue the conversation. This release also speeds up search and project loading and fixes saving, approvals, rework and Windows shortcuts. [Changelog](CHANGELOG.md)
 
 **New in v2.6.4** · Raised single-diff review cap to **10 MiB**, added organized per-project/per-batch persistent annotation storage (`reviews/<projectId>/manifest.json` + `batches/<runId>.json` with automatic pruning & empty-dir cleanup), and added **one-click rework dispatch** directly to agents; collaboration graph nodes now show actual model, reasoning effort and token usage, with **net (non-cached) tokens** separated from cached totals across Graph and Resources; fixed WorkBuddy local JSONL token accounting; skipped provably no-op reassessment rounds; redacted commit SHAs from workbench events/timeline (shown only in Delivery); synced `swarm_start` to open Project Workspace and keep the side panel bound to the active chat run; polished Review actions, New Collaboration drawer layout, and added 6-language READMEs with a top Features overview.
-
-**New in v2.6.3** · Added WorkBuddy signed-in account quota lookup in the Resources view via an isolated read-only child process (supporting personal credit packages and unlimited enterprise plans) and added WorkBuddy provider styling in the resources panel.
 
 ## Licensing
 
