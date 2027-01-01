@@ -15,7 +15,7 @@ export function matchesReceipt(result,{root,lead,tool,id,mode}){
 // Keep per-request file cursors across short retries while logs are flushing.
 // Do not poll for agent traffic or retain any transcript content here.
 export async function discoverSession({root,id,lead,start,mode,home,brain,tool='swarm_start'}){
-  if(!['codex','deepseek','antigravity'].includes(lead)||!uuid.test(id)||
+  if(!['codex','deepseek','antigravity','kimi','opencode'].includes(lead)||!uuid.test(id)||
     !['swarm_start','swarm_context','swarm_explore'].includes(tool)||
     typeof root!=='string'||!isAbsolute(root))return;
   const key=JSON.stringify([root,id,lead,mode,home,brain,tool]);

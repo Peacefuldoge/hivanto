@@ -1,0 +1,153 @@
+// A real isolated Hub with synthetic Watch subscriptions. No providers,
+// desktop clients, Webhooks, system notifications or models are contacted.
+import './isolated-home.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {chromium} from 'playwright-core';
+import {manageProject} from '../host/projects.mjs';
+import {serve} from '../host/server.mjs';
+import {store} from '../host/store.mjs';
+import {connect} from '../host/watch/service.mjs';
+
+test('project companions, six flower poses and private actionable Watch updates',{timeout:60000},async t=>{
+  const home=process.env.HIVANTOJI_HOME;
+  const root=join(home,'Orchard QA'),desktop=join(home,'desktop'),tasksFile=join(home,'tasks.sqlite');
+  for(const folder of [desktop,root,join(home,'Moonbeam'),join(home,'Snowdrop')]){
+    mkdirSync(folder);
+    if(folder!==desktop)await manageProject(['open',folder],async()=>({}));
+  }
+  const tasks=store(tasksFile),db=connect(root);
+  t.after(()=>db.close());
+  const healths=['normal','attention','decision','done','paused','offline'];
+  const ids=healths.map(()=>randomUUID()),executions=healths.map(()=>randomUUID());
+  function setWatch(i,health,muted=false,policy='all'){
+    const now=Date.now();
+    const snapshot={health,policy,incidents:[],digest:{lead:'codex',mode:'solo'}};
+    if(health==='decision')snapshot.incidents.push({code:'W03',open:true,at:now});
+    db.prepare('INSERT OR REPLACE INTO subscriptions VALUES(?,?,?,?,?,?,?,?,?)').run(
+      ids[i],tasksFile,executions[i],null,Number(health==='normal'),Number(muted),now,now+100000,JSON.stringify(snapshot));
+  }
+  const titles=['Release notes','Layout tests','Review changes','Weekly digest','Data export','Index refresh'];
+  try{
+    for(const [i,health] of healths.entries()){
+      const start=Date.now()-(i+1)*30000;
+      tasks.save({root,lead:'codex',mode:'solo',goal:titles[i],run:{
+        id:ids[i],executionId:executions[i],sessionId:'workspace:'+String(i).padStart(24,'0'),
+        title:titles[i],mode:'solo',status:['running','failed','paused','done','paused','running'][i],start,end:start+500,
+        agents:{'/root':{name:'codex',role:'lead'}},sessions:{},sequence:1,stages:[],
+        events:[{seq:1,kind:'start',who:'/root',t:start,text:'private text'}],result:'private result'
+      }});
+      // The scheduler assigns a fresh execution id when a run becomes active.
+      executions[i]=tasks.read(ids[i]).run.executionId;
+      setWatch(i,health);
+    }
+  }finally{tasks.close();}
+  const host=await serve({list:[{id:'codex',name:'Codex'}],scrub:String},':memory:',null,null,null,null,desktop,{hubMode:true,tasksFile});
+  t.after(()=>host.close());
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:1320,height:900},colorScheme:'light',reducedMotion:'no-preference'});
+  page.setDefaultTimeout(6000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.install();
+  const shot=async name=>{
+    const path=process.env.HIVANTOJI_BUNNY_SHOTS;
+    if(path)await page.screenshot({path:join(path,name+'.png'),animations:'disabled'});
+  };
+  const sync=()=>page.evaluate(()=>workspace.refreshHub());
+  await page.goto(host.url);
+  const companions=page.locator('#hubProjectList .project-bunny');
+  await companions.first().waitFor();
+  assert.equal(await companions.count(),3);
+  assert.ok((await companions.first().boundingBox()).width>=50);
+  assert.ok(await companions.first().locator('.ear').first().isVisible());
+  const notice=page.locator('#bunnyNotice');
+  assert.equal(await notice.count(),0,'existing alerts must not pop on entry');
+  setWatch(0,'decision',true);
+  await sync();
+  await page.clock.fastForward(400);
+  assert.equal(await notice.count(),0,'muted tasks stay quiet');
+  setWatch(0,'normal');
+  await sync();
+  setWatch(0,'decision',false,'completion');
+  await sync();
+  await page.clock.fastForward(400);
+  assert.equal(await notice.count(),0,'notification policy must apply to the Hub');
+  setWatch(0,'normal');
+  await sync();
+  assert.equal(await notice.count(),0,'muted and filtered alerts stay quiet');
+  setWatch(0,'decision');
+  await sync();
+  await notice.waitFor();
+  assert.equal(await notice.getAttribute('data-health'),'decision');
+  assert.doesNotMatch(await notice.evaluate(n=>n.outerHTML),/Orchard|private|Release notes|sqlite|127\.0\.0\.1|[a-f0-9]{24}/);
+  await shot('bunny-hub');
+  await notice.locator('.bunny-notice-open').click();
+  await page.locator('#projectBunnyDrawer[open] .bunny-summary-text').waitFor();
+  assert.match(await page.innerText('#projectBunnyTitle'),/Orchard QA/);
+  await page.keyboard.press('Escape');
+  await sync();
+  assert.equal(await notice.count(),0,'unchanged polling must not repeat a notice');
+  setWatch(0,'normal');
+  await sync();
+  await page.locator('#workspaceCards .hub-card-title b').getByText('Orchard QA',{exact:true}).click();
+  await page.locator('#sidebarBunny .project-bunny').waitFor();
+  await page.locator('#sessions .task-flower').first().waitFor();
+  assert.equal(await page.locator('#sessions .task-flower').count(),6);
+  const panel=page.frameLocator('iframe');
+  await panel.locator('#watch[data-health=normal] .flower-sprig').waitFor();
+  assert.equal(await panel.locator('#watch .ear').first().isVisible(),false);
+  await page.click('#monitor');
+  await page.locator('.activity .task-flower').first().waitFor();
+  const flowers=page.locator('.activity .task-flower');
+  const poses=await flowers.evaluateAll(list=>list.map(node=>({
+    health:node.dataset.health,
+    animation:getComputedStyle(node.querySelector('.held-flower')).animationName,
+    face:node.querySelector('.flower-face').getBoundingClientRect().width>0,
+    rabbit:node.querySelector('.ear').getBoundingClientRect().width>0
+  })));
+  assert.deepEqual(poses.map(p=>p.health),healths);
+  assert.ok(poses.every(p=>p.face&&!p.rabbit&&p.animation.startsWith('flower')));
+  assert.equal(new Set(poses.map(p=>p.animation)).size,6);
+  await shot('bunny-watch');
+  await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
+  assert.equal(await flowers.evaluateAll(list=>list.some(n=>n.getAnimations({subtree:true}).length)),false);
+  await page.clock.fastForward(8500);
+  setWatch(0,'done');
+  await sync();
+  await notice.waitFor();
+  assert.equal(await notice.getAttribute('data-health'),'done');
+  await shot('bunny-dark');
+  await notice.locator('.bunny-notice-open').click();
+  await page.locator('#watchDrawer[open]').waitFor();
+  assert.equal(await page.locator('#watchHeadline .task-flower').getAttribute('data-batch'),ids[0]);
+  await page.keyboard.press('Escape');
+  setWatch(0,'offline');
+  await sync();
+  assert.equal(await notice.count(),0,'rapid changes are throttled');
+  await page.setViewportSize({width:360,height:760});
+  await page.clock.fastForward(8500);
+  await notice.waitFor();
+  const bounds=await notice.boundingBox();
+  assert.ok(bounds.x>=0&&bounds.x+bounds.width<=360);
+  assert.equal(await notice.getAttribute('data-health'),'offline');
+  await shot('bunny-phone');
+  await notice.locator('.bunny-notice-close').click();
+  await sync();
+  assert.equal(await notice.count(),0);
+  if(!await page.locator('#sidebarBunny').isVisible())await page.click('#navigation');
+  await page.locator('#sidebarBunny').waitFor();
+  await page.click('#sidebarBunny');
+  await page.locator('#projectBunnyDrawer[open] .bunny-summary-text').waitFor();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:670,height:400});
+  if(!await page.locator('#sidebarBunny').isVisible())await page.click('#navigation');
+  await page.locator('#sessions .conversation').last().scrollIntoViewIfNeeded();
+  assert.ok(await page.locator('#sessions .conversation').last().evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.deepEqual(errors,[]);
+});

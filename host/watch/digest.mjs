@@ -3,7 +3,7 @@
 const list=value=>Array.isArray(value)?value:[];
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
 const modes=['solo','native','homogeneous','federated'];
-const leads=['codex','antigravity','deepseek','local'];
+const leads=['codex','antigravity','deepseek','workbuddy','kimi','opencode','local'];
 const phases=['plan','work','observe','summary','test','review','decision','done'];
 const allowed=(value,choices)=>choices.includes(value)?value:'unknown';
 

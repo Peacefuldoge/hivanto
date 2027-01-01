@@ -21,6 +21,7 @@
 </p>
 
 <p align="center">
+  <a href="docs/preview-2.8.md">v2.8.0 本地预览指南</a> ·
   <a href="#tour"><strong>功能演示</strong></a> ·
   <a href="#安装与升级"><strong>安装与升级</strong></a> ·
   <a href="#用-ai-对话安装">AI 对话安装</a> ·

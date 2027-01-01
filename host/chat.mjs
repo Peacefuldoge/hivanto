@@ -1,3 +1,4 @@
+import {clientEnvironment} from './local-model.mjs';
 // Native client launcher. No server or task file must be prepared by hand.
 import {spawn} from 'node:child_process';
 import {realpathSync} from 'node:fs';
@@ -8,6 +9,7 @@ import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {binding} from './native.mjs';
 import {providers,load} from './providers.mjs';
+import {kimiHome} from './client-history.mjs';
 
 export function connection(config){
   const {lead,root,scope,max,quiet,allowed}=config;
@@ -70,32 +72,49 @@ async function registerDesktop(conn,install){
   await rename(temp,path);
   console.log('已更新桌面版工作台绑定，原配置备份在 '+temp+'.bak');
 }
-export function workbuddyPatch(text,conn){
+function stdioPatch(text,conn,kimi){
+  const name=kimi?'Kimi Code':'WorkBuddy';
   let data={};
   if(text&&text.trim()){
     data=JSON.parse(text.replace(/^\uFEFF/,''));
-    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('WorkBuddy mcp.json 必须为 JSON 对象');
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error(name+' mcp.json 必须为 JSON 对象');
   }
-  const servers=data.mcpServers&&typeof data.mcpServers==='object'&&!Array.isArray(data.mcpServers)?{...data.mcpServers}:{};
-  servers.hivantoji={type:'stdio',command:conn.command,args:conn.args};
+  if('mcpServers' in data&&(!data.mcpServers||typeof data.mcpServers!=='object'||Array.isArray(data.mcpServers)))
+    throw Error(name+' mcpServers 必须为 JSON 对象');
+  const servers={...data.mcpServers};
+  const previous=servers.hivantoji;
+  if(kimi&&previous&&(!Array.isArray(previous.args)||previous.args[1]!=='mcp'||previous.args[2]!=='kimi'||
+    !/(^|[\\/])hivantoji\.mjs$/.test(previous.args[0])))throw Error('Kimi Code 已有同名自定义服务，未覆盖');
+  servers.hivantoji=kimi?{...previous,command:conn.command,args:conn.args,deferred:false}:
+    {type:'stdio',command:conn.command,args:conn.args};
   return JSON.stringify({...data,mcpServers:servers},null,2)+'\n';
 }
-async function registerWorkBuddy(conn){
-  const dir=process.env.WORKBUDDY_HOME||join(homedir(),'.workbuddy');
+export const workbuddyPatch=(text,conn)=>stdioPatch(text,conn,false);
+export const kimiPatch=(text,conn)=>stdioPatch(text,conn,true);
+export const openCodePatch=conn=>({mcp:{servers:{hivantoji:{type:'local',command:[conn.command,...conn.args]}}}});
+async function registerStdio(conn,kimi){
+  const dir=kimi?kimiHome():process.env.WORKBUDDY_HOME||join(homedir(),'.workbuddy');
+  const name=kimi?'Kimi Code':'WorkBuddy';
   await mkdir(dir,{recursive:true,mode:0o700});
   const path=join(dir,'mcp.json');
-  let original='';
+  let original;
   try{
-    if(!(await lstat(path)).isFile())throw Error('WorkBuddy mcp.json 不是常规文件');
+    const info=await lstat(path);
+    if(!info.isFile()||info.nlink!==1)throw Error(name+' mcp.json 不是常规文件');
     original=await readFile(path,'utf8');
   }catch(e){if(e.code!=='ENOENT')throw e;}
-  const updated=workbuddyPatch(original,conn);
+  const updated=stdioPatch(original,conn,kimi);
   if(original===updated)return;
+  if(original===undefined){
+    await writeFile(path,updated,{flag:'wx',mode:0o600});
+    return;
+  }
   const temp=path+'.'+randomUUID();
   if(original)await writeFile(temp+'.bak',original,{flag:'wx',mode:0o600});
   await writeFile(temp,updated,{flag:'wx',mode:0o600});
+  if(await readFile(path,'utf8')!==original)throw Error('配置已变化，未覆盖');
   await rename(temp,path);
-  console.log('已更新 WorkBuddy MCP 配置：'+path+(original?'（备份在 '+temp+'.bak）':''));
+  console.log('已更新 '+name+' MCP 配置 · '+path+(original?'（备份在 '+temp+'.bak）':''));
 }
 export async function launch(args){
   const print=args.includes('--config'),register=args.includes('--register');
@@ -108,25 +127,42 @@ export async function launch(args){
   const conn=connection(config);
   if(print||register)conn.args.push('--registered');
   if(print){
-    console.log(JSON.stringify(lead==='deepseek'?deepseekPatch(conn).slice(1):{mcpServers:{hivantoji:conn}},null,2));
+    const output=lead==='deepseek'?deepseekPatch(conn).slice(1):lead==='kimi'?JSON.parse(kimiPatch('',conn)):
+      lead==='opencode'?openCodePatch(conn):{mcpServers:{hivantoji:conn}};
+    console.log(JSON.stringify(output,null,2));
     return;
   }
   const {gitBase}=await load('workspace');
   if(!config.allowed&&!await gitBase(root,true))throw Error('请在已有提交的 Git 根目录启动');
   if(config.allowed&&!register)throw Error('--allow-dir 用于注册，临时运行请用 --root');
   const client=(await providers()).client(lead);
-  if(lead==='workbuddy'&&register){
-    if(!client?.available&&!client?.desktop)throw Error('客户端不可用 · '+lead);
-    await registerWorkBuddy(conn);
-    console.log('请重启 WorkBuddy 以加载 Hivantoji MCP 服务。');
+  if((lead==='workbuddy'||lead==='kimi')&&register){
+    if(!client?.available&&!(lead==='workbuddy'&&client?.desktop))throw Error('客户端不可用 · '+lead);
+    await registerStdio(conn,lead==='kimi');
+    console.log('请重启 '+(lead==='kimi'?'Kimi Code':'WorkBuddy')+' 以加载 Hivantoji MCP 服务。');
     return;
   }
   if(!client?.available)throw Error('客户端不可用 · '+lead);
   const run=(argv,env=process.env)=>new Promise((ok,fail)=>{
-    const child=spawn(client.command,argv,{cwd:root,env,stdio:'inherit',shell:false});
+    const clientEnv=clientEnvironment(env);
+    const child=spawn(client.command,argv,{cwd:root,env:clientEnv,stdio:'inherit',shell:false});
     child.once('error',fail).once('exit',code=>code===0?ok():fail(Error('客户端退出 · '+code)));
   });
   if(lead==='codex')return run(register?['mcp','add','hivantoji','--',conn.command,...conn.args]:codexFlags(conn));
+  if(lead==='kimi'||lead==='opencode'){
+    const argv=client.args.at(-1)==='acp'?client.args.slice(0,-1):client.args;
+    if(lead==='opencode'){
+      if(register)return run([...argv,'mcp','add','--global','hivantoji','--',conn.command,...conn.args]);
+      return run(argv,{...process.env,OPENCODE_CONFIG_CONTENT:JSON.stringify(openCodePatch(conn))});
+    }
+    // Kimi Code 2.x has no invocation-scoped MCP flag. Launch in the selected
+    // root with the registered server, never edit the user's profile implicitly.
+    const file=join(kimiHome(),'mcp.json');
+    const text=await readFile(file,'utf8').catch(e=>{if(e.code!=='ENOENT')throw e;return '{}';});
+    if(!JSON.parse(text.replace(/^\uFEFF/,'')).mcpServers?.hivantoji)
+      throw Error('请先运行 hivantoji init --client kimi 注册 Kimi Code');
+    return run(argv);
+  }
   if(lead==='antigravity'){
     if(!register)return run([]);
     return run(['mcp','add','hivantoji','--',conn.command,...conn.args]);

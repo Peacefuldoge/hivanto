@@ -133,6 +133,7 @@ try{
   await page.locator('#empty').waitFor();
   async function startSolo(root){
     await page.click('#newTeam');
+    await page.locator('#advancedTeam > summary').click();
     await page.selectOption('#runMode','solo');
     await page.fill('#goal','mock solo');
     await page.uncheck('#autoWatch');

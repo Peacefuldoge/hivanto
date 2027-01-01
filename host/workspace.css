@@ -196,8 +196,7 @@ dialog details,#export,#showTrees{margin-top:16px}
 #watchHeadline{color:var(--accent);padding:12px;background:var(--tint);border-radius:12px}
 #watchHeadline .watch-bunny[data-garden],#watchHeadline .watch-bunny[data-garden] svg{width:112px;height:94px}
 #watchHeadline .watch-bunny[data-garden] .garden{display:inline}
-:is(.conversation,.activity) .watch-bunny :is(.held-flower,.paws){display:none}
-:is(.conversation,.activity) .watch-bunny svg *{animation:none!important}
+:is(.conversation,.activity) .watch-bunny svg .bunny{animation:none!important}
 #watchHeadline [data-record] svg *{animation-iteration-count:1}
 #watchHeadline [data-record] .wave{animation-iteration-count:3}
 #pulse:has([data-health=decision]){color:var(--bad)}

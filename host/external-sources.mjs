@@ -1,3 +1,4 @@
+import {clientEnvironment} from './local-model.mjs';
 import {execFile,spawn} from 'node:child_process';
 import {lstatSync,readdirSync,readFileSync,realpathSync} from 'node:fs';
 import {basename,extname,isAbsolute,join,relative} from 'node:path';
@@ -137,7 +138,7 @@ export async function queryCliSource(source,query,{limit=10}={}){
   const args=renderTemplate(source.args||[],query).map(String);
   return new Promise(resolve=>{
     execFile(source.command,args,{
-      cwd:source.cwd||undefined,
+      env:clientEnvironment(),cwd:source.cwd||undefined,
       shell:false,
       windowsHide:true,
       timeout:timeoutMs,
@@ -172,7 +173,7 @@ export async function queryMcpSource(source,query,{limit=10}={}){
   let child;
   try{
     child=spawn(source.command,source.args||[],{
-      cwd:source.cwd||undefined,
+      env:clientEnvironment(),cwd:source.cwd||undefined,
       shell:false,
       windowsHide:true,
       stdio:['pipe','pipe','pipe']

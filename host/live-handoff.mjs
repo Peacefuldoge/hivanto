@@ -33,7 +33,7 @@ export function liveHandoffs(state,rt,sessions,specs,stop,log){
     if(id!==undefined&&id!==run.id)throw Error('当前批次已改变，请查询 swarm_status');
     if(!state.plan.native||state.phase!=='work'||run.status!=='running')
       throw Error('仅可移交运行中的桌面代码交付');
-    if(!['codex','antigravity'].includes(provider)||!rt.list.some(p=>p.id===provider))
+    if(!['codex','antigravity','kimi','opencode','local'].includes(provider)||!rt.list.some(p=>p.id===provider))
       throw Error('接手厂商不可用，原成员继续执行');
     if(member===undefined){
       const choices=[...active.keys()].filter(k=>state.jobs[k].provider!==provider);

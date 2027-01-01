@@ -1,3 +1,6 @@
+import {localOnly} from './modes.mjs';
+import {clientEnvironment} from './local-model.mjs';
+import {wakeGoal} from './wake.mjs';
 import {projectRunner} from './project-runner.mjs';
 import {postDecision} from './guard.mjs';
 import {sharing} from './mobile.mjs';
@@ -26,7 +29,7 @@ import {projectId,aggregate,isWorkspaceSession,sessionFields} from './sessions.m
 import {workspaceFor,workspaceInfo,spaceView,spaceCommand,addInput,spaces,ensureSpace,findSpace} from './spaces.mjs';
 import {projectEntries,manageProject,repositoryKind,privateSpacePath} from './projects.mjs';
 import {remoteSuggestionsReader,buildAutoMergedProjects,listGroups,getGroup,createGroup,renameGroup,addGroupMember,removeGroupMember,deleteGroup,detectGroupSuggestions,confirmSuggestion} from './project-groups.mjs';
-import {aggregateWatchStatus,getProjectBriefing,generateNarrativeSummary} from './project-bunny.mjs';
+import {aggregateWatchStatus,withWatchFlowers,watchNoticeCounts,getProjectBriefing,generateNarrativeSummary} from './project-bunny.mjs';
 import {normalizeLead,normalizeProjectChats,readChatStream,prepareChatReply,appendCliChatMessage} from './chat-stream.mjs';
 import {search as runGlobalSearch} from './query-engine.mjs';
 import {hivantojiHome} from './search-index.mjs';
@@ -44,7 +47,7 @@ const pages = new Map([
   ...['labels.js','language.js'].flatMap(file=>[[file,asset(panel+file)],['panel/'+file,asset(panel+file)]]),
   ['',asset('index.html').replace('</html>',()=>'<template id="watchBunny">'+bunnySvg+'</template></html>')],
   ['host.css',asset('host.css')+'\n'+asset('history-view.css')+'\n'+bunnyCss],
-  ['actions.js',asset('actions.js')],['workspace.js',asset('workspace.js')],['workspace.css',asset('workspace.css')],
+  ['actions.js',asset('actions.js')],['workspace.js',asset('workspace.js')+'\n'+wakeGoal.toString()+'\n'+localOnly.toString()],['workspace.css',asset('workspace.css')+'\n'+asset('studio.css')+'\n'+asset('bunny.css')],
   ['host.js',asset('decisions.js')+'\n'+asset('space-view.js')+'\n'+asset('host.js')+'\n'+asset('history-view.js')],
   ['panel/',deliveryHtml(asset(panel+'index.html')).replace('<html ','<html data-federated ').replace(' · Codex',' · 联合协作')
     .replace(/<section id="about"[^>]*>[\s\S]*?<\/section>/,
@@ -57,7 +60,7 @@ const pages = new Map([
 const QUOTA_TTL_MS=5*60*1000;
 const DISCOVERY_TTL_MS=30*1000;
 const QUOTA_CLIENTS=['codex','antigravity','deepseek','workbuddy'];
-const QUOTA_LABELS=Object.freeze({codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy'});
+const QUOTA_LABELS=Object.freeze({codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy',kimi:'Kimi Code',opencode:'OpenCode',local:'本机模型'});
 
 function normPathKey(p){
   if(typeof p!=='string'||!p.trim())return '';
@@ -139,10 +142,11 @@ function rowMatchesProject(dataObj,targetKey,targetPid){
 
 // Read only a project summary, never message bodies, full event logs, or
 // approval payloads. Data files can also be updated by other local processes.
-const CHAT_ROWS=`SELECT id,
+const CHAT_ROWS=`SELECT id, json_extract(data,'$.run.executionId') AS executionId,
     json_extract(data,'$.run.sessionId') AS sessionId,
     coalesce(nullif(json_extract(data,'$.lead'),''),json_extract(data,'$.plan.team[0].id'),json_extract(data,'$.team[0].id')) AS lead,
     coalesce(json_extract(data,'$.run.mode'),json_extract(data,'$.mode')) AS mode,
+    substr(coalesce(json_extract(data,'$.models.lead.model'),json_extract(data,'$.team[0].model')),1,240) AS model,
     json_extract(data,'$.run.status') AS status,
     json_extract(data,'$.run.start') AS start,
     json_extract(data,'$.run.end') AS end,
@@ -208,14 +212,15 @@ function hubChatReader(tasksFile,desktopDir,scrub=String){
           if(!UUID_RE.test(r.id)||seenIds.has(r.id))continue;
           seenIds.add(r.id);
           const lead=r.lead||'codex',sessionId=r.sessionId||null;
-          const origin=isDesktop||/^(codex|antigravity|deepseek|workbuddy):[a-f0-9]{24}$/.test(sessionId)?'native':'cli';
+          const origin=isDesktop||/^(codex|antigravity|deepseek|workbuddy|kimi|opencode):[a-f0-9]{24}$/.test(sessionId)?'native':'cli';
           const rawTitle=scrub(String(r.title||''),96).replace(/[\p{C}\s]+/gu,' ').trim();
           const safeTitle=!rawTitle||/[\\/@=<>]|bearer|token|password|secret|api[-_ ]?key|密钥|密码|口令|[A-Za-z0-9_-]{22,}/i.test(rawTitle)
             ? (origin==='native'?`桌面 · ${lead} · ${r.id.slice(0,8)}`:`任务 ${r.id.slice(0,8)}`)
             : rawTitle;
           rows.push({
-            id:r.id,sessionId,origin,desktop:origin==='native',lead,
+            id:r.id,executionId:r.executionId,sessionId,origin,desktop:origin==='native',lead,
             mode:r.mode||'solo',status:r.status||'idle',
+            ...(origin==='cli'&&typeof r.model==='string'&&{model:r.model}),
             start:Number(r.start)||0,end:Number.isFinite(r.end)?r.end:null,
             activity:Number(r.activity||r.end||r.start)||0,
             title:safeTitle,goal:rawTitle||safeTitle,
@@ -466,6 +471,7 @@ function lightweightWatchSummary(root){
     severity:agg.severity,
     badgeCount:agg.badgeCount,
     counts:agg.counts,
+    noticeCounts:watchNoticeCounts(watches),
     leads:agg.leads,
     pendingDecisions:agg.items.filter(i=>i.status==='needs-decision').map(i=>({
       runId:i.runId,
@@ -479,7 +485,7 @@ function lightweightWatchSummary(root){
   };
 }
 
-const OPEN_CLIENT_LEADS=new Set(['codex','antigravity','deepseek','workbuddy']);
+const OPEN_CLIENT_LEADS=new Set(['codex','antigravity','deepseek','workbuddy','kimi','opencode']);
 
 function findDesktopClientExecutable(lead,runtime){
   const local=process.env.LOCALAPPDATA||join(homedir(),'AppData','Local');
@@ -487,6 +493,17 @@ function findDesktopClientExecutable(lead,runtime){
   const pf86=process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)';
   const clientInfo=runtime?.client?.(lead);
   const candidates=[];
+  if(lead==='kimi'||lead==='opencode'){
+    if(!clientInfo?.available||!clientInfo.command||clientInfo.args?.at(-1)!=='acp')return;
+    const cli=[clientInfo.command,...clientInfo.args.slice(0,-1)];
+    if(process.platform==='win32'){
+      const terminal=join(local,'Microsoft','WindowsApps','wt.exe');
+      if(!existsSync(terminal)||cli.some(s=>/[;\r\n]/.test(s)))return;
+      return {command:terminal,args:['-w','new','new-tab','-d','.',...cli]};
+    }
+    if(process.platform==='linux'&&existsSync('/usr/bin/x-terminal-emulator'))return {command:'/usr/bin/x-terminal-emulator',args:['-e',...cli]};
+    return;
+  }
   if(process.platform==='win32'){
     if(lead==='deepseek'){
       if(clientInfo?.electronNode&&clientInfo.command)candidates.push(clientInfo.command);
@@ -532,7 +549,7 @@ function launchDesktopClient(lead,root,runtime){
   if(!spec)return {launched:false,reason:'not_installed'};
   const args=spec.args.map(a=>a==='__ROOT__'?root:a).filter(Boolean);
   return new Promise((resolve,reject)=>{
-    const child=spawn(spec.command,args,{shell:false,detached:true,stdio:'ignore',windowsHide:false});
+    const child=spawn(spec.command,args,{env:clientEnvironment(),cwd:root,shell:false,detached:true,stdio:'ignore',windowsHide:false});
     const timer=setTimeout(()=>{child.unref();resolve({launched:true});},400);
     child.once('error',err=>{clearTimeout(timer);reject(err);});
     child.once('exit',code=>{
@@ -718,7 +735,9 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
+    let streaming=false;
     const json=(data,status=200)=>{
+      if(streaming)return res.end(JSON.stringify({result:data,status})+'\n');
       res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});
       res.end(JSON.stringify(data));
     };
@@ -790,7 +809,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
             free:initial.kind==='free'?initial.id:undefined,projectId:projectId(inventoryRoot),sharing:mobile.enabled,index:index?.status()}:
             (hubMode?{mode:'hub',hub:true,name:'Workspace',kind:'hub',watchAvailable:false,sharing:mobile.enabled}:{}));
         }
-        if(route==='update'&&(inventoryRoot||hubMode))return json(desktopStatus());
+        if(route==='update'&&(inventoryRoot||hubMode))return json({...desktopStatus(),
+          ...(/^v\d+\.\d+\.\d+$/.test(process.env.HIVANTOJI_PREVIEW)&&{preview:process.env.HIVANTOJI_PREVIEW})});
         if(route==='hub/settings'){
           const cfg=readHubConfig();
           return json({
@@ -857,6 +877,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
                 severity:bunny.severity,
                 badgeCount:bunny.badgeCount,
                 counts:bunny.counts,
+                noticeCounts:bunny.noticeCounts,
                 leads:Object.keys(bunny.leads),
                 tokenCost:0
               }
@@ -866,7 +887,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
             const b=cardWatch(s.root,s.id,s.name);
             return {id:s.id,spaceId:s.id,root:s.root,name:s.name,kind:'free',policy:s.policy,target:s.target,
               archived:false,updated:Number(s.updated)||0,
-              bunny:{status:b.status,mood:b.mood,label:b.label,severity:b.severity,badgeCount:b.badgeCount,counts:b.counts,leads:Object.keys(b.leads),tokenCost:0}};
+              bunny:{status:b.status,mood:b.mood,label:b.label,severity:b.severity,badgeCount:b.badgeCount,counts:b.counts,noticeCounts:b.noticeCounts,leads:Object.keys(b.leads),tokenCost:0}};
           });
           const groupCards=groups.map(g=>{
             const watchItems=g.members.flatMap(m=>watches.get(m.type==='project'?m.key:m.root)||[]);
@@ -929,7 +950,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
             allChats=allChats.filter(c=>[c.chatId,c.title,c.lead,c.leadLabel,c.originLabel,...c.batches.flatMap(b=>[b.title,b.id])].join(' ').toLowerCase().includes(q));
           }
           const total=allChats.length;
-          const pageChats=allChats.slice(offset,offset+limit);
+          const pageChats=withWatchFlowers(proj.root,allChats.slice(offset,offset+limit),history.rows);
           return json({
             projectId:proj.id,
             projectName:proj.name,
@@ -1201,7 +1222,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           target={id:proj.id,name:proj.name,roots:[proj.root],spaceIds:proj.isSpace?[proj.id]:[]};
         }
         const briefing=getProjectBriefing(target,{tasksFile:readOnlyTasksFile,desktopDir:readOnlyDesktopDir});
-        const client=typeof data.client==='string'&&data.client?data.client:(runtime.list[0]?.id||'local');
+        const client=typeof data.client==='string'&&data.client?data.client:
+          (runtime.list.length===1?runtime.list[0].id:'local');
         if(!narrativeGenerator&&typeof runtime.turn!=='function'&&
            (typeof runtime.open!=='function'||typeof runtime.probe!=='function'||!runtime.list.some(p=>p.id===client))){
           return json({error:'当前没有可用的本机客户端来生成自然语言阶段总结'},503);
@@ -1224,7 +1246,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           root:proj.root,
           chatId:data.chatId,
           origin:data.origin,
-          lead:data.lead,
+          lead:data.lead||batches[0]?.lead,
           nativeSessionId:data.nativeSessionId,
           limit:30,
           batches
@@ -1241,6 +1263,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           batches
         };
         const prepared=prepareChatReply({chat,prompt:data.prompt,stream});
+        if(localOnly(prepared.prompt)&&prepared.lead!=='local')return json({error:'仅使用本机模型时，请在工作台选择本机模型作为主控'},400);
         const dispatchPrompt=prepared.effectivePrompt;
         const userRecord=appendCliChatMessage({
           root:proj.root,
@@ -1253,7 +1276,10 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           }
         });
 
-        let replyText='',replyModel=data.model||'';
+        // Preserve the actual upstream on follow-up (especially a local
+        // OpenCode model) even when the client has since changed defaults.
+        const previous=batches.find(r=>r.lead===prepared.lead&&r.model);
+        let replyText='',replyModel=data.model||previous?.model||'';
         try{
           if(typeof replyRunner==='function'){
             const out=await replyRunner({
@@ -1268,7 +1294,20 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
             replyText=typeof out==='string'?out:(typeof out?.text==='string'?out.text:'');
             if(out&&typeof out==='object'&&typeof out.model==='string')replyModel=out.model;
           }else{
-            const out=await runTextTurn(runtime,{id:prepared.lead,model:replyModel,effort:data.effort||''},dispatchPrompt);
+            const options={};
+            if(['local','kimi','opencode'].includes(prepared.lead)&&req.headers.accept==='application/x-ndjson'){
+              const ctrl=new AbortController();
+              res.once('close',()=>ctrl.abort());
+              options.signal=ctrl.signal;
+              options.onDelta=delta=>{
+                if(!streaming){
+                  streaming=true;
+                  res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
+                }
+                res.write(JSON.stringify({delta})+'\n');
+              };
+            }
+            const out=await runTextTurn(runtime,{id:prepared.lead,model:replyModel,effort:data.effort||''},dispatchPrompt,120000,options);
             replyText=out.text;
             replyModel=out.model;
           }

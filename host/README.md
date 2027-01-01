@@ -4,7 +4,7 @@
 
 ## Watch 监控与 Dot
 
-[监控操作指南](../docs/features/watch.md) 介绍了项目协作空间、CLI 和 Dot 共享。项目总览汇总各批次的小兔状态。切换对话或批次不会转移 Watch 监控或 Dot 授权。MCP 中的 `swarm_watch` 只控制当前获授权的批次。`swarm_dot_read` 仅返回项目匹配且明确开放的单次执行摘要。不要向任何会话提供本机地址或通知密钥。
+[监控操作指南](../docs/features/watch.md) 介绍了项目协作空间、CLI 和 Dot 共享。左栏小兔汇总项目状态，监控对话用兔子花显示六种状态。切换对话或批次不会转移 Watch 监控或 Dot 授权。MCP 中的 `swarm_watch` 只控制当前获授权的批次。`swarm_dot_read` 仅返回项目匹配且明确开放的单次执行摘要。不要向任何会话提供本机地址或通知密钥。
 
 ## 资源
 
@@ -171,12 +171,16 @@ Bridge 每次调用时查询客户端声明的 MCP roots。只提供一个已授
 
 ## 客户端
 
+[v2.8.0 本地预览指南](../docs/preview-2.8.md) 介绍了快捷对话、五种唤醒方式、监控提醒和追加客户端的步骤。
+
 | 来源 | 发现方式与限制 |
 | --- | --- |
 | DeepSeek Harness | Windows 优先使用已安装桌面版的 CLI，其次检查用户目录下 Work/deepseek-harness 构建产物。可用 `SWARM_DSH_BIN` 指向已安装的 CLI 的 lib/bin.js。通过 ACP 列举模型和强度。 |
 | Antigravity | 优先使用 `SWARM_AGY`，也在 `HIVANTOJI_HOME/bin`、`~/.hivantoji/bin`、Bridge 的 `.runtime`、常规安装目录和 PATH 查找 agy。通过 ACP 获取选项。 |
 | Codex | 读取 CODEX_HOME 或 ~/.codex 下的 models_cache.json，缓存不能保证实时权限或额度。 |
-| Qwen 等本机模型 | 默认使用 http://127.0.0.1:11434/v1。要求无需认证的 GET /models 和 POST /chat/completions，支持非流式文本及 JSON 格式指令。 |
+| Kimi Code | 通过 `kimi acp` 连接。可设置 `SWARM_KIMI` 指向已安装的程序。原生子任务使用单层 Agent。 |
+| OpenCode | 通过 `opencode acp` 连接。可设置 `SWARM_OPENCODE`。原生模式等候子会话的最终回执。 |
+| Qwen 等本机模型 | 默认探测 vLLM 的 8000 和 Ollama 的 11434 端口。通过 `/v1/models` 发现模型，使用 `/v1/chat/completions` 读取流式或 JSON 回复。设置 `SWARM_LOCAL_MODEL` 可固定模型，服务启用鉴权时用环境变量 `SWARM_LOCAL_API_KEY`。 |
 | 其他 ACP | 将 `SWARM_BRIDGE_CONFIG` 指向 Bridge 配置文件，使用 agents 登记可信程序。客户端需通过 configOptions 公布模型。 |
 
 例如，本机在端口 8000 部署了兼容服务，可在启动前设置以下变量。

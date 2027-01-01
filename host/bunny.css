@@ -1,0 +1,78 @@
+/* Project companions and in-page watch notices. */
+#hubProjectList{--buddy-size:56px}
+#hubProjectList .hub-side-item:has(.project-bunny){grid-template-columns:var(--buddy-size) minmax(0,1fr) auto;gap:0 9px;align-items:end;padding-block:5px}
+#hubProjectList .hub-side-item.is-pick-mode:has(.project-bunny){grid-template-columns:16px var(--buddy-size) minmax(0,1fr) auto;column-gap:6px}
+#hubProjectList .hub-side-item :is(.hub-side-check,.bunny-badge,.project-bunny){align-self:center}
+#hubProjectList .hub-side-item small{align-self:start}
+#hubProjectList .hub-group-row{grid-template-columns:12px var(--buddy-size) minmax(0,1fr) auto;gap:7px;padding-block:5px}
+#hubProjectList :is(.hub-side-item,.hub-group-row) .bunny-badge{max-width:88px;white-space:normal;justify-content:center;text-align:center;font-size:11px;line-height:1.35;padding:4px 6px}
+#hubProjectList .project-bunny,#sidebarBunny .project-bunny,.bunny-notice .project-bunny{
+  width:var(--buddy-size);height:var(--buddy-size);display:grid;place-content:center;
+  border-radius:38% 47% 41% 46%;
+  background:radial-gradient(ellipse at 72% 82%,color-mix(in srgb,#65e7c4 22%,transparent),transparent 63%),
+    color-mix(in srgb,var(--bunny-0,#ba9af7) 18%,var(--surface));
+}
+#hubProjectList .project-bunny svg,#sidebarBunny .project-bunny svg,.bunny-notice .project-bunny svg{
+  width:calc(var(--buddy-size)*1.2);height:var(--buddy-size);
+  filter:drop-shadow(0 2px 1px rgb(63 46 146 / 10%));
+}
+.hub-card-head .project-bunny,.hub-card-head .project-bunny svg{width:48px;height:48px}
+#projectBunnyBtn .project-bunny,#projectBunnyBtn .project-bunny svg{width:29px;height:29px}
+.bunny-summary .project-bunny,.bunny-summary .project-bunny svg{width:80px;height:74px}
+#sidebarBunny{
+  --buddy-size:48px;display:flex;gap:10px;align-items:center;flex:none;margin:0 0 10px;
+  padding:4px 12px 4px 7px;border-radius:15px;color:var(--ink);
+  background:linear-gradient(105deg,var(--tint),color-mix(in srgb,#64dec6 10%,var(--surface)));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 10%,transparent);
+}
+#sidebarBunny:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+#sidebarBunny .project-bunny{background:none}
+#sidebarBunny .bunny-caption{display:grid;font-size:13px;line-height:1.4}
+#sidebarBunny small,.bunny-notice small{color:var(--muted);font-size:11px;margin:0}
+#sidebarBunny .bunny-more{margin-left:auto;font-size:19px;color:var(--accent)}
+.conversation .task-flower,.conversation .task-flower svg{width:40px;height:39px}
+.activity .task-flower,.activity .task-flower svg{width:42px;height:39px}
+:is(.conversation,.activity):nth-child(3n) .task-flower .held-flower{animation-delay:-.85s}
+:is(.conversation,.activity):nth-child(3n+1) .task-flower .held-flower{animation-delay:-1.6s}
+@media(max-width:1120px){
+  .activity .task-flower,.activity .task-flower svg{width:31px;height:29px}
+}
+.bunny-notice{
+  --buddy-size:65px;--signal:var(--accent);position:fixed;z-index:45;
+  right:max(18px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));
+  width:min(345px,calc(100vw - 24px));display:grid;
+  grid-template-columns:var(--buddy-size) minmax(0,1fr) 30px;align-items:center;gap:1px 14px;
+  background:linear-gradient(112deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface) 65%);
+  color:var(--ink);padding:14px 12px 14px 16px;border:1px solid color-mix(in srgb,var(--signal) 23%,var(--line));
+  border-radius:20px;box-shadow:0 10px 36px rgb(32 31 97 / 18%),0 2px 8px rgb(23 36 74 / 8%);
+}
+.bunny-notice[data-health=offline],.bunny-notice[data-health=attention]{--signal:var(--bad)}
+.bunny-notice[data-health=decision]{--signal:var(--amber)}
+.bunny-notice[data-health=done]{--signal:var(--green)}
+.bunny-notice .project-bunny{grid-row:1/3}
+.bunny-notice-copy{display:grid;line-height:1.5}
+.bunny-notice-copy small{display:flex;gap:6px;align-items:center}
+.bunny-notice-copy small:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--signal)}
+.bunny-notice-copy strong{font-size:15px}
+.bunny-notice button{background:none;border:0;min-height:30px;padding:0 5px}
+.bunny-notice-open{grid-column:2;color:var(--accent);font-size:13px;margin-left:-5px;justify-self:start;font-weight:600}
+.bunny-notice-open:after{content:' →'}
+.bunny-notice-close{grid-column:3;grid-row:1;align-self:start;color:var(--muted);font-size:21px;line-height:1}
+.bunny-notice button:hover{background:var(--tint)}
+@media(prefers-reduced-motion:no-preference){
+  .bunny-notice{animation:buddyArrive .28s cubic-bezier(.2,.75,.3,1)}
+  @keyframes buddyArrive{from{transform:translateY(14px);opacity:0}}
+}
+@media(max-width:780px){
+  #hubProjectList{--buddy-size:50px}
+  .bunny-notice{--buddy-size:54px;right:12px;top:max(68px,calc(env(safe-area-inset-top) + 54px));bottom:auto;column-gap:12px;padding:10px}
+  .activity .task-flower,.activity .task-flower svg{width:29px;height:28px}
+}
+@media(max-height:570px){
+  #projectSidebar:has(#sidebarBunny){overflow-y:auto;overflow-x:hidden}
+  #projectSidebar:has(#sidebarBunny) #sessions{min-height:130px}
+}
+@media(max-height:710px){
+  #sidebarBunny{--buddy-size:34px;margin-bottom:6px;padding-block:1px}
+  #sidebarBunny .bunny-caption{display:flex;align-items:center;gap:7px}
+}

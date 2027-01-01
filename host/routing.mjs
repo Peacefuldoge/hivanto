@@ -6,7 +6,13 @@ export async function lightSelection(rt,spec){
   if(spec.effort||spec.model&&!spec.automatic||!rt.probe)return null;
   try{
     const base=await rt.probe(spec.id,spec.model||'');
-    const account=id=>id.startsWith('[')?JSON.parse(id)[0]:null;
+    // ACP catalogs can contain local and paid upstreams. The same CLI
+    // does not guarantee that two models share a trust boundary.
+    const account=id=>{
+      if(spec.id==='local'||spec.id==='kimi')return id;
+      if(spec.id==='opencode')return id.includes('/')?id.split('/')[0]+'/':id;
+      return id.startsWith('[')?JSON.parse(id)[0]:null;
+    };
     const lightweight=base.models.filter(id=>account(id)===account(base.model)&&/(^|[-_. ])(mini|nano|flash|lite|haiku|small|turbo|helium)([-_. ]|$)/i.test(modelName(id)));
     const candidate=lightweight.includes(base.model)?base.model:lightweight[0];
     const info=candidate&&candidate!==base.model?await rt.probe(spec.id,candidate):base;

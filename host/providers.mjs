@@ -12,8 +12,9 @@ export const delivery=()=>load('delivery');
 
 // Hub requests are single, text-only turns. The caller supplies the bounded
 // history explicitly. No client process or model conversation stays open.
-export async function runTextTurn(runtime, spec, prompt, timeoutMs = 120000) {
-  const signal = AbortSignal.timeout(timeoutMs);
+export async function runTextTurn(runtime, spec, prompt, timeoutMs = 120000, options={}) {
+  const timeout=AbortSignal.timeout(timeoutMs);
+  const signal=options.signal?AbortSignal.any([timeout,options.signal]):timeout;
   let result;
   let model = spec.model || '';
   if (typeof runtime.turn === 'function') {
@@ -26,7 +27,7 @@ export async function runTextTurn(runtime, spec, prompt, timeoutMs = 120000) {
     const probed = await runtime.probe(spec.id, model);
     signal.throwIfAborted();
     model = probed.model || model;
-    const session = runtime.open({id:spec.id, model, effort:spec.effort || ''}, () => {}, false, undefined, {textOnly:true});
+    const session = runtime.open({id:spec.id, model, effort:spec.effort || ''}, () => {}, false, undefined, {textOnly:true,onDelta:options.onDelta});
     try {
       result = await session.ask(prompt, signal);
     } finally {
@@ -38,20 +39,8 @@ export async function runTextTurn(runtime, spec, prompt, timeoutMs = 120000) {
   return {text, model:result?.model || model};
 }
 
-export function localApi(base) {
-  const url = new URL(base);
-  if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.username ||
-      url.password || url.search || url.hash) throw Error('只允许本机 http://127.0.0.1 端点');
-  return async (route, signal, payload) => {
-    const response = await fetch(url.href.replace(/\/$/, '') + route, {
-      redirect: 'error', signal,
-      ...(payload && { method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify(payload) })
-    });
-    if (!response.ok) throw Error('本机模型服务 HTTP ' + response.status);
-    return response.json();
-  };
-}
+export {localApi} from './local-model.mjs';
+import {localModels} from './local-model.mjs';
 
 export async function providers() {
   const {settings} = await load('config');
@@ -95,10 +84,12 @@ export async function providers() {
       args: wbEntry ? (wbNative ? ['--acp'] : [wbEntry, '--acp']) : ['--acp']
     });
   }
-  const api = localApi(env.SWARM_LOCAL_URL || 'http://127.0.0.1:11434/v1');
-  const localEfforts = JSON.parse(env.SWARM_LOCAL_EFFORTS || '{}');
+  let local;
+  const localEnv={SWARM_LOCAL_URL:env.SWARM_LOCAL_URL,SWARM_LOCAL_MODEL:env.SWARM_LOCAL_MODEL,
+    SWARM_LOCAL_EFFORTS:env.SWARM_LOCAL_EFFORTS,SWARM_LOCAL_API_KEY:env.SWARM_LOCAL_API_KEY};
+  const {sourceDraft}=await load('source-draft');
   if (registry.has('local')) throw Error('local 已保留给本机模型');
-  registry.set('local',{id:'local',name:'本机 · Qwen 等',kind:'local',available:true});
+  registry.set('local',{id:'local',name:'本机模型 · vLLM / Ollama',kind:'local',available:true});
   const choices = new Map();
   const key = (id,model) => JSON.stringify([id,model]);
   const list = [...registry.values()].filter(p=>p.available).map(({id,name})=>({id,name}));
@@ -116,18 +107,8 @@ export async function providers() {
       efforts = items.find(m=>m.slug===model)?.supported_reasoning_levels?.map(x=>x.effort) || [];
       source = 'Codex 本机缓存，未验证额度';
     } else if (p.kind === 'local') {
-      const data = await api('/models',AbortSignal.timeout(5000)).catch(e=>{
-        if (e.cause?.code==='ECONNREFUSED') throw Error('本机模型服务未启动，请检查 SWARM_LOCAL_URL');
-        throw e;
-      });
-      models = data.data.map(x=>x.id).filter(x=>typeof x==='string' && !/[-:]cloud\b/i.test(x));
-      model = requested || models[0];
-      if (Object.hasOwn(localEfforts,model)) {
-        efforts = localEfforts[model];
-        if (!Array.isArray(efforts) || efforts.some(x=>typeof x!=='string'||!/^[\w.:-]{1,80}$/.test(x)))
-          throw Error('SWARM_LOCAL_EFFORTS 需要按模型指定档位数组');
-      }
-      source = efforts.length?'本机模型，档位由用户配置':'本机兼容接口，未声明思考档位';
+      local??=localModels(localEnv);
+      ({models,model,efforts,source}=await local.probe(requested));
     } else {
       const cwd = await mkdtemp(join(tmpdir(),'swarm-probe-'));
       try {
@@ -135,7 +116,9 @@ export async function providers() {
           preferredModel:id==='deepseek'?(env.SWARM_DSH_MODEL||'["deepseek-account","deepseek-flash"]'):undefined,
           signal:AbortSignal.timeout(60000), event(){}}, {probe:true});
         ({models,model,efforts=[]} = info);
-        source = 'ACP 会话公布';
+        source = ['kimi','opencode'].includes(id)
+          ? p.name + (info.agent?.version ? ' ' + info.agent.version : '') + ' · ACP 会话公布，未验证额度'
+          : 'ACP 会话公布';
       } finally { await rmdir(cwd).catch(()=>{}); }
     }
     if (!models?.length || !models.includes(model)) throw Error('客户端没有公布可选模型或该模型已下线');
@@ -153,24 +136,9 @@ export async function providers() {
     validate(spec);
     const {id,model,effort}=spec;
     if (id!=='local') return resident({provider:registry.get(id),model,effort,onSession,sourceFiles,onUsage,
+      onDelta:opts?.onDelta,onProgress:opts?.onProgress,
       textOnly:opts?.textOnly===true,timeoutMs:config.timeoutMs});
-    const history=[];
-    return {
-      async ask(prompt,signal){
-        if (!history.length) onSession('local');
-        const input={role:'user',content:prompt};
-        const data=await api('/chat/completions',AbortSignal.any([signal,AbortSignal.timeout(config.timeoutMs)]),{
-          model,stream:false,...(effort && {reasoning_effort:effort}),messages:[...history,input]
-        });
-        const answer=data.choices?.[0];
-        const text=answer?.message?.content;
-        if(answer?.finish_reason!=='stop'||typeof text!=='string'||!text.trim()||text.length>64000)
-          throw Error('本机模型未完整交付');
-        history.push(input,{role:'assistant',content:text});
-        return sourceFiles?text:scrub(text,64000);
-      },
-      async close(){history.length=0;}
-    };
+    return local.open(spec,{onSession,onUsage,sourceFiles,sourceDraft,scrub,onDelta:opts?.onDelta,timeoutMs:config.timeoutMs});
   }
   const runtime={list,probe,open,validate,scrub,client:id=>registry.get(id)};
   runtime.readQuota=createQuotaReader({client:runtime.client,launch});

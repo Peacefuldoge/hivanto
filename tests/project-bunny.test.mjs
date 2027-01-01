@@ -16,8 +16,41 @@ import {
   getProjectBriefing,
   getProjectBunny,
   scrubBriefingText,
+  watchNoticeCounts,
+  withWatchFlowers,
   STATUS_PRIORITY,
 } from '../host/project-bunny.mjs';
+
+test('bunny notices honor Watch mute and alert policies without leaking incidents',()=>{
+  const flags=watchNoticeCounts([
+    {health:'attention',muted:true},
+    {health:'attention',alerts:'important',incidents:[{code:'W07'}]},
+    {health:'attention',alerts:'completion',incidents:[{code:'W02',open:true,reason:'private'}]},
+    {health:'offline',alerts:'completion'},
+    {health:'offline',alerts:'important'},
+    {health:'decision',alerts:'important'},
+    {health:'decision',enabled:false},
+    {health:'done',alerts:'completion'},
+    {health:'normal'}, {health:'paused'}
+  ]);
+  assert.deepEqual(flags,{attention:1,decision:1,offline:1,done:1});
+});
+
+test('chat flowers match the current execution, omit incidents and do not mutate cached chats',()=>{
+  const root=join(process.env.HIVANTOJI_HOME,'flowers');
+  mkdirSync(root);
+  const db=connectWatch(root);
+  try{
+    db.prepare('INSERT INTO subscriptions VALUES(?,?,?,?,?,?,?,?,?)').run(
+      'batch','private-source','current',null,0,1,Date.now(),Date.now(),
+      JSON.stringify({health:'decision',incidents:[{code:'W03',reason:'private'}]}));
+    const chats=[{batches:[{id:'batch'}]}];
+    const show=executionId=>withWatchFlowers(root,chats,[{id:'batch',executionId}])[0].batches[0];
+    assert.deepEqual(show('current').watch,{enabled:true,health:'decision',tint:undefined,bunnyNotice:false});
+    assert.equal(show('past').watch,undefined);
+    assert.equal(chats[0].batches[0].watch,undefined);
+  }finally{db.close();}
+});
 
 test('Watch status priority ordering: error/disconnected > needs-decision > running > done > idle',()=>{
   assert.ok(STATUS_PRIORITY.error>STATUS_PRIORITY['needs-decision']);

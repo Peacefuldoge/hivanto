@@ -10,7 +10,7 @@ import {readTask} from '../desktop-history.mjs';
 import {marker,watchDirectory} from './pulse.mjs';
 import {dotInfo,share,setupDot,publish,discard,confirmDot} from './dot.mjs';
 import {digest} from './digest.mjs';
-import {allows,presets} from './preferences.mjs';
+import {allows,presets,allowsBunnyNotice} from './preferences.mjs';
 import {evaluate} from './rules.mjs';
 import {setup,enqueue,delivery,cancel,reconcile,channelId,hasPending,drain} from './notify.mjs';
 
@@ -46,9 +46,11 @@ function project(db,row,now=Date.now(),details=false){
   if(!row)return;
   const {health,incidents,policy,tint}=JSON.parse(row.snapshot);
   const dot=dotInfo(db,row,details);
-  return {enabled:true,tint,alerts:policy||'all',...(dot?{dot}:{}),health:row.active&&now-row.checked>45000?'offline':health,
+  const watch={enabled:true,tint,alerts:policy||'all',...(dot?{dot}:{}),health:row.active&&now-row.checked>45000?'offline':health,
     checkedAt:row.checked,muted:!!row.muted,active:!!row.active,incidents,
     ...(row.channel?{delivery:delivery(db,row.id)}:{})};
+  watch.bunnyNotice=allowsBunnyNotice(watch);
+  return watch;
 }
 
 // No creation or recovery on the read path. Watch faults cannot fail a panel refresh.

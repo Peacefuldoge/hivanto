@@ -76,18 +76,31 @@
 <button id="shade" aria-label="收起导航" hidden></button>
 <main>
   <section id="workspaceView" hidden>
+    <section class="studio" aria-labelledby="studioTitle">
+      <div class="signal-art" aria-hidden="true"></div>
+      <div class="signal-label"><i></i> Hivantoji <span>AI</span></div>
+      <h2 id="studioTitle">今天想一起做什么？</h2>
+      <p id="workspaceSubtitle">告诉万朵叽你的目标，先从一次对话开始。</p>
+      <form id="quickForm">
+        <textarea id="quickGoal" rows="2" maxlength="1200" aria-label="共同目标" placeholder="例如，帮我比较两种方案，列出下一步…" required></textarea>
+        <div class="quick-tools">
+          <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3zM3 12h18"/></svg>
+          <select id="quickProject" aria-label="工作空间" translate="no"><option value="">新建自由空间</option></select>
+          <select id="quickClient" aria-label="主控"></select>
+          <button id="quickSend" type="submit">开始对话<svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+        </div>
+      </form>
+      <output id="quickStatus" role="status">仅发送上面的文字给所选模型，可能产生费用。</output>
+    </section>
     <div class="intro hub-ws-intro">
-      <div><h2>总控工作台</h2><p id="workspaceSubtitle">选择项目、分组或自由空间，查看对话和协作进度。</p></div>
-      <div class="hub-top-actions">
-        <button id="wsRefreshQuotas" type="button">刷新额度</button>
-        <button id="wsOpenSources" type="button">外部只读源</button>
-      </div>
+      <h2>项目与空间</h2>
+      <div class="hub-top-actions"><button id="wsOpenSources" type="button">外部只读源</button></div>
     </div>
     <div id="pendingDecisionsBar" class="hub-banner hub-banner-warn" hidden></div>
     <div id="groupSuggestionsBanner" class="hub-banner hub-banner-info" hidden></div>
     <div id="workspaceCards" class="hub-card-grid"></div>
     <section id="quotaSummaryCard" class="hub-quota-card">
-      <div class="heading"><h3>账户额度摘要</h3><small id="quotaUpdatedAt"></small></div>
+      <div class="heading"><h3>账户额度摘要</h3><small id="quotaUpdatedAt"></small><button id="wsRefreshQuotas" type="button">刷新额度</button></div>
       <div id="quotaGrid" class="hub-quota-grid"></div>
     </section>
   </section>
@@ -151,7 +164,8 @@
           </div>
         </div>
         <div class="chat-reply-row">
-          <textarea id="chatReplyInput" rows="2" maxlength="16000" placeholder="继续向主控发消息或追问…"></textarea>
+          <textarea id="chatReplyInput" rows="2" maxlength="16000" placeholder="发消息，或输入「嗨万朵叽」发起协作…"></textarea>
+          <button id="stopLocalReply" type="button" hidden>停止回复</button>
           <button id="chatReplySend" type="submit">发送</button>
         </div>
         <output id="chatReplyStatus" role="status"></output>
@@ -274,16 +288,26 @@
 </dialog>
 <dialog id="create" aria-labelledby="createTitle">
   <div class="drawerHead"><h2 id="createTitle">新建协作</h2><button data-close aria-label="关闭">×</button></div>
-  <label id="watchOption" hidden>
-    <input type="checkbox" id="autoWatch" checked>
-    <span>自动开启监控</span><small>仅本机巡检，按对话记住</small>
-  </label>
   <details id="codePlan" hidden open>
     <summary>代码交付 · 目标与授权范围</summary>
     <p id="scope"></p>
     <button id="develop">在独立分支开发并验收</button>
   </details>
   <fieldset>
+    <label for="goal">共同目标</label>
+    <textarea id="goal" rows="3" maxlength="1200" placeholder="例如，分别估算和复核两种方案的成本，直接交换假设，再汇总差异。"></textarea>
+    <div class="row quick-lead"><label for="primaryClient">主控</label><select id="primaryClient"></select></div>
+    <div class="quick-modes" role="group" aria-label="运行模式">
+      <button type="button" data-mode="solo">直接回答</button>
+      <button type="button" data-mode="homogeneous">多人复核</button>
+      <button type="button" data-mode="federated">跨模型协作</button>
+    </div>
+    <p id="simpleHint"></p>
+    <details id="advancedTeam"><summary>调整团队、模型和权限</summary>
+      <label id="watchOption" hidden>
+    <input type="checkbox" id="autoWatch" checked>
+    <span>自动开启监控</span><small>仅本机巡检，按对话记住</small>
+  </label>
     <div class="row" id="conversationRow" hidden>
       <label for="conversation">工作台对话</label>
       <select id="conversation" translate="no"></select>
@@ -302,8 +326,6 @@
       <label>子成员上限 <input id="nativeLimit" type="number" min="1" max="8" value="2"></label>
       <label><input id="nativeNested" type="checkbox"> 嵌套委派</label>
     </div>
-    <label for="goal">共同目标</label>
-    <textarea id="goal" rows="3" maxlength="1200" placeholder="例如，分别估算和复核两种方案的成本，直接交换假设，再汇总差异。"></textarea>
     <details id="executionOptions"><summary>执行护栏与人工决策</summary>
       <label><input type="checkbox" id="decisions" checked> 派发前确认（分工、模型与思考强度），允许成员提出两案</label>
       <p>留空沿用默认。Token 按客户端已报告用量熔断，可能延迟或缺失。原生观察不适用。</p>
@@ -314,7 +336,8 @@
     </details>
     <div id="team"></div>
     <div id="memberControls"><div class="row"><button id="add">＋ 添加成员</button><button id="remove">移除末位</button></div></div>
-    <p>仅文字任务。任务与消息保存在本机，调用可能产生费用。配置在下批生效。</p>
+    </details>
+    <p id="taskNotice">仅文字任务。任务与消息保存在本机，调用可能产生费用。配置在下批生效。</p>
     <button id="start">开始协作</button>
   </fieldset>
 </dialog>
@@ -409,6 +432,7 @@
   <section class="bunny-narrative-box">
     <div class="row">
       <strong>按需阶段汇报</strong>
+      <select id="narrativeClient" aria-label="主控"></select>
       <button id="generateNarrativeBtn" type="button">生成阶段汇报</button>
     </div>
     <small>默认简报完全 0 Token 实时拼装。仅在您显式点击上方按钮时调用所选本机客户端生成自然语言阶段总结。</small>
@@ -420,23 +444,21 @@
   <div class="create-project-body">
     <section class="create-card">
       <h3>新建自由空间</h3>
-      <div class="row"><input id="newSpaceNameInput" maxlength="80" placeholder="例如：架构草稿空间"><button id="createSpaceBtn" type="button">创建空间</button></div>
+      <div class="row"><input id="newSpaceNameInput" maxlength="80" placeholder="空间名称（可选）"><button id="createSpaceBtn" type="button">创建空间</button></div>
     </section>
-    <section class="create-card">
-      <h3>打开本地文件夹 / 导入 Git 仓库</h3>
+    <details class="create-card"><summary>打开本地文件夹 / 导入 Git 仓库</summary>
       <input id="importProjectPathInput" placeholder="输入本机项目绝对路径，如 C:\Work\my-app">
       <div class="row">
         <button id="openFolderBtn" type="button">授权文件夹</button>
         <button id="importGitBtn" type="button">导入 Git 仓库</button>
       </div>
-    </section>
-    <section class="create-card">
-      <h3>新建组</h3>
+    </details>
+    <details class="create-card"><summary>新建组</summary>
       <small class="create-card-desc">把多个关联项目与自由空间归到同一课题下统一看盘与只读检索，不改动本地文件，也不放宽写入权限。</small>
       <input id="newGroupNameInput" maxlength="80" placeholder="组名称，如：支付平台全栈">
       <div id="newGroupMembersList" class="group-members-pick"></div>
       <button id="createGroupBtn" type="button">创建组</button>
-    </section>
+    </details>
     <output id="projectCreateStatus" role="status"></output>
   </div>
 </dialog>

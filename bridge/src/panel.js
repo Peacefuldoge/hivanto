@@ -66,7 +66,7 @@ export function panelState({ tasks, demo, recent = 12 }) {
             : task.provider === 'antigravity'
               ? 'Antigravity'
               : task.provider
-                ? 'ACP'
+                ? task.provider === 'kimi' ? 'Kimi Code' : task.provider === 'opencode' ? 'OpenCode' : 'ACP'
                 : '任务组';
         agents[who] = {
           role,

@@ -49,6 +49,8 @@ try{
   await page.locator('#language').waitFor();
   assert.equal(await frame.locator('#language').isVisible(),false);
   await page.click('#newTeam');
+  await page.click('[data-mode=homogeneous]');
+  await page.locator('#advancedTeam > summary').click();
   await page.fill('#goal','检查工作树');
   await page.locator('#team input').nth(1).fill('主控');
   await page.keyboard.press('Escape');

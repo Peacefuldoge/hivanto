@@ -18,6 +18,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {promisify} from 'node:util';
 import {zstdDecompress} from 'node:zlib';
 import {desktopHistory, workspaceHistory} from './desktop-history.mjs';
+import {clientSessions} from './client-history.mjs';
 import {load} from './providers.mjs';
 import {isWorkspaceSession, projectId, sessionKey} from './sessions.mjs';
 
@@ -26,7 +27,7 @@ const {scrub} = await load('process');
 const decompress = promisify(zstdDecompress);
 
 const UUID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const NATIVE_SESSION_RE = /^(codex|antigravity|deepseek|workbuddy):[a-f0-9]{24}$/;
+const NATIVE_SESSION_RE = /^(codex|antigravity|deepseek|workbuddy|kimi|opencode):[a-f0-9]{24}$/;
 const SAFE_SEGMENT_RE = /^[a-zA-Z0-9_.:-]{1,128}$/;
 const DSH_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -37,13 +38,15 @@ const DEFAULT_LIMIT = 200;
 const MAX_PROMPT_LENGTH = 16000;
 const MAX_REPLY_LENGTH = 64000;
 
-export const KNOWN_LEADS = Object.freeze(['codex', 'antigravity', 'deepseek', 'workbuddy']);
+export const KNOWN_LEADS = Object.freeze(['codex', 'antigravity', 'deepseek', 'workbuddy', 'kimi', 'opencode', 'local']);
 
 const LEAD_LABELS = Object.freeze({
   codex: 'Codex',
   antigravity: 'Antigravity',
   deepseek: 'DeepSeek Harness',
   workbuddy: 'WorkBuddy',
+  kimi: 'Kimi Code',
+  opencode: 'OpenCode',
   local: '本机模型',
   unknown: '未知主控'
 });
@@ -58,6 +61,12 @@ const LEAD_ALIASES = Object.freeze({
   dsh: 'deepseek',
   workbuddy: 'workbuddy',
   codebuddy: 'workbuddy',
+  kimi: 'kimi',
+  'kimi-code': 'kimi',
+  opencode: 'opencode',
+  'open-code': 'opencode',
+  vllm: 'local',
+  ollama: 'local',
   local: 'local'
 });
 
@@ -458,6 +467,8 @@ export function appendCliChatMessage({root, chatId, role, text, time = Date.now(
     text: redactText(text, role === 'assistant' ? MAX_REPLY_LENGTH : MAX_PROMPT_LENGTH),
     time: Number.isFinite(time) ? time : Date.now(),
     ...(meta.batchId ? {batchId: meta.batchId} : {}),
+    ...(meta.lead && normalizeLead(meta.lead) !== 'unknown' ? {lead: normalizeLead(meta.lead)} : {}),
+    ...(typeof meta.model === 'string' && meta.model ? {model: redactText(meta.model, 160)} : {}),
     ...(meta.continuedFromNative ? {continuedFromNative: true} : {}),
     ...(meta.handoverSummary ? {handoverSummary: redactText(meta.handoverSummary, 2000)} : {})
   };
@@ -492,6 +503,8 @@ function readCliStoreMessages({root, chatId, storeDir, transcriptFile}) {
         source: 'cli-store',
         redacted: true,
         ...(row.batchId ? {batchId: row.batchId} : {}),
+        ...(row.lead && normalizeLead(row.lead) !== 'unknown' ? {lead: normalizeLead(row.lead)} : {}),
+        ...(typeof row.model === 'string' && row.model ? {model: redactText(row.model, 160)} : {}),
         ...(row.continuedFromNative ? {continuedFromNative: true} : {}),
         ...(row.handoverSummary ? {handoverSummary: redactText(row.handoverSummary, 2000)} : {})
       });
@@ -1062,6 +1075,24 @@ export async function readChatStream({
       result = await readAntigravityTranscript({chatId, nativeSessionId, homes});
     } else if (resolvedLead === 'deepseek') {
       result = await readDeepSeekTranscript({root, chatId, nativeSessionId, homes});
+    } else if (resolvedLead === 'kimi' || resolvedLead === 'opencode') {
+      const filter = key => sessionKey(resolvedLead, key) === chatId;
+      for (const row of clientSessions({root, lead: resolvedLead, home: homes?.[resolvedLead], filter,
+        sessionId: nativeSessionId, messages: true})) {
+        result.found = true;
+        result.nativeId = row.id;
+        for (const {role, text, time} of row.messages) {
+          result.messages.push({kind: 'message', id: resolvedLead + '-' + result.messages.length,
+            role, text: redactText(text), time, source: 'native-' + resolvedLead, redacted: true});
+        }
+        for (const {tool, data, time} of row.receipts) {
+          if (tool === 'swarm_start' && data.lead === resolvedLead && UUID_RE.test(data.id) &&
+              typeof data.project === 'string' && isAbsolute(data.project) && !relative(root, data.project)) {
+            result.batchAnchors.set(data.id, time);
+          }
+        }
+        break;
+      }
     } else if (resolvedLead === 'workbuddy') {
       warning = 'WorkBuddy 原生会话日志暂不支持只读解析，仅展示 Hivantoji 批次和页内回复';
     } else {

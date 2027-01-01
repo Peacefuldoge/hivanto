@@ -1,3 +1,4 @@
+import {clientEnvironment} from './local-model.mjs';
 import {fork,spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,realpathSync,renameSync,statSync,unlinkSync,writeFileSync} from 'node:fs';
@@ -10,9 +11,10 @@ import {parseArgs} from 'node:util';
 import {projectId} from './sessions.mjs';
 import {installation,lease} from './update-install.mjs';
 
+const preview=/^v\d+\.\d+\.\d+$/.test(process.env.HIVANTOJI_PREVIEW)?'-'+process.env.HIVANTOJI_PREVIEW:'';
 const directory=()=>join(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'),'workspaces');
-const prefix=root=>join(directory(),projectId([installation,root,process.env.SWARM_DB?resolve(process.env.SWARM_DB):''].join('\0')));
-const hubPrefix=()=>join(directory(),'hub-'+projectId([installation,'__hub__',process.env.SWARM_DB?resolve(process.env.SWARM_DB):''].join('\0')));
+const prefix=root=>join(directory(),projectId([installation+preview,root,process.env.SWARM_DB?resolve(process.env.SWARM_DB):''].join('\0')));
+const hubPrefix=()=>join(directory(),'hub-'+projectId([installation+preview,'__hub__',process.env.SWARM_DB?resolve(process.env.SWARM_DB):''].join('\0')));
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const projectKeyRe=/^[a-f0-9]{24}$/;
 const loopback=/^http:\/\/127\.0\.0\.1:\d{1,5}\/[a-f0-9]{48}\/$/;
@@ -21,7 +23,7 @@ const hubUnavailable='无法启动统一工作台，请检查本机安装。';
 const idle=5*60*1000;
 
 export function workspaceUrl(base,{id,session,view}){
-  if(!loopback.test(base)||id&&!uuid.test(id)||session&&!/^(codex|antigravity|deepseek|workbuddy):[a-f0-9]{24}$/.test(session)||
+  if(!loopback.test(base)||id&&!uuid.test(id)||session&&!/^(codex|antigravity|deepseek|workbuddy|kimi|opencode):[a-f0-9]{24}$/.test(session)||
       id&&session||view&&!['overview','current','delivery'].includes(view))
     throw Error('项目协作空间的视图或批次无效');
   const url=new URL(base);
@@ -77,7 +79,7 @@ export function findAppBrowser(env=process.env,platform=process.platform,exists=
 // startup show flag to GUI programs, including a cold Edge/Chrome process.
 function launchProcess(file,args,detached=false){
   return new Promise((resolve,reject)=>{
-    const child=spawn(file,args,{stdio:'ignore',windowsHide:false,shell:false,detached});
+    const child=spawn(file,args,{env:clientEnvironment(),stdio:'ignore',windowsHide:false,shell:false,detached});
     // Some handlers remain alive for the entire browser session. Settle once
     // so a later browser exit cannot trigger a second window.
     const timer=setTimeout(()=>{child.unref();resolve();},detached?1500:3000);

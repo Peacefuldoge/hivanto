@@ -5,6 +5,7 @@ import { launch, scrub } from './process.js';
 import { observeMember } from './members.js';
 import { acpUsage } from './usage.js';
 import { version } from './config.js';
+import { acpLaunch } from './acp-clients.js';
 
 const cancelled = { outcome: { outcome: 'cancelled' } };
 const TITLE_PREVIEW_LIMIT = 300;
@@ -46,7 +47,8 @@ export async function permission(ctx, { params, signal }) {
       truncated: title.truncated || detail.truncated,
       canAllow,
     },
-    signal
+    signal,
+    ctx.native && ctx.provider?.id === 'opencode' ? toolCall : undefined
   );
   if (ctx.signal?.aborted || signal?.aborted) return cancelled;
   const option = canAllow && allowed ? yes : no;
@@ -54,7 +56,19 @@ export async function permission(ctx, { params, signal }) {
 }
 
 function observe(ctx, state, u) {
+  // OpenCode multiplexes child updates onto the lead's session. Never mix
+  // their replies, usage, private tool calls or config into the lead's turn.
+  const child = u._meta?.['opencode/child-session'];
+  if (ctx.provider.id === 'opencode' && child) {
+    ctx.onChild?.(child);
+    return;
+  }
   switch (u.sessionUpdate) {
+    case 'session_info_update': {
+      const retry = u._meta?.['opencode/retry'];
+      if (Number.isInteger(retry?.attempt)) ctx.event('progress', 'OpenCode 重试 · ' + retry.attempt);
+      break;
+    }
     case 'usage_update':
       if (state.receiving) state.usage?.update(u);
       break;
@@ -63,7 +77,11 @@ function observe(ctx, state, u) {
       state.ready();
       break;
     case 'agent_message_chunk':
-      if (state.receiving && u.content.type === 'text') ctx.write(u.content.text);
+      if (state.receiving && u.content.type === 'text') {
+        if (u.messageId && state.messageId && u.messageId !== state.messageId) ctx.write('\n');
+        if (u.messageId) state.messageId = u.messageId;
+        ctx.write(u.content.text);
+      }
       break;
     case 'tool_call':
     case 'tool_call_update': {
@@ -99,12 +117,22 @@ async function select(agent, sessionId, option, value) {
 
 // A fresh stdio process for each leaf prevents session IDs and cancellation crossing jobs.
 export async function runAcp(ctx, { probe = false } = {}) {
-  const { provider, signal, cwd } = ctx;
+  const { signal } = ctx;
   signal.throwIfAborted();
-  const child = launch(provider.command, provider.args, cwd, { electronNode:provider.electronNode });
+  const spec = await acpLaunch(ctx, probe);
+  try {
+    signal.throwIfAborted();
+    return await exchange(ctx, probe, spec);
+  } finally { await spec.cleanup?.(); }
+}
+
+async function exchange(ctx, probe, { args, envPatch }) {
+  const { provider, signal, cwd } = ctx;
+  const managed = ['kimi', 'opencode'].includes(provider.id);
+  const child = launch(provider.command, args, cwd, { electronNode:provider.electronNode, envPatch });
   const { proc } = child;
   let sid,
-    canClose = false,
+    endSession,
     cancelSent;
   const state = { tools: new Map(), receiving: false, commands: [] };
   const commandsReady = new Promise((resolve) => {
@@ -144,7 +172,8 @@ export async function runAcp(ctx, { probe = false } = {}) {
     });
     if (hello.protocolVersion !== PROTOCOL_VERSION)
       throw new Error('不兼容的 ACP 版本 ' + hello.protocolVersion);
-    canClose = !!hello.agentCapabilities?.sessionCapabilities?.close;
+    const caps = hello.agentCapabilities?.sessionCapabilities;
+    endSession = probe && managed && caps?.delete ? 'session/delete' : caps?.close ? 'session/close' : null;
     ctx.event('progress', 'ACP 已连接 · ' + (hello.agentInfo?.name || provider.name));
     signal.throwIfAborted();
     const session = await agent.request('session/new', { cwd, mcpServers: ctx.mcpServers ?? [] });
@@ -152,8 +181,10 @@ export async function runAcp(ctx, { probe = false } = {}) {
     const options = session.configOptions || [];
     const model = options.find((o) => o.category === 'model' || o.id === 'model');
     const mode = options.find((o) => o.category === 'mode' || o.id === 'mode');
-    if (ctx.swarm || probe)
+    if (ctx.swarm || (probe && !managed))
       await Promise.race([commandsReady, sleep(3000, undefined, { signal, ref: false })]);
+    if (!probe && provider.id === 'kimi' && ['auto', 'yolo'].includes(mode?.currentValue))
+      await select(agent, sid, mode, 'default');
     if (!probe && provider.id === 'antigravity') {
       // Use the vendor's sandbox and decision policy. Any remaining ACP
       // requests still require a human decision on the dashboard.
@@ -187,13 +218,16 @@ export async function runAcp(ctx, { probe = false } = {}) {
         modes: mode?.options?.flatMap((o) => o.options || [o]).map((o) => o.value),
       };
     ctx.session(sid, ctx.model || model?.currentValue);
-    if (ctx.onUsage) state.usage = acpUsage(provider.id, cwd, sid, ctx.onUsage);
+    if (ctx.onUsage) state.usage = acpUsage(provider.id, cwd, sid, ctx.onUsage, ctx.native?.usage);
     if (ctx.swarm && !state.commands.includes('swarm'))
       throw new Error('当前 Antigravity 会话没有公布 /swarm。请检查版本、账户和组织设置。');
     let text = ctx.swarm ? '/swarm ' + ctx.prompt : ctx.prompt;
     state.receiving = true;
     do {
       signal.throwIfAborted();
+      if (managed && text.trimStart().startsWith('/'))
+        throw new Error('请使用普通任务文本，禁止将斜杠命令作为任务发送');
+      state.messageId = undefined;
       const res = await agent.request('session/prompt', { sessionId: sid, prompt: [{ type: 'text', text }] });
       if (state.usage) await state.usage.finish(res);
       if (res.stopReason !== 'end_turn') throw new Error('ACP 回合未完成 · ' + res.stopReason);
@@ -216,19 +250,22 @@ export async function runAcp(ctx, { probe = false } = {}) {
     } while (text);
   } catch (err) {
     if (signal.aborted) throw signal.reason;
-    if (err.code === -32000 || /authentication required/i.test(err.message))
+    if (err.code === -32000 || /authentication required/i.test(err.message)) {
+      if (provider.id === 'kimi') throw new Error('Kimi Code 需要登录，请在本机执行 kimi login 后重试');
+      if (provider.id === 'opencode') throw new Error('OpenCode 需要登录，请在本机执行 opencode auth login 后重试');
       throw new Error(
         provider.id === 'antigravity'
           ? 'Antigravity 需要登录，请在本机执行 agy login 后重试'
           : 'ACP 智能体需要登录'
       );
+    }
     if (!proc.pid) throw new Error('无法启动 ' + provider.name + '，请检查可执行文件及访问权限');
     throw err;
   } finally {
     if (cancelSent) await cancelSent;
-    if (sid && canClose && !signal.aborted && !conn.signal.aborted) {
+    if (sid && endSession && !signal.aborted && !conn.signal.aborted) {
       await Promise.race([
-        agent.request('session/close', { sessionId: sid }).catch(() => {}),
+        agent.request(endSession, { sessionId: sid }).catch(() => {}),
         sleep(1200, undefined, { ref: false }),
       ]);
     }

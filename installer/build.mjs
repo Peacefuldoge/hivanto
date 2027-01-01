@@ -6,7 +6,9 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
-const {version}=JSON.parse(readFileSync('package.json'));
+const preview=process.argv.includes('--local-preview');
+const version=preview?'2.8.0':JSON.parse(readFileSync('package.json')).version;
+const output=preview?'dist/Hivantoji-Preview.exe':'dist/Hivantoji-Setup.exe';
 if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Expected a stable release version');
 const compiler=join(process.env.SystemRoot,'Microsoft.NET/Framework64/v4.0.30319/csc.exe');
 const executablePath=[process.env.CHROMIUM_EXECUTABLE,
@@ -46,5 +48,5 @@ writeFileSync('dist/Version.cs','[assembly: System.Reflection.AssemblyVersion("'
 execFileSync(compiler,['/nologo','/codepage:65001','/target:winexe','/platform:anycpu','/optimize+',
   '/reference:System.Web.Extensions.dll','/reference:Microsoft.CSharp.dll','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/win32icon:'+resolve('dist/hivantoji.ico'),
   '/resource:'+resolve('dist/hero.png')+',hero.png','/resource:'+resolve('dist/hivantoji.ico')+',app.ico',
-  '/out:'+resolve('dist/Hivantoji-Setup.exe'),resolve('dist/Version.cs'),resolve('installer/Setup.cs'),resolve('installer/Home.cs')],{stdio:'inherit'});
-console.log('Built dist/Hivantoji-Setup.exe v'+version);
+  ...(preview?['/define:LOCAL_PREVIEW']:[]),'/out:'+resolve(output),resolve('dist/Version.cs'),resolve('installer/Setup.cs'),resolve('installer/Home.cs')],{stdio:'inherit'});
+console.log('Built '+output+' v'+version);

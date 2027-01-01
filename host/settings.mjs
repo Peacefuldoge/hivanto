@@ -5,10 +5,13 @@ import {homedir} from 'node:os';
 import {dirname,isAbsolute,join,resolve} from 'node:path';
 import {existsSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
+import {kimiHome} from './client-history.mjs';
 
 export const settingsPath=join(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'),'config.json');
-const clients=['codex','antigravity','deepseek','workbuddy'];
+export const clients=Object.freeze(['codex','antigravity','deepseek','workbuddy','kimi','opencode']);
+const openCodeHome=()=>join(process.env.XDG_CONFIG_HOME||join(homedir(),'.config'),'opencode');
 const envKeys=new Set(['SWARM_AGY','SWARM_CODEX','SWARM_DSH_BIN','SWARM_DSH_MODEL','SWARM_WORKBUDDY','WORKBUDDY_HOME','HIVANTOJI_PHONE_CERT','HIVANTOJI_PHONE_KEY','HIVANTOJI_PHONE_HOST','SWARM_LOCAL_URL',
+  'SWARM_KIMI','KIMI_CODE_HOME','SWARM_OPENCODE','XDG_CONFIG_HOME','XDG_DATA_HOME','SWARM_LOCAL_MODEL',
   'SWARM_LOCAL_EFFORTS','SWARM_BRIDGE_CONFIG','SWARM_PYTHON','SWARM_CARGO','SWARM_TEST_TMPDIR','SWARM_DB']);
 const keys=['clients','allowDirs','scope','maxMembers','autoOpen','env','sources'];
 const strings=a=>Array.isArray(a)&&a.length>0&&a.every(s=>typeof s==='string'&&s.trim());
@@ -132,7 +135,7 @@ function installSkill(name='hivantoji',base=process.env.CODEX_HOME||join(homedir
 
 export async function configure(prev,args,refresh=false,failures){
   const {values:v}=parseArgs({args,options:{
-    client:{type:'string',multiple:true},'allow-dir':{type:'string',multiple:true},
+    client:{type:'string',multiple:true},'add-client':{type:'string',multiple:true},'allow-dir':{type:'string',multiple:true},
     scope:{type:'string',multiple:true},'max-members':{type:'string'},
     'dry-run':{type:'boolean'},'no-open':{type:'boolean'},open:{type:'boolean'}
   }});
@@ -141,7 +144,10 @@ export async function configure(prev,args,refresh=false,failures){
   const {binding}=await import('./native.mjs');
   const {launch}=await import('./chat.mjs');
   const rt=await providers();
-  const selected=v.client||prev.clients||clients.filter(id=>rt.client(id)?.available||(id==='workbuddy'&&rt.client(id)?.desktop));
+  const additions=v['add-client'];
+  if(additions&&Object.keys(v).some(k=>!['add-client','dry-run'].includes(k)))
+    throw Error('--add-client 仅追加客户端，不能同时改变原有授权或配置');
+  const selected=additions?[...(prev.clients||[]),...additions]:v.client||prev.clients||clients.filter(id=>rt.client(id)?.available||(id==='workbuddy'&&rt.client(id)?.desktop));
   if(!selected.length)throw Error('未检测到客户端。请先运行 hivantoji doctor');
   const config=validate({
     clients:[...new Set(selected)],
@@ -154,14 +160,27 @@ export async function configure(prev,args,refresh=false,failures){
   const flags=['--projects',...config.allowDirs.flatMap(p=>['--allow-dir',p]),...config.scope.flatMap(p=>['--scope',p]),
     '--max-members',String(config.maxMembers),...(config.autoOpen?[]:['--no-open'])];
   for(const id of config.clients){
+    if(additions&&!additions.includes(id))continue;
     binding([id,...flags]);
     if(!failures&&!v['dry-run']&&!rt.client(id)?.available&&!(id==='workbuddy'&&rt.client(id)?.desktop))throw Error('客户端不可用 · '+id);
   }
   if(v['dry-run'])return console.log(JSON.stringify({file:settingsPath,...config},null,2));
-  if(!refresh)save(settingsPath,JSON.stringify(config,null,2)+'\n');
+  if(!refresh&&!additions)save(settingsPath,JSON.stringify(config,null,2)+'\n');
   console.log('Hivantoji · '+settingsPath);
   for(const id of config.clients){
     try{
+      if(additions&&!additions.includes(id)){
+        // Refresh existing managed skills without re-registering unrelated
+        // MCP servers or creating skills in another client's profile.
+        const base={codex:process.env.CODEX_HOME||join(homedir(),'.codex'),
+          workbuddy:process.env.WORKBUDDY_HOME||join(homedir(),'.workbuddy'),
+          kimi:kimiHome(),opencode:openCodeHome()}[id];
+        if(base)for(const name of id==='codex'?['hivantoji','hivantoji-watch-dot']:['hivantoji']){
+          const file=join(base,'skills',name,'SKILL.md');
+          if(existsSync(file)&&readFileSync(file,'utf8').includes('<!-- managed by hivantoji init -->'))installSkill(name,base);
+        }
+        continue;
+      }
       await launch([id,'--register',...flags]);
       if(id==='codex'){
         installSkill();
@@ -171,6 +190,7 @@ export async function configure(prev,args,refresh=false,failures){
       if(id==='workbuddy'){
         installSkill('hivantoji',process.env.WORKBUDDY_HOME||join(homedir(),'.workbuddy'));
       }
+      if(id==='kimi'||id==='opencode')installSkill('hivantoji',id==='kimi'?kimiHome():openCodeHome());
       console.log(id+' · 已注册 hivantoji');
     }catch(e){
       if(!failures)throw e;
@@ -178,6 +198,7 @@ export async function configure(prev,args,refresh=false,failures){
       console.error(id+' · '+e.message);
     }
   }
+  if(!refresh&&additions)save(settingsPath,JSON.stringify(config,null,2)+'\n');
 }
 
 export async function doctor(config,version){
@@ -189,7 +210,15 @@ export async function doctor(config,version){
   for(const id of clients){
     const client=rt.client(id);
     const status=client?.available?'已检测到':(id==='workbuddy'&&client?.desktop?'已检测到桌面端（缺少 codebuddy CLI）':'未检测到');
-    console.log(id+' · '+status+(config.clients?.includes(id)?' · 配置中':''));
+    let details='';
+    if((id==='kimi'||id==='opencode')&&(client?.available||config.clients?.includes(id))){
+      const home=id==='kimi'?kimiHome():openCodeHome();
+      const files=id==='kimi'?['mcp.json']:['opencode.json','opencode.jsonc'];
+      const file=files.find(name=>existsSync(join(home,name)));
+      const skill=existsSync(join(home,'skills','hivantoji','SKILL.md'));
+      details=' · '+(file?'配置文件 '+join(home,file):'缺少配置文件')+' · '+(skill?'已安装唤醒技能':'缺少唤醒技能');
+    }
+    console.log(id+' · '+status+(config.clients?.includes(id)?' · 配置中':'')+details);
   }
   try{
     execFileSync('gh',['--version'],{stdio:'ignore',windowsHide:true,timeout:4000});
@@ -204,4 +233,10 @@ export async function doctor(config,version){
   if(!connected.length)console.log('尚无可核验的 MCP 连接。');
   console.log('若客户端看不到 swarm_workspace，请等任务结束后重新连接 MCP。');
   console.log('本地模型接口已支持。客户端检测不验证登录或额度。');
+  try{
+    const {model,source}=await rt.probe('local');
+    console.log('local · '+source+' · '+rt.scrub(model,90));
+  }catch(e){
+    console.log('local · '+rt.scrub(e.message,200));
+  }
 }

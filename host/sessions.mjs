@@ -7,7 +7,7 @@ import {discoverSession} from './session-discovery.mjs';
 
 const hash=value=>createHash('sha256').update(value).digest('hex').slice(0,24);
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
-const validSession=/^(codex|antigravity|deepseek|workbuddy):[a-f0-9]{24}$/;
+const validSession=/^(codex|antigravity|deepseek|workbuddy|kimi|opencode):[a-f0-9]{24}$/;
 export const sessionKey=(lead,native)=>lead+':'+hash(native);
 export const projectId=root=>hash(process.platform==='win32'?root.toLowerCase():root);
 

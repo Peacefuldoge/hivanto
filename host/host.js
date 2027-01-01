@@ -28,6 +28,14 @@ async function api(path,data){
   if(!r.ok) throw Error(body.error||'连接失败');
   return body;
 }
+// Share simultaneous model discovery for members of the same client. Each
+// member still opens an independent session after the configuration is ready.
+const probing=new Map();
+function detectClient(id,model){
+  const key=JSON.stringify([id,model]);
+  if(!probing.has(key))probing.set(key,api('probe',{id,model}).finally(()=>probing.delete(key)));
+  return probing.get(key);
+}
 function add(list,preferred,role){
   const box=document.querySelector('template').content.firstElementChild.cloneNode(true);
   const [client,model,effort]=box.querySelectorAll('select');
@@ -48,12 +56,13 @@ function add(list,preferred,role){
     model.disabled=effort.disabled=true;
     note.textContent='检测会读取模型列表，ACP 会建立空会话。';
   }
-  async function probe(requested=''){
+  async function probe(requested='',report=false){
+    if(!requested)pinned=false;
     clear();
     const ticket=generation;
     note.textContent='正在检测…';
     try{
-      const info=await api('probe',{id:client.value,model:requested});
+      const info=await detectClient(client.value,requested);
       if(ticket!==generation)return;
       model.replaceChildren(...info.models.map(x=>new Option(x,x)));
       model.value=info.model;
@@ -62,23 +71,38 @@ function add(list,preferred,role){
       effort.disabled=!info.efforts.length;
       note.textContent=info.source+' · '+info.models.length+' 个模型';
       ready=true;
-    }catch(e){ if(ticket===generation) note.textContent=e.message; }
+    }catch(e){
+      if(ticket===generation)note.textContent=e.message;
+      if(report)throw e;
+    }
   }
   clear();
-  client.onchange=()=>{clear();if(box===rows[0]?.box)configureMode();};
+  client.onchange=()=>{pinned=false;clear();configureMode();};
   model.onchange=()=>{pinned=true;probe(model.value);};
   effort.onchange=()=>{pinned=true;};
   box.querySelector('button').onclick=()=>probe();
   $('team').append(box);
-  rows.push({box,client,clear,read(){
+  rows.push({box,client,clear,async prepare(){
+    if(!ready)await probe('',true);
+  },read(){
     if(!ready)throw Error('请先检测每一行的模型');
     return {id:client.value,automatic:!pinned,model:model.value,effort:effort.value,role:input.dataset.defaultRole??input.value};
   }});
 }
 function configureMode(){
+  if(rows[0].client.value==='local'&&$('runMode').value==='native')$('runMode').value='solo';
   const mode=$('runMode').value;
   const single=mode==='solo'||mode==='native';
   const lead=rows[0].client.value;
+  $('primaryClient').value=lead;
+  $('runMode').querySelector('[value="native"]').disabled=lead==='local';
+  const noNested=['kimi','opencode'].includes(lead);
+  $('nativeNested').disabled=noNested;
+  if(noNested)$('nativeNested').checked=false;
+  for(const b of document.querySelectorAll('[data-mode]')){
+    b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+    b.disabled=b.dataset.mode==='federated'&&rows[0].client.options.length<2;
+  }
   $('memberControls').hidden=single;
   $('executionOptions').hidden=mode==='native';
   $('nativeOptions').hidden=mode!=='native';
@@ -96,6 +120,8 @@ function configureMode(){
       row.clear();
     }
   }
+  const names=rows.filter(r=>!r.box.hidden).map(r=>r.client.selectedOptions[0]?.text||'');
+  $('simpleHint').textContent=single?$('modeHelp').textContent:names.join(' · ');
   $('remove').disabled=rows.length<=2;
   $('add').disabled=rows.length>=9;
 }
@@ -411,29 +437,69 @@ async function init(){
       try{await api('code',{watch:watchChoice()});await view('');}catch(e){fail(e);}
     };
   }
-  const lead=await api('lead')||'deepseek';
-  const rest=['deepseek','antigravity','codex','workbuddy'].filter(k=>k!==lead);
+  const lead=await api('lead')||list.find(p=>p.id==='deepseek')?.id||list[0]?.id;
+  const rest=list.map(p=>p.id).filter(k=>k!==lead&&k!=='local');
   add(list,lead,'分工与汇总');
-  add(list,rest[0],'分析');
-  add(list,rest[1],'独立复核');
-  $('runMode').onchange=configureMode;
+  add(list,rest[0]||lead,'分析');
+  add(list,rest[1]||rest[0]||lead,'独立复核');
+  for(const id of ['primaryClient','quickClient','narrativeClient']){
+    for(const p of list)$(id).add(new Option(p.name,p.id));
+    $(id).value=lead||'';
+  }
+  if(list.some(p=>p.id==='local'))$('narrativeClient').value='local';
+  $('quickClient').onchange=()=>{$('narrativeClient').value=$('quickClient').value;};
+  $('primaryClient').onchange=()=>{
+    $('narrativeClient').value=$('primaryClient').value;
+    const client=rows[0].client;
+    client.value=$('primaryClient').value;
+    client.onchange();
+  };
+  $('runMode').value='solo';
+  $('runMode').onchange=()=>{
+    if($('runMode').value==='federated'&&rows.slice(1).every(r=>r.client.value===rows[0].client.value)){
+      const options=list.filter(p=>p.id!==rows[0].client.value&&p.id!=='local');
+      if(!options.length)$('advancedTeam').open=true;
+      if(options.length)rows.slice(1).forEach((row,i)=>{
+        row.client.value=options[i%options.length].id;
+        row.clear();
+      });
+    }
+    configureMode();
+  };
+  for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
+    $('runMode').value=b.dataset.mode;
+    $('runMode').onchange();
+  };
   configureMode();
-  $('add').onclick=()=>{if(rows.length<9)add(list,'local','补充验证');configureMode();};
+  $('add').onclick=()=>{if(rows.length<9)add(list,rows.at(-1).client.value,'补充验证');configureMode();};
   $('remove').onclick=()=>{if(rows.length>2)rows.pop().box.remove();configureMode();};
   $('start').onclick=async()=>{
     $('error').textContent='';
+    const button=$('start'),drawer=$('create'),fieldset=drawer.querySelector('fieldset');
+    const scope=workspace.scopePath('start');
     try{
+      const goal=wakeGoal($('goal').value)??$('goal').value.trim();
+      if(!goal){$('goal').focus();return;}
+      if(!rows[0].client.value)throw Error('请先连接一个客户端');
       const mode=$('runMode').value;
-      const team=rows.filter(r=>!r.box.hidden).map(r=>r.read());
+      fieldset.disabled=true;
+      button.textContent='正在检测…';
+      const active=rows.filter(r=>!r.box.hidden);
+      if(mode==='federated'&&active.every(r=>r.client.value===active[0].client.value))
+        throw Error('跨厂商协作需要至少两种客户端');
+      await Promise.all(active.map(r=>r.prepare()));
+      if(!drawer.open||scope!==workspace.scopePath('start'))return;
+      const team=active.map(r=>r.read());
       const grouped=!$('conversationRow').hidden;
       const limits=Object.fromEntries([...document.querySelectorAll('[data-limit]')].filter(e=>e.value).map(e=>[e.dataset.limit,Number(e.value)]));
-      const scope=workspace.scopePath('start');
-      const started=await api('start',{mode,team,...(mode==='native'?{}:{decisions:$('decisions').checked,limits}),goal:$('goal').value,watch:watchChoice(),
+      const started=await api('start',{mode,team,...(mode==='native'?{}:{decisions:$('decisions').checked,limits}),goal,watch:watchChoice(),
         ...(grouped?{conversation:$('conversation').value||'new'}:{}),...(mode==='native'?{
         maxMembers:Number($('nativeLimit').value),nested:$('nativeNested').checked
       }:{})});
       if(scope===workspace.scopePath('start'))await view(workspace.isHubView()?started.id:'');
-    }catch(e){fail(e);}
+    }catch(e){
+      if(drawer.open){$('advancedTeam').open=true;fail(e);}
+    }finally{fieldset.disabled=false;button.textContent=window.hivantojiLanguage.text('开始协作');}
   };
   $('history').onchange=()=>workspace.changeHistory($('history').value).catch(fail);
   $('showTrees').onclick=()=>{
@@ -562,7 +628,7 @@ async function updateView(route='update',body){
   try{
     const info=await api(route,body);
     $('updates').hidden=false;
-    $('release').textContent=info.current?'v'+info.current:'';
+    $('release').textContent=info.preview?info.preview+' dev':info.current?'v'+info.current:'';
     automatic.checked=info.auto;
     $('versionInfo').textContent=(info.current?'v'+info.current+' · ':'')+info.label;
     note.textContent=info.label+(info.auto?' · 自动更新已开启':' · 自动更新已关闭')+

@@ -16,11 +16,12 @@ const help=`Hivantoji ${version}
   project new | open DIR | import DIR   Open and authorize a workspace
   project list | remove DIR             Recent projects and access
   project init-git DIR --confirm        Initialize an authorized folder without staging files
-  init [--client codex|deepseek|antigravity] [--allow-dir DIR] [--scope DIR]
+  init [--client codex|deepseek|antigravity|workbuddy|kimi|opencode] [--allow-dir DIR] [--scope DIR]
        [--max-members 1..8] [--no-open | --open] [--dry-run]
   config                      Show shared desktop settings
   watch start|status|incidents|mute|unmute|stop|test [--root DIR] [--run UUID] [--webhook]
   watch alerts --run UUID --alerts all|important|completion
+  init --add-client CLIENT   Register an additional client and refresh managed wake skills
   watch dot-install           Install the local read-only Dot skill
   watch dot-enable|dot-disable --run UUID [--root DIR]
   watch dot-read --feed ID    Read only an explicitly shared summary

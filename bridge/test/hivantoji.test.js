@@ -52,7 +52,17 @@ test('Hivantoji MCP serves both tool families and isolates Bridge state by proje
     agents: { fixture: { name: 'Test', command: process.execPath, args: [join(home, 'test', 'fixtures', 'agent.mjs')] } },
   }));
   const first = join(dir,'first'), second = join(dir,'second');
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
+  let child;
+  // Windows keeps a live process's working directory locked. Release it even
+  // on assertion failure before the test attempts to remove the fixture.
+  t.after(async () => {
+    if (child && child.exitCode === null && child.signalCode === null) {
+      const stopped = once(child,'exit');
+      child.kill();
+      await stopped;
+    }
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  });
   for (const cwd of [first, second]) {
     mkdirSync(cwd);
     const run = (...args) => execFileSync(git, ['-c','core.hooksPath=',...args],
@@ -61,12 +71,11 @@ test('Hivantoji MCP serves both tool families and isolates Bridge state by proje
     run('-c','user.name=Test','-c','user.email=test@example.invalid',
       '-c','commit.gpgSign=false','commit','--allow-empty','-m','seed');
   }
-  const child = spawn(process.execPath, [
+  child = spawn(process.execPath, [
     join(home,'..','host','native.mjs'), 'codex', '--registered', '--unified',
     '--allow-dir', dir, '--max-members','2',
   ], { cwd: dir, env, stdio:'pipe', windowsHide:true });
   const exit = once(child, 'exit');
-  t.after(() => { if (child.exitCode === null) child.kill(); });
   let stderr = '', seq = 0;
   child.stderr.on('data', data => stderr += data);
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
@@ -115,7 +124,7 @@ test('Hivantoji MCP serves both tool families and isolates Bridge state by proje
   for (const tool of tools) assert.ok(tool.inputSchema.properties.project);
   const handoff = tools.find(t => t.name === 'swarm_handoff');
   assert.deepEqual(handoff.inputSchema.required, ['provider']);
-  assert.deepEqual(handoff.inputSchema.properties.provider.enum, ['codex', 'antigravity']);
+  assert.deepEqual(handoff.inputSchema.properties.provider.enum, ['codex', 'antigravity', 'kimi', 'opencode', 'local']);
   assert.equal(handoff.annotations.readOnlyHint, false);
   async function call(name, project, args = {}, error = false) {
     const result = await request('tools/call', { name, arguments: { project, ...args } });

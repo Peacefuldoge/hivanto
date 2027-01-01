@@ -1,3 +1,4 @@
+import {wakeGoal} from './wake.mjs';
 import {parseArgs} from 'node:util';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -31,7 +32,7 @@ import {spaceRouter} from './space-router.mjs';
 import {search as runSearch} from './query-engine.mjs';
 import {logicalGroupRoots} from './search-index.mjs';
 
-export const harnesses=['deepseek','antigravity','codex','workbuddy'];
+export const harnesses=['deepseek','antigravity','codex','workbuddy','kimi','opencode'];
 // Some MCP clients filter KEY_* variables but retain Git's indexed count.
 // Preserve every complete pair, never combine keys with a different value.
 export function repairGitEnv(env){
@@ -56,7 +57,7 @@ export function binding(args){
     root:{type:'string'},scope:{type:'string',multiple:true},'max-members':{type:'string'},schema:{type:'string'},
     projects:{type:'boolean'},unified:{type:'boolean'},'no-open':{type:'boolean'},registered:{type:'boolean'},'allow-dir':{type:'string',multiple:true}
   }});
-  if(!harnesses.includes(lead)||rest.length)throw Error('请选择 deepseek、antigravity 或 codex');
+  if(!harnesses.includes(lead)||rest.length)throw Error('请选择客户端 · '+harnesses.join(' / '));
   if(v.schema&&!['1.1','1.2','1.3','1.5','1.6','1.8','1.9','1.9.1','1.9.2','1.10.0','1.10.1','2.0.0','2.0.1','2.1.0','2.1.1','2.1.2','2.2.0','2.3.0'].includes(v.schema))throw Error('不兼容的工具版本，请重新运行 hivantoji init');
   if(v.root&&(v['allow-dir']||v.projects))throw Error('固定仓库和自动识别不可同时启用');
   const allowed=(v['allow-dir']||(v.projects?[]:undefined))?.map(p=>{
@@ -77,12 +78,13 @@ export function panelAction(lead){
     antigravity:'Immediately open sideUrl in this conversation’s Antigravity native browser panel using your built-in browser tool. Keep it open during work and confirm the dashboard loads.',
     deepseek:'The Workstation sidebar plugin opens sideUrl automatically in this DeepSeek conversation. Leave the built-in tab open. No browser action is required.'
   };
-  return open[lead]+' Never launch a system browser, use shell commands or publish the URL. Poll swarm_status until finished. Report missing native support honestly.';
+  return (open[lead]||'Use the Hivantoji panel if your client provides an embedded browser. Otherwise keep the user informed in this conversation.')+' Never launch a system browser, use shell commands or publish the URL. Poll swarm_status until finished. Report missing native support honestly.';
 }
 
 export function withIntent(input){
   const result={...input};
-  const clauses=(input.goal||'').split(/[，。；、,;\n]/).map(s=>s.trim());
+  result.goal=wakeGoal(input.goal)??input.goal;
+  const clauses=(result.goal||'').split(/[，。；、,;\n]/).map(s=>s.trim());
   if(result.isolate===undefined&&clauses.some(s=>/^(?:请)?启用独立工作树隔离$/.test(s)))result.isolate=true;
   if(result.adaptive===undefined){
     if(clauses.some(s=>/^(?:请)?(?:固定分工|关闭动态重规划)$/.test(s)))result.adaptive=false;
@@ -100,7 +102,7 @@ export async function controls(config,rt){
   const repository=repositorySnapshot(root);
   const bridge=await delivery();
   const available=rt.list.map(p=>p.id);
-  const workers=harnesses.filter(p=>p!==lead&&available.includes(p));
+  const workers=[...harnesses,'local'].filter(p=>p!==lead&&available.includes(p));
   let host,index,read=[],busy=false,ownId,closing;
   const panels=new Map(),spaceViews=new Map();
   function authorized(state){

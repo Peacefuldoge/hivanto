@@ -1,6 +1,6 @@
 :root {
   color-scheme:light dark;
-  --bg:light-dark(#f6f5fa,#191824);--surface:light-dark(white,#242332);
+  --bg:light-dark(#f6f8fc,#10121d);--surface:light-dark(#fff,#191d2b);
   --soft:light-dark(#f0eef6,#302e40);--ho:light-dark(#eae6f8,#403b56);
   --ink:light-dark(#29243c,#faf7ff);--muted:light-dark(#625d76,#bfbace);
   --sub:light-dark(#616e89,#9daac9);--line:light-dark(#e3dfee,#413e54);
@@ -460,6 +460,28 @@ details.event-text[open] summary .reduce{display:inline}
 #watch[data-garden=sprout] .stems{transform:scaleY(0)}
 #watch:is([data-garden=sprout],[data-garden=stem]) .buds{opacity:0}
 #watch:not([data-garden=flower]) .bloom{transform:scale(0)}
+/* A project keeps the full companion. A watched conversation grows the
+   rabbit-shaped flower from its paws, with a distinct pose for each state. */
+#watch.project-bunny :is(.flower-sprig,.flower-face),
+#watch:not(.project-bunny) .bunny>:not(.flower-head,.flower-sprig),
+#watch:not(.project-bunny):is([data-health=done],[data-health=paused]) .flower-eyes{display:none}
+#watch:not(.project-bunny) .flower-head{transform:translate(32px,28px) scale(2.23) translate(-32px,-51px)}
+#watch:not(.project-bunny) .held-flower{transform-origin:32px 59px}
+#watch:not(.project-bunny) .flower-eyes{transform-origin:32px 51px;animation:watchBlink 4.8s infinite}
+#watch[data-health=normal]:not(.project-bunny) .held-flower{animation:flowerSway 3.6s ease-in-out infinite}
+#watch[data-health=attention]:not(.project-bunny) .held-flower{animation:flowerShake 2.5s ease-in-out infinite}
+#watch[data-health=decision]:not(.project-bunny) .held-flower{animation:flowerPonder 3.6s ease-in-out infinite}
+#watch[data-health=done]:not(.project-bunny) .held-flower{animation:flowerOpen 1.7s ease-in-out infinite}
+#watch[data-health=paused]:not(.project-bunny) .held-flower{transform:scaleY(.86);animation:flowerRest 4.2s ease-in-out infinite}
+#watch[data-health=offline]:not(.project-bunny) .held-flower{transform:rotate(-13deg);filter:saturate(.52);animation:flowerDroop 4s ease-in-out infinite}
+#watch .flower-sprig .offline{animation:flowerDew 4s ease-in infinite}
+@keyframes flowerSway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes flowerShake{0%,34%,100%{transform:none}7%,21%{transform:rotate(-11deg)}14%,28%{transform:rotate(10deg)}}
+@keyframes flowerPonder{0%,44%{transform:rotate(-5deg)}58%,85%{transform:rotate(10deg) scaleY(1.06)}100%{transform:rotate(-5deg)}}
+@keyframes flowerOpen{0%,100%{transform:scale(.93,.88)}23%{transform:scale(1.11,1.08)}42%,83%{transform:none}}
+@keyframes flowerRest{0%,100%{transform:scaleY(.92)}50%{transform:scaleY(.81) rotate(-6deg)}}
+@keyframes flowerDroop{0%,100%{transform:rotate(-7deg)}43%,61%{transform:rotate(-22deg) scaleY(.93)}}
+@keyframes flowerDew{0%,38%,82%,100%{opacity:0}36%{transform:translateY(-4px)}47%,63%{opacity:1}82%{transform:translateY(16px)}}
 /* watch-bunny:end */
 @media(min-width:381px){
   html:not([data-mcp],[data-workspace]) #watch[open][data-garden] summary>svg{width:98px;height:82px}
@@ -572,3 +594,11 @@ details.event-text[open] summary .reduce{display:inline}
   [data-workspace] #watchMeta{display:none}
   [data-workspace] #board .summary{margin-bottom:0}
 }
+
+/* Keep the embedded activity graph visually continuous with the workspace. */
+:root[data-federated]{--bg:light-dark(#f6f8fc,#10121d);--surface:light-dark(#fff,#191d2b);--ink:light-dark(#1b2138,#f3f5ff);--line:light-dark(#dfe4ef,#313848);--tint:light-dark(#eceaff,#302c53);--accent:light-dark(#5e49cb,#b8aeff)}
+@media(prefers-reduced-motion:no-preference){
+  [data-federated] :is(button,[role=tab]){transition:background-color .2s,color .2s,border-color .2s}
+  [data-federated] [role=tabpanel]:not([hidden]){animation:panel-reveal .28s ease-out}
+}
+@keyframes panel-reveal{from{opacity:.25;transform:translateY(5px)}to{opacity:1;transform:none}}

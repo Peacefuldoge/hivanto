@@ -5,6 +5,8 @@ description: 从 Codex 通过本机 Swarm Bridge MCP 调用 Antigravity 和 Code
 
 # Swarm Bridge 跨厂商蜂群
 
+以「hivantoji」「Hi vantoji」「vantoji」「万朵叽」「嗨万朵叽」唤起工作台时，优先使用 hivantoji 主技能。仅在明确要求 Bridge 时按下文接入。
+
 ## 接通本次会话
 
 - 单独输入 `$swarm-bridge` 就检查连接并打开工作台，报告当前项目、两端可用性和已有任务，等待具体分工。不要为点亮视图发起示例、重复派发或创建工作树。若用户已给出要执行的任务，接通后直接组织协作。单纯咨询用法时只回答问题。

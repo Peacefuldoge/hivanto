@@ -9,6 +9,35 @@ import {workspaceHistory,desktopHistory} from './desktop-history.mjs';
 import {filesOf,findSpace} from './spaces.mjs';
 import {projectId} from './sessions.mjs';
 import {canonicalPath} from './project-groups.mjs';
+import {allowsBunnyNotice} from './watch/preferences.mjs';
+
+// Keep muted tasks in the visual status, but out of proactive notices. Never
+// attach a task title, path, feed, incident text or credential to these counts.
+export function watchNoticeCounts(watches){
+  const counts={attention:0,offline:0,decision:0,done:0};
+  for(const watch of watches){
+    if(allowsBunnyNotice(watch))counts[watch.health]++;
+  }
+  return counts;
+}
+
+// The list of chats is cached independently from Watch. Decorate just this
+// page, matching the current execution and omitting private Watch fields.
+export function withWatchFlowers(root,chats,rows){
+  if(!chats.length)return chats;
+  let watches;
+  try{
+    const executions=new Map(rows.map(r=>[r.id,r.executionId]));
+    watches=new Map(watchList(root,executions).map(w=>[w.id,w]));
+  }catch{return chats;}
+  if(!watches.size)return chats;
+  return chats.map(chat=>({...chat,batches:chat.batches.map(batch=>{
+    const watch=watches.get(batch.id);
+    if(!watch)return batch;
+    const {health,tint,bunnyNotice}=watch;
+    return {...batch,watch:{enabled:true,health,tint,bunnyNotice}};
+  })}));
+}
 
 export const STATUS_PRIORITY=Object.freeze({
   error:5,

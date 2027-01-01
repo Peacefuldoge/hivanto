@@ -4,12 +4,12 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { win } from './config.js';
 
 // Never evaluate user prompts as shell syntax or treat workspace files as executables.
-export function launch(command, args, cwd, { standaloneCodex = false, electronNode = false } = {}) {
-  const env = { ...process.env };
+export function launch(command, args, cwd, { standaloneCodex = false, electronNode = false, envPatch } = {}) {
+  const env = { ...process.env, ...envPatch };
   if (electronNode) env.ELECTRON_RUN_AS_NODE = "1";
   for (const key of Object.keys(env)) {
     if (
-      /^(CODEX_THREAD_ID|CODEX_INTERNAL_.*|GIT_(DIR|INDEX_FILE|WORK_TREE|COMMON_DIR)|NODE_OPTIONS)$/i.test(
+      /^(SWARM_LOCAL_API_KEY|CODEX_THREAD_ID|CODEX_INTERNAL_.*|GIT_(DIR|INDEX_FILE|WORK_TREE|COMMON_DIR)|NODE_OPTIONS)$/i.test(
         key
       )
     )

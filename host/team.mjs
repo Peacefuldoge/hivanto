@@ -1,3 +1,4 @@
+import {localOnly} from './modes.mjs';
 import {lightSelection} from './routing.mjs';
 import {guard} from './guard.mjs';
 import { randomUUID } from 'node:crypto';
@@ -28,6 +29,7 @@ export function startTeam({goal,team,mode,inheritedContext,limits,decisions,maxT
   }else if (!Array.isArray(team)||team.length<(mode?2:3)||team.length>(mode?9:5)) throw Error(mode?'请选择一名主控和 1–8 名成员':'请选择一名主控和 2–4 名成员');
   if(mode==='homogeneous'&&team.some(m=>m.id!==team[0].id))throw Error('同厂商模式不能混用客户端');
   if(mode==='federated'&&team.every(m=>m.id===team[0].id))throw Error('跨厂商协作需要至少两种客户端');
+  if(localOnly(goal)&&team.some(m=>m.id!=='local'))throw Error('仅使用本机模型时，请在工作台选择本机模型作为主控');
   const roster={}, agents={}, specs={};
   team.forEach((spec,i)=>{
     runtime.validate(spec);

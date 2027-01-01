@@ -61,6 +61,7 @@ try{
   await page.setViewportSize({width:1240,height:850});
   async function create(title,{followUp=false,demo=false,reenable=false,expected=false}={}){
     await page.click('#newTeam');
+    if(!await page.isVisible('#watchOption'))await page.locator('#advancedTeam > summary').click();
     await page.locator('#watchOption').waitFor();
     assert.equal(await page.locator('#autoWatch').isChecked(),true);
     await page.selectOption('#runMode','solo');

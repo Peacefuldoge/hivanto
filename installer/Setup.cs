@@ -2,6 +2,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -20,7 +21,7 @@ internal sealed partial class Setup : Form {
     static bool chinese = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
     static string T(string zh, string en) { return chinese ? zh : en; }
 
-    readonly Color ink = Color.FromArgb(53, 35, 78), purple = Color.FromArgb(105, 68, 200);
+    readonly Color ink = Color.FromArgb(27, 33, 56), purple = Color.FromArgb(93, 72, 201);
     Label status;
     Button install;
     CheckBox desktopShortcut;
@@ -38,11 +39,70 @@ internal sealed partial class Setup : Form {
     // same 32 px inset as the buttons, with the version against the right edge.
     void TitleRow(string title) {
         Line(title,29,184,454,36,15,ink,true);
-        Line(ReleaseTag,484,184,127,36,10,purple,true).TextAlign = ContentAlignment.MiddleRight;
+        #if LOCAL_PREVIEW
+        Line(ReleaseTag+" dev",484,184,127,36,10,purple,true)
+        #else
+        Line(ReleaseTag,484,184,127,36,10,purple,true)
+        #endif
+        .TextAlign = ContentAlignment.MiddleRight;
+    }
+
+    // Keep native keyboard, focus, access keys and accessible names. Paint
+    // only the button surface, in device pixels at the current display scale.
+    sealed class StudioButton : Button {
+        readonly bool primary;
+        readonly Timer motion = new Timer { Interval=16 };
+        float hover, target;
+        bool pressed;
+        public StudioButton(bool accent) {
+            primary=accent;
+            DoubleBuffered=true;
+            motion.Tick += delegate {
+                hover += (target-hover)*.32f;
+                if(Math.Abs(hover-target)<.025f) { hover=target; motion.Stop(); }
+                Invalidate();
+            };
+        }
+        protected override void Dispose(bool disposing) {
+            if(disposing)motion.Dispose();
+            base.Dispose(disposing);
+        }
+        void Animate(float value) {
+            target=value;
+            if(SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast) motion.Start();
+            else {hover=value;Invalidate();}
+        }
+        protected override void OnMouseEnter(EventArgs e) {base.OnMouseEnter(e); Animate(1);}
+        protected override void OnMouseLeave(EventArgs e) {base.OnMouseLeave(e); pressed=false; Animate(0);}
+        protected override void OnMouseDown(MouseEventArgs e) {base.OnMouseDown(e);pressed=true;Invalidate();}
+        protected override void OnMouseUp(MouseEventArgs e) {base.OnMouseUp(e);pressed=false;Invalidate();}
+        protected override void OnPaint(PaintEventArgs e) {
+            if(SystemInformation.HighContrast||Width<18||Height<18){base.OnPaint(e);return;}
+            var g=e.Graphics;
+            g.Clear(Parent==null ? Color.White : Parent.BackColor);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            var r=new Rectangle(1,1,Width-3,Height-3);
+            int d=Math.Min(r.Width,Math.Min(r.Height,20*DeviceDpi/96));
+            using(var path=new GraphicsPath()) {
+                path.AddArc(r.Left,r.Top,d,d,180,90);path.AddArc(r.Right-d,r.Top,d,d,270,90);
+                path.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);path.AddArc(r.Left,r.Bottom-d,d,d,90,90);
+                path.CloseFigure();
+                var left=!Enabled?Color.FromArgb(244,245,249):primary?Color.FromArgb(85,77,204):Color.FromArgb(242,244,254);
+                var right=!Enabled?left:primary?Color.FromArgb(117,78,217):Color.FromArgb(240,237,255);
+                using(var brush=new LinearGradientBrush(r,left,right,12f))g.FillPath(brush,path);
+                if(Enabled){
+                    using(var tint=new SolidBrush(Color.FromArgb(pressed?42:(int)(hover*26),primary?Color.White:Color.MediumSlateBlue)))
+                        g.FillPath(tint,path);
+                }
+                if(Focused&&ShowFocusCues)using(var outline=new Pen(primary?Color.MidnightBlue:ForeColor,2))g.DrawPath(outline,path);
+            }
+            TextRenderer.DrawText(g,Text,Font,ClientRectangle,ForeColor,
+                TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+        }
     }
 
     Button ActionButton(string text, int x, int y, int width, bool primary) {
-        var button = new Button { Text = text, Bounds = new Rectangle(x,y,width,40),
+        var button = new StudioButton(primary) { Text = text, Bounds = new Rectangle(x,y,width,40),
             BackColor = primary ? purple : Color.FromArgb(239,232,255),
             ForeColor = primary ? Color.White : purple, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
             UseMnemonic = false, TextAlign = ContentAlignment.MiddleCenter, Padding = Padding.Empty };
@@ -250,6 +310,10 @@ internal sealed partial class Setup : Form {
     static void Main(string[] args) {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        #if LOCAL_PREVIEW
+        if (args.Length == 0) args = new string[] {"--local-home"};
+        Environment.SetEnvironmentVariable("HIVANTOJI_PREVIEW",ReleaseTag);
+        #endif
         if (args.Length == 2 && args[0] == "--preview-ui") {
             chinese = args[1] == "zh";
             PreviewWindows();

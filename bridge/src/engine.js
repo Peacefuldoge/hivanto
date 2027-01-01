@@ -249,6 +249,12 @@ export class Engine extends EventEmitter {
         event: (kind, text) => {
           if (alive()) this.record(t, kind, text);
         },
+        onUsage: ({ sessionId, ...usage }) => {
+          if (alive()) {
+            t.usage = usage;
+            this.changed();
+          }
+        },
         session: (sessionId, model) => {
           if (alive()) {
             t.sessionId = sessionId;
@@ -375,7 +381,7 @@ export class Engine extends EventEmitter {
     const reset = (item) => {
       item.cancelRequested = false;
       item.status = item.children.length ? 'waiting' : 'queued';
-      item.error = item.endedAt = item.sessionId = item.activeModel = undefined;
+      item.error = item.endedAt = item.sessionId = item.activeModel = item.usage = undefined;
       item.output = '';
       item.truncated = false;
       this.record(item, 'progress', '已重新安排未成功的任务');

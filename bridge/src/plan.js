@@ -12,7 +12,7 @@ const fields = {
     .string()
     .trim()
     .min(1)
-    .max(120)
+    .max(240)
     .regex(/^[^\s\0-][^\r\n\0]*$/)
     .optional(),
   workspace: z.enum(['auto', 'project', 'worktree', 'scratch']).optional(),
@@ -66,6 +66,8 @@ export function checkPlan(data, providers) {
       if (p.swarm && p.provider !== 'antigravity') throw new Error('原生蜂群仅适用于 Antigravity');
       if (p.prompt.startsWith('/') && p.provider === 'antigravity')
         throw new Error('请输入普通任务文本，原生 /swarm 请单独启用');
+      if (p.prompt.startsWith('/') && ['kimi', 'opencode'].includes(p.provider))
+        throw new Error('请使用普通任务文本，禁止将斜杠命令作为任务发送');
     }
     p.children?.forEach(walk);
   }

@@ -152,7 +152,7 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   const resume=tools.find(t=>t.name==='swarm_resume').inputSchema;
   assert.ok(!resume.required.includes('reassign'));
   assert.deepEqual(resume.properties.reassign.required,['member','provider']);
-  assert.deepEqual(resume.properties.reassign.properties.provider.enum,['codex','deepseek','antigravity','workbuddy']);
+  assert.deepEqual(resume.properties.reassign.properties.provider.enum,['codex','deepseek','antigravity','workbuddy','kimi','opencode','local']);
   assert.ok(resume.properties.reassign.properties.confirm.pattern);
   const handoff=tools.find(t=>t.name==='swarm_handoff').inputSchema;
   assert.deepEqual(handoff.required,['provider','project']);

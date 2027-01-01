@@ -3,7 +3,7 @@ import {existsSync,readFileSync,realpathSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {parseArgs} from 'node:util';
 import {installation,repairDependencies,lease} from './update-install.mjs';
-import {doctor,configure} from './settings.mjs';
+import {doctor,configure,clients} from './settings.mjs';
 
 export function needsRepair(root){
   const lock=JSON.parse(readFileSync(join(root,'package-lock.json')));
@@ -42,7 +42,7 @@ export async function setup(config,args,version){
   try{
     const {providers}=await import('./providers.mjs');
     const rt=await providers();
-    const ids=config.clients||['codex','antigravity','deepseek','workbuddy'].filter(id=>rt.client(id)?.available||(id==='workbuddy'&&rt.client(id)?.desktop));
+    const ids=config.clients||clients.filter(id=>rt.client(id)?.available||(id==='workbuddy'&&rt.client(id)?.desktop));
     if(!ids.length){
       if(v.root)throw Error('未检测到客户端，无法注册指定仓库');
       console.log('HIVANTOJI_NO_CLIENTS · 安装客户端后请再次运行 setup 完成注册。');

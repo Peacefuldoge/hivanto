@@ -53,6 +53,38 @@ function codexPath() {
   }
 }
 
+// npm installs a .cmd shim on Windows. Run the actual CLI entry point
+// without a shell, including when Explorer did not inherit fnm's PATH.
+export function acpClient(id) {
+  const override = process.env['SWARM_' + id.toUpperCase()];
+  const dirs = [
+    dirname(process.execPath),
+    resolve(dirname(process.execPath), '..', 'lib'),
+    process.env.APPDATA && join(process.env.APPDATA, 'npm'),
+    process.env.APPDATA && join(process.env.APPDATA, 'fnm', 'aliases', 'default'),
+    ...(process.env.PATH || '').split(delimiter).map(dir => dir.replace(/^"|"$/g, '')),
+  ].filter(dir => dir && isAbsolute(dir));
+  const cli = id === 'kimi'
+    ? ['@moonshot-ai/kimi-code/dist/main.mjs']
+    : ['@opencode/cli/bin/' + (win ? 'opencode.exe' : 'opencode'), 'opencode-ai/bin/opencode'];
+  const candidates = override ? [override] : [
+    locate(id),
+    join(homedir(), '.local', 'bin', win ? id + '.exe' : id),
+    ...(id === 'opencode' ? [join(homedir(), '.opencode', 'bin', win ? 'opencode.exe' : 'opencode')] : []),
+    ...dirs.flatMap(dir => cli.map(entry => join(dir, 'node_modules', entry))),
+  ];
+  for (const path of candidates) {
+    if (!path || !isAbsolute(path)) continue;
+    if (/\.[cm]?js$/i.test(path) || /[\\/]opencode-ai[\\/]bin[\\/]opencode$/i.test(path)) {
+      try {
+        if (statSync(path, { throwIfNoEntry: false })?.isFile())
+          return { command: process.execPath, args: [path, 'acp'] };
+      } catch { /* An inaccessible PATH entry is not a usable installation. */ }
+    } else if (executable(path)) return { command: path, args: ['acp'] };
+  }
+  return { command: undefined, args: ['acp'] };
+}
+
 const agent = z.strictObject({
   name: z.string().trim().min(1).max(60),
   command: z.string().refine(isAbsolute, '请填写受信任的绝对可执行文件路径'),
@@ -98,6 +130,11 @@ export function settings({ root = process.cwd(), file, demo = false } = {}) {
     add('codex', 'Codex', 'codex', codexPath());
     for (const [id, spec] of Object.entries(options.agents))
       add(id, spec.name, 'acp', executable(spec.command) ? spec.command : undefined, spec.args);
+    for (const [id, name] of [['kimi', 'Kimi Code'], ['opencode', 'OpenCode']]) {
+      if (providers.has(id)) continue;
+      const { command, args } = acpClient(id);
+      add(id, name, 'acp', command, args);
+    }
   }
   return {
     project,

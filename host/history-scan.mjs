@@ -11,6 +11,7 @@ import {matchesReceipt} from './session-discovery.mjs';
 import {completedTool} from './watch-codex.mjs';
 import {historicalReceipts} from './watch-antigravity.mjs';
 import {journal} from './watch-deepseek.mjs';
+import {clientSessions} from './client-history.mjs';
 import {load} from './providers.mjs';
 
 const {projectKey}=await load('usage');
@@ -158,7 +159,7 @@ function safeName(value){
 export async function scanHistory({root,rows,titles=false,previous={},homes={},progress=()=>{}}){
   if(!isAbsolute(root))throw Error('Project required');
   const links={},names={},cache={},failed=[];
-  for(const lead of ['codex','antigravity','deepseek']){
+  for(const lead of ['codex','antigravity','deepseek','kimi','opencode']){
     const set=rows.filter(r=>r.lead===lead);
     const targets=new Map(set.filter(r=>!r.sessionId&&uuid.test(r.id)).map(r=>[r.id,r]));
     const known=new Set(set.map(r=>r.sessionId).filter(Boolean));
@@ -179,6 +180,13 @@ export async function scanHistory({root,rows,titles=false,previous={},homes={},p
       if(lead==='codex')codex(homes.codex||process.env.CODEX_HOME||join(homedir(),'.codex'),scan,accept,title);
       if(lead==='antigravity')await antigravity(homes.gemini||join(homedir(),'.gemini'),root,scan,accept,title);
       if(lead==='deepseek')deepseek(homes.deepseek||process.env.DSH_HOME||join(homedir(),'.dsh'),root,scan,accept,title,known,cache,previous);
+      if(lead==='kimi'||lead==='opencode'){
+        const filter=id=>scan||known.has(sessionKey(lead,id));
+        for(const row of clientSessions({lead,root,home:homes[lead],scan,filter})){
+          for(const r of row.receipts)if(r.tool==='swarm_start')accept(row.id,r.data);
+          title?.(row.id,row.title);
+        }
+      }
     }catch{failed.push(lead);}
     progress(lead);
   }

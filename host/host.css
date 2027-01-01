@@ -1,6 +1,6 @@
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#f6f5fa,#191824);--surface:light-dark(white,#242332);
+  --bg:light-dark(#f6f8fc,#10121d);--surface:light-dark(#fff,#191d2b);
   --soft:light-dark(#f0eef6,#302e40);--ink:light-dark(#29243c,#faf7ff);
   --muted:light-dark(#625d76,#bfbace);--line:light-dark(#e3dfee,#413e54);
   --connector:light-dark(#8998bd,#8194bf);--accent:light-dark(#6341bb,#c6aaff);

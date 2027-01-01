@@ -1,6 +1,6 @@
 import { readFile, lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
@@ -182,7 +182,55 @@ export async function workbuddyUsage(cwd, sessionId, turn, homes) {
   if (sum) return { ...sum, ...(count(used) ? { used } : {}), ...((partial || messages < turn) && { partial: true }) };
 }
 
-export function acpUsage(provider, cwd, sessionId, onUsage) {
+function kimiTokens(u) {
+  if (![u?.inputOther, u?.output, u?.inputCacheRead, u?.inputCacheCreation].every(count)) return;
+  const input = u.inputOther + u.inputCacheRead + u.inputCacheCreation;
+  return tokens({ inputTokens: input, outputTokens: u.output, cachedReadTokens: u.inputCacheRead,
+    totalTokens: input + u.output });
+}
+
+// Kimi Code 2.x does not include token totals in its ACP prompt response.
+// Use only the index entry for this newly created session and exact cwd.
+export async function kimiUsage(cwd, sessionId, turn, home = process.env.KIMI_CODE_HOME || join(homedir(), '.kimi-code'), childUsage) {
+  if (!cwd || !/^session_[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(sessionId)) return;
+  const read = async file => {
+    const info = await lstat(file);
+    if (info.isFile() && info.size <= maxBytes) return readFile(file, 'utf8');
+    return '';
+  };
+  const index = await read(join(home, 'session_index.jsonl'));
+  let dir;
+  for (const line of index.split('\n')) {
+    if (!line.includes(sessionId)) continue;
+    const entry = JSON.parse(line);
+    if (entry.sessionId !== sessionId || entry.clientKind !== 'acp' ||
+        relative(entry.workDir, cwd) !== '') continue;
+    const path = resolve(entry.sessionDir);
+    if (basename(path) === sessionId && relative(dirname(dirname(path)), join(home, 'sessions')) === '') dir = path;
+  }
+  if (!dir) return;
+  const wire = await read(join(dir, 'agents', 'main', 'wire.jsonl'));
+  let sum, partial = false;
+  const turns = new Set();
+  for (const line of wire.split('\n')) {
+    if (!line.trim()) continue;
+    const row = JSON.parse(line);
+    if (row.type === 'subagent.completed' && childUsage) {
+      const usage = kimiTokens(row.usage);
+      if (usage) childUsage(row.subagentId, usage);
+    }
+    if (row.agentId !== 'main') continue;
+    if (row.type === 'turn.ended' && count(row.turnId)) turns.add(row.turnId);
+    // step.end and subagent.completed repeat usage already recorded elsewhere.
+    if (row.type !== 'usage.record' || row.usageScope !== 'turn') continue;
+    const usage = kimiTokens(row.usage);
+    if (usage) sum = add(sum, usage);
+    else partial = true;
+  }
+  if (sum) return { ...sum, ...((partial || turns.size < turn) && { partial: true }) };
+}
+
+export function acpUsage(provider, cwd, sessionId, onUsage, childUsage) {
   let sum, current, window = {}, partial = false, turn = 0;
   return {
     update(u) {
@@ -194,9 +242,11 @@ export function acpUsage(provider, cwd, sessionId, onUsage) {
     },
     async finish(response) {
       turn++;
-      if (provider === 'deepseek' || provider === 'workbuddy') {
+      if (provider === 'deepseek' || provider === 'workbuddy' ||
+          (provider === 'kimi' && !tokens(response?.usage))) {
         // The write to the local log can race the ACP completion.
-        const reader = provider === 'deepseek' ? deepseekUsage : workbuddyUsage;
+        const reader = provider === 'deepseek' ? deepseekUsage : provider === 'workbuddy' ? workbuddyUsage :
+          (dir, sid, n) => kimiUsage(dir, sid, n, undefined, childUsage);
         let snapshot;
         for (const delay of [0, 60, 180]) {
           if (delay) await sleep(delay);
@@ -207,6 +257,10 @@ export function acpUsage(provider, cwd, sessionId, onUsage) {
         partial = !snapshot || !!snapshot.partial;
       } else {
         const usage = tokens(response?.usage) ?? current;
+        // OpenCode 2.x reports uncached input and cache reads separately.
+        if (provider === 'opencode' && count(usage?.input) && count(usage.output) &&
+            usage.total === usage.input + usage.output + usage.cached + (response?.usage?.cachedWriteTokens ?? 0))
+          usage.input = usage.total - usage.output;
         if (usage) sum = add(sum, usage);
         else partial = true;
       }

@@ -48,6 +48,8 @@ try {
   await page.locator('#treeList li').first().waitFor();
   await page.keyboard.press('Escape');
   await page.click('#newTeam');
+  await page.click('[data-mode=federated]');
+  await page.locator('#advancedTeam > summary').click();
   await page.fill('#goal','对照验证');
   for(const button of await page.locator('#team button').all())await button.click();
   await page.locator('[aria-label="模型"]').first().selectOption('two');

@@ -92,8 +92,8 @@ internal sealed partial class Setup {
     void ProjectHome(bool preview) {
         Text = T("Hivantoji · 工作空间","Hivantoji · Workspaces");
         TitleRow(T("工作空间","Workspaces"));
-        Line(T("从总控工作台查看所有项目和会话，也可以直接打开下方的空间。",
-               "View all projects and conversations in the hub, or open a workspace below."),
+        Line(T("从总控开始一次 AI 对话，或继续下方空间里的任务。",
+               "Start an AI chat in the hub or continue work in a recent space."),
              29,220,582,28,10,ink);
         var hub = ActionButton(T("打开总控工作台","Open Workspace"),32,256,576,true);
         hub.Font = new Font(Font, FontStyle.Bold);
@@ -129,7 +129,7 @@ internal sealed partial class Setup {
         git = ActionButton(T("启用 Git","Enable Git"),232,592,122,false);
         remove = ActionButton(T("移除授权","Remove access"),362,592,132,false);
         recent = new ListView { Bounds = new Rectangle(32,402,576,141), BorderStyle = BorderStyle.None,
-            BackColor = Color.FromArgb(249,247,254), ForeColor = ink, View = View.Details,
+            BackColor = Color.FromArgb(246,248,252), ForeColor = ink, View = View.Details,
             MultiSelect = false, FullRowSelect = true, HideSelection = false,
             ShowItemToolTips = true, HeaderStyle = ColumnHeaderStyle.Nonclickable };
         recent.Columns.Add(T("空间名称","Workspace name"),194);

@@ -76,9 +76,13 @@ test('Hub uses probe/open for explicit summaries and keeps desktop and local tur
   const narrative = 'hub/project-bunny/narrative';
   assert.equal((await post(narrative,{})).status,400);
   assert.equal(turns.length,0);
-  const summary = await post(narrative,{explicit:true});
+  // No silently picking the first account when more than one is present.
+  assert.equal((await post(narrative,{explicit:true})).status,503);
+  assert.equal(turns.length,0);
+  const summary = await post(narrative,{explicit:true,client:'workbuddy'});
   assert.equal(summary.status,200);
   assert.equal((await summary.json()).text,'synthetic answer 1');
+  assert.equal(turns[0].spec.id,'workbuddy');
   assert.match(turns[0].prompt,/阶段汇报/);
   const request = {chatId,lead:'codex',origin:'native',nativeSessionId:threadId,supportsNativeResume:true};
   const first = await post('hub/chat-reply',{...request,prompt:'first follow-up'});

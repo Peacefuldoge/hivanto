@@ -71,16 +71,48 @@ export function nativeEvents({provider,limit,nested,emit}){
   const meters=new Map();
   function usage(thread,data){
     const id=get(thread);
+    if(id&&provider==='kimi'&&Number.isSafeInteger(data?.total)&&data.total>(meters.get(id)??-1)){
+      meters.set(id,data.total);
+      emit({kind:'usage',id,usage:data});
+      return;
+    }
     if(!id||provider!=='codex')return;
     if(!meters.has(id))meters.set(id,codexUsage(thread,({sessionId,...usage})=>{
       emit({kind:'usage',id,usage});
     }));
     meters.get(id)(data);
   }
+  // Kimi's Agent receipt has a structured prefix followed by untrusted
+  // member text. OpenCode's completed tool can mean a *running* child.
+  function delegate(u,key,prev){
+    const type=prev?.type||String(u.name||u.title||'').toLowerCase();
+    if(type!==(provider==='kimi'?'agent':'subagent'))return;
+    if(!prev&&calls.size>=512)throw Error('原生事件超过观察上限');
+    calls.set(key,{type});
+    if(u.status!=='completed'&&u.status!=='failed')return;
+    seen.add(key);
+    if(u.status==='failed'){failed=true;return;}
+    if(provider==='kimi'){
+      const result=typeof u.rawOutput==='string'?u.rawOutput:u.content?.[0]?.content?.text;
+      const header=result?.split(/\r?\n\r?\n/,1)[0]||'';
+      const member=header.match(/^agent_id: (agent-[\w-]+)\r?\n/)?.[1];
+      if(!member){missing++;failed=true;return;}
+      const id=spawn(member);
+      if(/^status: completed\r?$/m.test(header)&&/^stop_reason: completed\r?$/m.test(header))finish(id,'done');
+      else if(!/^status: (?:running|pending)\r?$/m.test(header))finish(id,'failed');
+    }else{
+      const info=u.rawOutput?.metadata;
+      if(!/^ses_[\w-]+$/.test(info?.sessionID||'')){missing++;failed=true;return;}
+      const id=spawn(info.sessionID);
+      if(['completed','succeeded'].includes(info.status))finish(id,'done');
+      if(['failed','cancelled','aborted'].includes(info.status))finish(id,'failed');
+    }
+  }
   function tool(u){
     const key=u.toolCallId;
     if(!key||seen.has(key))return;
     const prev=calls.get(key);
+    if(provider==='kimi'||provider==='opencode')return delegate(u,key,prev);
     const args=u.rawInput||u.args||{};
     const type=(u.name||u.title||prev?.type||'').replace(/^Run /i,'').toLowerCase();
     const action=args.action??prev?.action;

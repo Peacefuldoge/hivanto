@@ -1,8 +1,12 @@
 ---
 name: hivantoji
-description: 一次唤起，同一对话后续的继续优化、追加要求、新任务和退出均使用此技能，无需重复点名。在对话中使用 Hivantoji 工作空间（Project Workspace）、对话侧栏和嵌入卡片，选择独立、原生、同厂商或跨厂商协作，跟踪成员、消息、嵌套委派和工作树。支持运行中说「移交给 Codex」或「移交给 Antigravity」。
+description: 用户在消息开头用「hivantoji」「Hi vantoji」「vantoji」「万朵叽」「嗨万朵叽」唤起协作，也可用 $hivantoji。一次唤起后，同一对话的继续优化、追加要求、新任务和退出均使用此技能。支持 Codex、Antigravity、DeepSeek Harness、WorkBuddy、Kimi Code 和 OpenCode。用于项目工作空间、对话侧栏、独立或多智能体协作、进度跟踪、移交和工作树管理。
 ---
 <!-- managed by hivantoji init -->
+
+识别消息开头的「hivantoji」「Hi vantoji」「vantoji」「万朵叽」「嗨万朵叽」，英文不区分大小写，允许前置 @。单独唤醒与单独输入 $hivantoji 相同。带任务时去掉称呼和紧随的标点，保留其余要求。仅提及名称、引用日志或文件名时不自动启动。
+
+工具名可能带客户端前缀。Kimi Code 使用 mcp__hivantoji__ 前缀。OpenCode 的 Code Mode 先按工具目录核对签名，每次单独调用并直接返回一个工具的完整回执，例如 return await tools.hivantoji.swarm_context(input)。不要把多步调用包在同一段脚本中，也不要改写回执。原生协作时 Kimi Code 使用同步 Agent，OpenCode 使用 subagent 并等待实际结果。无内嵌工作台时直接在对话中报告进度，勿自行启动浏览器。
 
 仅当用户明确要求「打开工作空间」「打开项目协作空间」「打开 Project Workspace」或在外部浏览器查看 Hivantoji 时，按下文识别当前空间后调用 swarm_workspace(action=open, spaceKey)。旧连接使用 project=当前项目绝对路径。默认进入空间总览。定位当前对话或交付时用 view=current 或 delivery，提供本对话已知的批次 id，未知时先用 swarm_context 获取一次性的 contextKey。无法确定归属时不猜测。查询后台服务用 action=status。仅报告是否已请求默认浏览器打开，不公开地址、不另启蜂群、不将侧栏链接转交外部浏览器。此入口与下述原生对话内自动展示分开。
 
@@ -47,7 +51,7 @@ v2.5 受管讨论和代码任务可按用户意愿在 swarm_start 传 decisions=
 
 代码交付遇到拒收，核对 rejections、pending 和 checks，报告成员状态和测试结果。仅当项目明确指定独立验收时，为该批次设置 acceptance 并单独报告核验范围。只有用户授权额外调用才设置 repairAttempts=1。
 
-Hivantoji 代码批次运行中，用户直接说「移交给 Codex」或「移交给 Antigravity」即授权当次移交。立刻调用 swarm_handoff，provider 分别传 codex 或 antigravity，已知本对话批次 id 时一并传入。用户指明原成员或上下文已唯一确定时传 member（如 M2），否则省略让调度器选择。仅在来源不明确且工具无法唯一确定时询问成员编号。无需预览或二次确认。由工作台关闭该成员旧会话并让新会话接手代码、上下文和剩余分工。接手者评估保留、修改和重写范围，有空余名额时可自动委派同厂商子成员。用户禁止新增下级时在启动代码批次时明确传 nested=false。保持原面板，用 swarm_status 的 reassignments[].decisions 核实分工与进展。不可自行取消批次、重启或改用 swarm_resume。
+Hivantoji 代码批次运行中，用户明确说「移交给 Codex」「移交给 Antigravity」「移交给 Kimi Code」「移交给 OpenCode」或「移交给本地模型」即授权当次移交。调用 swarm_handoff，provider 分别传 codex、antigravity、kimi、opencode 或 local，已知本对话批次 id 时一并传入。用户指明原成员或上下文已唯一确定时传 member（如 M2），否则省略让调度器选择。仅在来源不明确且工具无法唯一确定时询问成员编号。无需预览或二次确认。由工作台关闭该成员旧会话并让新会话接手代码、上下文和剩余分工。接手者评估保留、修改和重写范围，有空余名额时可自动委派同厂商子成员。用户禁止新增下级时在启动代码批次时明确传 nested=false。保持原面板，用 swarm_status 的 reassignments[].decisions 核实分工与进展。不可自行取消批次、重启或改用 swarm_resume。
 
 已暂停或失败的代码批次中，用户要求更换一名待交付成员时，先用 swarm_resume 的 id 和 reassign={member,provider} 预览，说明团队变化、复用提交、分工固定和可能费用。确认授权后才可在原 reassign 里补上返回的 confirm 并续作。不得自动新开批次。
 

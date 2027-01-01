@@ -110,7 +110,7 @@ export async function codex(ctx) {
 }
 
 // A session is single-consumer. The owner closes it on completion, cancellation or timeout.
-export function resident({provider, model, effort, timeoutMs=180000, onSession=()=>{},onUsage,sourceFiles=false,textOnly=false}) {
+export function resident({provider, model, effort, timeoutMs=180000, onSession=()=>{},onUsage,onDelta,onProgress,sourceFiles=false,textOnly=false}) {
   const effectiveProvider = textOnly && provider.id === 'workbuddy' && !provider.args.includes('--tools')
     ? {...provider, args: [...provider.args, '--tools', '', '--strict-mcp-config']}
     : provider;
@@ -128,8 +128,12 @@ export function resident({provider, model, effort, timeoutMs=180000, onSession=(
     try {
       const ctx={
         provider:effectiveProvider,model,effort,prompt,cwd,signal:ctrl.signal,workspace:'scratch',textOnly,
-        event(){}, approve:async()=>false,session:onSession,onUsage,
-        write(chunk){ if(output.length<=64000) output+=chunk; },
+        event(kind,text){onProgress?.(kind,text);}, approve:async()=>false,session:onSession,onUsage,
+        write(chunk){
+          if(ctrl.signal.aborted || output.length>64000) return;
+          output+=chunk;
+          if(output.length<=64000) onDelta?.(chunk);
+        },
         // Codex reports deltas separately from the authoritative final answer.
         // Keep at most one visible message and never concatenate distinct items.
         preview:sourceFiles?(id,text,replace)=>{
