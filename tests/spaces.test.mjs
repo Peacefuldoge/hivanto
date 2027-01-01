@@ -214,7 +214,9 @@ test('free discussion persists member reports, final delivery and the next indep
   const paths=new Set();
   for(const mode of ['homogeneous','federated']){
     const {spaceKey,contextKey}=await open(cwd);
-    const run=await call('start',{spaceKey,contextKey,goal:'讨论设计',mode});
+    // This fixture exercises automatic publication after discussion. The
+    // interactive approval path is covered in guard.test and host-ui.
+    const run=await call('start',{spaceKey,contextKey,goal:'讨论设计',mode,decisions:false});
     const final=await call('status',{spaceKey,waitSeconds:3});
     assert.equal(final.status,'done');
     assert.equal(run.layout.members.length,2);

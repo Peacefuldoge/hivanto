@@ -6,7 +6,7 @@ import {basename,dirname,join,resolve,isAbsolute,relative} from 'node:path';
 import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,writeFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
 import {execFileSync} from 'node:child_process';
-import {projectList,manageProject,openWorkspace,privateSpacePath,projectEntries,editProjectEntry,repositoryKind} from './projects.mjs';
+import {projectList,manageProject,openWorkspace,privateSpacePath,projectEntries,editProjectEntry,repositoryKind,catalogKinds} from './projects.mjs';
 import {projectId} from './sessions.mjs';
 
 const home=()=>resolve(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'));
@@ -119,9 +119,9 @@ export function workspaceInfo(s){
     capabilities:{files:true,rename:s.registered,bind:managed,worktrees:git,code:git,
       initialize:s.registered&&s.kind==='folder',promote:managed}};
 }
-export function listWorkspaces(){
+export function listWorkspaces(entries=projectEntries(),kinds){
   return [...spaces().map(s=>({...s,kind:'free',executionRoot:s.root,registered:true})),
-    ...projectEntries().map(p=>workspaceFor(p.root,p))]
+    ...entries.map(p=>workspaceFor(p.root,p,kinds?.get(p.root)))]
     .sort((a,b)=>a.archived-b.archived||b.updated-a.updated);
 }
 export function workspaceById(id){
@@ -361,7 +361,11 @@ export function spaceCommand(s,data){
 export async function manageSpace(args,open=openWorkspace){
   const {positionals:[action,id,target,...files],values:v}=parseArgs({args,allowPositionals:true,
     options:{confirm:{type:'boolean'},git:{type:'boolean'},commit:{type:'boolean'},all:{type:'boolean'}}});
-  if(action==='catalog')return listWorkspaces().map(s=>[s.id,s.name,s.executionRoot,s.kind,s.archived?'archived':'active']);
+  if(action==='catalog'){
+    const entries=projectEntries();
+    return listWorkspaces(entries,await catalogKinds(entries))
+      .map(s=>[s.id,s.name,s.executionRoot,s.kind,s.archived?'archived':'active']);
+  }
   if(action==='home')return [...projectList().map(root=>['',basename(root),root,'project']),
     ...spaces().map(s=>[s.id,s.name,s.root,s.archived?'archived':'free'])];
   if(action==='create'){

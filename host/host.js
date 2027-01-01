@@ -16,14 +16,14 @@ window.addEventListener('storage',e=>{if(e.key==='hivantoji.theme')applyTheme(e.
 const rows=[];
 let historyRows=[];
 window.addEventListener('hivantoji-language',()=>{
-  if(historyRows.length)historyMenu(historyRows);
+  if(historyRows.length&&!workspace.isHubView())historyMenu(historyRows);
   workspace.translate();
   for(const input of document.querySelectorAll('[data-default-role]')){
     input.value=window.hivantojiLanguage.text(input.dataset.defaultRole);
   }
 });
 async function api(path,data){
-  const r=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
+  const r=await fetch(workspace.scopePath(path),data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
   const body=await r.json();
   if(!r.ok) throw Error(body.error||'连接失败');
   return body;
@@ -298,6 +298,7 @@ function watchControls(state){
   $('dotToggle').onclick=()=>change(dot?'dot-disable':'dot-enable');
 }
 async function refresh(){
+  if(workspace.isHubView())return workspace.refreshHub();
   const ticket=++version;
   const [state,history,project]=await Promise.all([api('status'+(selected?'?id='+selected:'')),api('history'),api('workspace')]);
   if(ticket!==version)return;
@@ -309,7 +310,13 @@ async function refresh(){
     const latest=history.find(t=>t.sessionId===followSession&&t.id===t.sessionStats?.currentId);
     if(latest&&latest.id!==selected)return view(latest.id,followSession);
   }
-  const {status,result,running,id,sessions,readOnly}=state;
+  renderBatchStatus(state,project);
+  historyMenu(history);
+  workspace.render(history,state);
+  await workspace.refreshLocalChat();
+}
+function renderBatchStatus(state,project){
+  const {status,result,running,id,sessions={},readOnly}=state;
   currentId=id;
   showGuard(state);
   $('phoneOpen').hidden=!id||!project.projectId||status==='archive';
@@ -317,8 +324,6 @@ async function refresh(){
   watchControls(state);
   $('status').textContent=names[status];
   $('status').dataset.status=status;
-  historyMenu(history);
-  workspace.render(history,state);
   $('connections').textContent=Object.entries(sessions).map(([k,n])=>(k==='lead'?'主控':k)+' · '+n+' 次会话').join('   ');
   const trees=state.worktrees||[];
   $('showTrees').hidden=!id;
@@ -365,6 +370,7 @@ async function refresh(){
   $('result').textContent=result;
 }
 function view(id,session='',tab=''){
+  if(workspace.isHubView())return workspace.openHubBatch(id,session,tab);
   currentId=undefined;
   workspace.enter(id,session,tab);
   $('watchControls').hidden=true;
@@ -386,10 +392,11 @@ function watchChoice(){
 }
 async function init(){
   const [list,project]=await Promise.all([api('providers'),api('workspace')]);
-  workspace.boot(project);
+  await workspace.boot(project);
   const code=await api('code-plan');
+  workspace.hasCodePlan=Boolean(code);
   if(code){
-    $('codePlan').hidden=false;
+    $('codePlan').hidden=workspace.isHubView();
     const raw=value=>{
       const span=document.createElement('span');
       span.translate=false;
@@ -420,14 +427,15 @@ async function init(){
       const team=rows.filter(r=>!r.box.hidden).map(r=>r.read());
       const grouped=!$('conversationRow').hidden;
       const limits=Object.fromEntries([...document.querySelectorAll('[data-limit]')].filter(e=>e.value).map(e=>[e.dataset.limit,Number(e.value)]));
-      await api('start',{mode,team,...(mode==='native'?{}:{decisions:$('decisions').checked,limits}),goal:$('goal').value,watch:watchChoice(),
+      const scope=workspace.scopePath('start');
+      const started=await api('start',{mode,team,...(mode==='native'?{}:{decisions:$('decisions').checked,limits}),goal:$('goal').value,watch:watchChoice(),
         ...(grouped?{conversation:$('conversation').value||'new'}:{}),...(mode==='native'?{
         maxMembers:Number($('nativeLimit').value),nested:$('nativeNested').checked
       }:{})});
-      await view('');
+      if(scope===workspace.scopePath('start'))await view(workspace.isHubView()?started.id:'');
     }catch(e){fail(e);}
   };
-  $('history').onchange=()=>view($('history').value).catch(fail);
+  $('history').onchange=()=>workspace.changeHistory($('history').value).catch(fail);
   $('showTrees').onclick=()=>{
     $('details').close();
     const panel=document.querySelector('iframe');
@@ -461,17 +469,21 @@ async function init(){
         if(!value)return;
         limits={[k]:Number(value)};
       }
-      await api(action,{id:currentId,limits});
-      await view('');
+      const scope=workspace.scopePath(action),batch=currentId;
+      const result=await api(action,{id:batch,limits});
+      if(scope===workspace.scopePath(action)&&currentId===batch)await view(workspace.isHubView()?(result.id||batch):'');
     }catch(e){fail(e);}
     finally{$(action).disabled=false;}
   };
   const events=new EventSource('events');
+  workspace.connectEvents(events);
   const poll=()=>refresh().catch(workspace.offline);
   events.onmessage=poll;
   events.onerror=workspace.offline;
-  await refresh();
-  await workspace.locate(historyRows);
+  if(!workspace.isHubView()){
+    await refresh();
+    if(!workspace.isHubView())await workspace.locate(historyRows);
+  }
   setInterval(()=>{if(!document.hidden)poll();},10000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
 }

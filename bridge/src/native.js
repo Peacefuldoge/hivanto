@@ -149,6 +149,13 @@ export function toolCatalog(actions,sessions,roots){
   tool('dot_read','Read one explicitly shared Hivantoji Watch summary from this project for Dot. Never start a swarm or look up another session. Returns sanitized counts and incident codes only.',{
     feed:z.string().regex(/^[a-f0-9]{64}-[a-f0-9]{32}$/)
   },true);
+  tool('query','Read-only cross-client search over authorized Hivantoji batches, chats, projects, own free-space artifacts, and allowNativeMcp external sources. Default scope=current searches the current project (and logical group) across all client leads. Use scope=authorized for other authorized projects or scope=all to include allowNativeMcp external sources. Never returns secrets or unauthorized spaces.',{
+    query:z.string().trim().min(1).max(500),
+    scope:z.enum(['current','authorized','all']).optional().describe('current: current project/group (default); authorized: all authorized projects; all: include allowNativeMcp external sources.'),
+    scopes:z.array(z.enum(['tasks','chats','projects','spaces','artifacts','external'])).max(6).optional(),
+    sources:z.array(z.string().regex(/^[A-Za-z0-9._-]{1,64}$/)).max(16).optional().describe('Optional external source IDs; only sources with allowNativeMcp=true are permitted.'),
+    limit:z.int().min(1).max(50).optional()
+  },true);
   tool('watch','Manage local Watch for the current authorized run. Start and stop also set the preference for future batches in this verified chat. Respect a manual stop. dot-enable grants 24h local read access to a sanitized summary only on explicit request; give the returned prompt only to the requesting user. dot-disable revokes it. No workers or scheduling changes. Never supply destinations or credentials.',{
     id:z.string().uuid(),action:z.enum(['start','stop','status','incidents','mute','unmute','dot-enable','dot-disable','alerts']),alerts:z.enum(['all','important','completion']).optional()
   });

@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {binding,controls} from '../host/native.mjs';
 import {previewReassignment,applyReassignment} from '../host/reassign.mjs';
+import {approveFixturePlan,codeRequest} from './managed-code-fixture.mjs';
 
 const available=['codex','deepseek','antigravity'];
 const change={member:'M3',provider:'codex'};
@@ -59,7 +60,7 @@ test('M3 can hand off rework to a Codex worker under a Codex lead without replac
     open(spec,onSession,worker){
       return {close(){},async ask(prompt){
         onSession();
-        const {job,sha,checkpoint}=JSON.parse(prompt.split('\n').at(-1));
+        const {job,sha,checkpoint}=codeRequest(prompt);
         if(checkpoint)return '{"action":"keep"}';
         if(sha){
           const approved=++reviews>1;
@@ -81,6 +82,7 @@ test('M3 can hand off rework to a Codex worker under a Codex lead without replac
     await first.explore({});
     await assert.rejects(first.start({goal:'test',jobs:jobs.map(j=>j.id==='M3'?{...j,provider:'codex'}:j),tests:jobs[2].files}),/厂商/);
     ({id}=await first.start({goal:'test',jobs,tests:jobs[2].files,adaptive:true}));
+    await approveFixturePlan(first,file,id);
     const failed=await first.status({waitSeconds:35});
     assert.equal(failed.status,'failed',failed.result);
     assert.deepEqual(failed.pending,['M3']);

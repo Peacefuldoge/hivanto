@@ -31,7 +31,24 @@ export async function gitBase(project, strict = false) {
   }
 }
 
+// Concurrent Git processes can see a sibling worktree before its commondir
+// file is written. Serialize creation per canonical project in this process.
+// Keep the reservation, branch checks and cleanup inside the same turn.
+const additions = new Map();
 async function add(project, id, base) {
+  const prior = additions.get(project);
+  const { promise, resolve: release } = Promise.withResolvers();
+  additions.set(project, promise);
+  try {
+    await prior;
+    return await createWorktree(project, id, base);
+  } finally {
+    release();
+    if (additions.get(project) === promise) additions.delete(project);
+  }
+}
+
+async function createWorktree(project, id, base) {
   const branch = 'swarm/' + checkId(id);
   const cwd = join(directory(project, true), id);
   // Never let Git reuse an existing directory, even if it looks empty.

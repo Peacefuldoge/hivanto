@@ -14,6 +14,7 @@ import {documentCard} from '../host/card.mjs';
 import {manage} from '../host/refresh.mjs';
 import {cp,appendFile} from 'node:fs/promises';
 import {bridge} from '../host/providers.mjs';
+import {approveFixturePlan,codeRequest} from './managed-code-fixture.mjs';
 
 test('registered stdio loads changed UI assets without dropping the MCP connection',{timeout:30000},async t=>{
   const dir=await mkdtemp(join(tmpdir(),'swarm-generation-'));
@@ -130,7 +131,19 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   await request('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'offline',version:'1'}});
   proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   const {tools}=await request('tools/list',{});
-  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_context','swarm_dot_read','swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_resume','swarm_start','swarm_status','swarm_turn','swarm_watch','swarm_workspace']);
+  assert.deepEqual(tools.map(t=>t.name).sort(),['swarm_context','swarm_dot_read','swarm_explore','swarm_handoff','swarm_observe','swarm_panel','swarm_query','swarm_resume','swarm_start','swarm_status','swarm_turn','swarm_watch','swarm_workspace']);
+  const query=tools.find(t=>t.name==='swarm_query');
+  assert.equal(query.annotations.readOnlyHint,true);
+  assert.deepEqual(query.inputSchema.required,['query','project']);
+  assert.equal(query.inputSchema.additionalProperties,false);
+  const fields=query.inputSchema.properties;
+  assert.equal(fields.query.minLength,1);
+  assert.equal(fields.query.maxLength,500);
+  assert.deepEqual(fields.scope.enum,['current','authorized','all']);
+  assert.deepEqual(fields.scopes.items.enum,['tasks','chats','projects','spaces','artifacts','external']);
+  assert.equal(fields.sources.maxItems,16);
+  assert.equal(fields.limit.minimum,1);
+  assert.equal(fields.limit.maximum,50);
   assert.deepEqual(tools.find(t=>t.name==='swarm_start').inputSchema.properties.mode.enum,['solo','native','homogeneous','federated']);
   const uri=tools.find(t=>t.name==='swarm_panel')._meta.ui.resourceUri;
   for(const name of ['swarm_start','swarm_resume','swarm_handoff']){
@@ -139,7 +152,7 @@ test('registered MCP wire pins repository and scope and refuses a second root',{
   const resume=tools.find(t=>t.name==='swarm_resume').inputSchema;
   assert.ok(!resume.required.includes('reassign'));
   assert.deepEqual(resume.properties.reassign.required,['member','provider']);
-  assert.deepEqual(resume.properties.reassign.properties.provider.enum,['codex','deepseek','antigravity']);
+  assert.deepEqual(resume.properties.reassign.properties.provider.enum,['codex','deepseek','antigravity','workbuddy']);
   assert.ok(resume.properties.reassign.properties.confirm.pattern);
   const handoff=tools.find(t=>t.name==='swarm_handoff').inputSchema;
   assert.deepEqual(handoff.required,['provider','project']);
@@ -187,7 +200,7 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
   const rt={list:['antigravity','codex'].map(id=>({id})),scrub:String,validate(){},
     discoverSession:async()=> 'test-thread',
     probe:async()=>({model:'test'}),open:()=>({close(){},async ask(prompt){
-      const input=JSON.parse(prompt.split('\n').at(-1));
+      const input=codeRequest(prompt);
       if(input.inheritedContext){
         assert.ok(!input.job,'Do not forward historical text to another provider');
         inherited.push(input.inheritedContext);
@@ -231,6 +244,7 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
       await reader.cancel();
     }
     await assert.rejects(api.start({goal:'more'}),/运行/);
+    await approveFixturePlan(api,config.file,current.id);
     const done=await api.status({waitSeconds:24});
     assert.equal(done.status,'done',done.result);
     assert.match(reviewGoals[0],/check boundary cases/);
@@ -262,6 +276,7 @@ test((registered?'registered auto-panel: ':'')+'goal alone starts a visualized c
       assert.notEqual(next.id,current.id);
       assert.equal((await api.status({})).id,current.id);
       assert.equal((await (await fetch(current.sideUrl+'snapshot')).json()).run.id,current.id);
+      await approveFixturePlan(viewer,config.file,next.id);
       assert.equal((await viewer.status({waitSeconds:24})).status,'done');
       assert.equal(inherited.length>0,registered);
     }finally{await viewer.close();}

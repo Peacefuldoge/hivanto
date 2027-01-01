@@ -23,7 +23,7 @@ test('registered MCP: projectless receipt, live side panel, pending move, new pr
   const move=(cwd,next)=>db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?,?)')
     .run('electron-owner-atoms:test','thread-workspace-state-v1:'+native,JSON.stringify({applied:{cwd},pending:next?{cwd:next}:null}));
   const proc=spawn(process.execPath,['host/native.mjs','codex','--registered','--projects','--schema','2.3.0'],
-    {env:{...process.env,CODEX_HOME:home},windowsHide:true});
+    {env:{...process.env,CODEX_HOME:home,SWARM_DB:join(home,'tasks.sqlite')},windowsHide:true});
   t.after(()=>proc.kill());
   const replies=createInterface({input:proc.stdout})[Symbol.asyncIterator]();
   let id=0;

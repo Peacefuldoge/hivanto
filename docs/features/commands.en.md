@@ -9,6 +9,8 @@ Run commands from the Hivantoji installation directory. Prefix each entry with `
 | Command | Purpose |
 | --- | --- |
 | `config`, `doctor`, `init` | Inspect settings, check the environment, or apply registration |
+| `hub --open --app` | Open the workspace hub in its own window. Use Ctrl+K to search authorized projects and workspaces. |
+| `hub status`, `hub stop` | Inspect the hub or stop the background service when idle. |
 | `start --open --root DIR` | Launch Project Workspace in the system browser. Reuses the background service for this installation, project and store. |
 | `start --open --root DIR --run UUID --view delivery` | Open Delivery for a specific batch in this project. |
 | `workspace status --root DIR`, `workspace stop --root DIR` | Inspect the background service or stop it when there are no active jobs. Use Ctrl+C for a foreground server. |

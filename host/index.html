@@ -22,26 +22,75 @@
     <g fill="#321943"><circle cx="12" cy="19" r="1.5"/><circle cx="20" cy="19" r="1.5"/></g><ellipse cx="16" cy="21" rx="1.65" ry="1.35" fill="#ffce65"/>
   </svg>Hivantoji<span class="brandZh">万朵叽</span></h1>
   <button id="navigation" class="icon" aria-controls="sidebar" aria-label="切换导航"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-  <span class="brandLabel">工作空间</span><b id="projectName" translate="no"></b>
+  <span class="brandLabel">工作空间</span>
+  <div id="hubBreadcrumb" class="hub-breadcrumb">
+    <button id="crumbWorkspace" type="button" class="crumb-btn">总控工作台</button>
+    <span id="crumbSep" class="crumb-sep">/</span>
+    <button id="projectSwitcherBtn" type="button" class="crumb-switcher" aria-haspopup="listbox" aria-expanded="false">
+      <b id="projectName" translate="no"></b><span class="caret" aria-hidden="true">▾</span>
+    </button>
+    <div id="projectSwitcherMenu" class="switcher-menu" role="listbox" hidden></div>
+  </div>
+  <button id="globalSearchBtn" type="button" class="hub-search-trigger" title="全局搜索 (Ctrl+K)" aria-label="全局搜索">
+    <svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span>全局搜索</span><kbd>Ctrl+K</kbd>
+  </button>
   <span id="connection" role="status">连接中</span>
+  <button id="pendingDecisionsBadge" type="button" class="hub-pill hub-pill-warn" hidden></button>
+  <button id="projectBunnyBtn" type="button" class="hub-pill" title="项目小兔">项目小兔</button>
+  <button id="sourcesConfigBtn" type="button" class="hub-pill" title="外部只读源配置">外部源</button>
   <button id="stopSharing" hidden>断开手机</button>
   <button id="sync" class="icon" aria-label="刷新" title="刷新"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-2.6 8.4M21 4v6h-6"/></svg></button>
   <button data-open="settings" class="icon" aria-label="设置" title="设置"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M4 7h8m4 0h4M4 17h4m4 0h8M12 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></button>
 </header>
 <aside id="sidebar">
-  <button data-open="create" id="newTeam"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>新建协作</button>
-  <nav aria-label="空间导航">
-    <button id="home"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>空间总览</button>
-    <button id="spaceManage" hidden data-open="spaceDrawer"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3zM3 12h18"/></svg>文件与空间</button>
-    <button id="trees" hidden data-open="branches"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M6 4v13m0-3q12 0 12-7M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>项目工作树</button>
-    <button id="monitor"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>监控中心<span id="watchCount"></span></button>
-  </nav>
-  <input type="search" id="search" placeholder="筛选对话和批次" aria-label="筛选对话和批次">
-  <div id="sessions"></div>
+  <div id="workspaceSidebar" hidden>
+    <input type="search" id="hubSidebarSearch" placeholder="筛选项目、分组或空间" aria-label="筛选项目">
+    <div id="sidebarGroupBar" class="sidebar-group-bar" hidden>
+      <input id="sidebarGroupName" maxlength="80" placeholder="输入组名…">
+      <div class="row">
+        <button id="sidebarGroupMerge" type="button">合并为组</button>
+        <button id="sidebarGroupCancel" type="button">取消</button>
+      </div>
+      <small id="sidebarGroupHint">勾选 2 个及以上项目/空间合并为组</small>
+    </div>
+    <div id="hubProjectList"></div>
+    <button id="openProjectCreate" type="button" class="hub-primary-btn">+ 新建或导入项目</button>
+  </div>
+  <div id="projectSidebar">
+    <button id="backToWorkspace" type="button" class="back-workspace">← 返回总控工作台</button>
+    <button data-open="create" id="newTeam"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>新建协作</button>
+    <nav aria-label="空间导航">
+      <button id="home"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>空间总览</button>
+      <button id="spaceManage" hidden data-open="spaceDrawer"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v11H3zM3 12h18"/></svg>文件与空间</button>
+      <button id="trees" hidden data-open="branches"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M6 4v13m0-3q12 0 12-7M4 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>项目工作树</button>
+      <button id="monitor"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>监控中心<span id="watchCount"></span></button>
+    </nav>
+    <div id="leadFilterBar" class="lead-filters" role="group" aria-label="按主控筛选"></div>
+    <input type="search" id="search" placeholder="筛选对话和批次" aria-label="筛选对话和批次">
+    <div id="sessions"></div>
+    <button id="hubChatsMore" type="button" class="hub-more-btn" hidden>加载更多对话</button>
+  </div>
   <div class="foot"><span id="release" translate="no"></span><button id="current" hidden>当前批次</button></div>
 </aside>
 <button id="shade" aria-label="收起导航" hidden></button>
 <main>
+  <section id="workspaceView" hidden>
+    <div class="intro hub-ws-intro">
+      <div><h2>总控工作台</h2><p id="workspaceSubtitle">选择项目、分组或自由空间，查看对话和协作进度。</p></div>
+      <div class="hub-top-actions">
+        <button id="wsRefreshQuotas" type="button">刷新额度</button>
+        <button id="wsOpenSources" type="button">外部只读源</button>
+      </div>
+    </div>
+    <div id="pendingDecisionsBar" class="hub-banner hub-banner-warn" hidden></div>
+    <div id="groupSuggestionsBanner" class="hub-banner hub-banner-info" hidden></div>
+    <div id="workspaceCards" class="hub-card-grid"></div>
+    <section id="quotaSummaryCard" class="hub-quota-card">
+      <div class="heading"><h3>账户额度摘要</h3><small id="quotaUpdatedAt"></small></div>
+      <div id="quotaGrid" class="hub-quota-grid"></div>
+    </section>
+  </section>
   <nav id="tabs" aria-label="已打开的对话" hidden></nav>
   <div id="dashboard">
     <div class="intro"><div><h2 id="sectionTitle">空间总览</h2><p id="hint"></p></div>
@@ -74,9 +123,40 @@
       <button hidden id="phoneOpen" data-open="phoneDrawer">手机查看</button>
       <button hidden id="reviewOpen" data-open="reviewDrawer">审阅交付</button>
       <button id="watchButton" hidden data-open="watchDrawer">监控</button>
+      <div id="chatViewSwitch" class="view-switch" role="tablist" aria-label="对话与面板视图">
+        <button id="tabChatStream" type="button" role="tab" aria-selected="false">对话</button>
+        <button id="tabBatchPanel" type="button" role="tab" aria-selected="true">协作面板</button>
+      </div>
       <button id="info" data-open="details">批次详情</button>
       <a id="separate" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开" title="在新标签页打开"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M13 4h7v7M20 4 10 14M10 5H4v15h15v-6"/></svg></a>
     </div>
+    <section id="chatStreamPane" hidden>
+      <div id="chatStreamHeader" class="chat-stream-header"></div>
+      <div id="chatStreamWarning" class="chat-stream-warning" hidden></div>
+      <div id="chatStreamMessages" class="chat-stream-messages"></div>
+      <div id="nativeContinueBar" class="native-continue-bar" hidden>
+        <span>桌面原生对话 · 请在原客户端继续（工作空间只读查看）</span>
+        <div class="row">
+          <button id="openNativeClientBtn" type="button">打开客户端</button>
+          <button id="unlockNativeReplyBtn" type="button">带摘要新开 CLI 续聊</button>
+        </div>
+        <output id="nativeContinueStatus" role="status"></output>
+      </div>
+      <form id="chatReplyForm" class="chat-reply-form">
+        <div class="chat-reply-meta">
+          <span id="chatReplyHint"></span>
+          <div class="row">
+            <span id="chatHandoverBadge" class="hub-tag hub-tag-handover" hidden>已从原生对话续接</span>
+            <button id="cancelNativeReplyBtn" type="button" class="hub-cancel-reply" hidden>返回只读</button>
+          </div>
+        </div>
+        <div class="chat-reply-row">
+          <textarea id="chatReplyInput" rows="2" maxlength="16000" placeholder="继续向主控发消息或追问…"></textarea>
+          <button id="chatReplySend" type="submit">发送</button>
+        </div>
+        <output id="chatReplyStatus" role="status"></output>
+      </form>
+    </section>
     <iframe title="协作图、消息、工作流、工作树、资源与交付"></iframe>
   </div>
 </main>
@@ -155,6 +235,10 @@
           <option value="light">浅色</option>
           <option value="dark">深色</option>
         </select>
+  <section id="hubConfigSection">
+    <h3>客户端与授权概览</h3>
+    <div id="hubConfigSummary" class="hub-config-summary"></div>
+  </section>
   <section id="historySettings" hidden>
     <h3>本机对话</h3>
     <label><input id="nativeTitles" type="checkbox" aria-describedby="titlesHelp"> 显示原生对话标题</label>
@@ -163,6 +247,10 @@
       <p id="scanStatus" role="status"></p>
       <button id="rebuild" type="button">重建历史索引</button>
     </div>
+  </section>
+  <section id="settingsSourcesSection">
+    <div class="row"><h3>外部只读源</h3><button id="settingsManageSources" type="button">管理白名单</button></div>
+    <div id="settingsSourcesSummary" class="hub-config-summary"></div>
   </section>
   <details id="updates" hidden>
     <summary>版本与更新 <span id="versionInfo"></span></summary>
@@ -304,6 +392,71 @@
   <button id="pause" hidden>暂停并保存</button>
   <button id="cancel" hidden>取消当前协作</button>
   <article translate="no" id="result" aria-live="polite"></article>
+</dialog>
+<dialog id="globalSearchModal" class="hub-modal" aria-labelledby="globalSearchTitle">
+  <div class="drawerHead"><h2 id="globalSearchTitle">全局跨源检索</h2><button data-close aria-label="关闭">×</button></div>
+  <div class="search-modal-body">
+    <input type="search" id="globalSearchInput" placeholder="搜索项目、对话、批次、自由空间产物或外部只读源…" autocomplete="off">
+    <div id="globalSearchScopes" class="search-scopes" role="group" aria-label="检索范围"></div>
+    <div id="globalSearchStatus" class="search-status"></div>
+    <div id="globalSearchResults" class="search-results"></div>
+  </div>
+</dialog>
+<dialog id="projectBunnyDrawer" aria-labelledby="projectBunnyTitle">
+  <div class="drawerHead"><h2 id="projectBunnyTitle">项目小兔</h2><button data-close aria-label="关闭">×</button></div>
+  <div id="projectBunnySummary" class="bunny-summary"></div>
+  <div id="projectBunnyBriefing" class="bunny-briefing"></div>
+  <section class="bunny-narrative-box">
+    <div class="row">
+      <strong>按需阶段汇报</strong>
+      <button id="generateNarrativeBtn" type="button">生成阶段汇报</button>
+    </div>
+    <small>默认简报完全 0 Token 实时拼装。仅在您显式点击上方按钮时调用所选本机客户端生成自然语言阶段总结。</small>
+    <pre id="projectBunnyNarrative" hidden></pre>
+  </section>
+</dialog>
+<dialog id="projectCreateDrawer" aria-labelledby="projectCreateTitle">
+  <div class="drawerHead"><h2 id="projectCreateTitle">新建或导入项目</h2><button data-close aria-label="关闭">×</button></div>
+  <div class="create-project-body">
+    <section class="create-card">
+      <h3>新建自由空间</h3>
+      <div class="row"><input id="newSpaceNameInput" maxlength="80" placeholder="例如：架构草稿空间"><button id="createSpaceBtn" type="button">创建空间</button></div>
+    </section>
+    <section class="create-card">
+      <h3>打开本地文件夹 / 导入 Git 仓库</h3>
+      <input id="importProjectPathInput" placeholder="输入本机项目绝对路径，如 C:\Work\my-app">
+      <div class="row">
+        <button id="openFolderBtn" type="button">授权文件夹</button>
+        <button id="importGitBtn" type="button">导入 Git 仓库</button>
+      </div>
+    </section>
+    <section class="create-card">
+      <h3>新建组</h3>
+      <small class="create-card-desc">把多个关联项目与自由空间归到同一课题下统一看盘与只读检索，不改动本地文件，也不放宽写入权限。</small>
+      <input id="newGroupNameInput" maxlength="80" placeholder="组名称，如：支付平台全栈">
+      <div id="newGroupMembersList" class="group-members-pick"></div>
+      <button id="createGroupBtn" type="button">创建组</button>
+    </section>
+    <output id="projectCreateStatus" role="status"></output>
+  </div>
+</dialog>
+<dialog id="sourcesDrawer" aria-labelledby="sourcesDrawerTitle">
+  <div class="drawerHead"><h2 id="sourcesDrawerTitle">外部只读源白名单</h2><button data-close aria-label="关闭">×</button></div>
+  <div class="sources-body">
+    <small>仅添加可信的本机目录、只读 CLI 或 MCP 工具。外部程序以你的本机权限运行，请先确认命令和参数。</small>
+    <div id="sourcesList" class="sources-list"></div>
+    <section class="create-card">
+      <h3>添加 / 更新外部源</h3>
+      <div class="row"><input id="srcIdInput" placeholder="唯一 ID，如 obsidian"><select id="srcTypeSelect"><option value="directory">本地目录 (directory)</option><option value="cli">只读 CLI (cli)</option><option value="mcp">本机 MCP (mcp)</option></select></div>
+      <input id="srcNameInput" placeholder="显示名称，如 知识库笔记">
+      <input id="srcTargetInput" placeholder="目录绝对路径 或 可执行命令">
+      <input id="srcArgsInput" placeholder="CLI/MCP 参数（JSON 数组，如 [&quot;--query&quot;,&quot;{{query}}&quot;]）" hidden>
+      <input id="srcToolsInput" placeholder="MCP 工具白名单（JSON 数组，如 [{&quot;name&quot;:&quot;search&quot;}]）" hidden>
+      <label class="row"><input id="srcAllowMcp" type="checkbox"> 允许原生客户端通过 swarm_query 查询此源</label>
+      <button id="saveSourceBtn" type="button">保存外部源</button>
+    </section>
+    <output id="sourcesStatus" role="status"></output>
+  </div>
 </dialog>
 <template>
   <section>

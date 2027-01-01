@@ -3,14 +3,18 @@ import {DatabaseSync} from 'node:sqlite';
 import {existsSync,mkdirSync,mkdtempSync,realpathSync,statSync} from 'node:fs';
 import {dirname,join,isAbsolute,resolve,relative,sep} from 'node:path';
 import {homedir} from 'node:os';
-import {execFileSync} from 'node:child_process';
-import {parseArgs} from 'node:util';
+import {execFile,execFileSync} from 'node:child_process';
+import {parseArgs,promisify} from 'node:util';
 // A detached workspace worker loads the server, which also reads this catalog.
 export async function openWorkspace(...args){
   return (await import('./workspace-launch.mjs')).workspace(...args);
 }
 
 const home=()=>resolve(process.env.HIVANTOJI_HOME||join(homedir(),'.hivantoji'));
+export function ensureProjectTables(db){
+  db.exec(`CREATE TABLE IF NOT EXISTS projects(root TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS workspace_info(root TEXT PRIMARY KEY,alias TEXT,archived INTEGER DEFAULT 0,updated INTEGER DEFAULT 0);`);
+}
 function catalog(write,callback){
   const file=join(home(),'projects.sqlite');
   if(!write&&!existsSync(file))return [];
@@ -18,9 +22,13 @@ function catalog(write,callback){
   const db=new DatabaseSync(file,{readOnly:!write});
   try{
     db.exec('PRAGMA busy_timeout=3000');
-    if(write)db.exec(`CREATE TABLE IF NOT EXISTS projects(root TEXT PRIMARY KEY);
-      CREATE TABLE IF NOT EXISTS workspace_info(root TEXT PRIMARY KEY,alias TEXT,archived INTEGER DEFAULT 0,updated INTEGER DEFAULT 0);
-      BEGIN IMMEDIATE`);
+    if(write){
+      ensureProjectTables(db);
+      db.exec('BEGIN IMMEDIATE');
+    }else if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='projects'").get()){
+      // Older group-only catalogs can exist before the first folder grant.
+      return [];
+    }
     const result=callback(db);
     if(write)db.exec('COMMIT');
     return result;
@@ -67,11 +75,37 @@ function directory(path){
       root===home()||root===homedir())throw Error('请选择具体项目，不可授权整个磁盘或用户目录');
   return root;
 }
+const gitEnv=()=>Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^GIT_/i.test(k)));
 function git(root,...args){
-  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^GIT_/i.test(k)));
+  const env=gitEnv();
   return execFileSync('git',['-c','core.hooksPath=','-c','core.fsmonitor=false',...args],
     {cwd:root,windowsHide:true,timeout:10000,env,stdio:'pipe',encoding:'utf8'}).trim();
 }
+// The desktop list needs display labels only. Query the repository root and
+// resolved HEAD together, bounding the number of simultaneous Git processes.
+// Actual actions still verify the selected root with repositoryKind.
+const runGit=promisify(execFile);
+export async function catalogKinds(entries){
+  const env=gitEnv(),kinds=new Map();
+  let next=0;
+  async function scan(){
+    while(next<entries.length){
+      const {root}=entries[next++];
+      kinds.set(root,'folder');
+      if(!existsSync(join(root,'.git')))continue;
+      try{
+        const {stdout}=await runGit('git',['-c','core.hooksPath=','-c','core.fsmonitor=false',
+          'rev-parse','--show-toplevel','--revs-only','HEAD^{commit}'],
+          {cwd:root,windowsHide:true,timeout:5000,encoding:'utf8',env});
+        const [top,head]=stdout.trimEnd().split(/\r?\n/);
+        if(realpathSync.native(top)===root)kinds.set(root,head?'git':'unborn');
+      }catch{/* A missing or unavailable repository remains visible as a folder. */}
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,entries.length)},scan));
+  return kinds;
+}
+
 // Cheap for ordinary folders. Worktrees with .git files are supported too.
 export function repositoryKind(root){
   if(!existsSync(join(root,'.git')))return 'folder';

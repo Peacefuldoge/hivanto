@@ -102,3 +102,20 @@ test('refuse changed branches, path traversal and replacement directories', asyn
   assert.equal(readFileSync(cwd, 'utf8'), 'occupied');
   assert.equal((await managedWorktrees(root))[0].status, 'removed');
 });
+
+test('concurrent checkouts for one repository survive a failed sibling and release the queue', async t => {
+  const { root, base, git, make } = fixture(t)();
+  const batch = await beginDelivery(root, 'parallel');
+  const results = await Promise.allSettled([
+    make(batch, '111111111111'),
+    checkout(root, '222222222222', 'not-a-valid-base', batch.batch),
+    make(batch, '333333333333'),
+    make(batch, '444444444444'),
+  ]);
+  assert.deepEqual(results.map(r => r.status), ['fulfilled', 'rejected', 'fulfilled', 'fulfilled']);
+  for (const result of results.filter(r => r.status === 'fulfilled')) {
+    assert.equal(git('-C', result.value, 'rev-parse', 'HEAD'), base);
+  }
+  assert.equal((await managedWorktrees(root)).length, 3);
+  assert.deepEqual(await batch.finish('done'), { removed: 3, retained: 0 });
+});

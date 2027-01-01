@@ -28,6 +28,8 @@ import {sessionManager,sessionFields,aggregate,sessionColumns} from './sessions.
 import {DatabaseSync} from 'node:sqlite';
 import {workspace} from './workspace-launch.mjs';
 import {spaceRouter} from './space-router.mjs';
+import {search as runSearch} from './query-engine.mjs';
+import {logicalGroupRoots} from './search-index.mjs';
 
 export const harnesses=['deepseek','antigravity','codex','workbuddy'];
 // Some MCP clients filter KEY_* variables but retain Git's indexed count.
@@ -565,6 +567,59 @@ export async function router(config,rt){
         if(resolving)name='context';
         spaces.before(h,name,input);
         input={...input,verifiedOwner:h.owner,deliverySpace:h.files?h.workspace:undefined,spaceView:()=>spaces.info(h),clientRoot:h.client};
+      }
+      if(name==='query'){
+        const scopeMode=input.scope||'current';
+        const wantsExternal=scopeMode==='all'||Boolean(input.sources?.length)||(Array.isArray(input.scopes)&&input.scopes.includes('external'));
+        const defaultScopes=wantsExternal?undefined:['tasks','chats','projects','spaces','artifacts'];
+        const effectiveScopes=Array.isArray(input.scopes)&&input.scopes.length
+          ? (input.sources?.length&&!input.scopes.includes('external')?[...input.scopes,'external']:input.scopes)
+          : defaultScopes;
+        if(!config.allowed){
+          if(config.registered&&(!isAbsolute(input.project||'')||realpathSync.native(input.project)!==config.root))
+            throw Error('当前项目与注册的 Git 根目录不匹配，请在目标项目重新注册');
+          if(!config.registered&&input.project&&(!isAbsolute(input.project)||realpathSync.native(input.project)!==config.root))
+            throw Error('固定目录模式仅允许查询当前已绑定仓库');
+          const res=await runSearch({
+            query:input.query,
+            scopes:effectiveScopes,
+            sources:[],
+            limit:input.limit??20,
+            pinnedRoots:[config.root],
+            allowedSpaces:[],
+            nativeMcp:true
+          });
+          return {...res,scope:'current'};
+        }
+        const allowedSpaces=h?.id?[h.id]:[];
+        const catalog=config.projects?projectList():[];
+        let allowedRoots,pinnedRoots;
+        if(h?.free){
+          allowedRoots=scopeMode==='current'?[]:catalog;
+        }else if(scopeMode==='current'){
+          const currentRoot=h?.root||resolveProject(config,input,roots);
+          const group=logicalGroupRoots(currentRoot).filter(r=>r===currentRoot||catalog.includes(r)||config.allowed.some(a=>within(a,r)));
+          pinnedRoots=[...new Set([currentRoot,...group])];
+        }else{
+          if(input.project)resolveProject(config,input,roots);
+          if(catalog.length){
+            allowedRoots=catalog;
+          }else{
+            const fallback=h?.root||resolveProject(config,input,roots);
+            pinnedRoots=[fallback];
+          }
+        }
+        const res=await runSearch({
+          query:input.query,
+          scopes:effectiveScopes,
+          sources:input.sources,
+          limit:input.limit??20,
+          allowedRoots,
+          pinnedRoots,
+          allowedSpaces,
+          nativeMcp:true
+        });
+        return {...res,scope:scopeMode};
       }
       const followActive=name==='panel'&&!h&&lastStarted&&sessions.has(lastStarted.root);
       const root=h?.root||(followActive?lastStarted.root:resolveProject(config,input,roots));

@@ -25,7 +25,7 @@ const host=await serve({
     return {result:'原生验收完成',count:2,missing:0};
   },
   async turn(spec,prompt){
-    const body=JSON.parse(prompt.split('\n').at(-1));
+    const body=JSON.parse(prompt.split('\n').find(line=>line.startsWith('{"goal":')));
     if(body.members)return '{"M1":"分析","M2":"验证"}';
     if(body.reports)return '已同步';
     if(body.job==='分析')return '{"report":"结论","messages":[{"to":"M2","text":"请核算"}]}';
@@ -52,7 +52,18 @@ try {
   for(const button of await page.locator('#team button').all())await button.click();
   await page.locator('[aria-label="模型"]').first().selectOption('two');
   await page.locator('[aria-label="思考强度"]').first().selectOption('high');
+  assert.equal(await page.isChecked('#decisions'),true);
   await page.click('#start');
+  await page.click('#guardOpen');
+  const approve=page.locator('#requests [data-action="continue"]');
+  await approve.waitFor();
+  assert.equal(await page.locator('#requests .plan-row').count(),2);
+  const approveDialog=d=>d.accept();
+  page.on('dialog',approveDialog);
+  try{
+    await Promise.all([page.waitForResponse(r=>r.url()===host.url+'decision'&&r.ok()),approve.click()]);
+  }finally{page.off('dialog',approveDialog);}
+  await page.keyboard.press('Escape');
   await page.click('#info');
   await page.getByText('已同步',{exact:true}).waitFor();
   await page.keyboard.press('Escape');
@@ -275,7 +286,9 @@ try {
     await view.click('[data-tab="resources"]');
     await view.getByText(/Harness 登录账户/).waitFor();
     assert.deepEqual(quotaRequests,[{ids:['codex','deepseek','antigravity'],force:false}]);
-    assert.equal(await view.locator('.usage-total b').textContent(),'6,000');
+    assert.equal(await view.locator('.usage-total b').textContent(),'4,300');
+    assert.equal(await view.locator('.usage-sub b').textContent(),'6,000');
+    assert.match(await view.locator('.usage-sub').innerText(),/缓存读取 1,700/);
     assert.equal(await view.locator('.provider').count(),3);
     assert.match(await view.locator('[data-provider="deepseek"]').innerText(),/71\.25/);
     assert.match(await view.locator('[data-provider="codex"]').innerText(),/42%/);
@@ -301,7 +314,9 @@ try {
     usage.total=9000;
     side.notify();
     await view.locator('.member-usage').getByText('M2 · 交接前').waitFor();
-    assert.equal(await view.locator('.usage-total b').textContent(),'9,000');
+    assert.equal(await view.locator('.usage-total b').textContent(),'7,300');
+    assert.equal(await view.locator('.usage-sub b').textContent(),'9,000');
+    assert.match(await view.locator('.usage-sub').innerText(),/缓存读取 1,700/);
     assert.equal(await view.locator('.member-usage').count(),4);
     assert.match(await view.locator('.task-usage').innerText(),/3 名成员/);
     usage.agents['/root/M4']={provider:'deepseek',model:'old',label:'M4 · 历史',total:null};
@@ -314,7 +329,7 @@ try {
     delete usage.agents['/root/M2@previous'];
     usage.total=6000;
     side.notify();
-    await view.locator('.usage-total b').filter({hasText:'6,000'}).waitFor();
+    await view.locator('.usage-total b').filter({hasText:'4,300'}).waitFor();
     await view.locator('[data-provider="codex"] summary').getByText(/5,000/).waitFor();
     assert.equal(await view.locator('.provider').count(),2);
     const target=card.run.worktrees.at(-1);

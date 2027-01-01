@@ -1,17 +1,21 @@
 'use strict';
 // Only the local control surface can change the binding. Embedded cards remain read-only.
-async function loadSpace(){
+async function loadSpace(previewFile){
+  const scope=workspace.scopePath('space');
+  const current=()=>scope===workspace.scopePath('space')&&$('spaceDrawer').open;
   const text=s=>window.hivantojiLanguage.text(s);
   const message=$('spaceMessage'),list=$('spaceFiles'),preview=$('spacePreview');
   const policy=$('spacePolicy'),target=$('spaceTarget'),name=$('spaceName');
   const call=data=>api('space',data);
   async function render(){
+    if(!current())return;
     const data=await call();
+    if(!current())return;
     name.value=data.name;
     name.disabled=$('spaceRename').disabled=!data.capabilities.rename;
     $('bindingOptions').hidden=!data.capabilities.bind;
     $('copyOutputs').hidden=!data.projects.length;
-    $('projectName').textContent=data.name;
+    workspace.setProjectName(data.name);
     policy.replaceChildren(new Option(text('跟随客户端'),'auto'),new Option(text('固定自由空间'),'free'));
     target.replaceChildren(new Option(text('选择已授权项目'),''));
     for(const p of data.projects){
@@ -40,6 +44,7 @@ async function loadSpace(){
       btn.onclick=async()=>{
         try{
           const result=await call({action:'preview',file});
+          if(!current())return;
           preview.textContent=result.text;
           preview.hidden=false;
         }catch(e){message.textContent=e.message;}
@@ -87,7 +92,7 @@ async function loadSpace(){
     upload.value='';
     try{
       if(file.size>8*1024*1024)throw Error(text('文件超过 8 MiB'));
-      const res=await fetch('space-input?name='+encodeURIComponent(file.name),{
+      const res=await fetch(workspace.scopePath('space-input?name='+encodeURIComponent(file.name)),{
         method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});
       if(!res.ok)throw Error((await res.json()).error||text('上传失败'));
       await render();message.textContent=text('已保存');
@@ -101,4 +106,9 @@ async function loadSpace(){
   });
   message.textContent='';
   await render();
+  if(previewFile&&current()){
+    const target=[...list.querySelectorAll('button[title]')].find(b=>b.title===previewFile);
+    if(target)target.click();
+    else message.textContent=text('找不到指定文件');
+  }
 }

@@ -34,10 +34,18 @@ internal sealed partial class Setup : Form {
         return label;
     }
 
+    // Labels have a small GDI text inset. Keep their visible edges on the
+    // same 32 px inset as the buttons, with the version against the right edge.
+    void TitleRow(string title) {
+        Line(title,29,184,454,36,15,ink,true);
+        Line(ReleaseTag,484,184,127,36,10,purple,true).TextAlign = ContentAlignment.MiddleRight;
+    }
+
     Button ActionButton(string text, int x, int y, int width, bool primary) {
         var button = new Button { Text = text, Bounds = new Rectangle(x,y,width,40),
             BackColor = primary ? purple : Color.FromArgb(239,232,255),
-            ForeColor = primary ? Color.White : purple, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
+            ForeColor = primary ? Color.White : purple, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
+            UseMnemonic = false, TextAlign = ContentAlignment.MiddleCenter, Padding = Padding.Empty };
         button.FlatAppearance.BorderSize = 0;
         button.EnabledChanged += delegate {
             button.BackColor = button.Enabled ? (primary ? purple : Color.FromArgb(239,232,255)) : Color.FromArgb(243,241,247);
@@ -53,7 +61,7 @@ internal sealed partial class Setup : Form {
         Icon = new Icon(Self.GetManifestResourceStream("app.ico"), 32, 32);
         Font = new Font(chinese ? "Microsoft YaHei UI" : "Segoe UI", 10f);
         BackColor = Color.White;
-        ClientSize = new Size(640, home ? 608 : 406);
+        ClientSize = new Size(640, home ? 656 : 406);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -66,19 +74,20 @@ internal sealed partial class Setup : Form {
             ResumeLayout();
             return;
         }
-        Line(T("安装 Hivantoji", "Install Hivantoji"), 30,188,470,36,15,ink,true);
-        Line(ReleaseTag, 544,188,78,36,11,purple,true);
-        Line(T("Hivantoji 让 Codex、Antigravity 和 DeepSeek 分工协作。\n你可以在同一个工作台跟踪任务进度，查看成员消息和交付成果。\n请先安装 Git、Node.js 22.16+ 和 npm，并保持联网。",
-               "Hivantoji lets Codex, Antigravity and DeepSeek work together.\nTrack tasks, read team messages and review results in one place.\nInstall Git, Node.js 22.16+ and npm first, and stay online."),
-             31,224,580,68,10,ink);
-        Controls.Add(new Panel { BackColor = Color.FromArgb(236,230,246), Bounds = new Rectangle(32,300,576,1) });
-        status = Line(T("安装位置  ", "Install to ") + @"%LOCALAPPDATA%\Hivantoji\app",31,303,425,54,9,ink);
+        TitleRow(T("安装 Hivantoji", "Install Hivantoji"));
+        Line(T("在同一个工作台管理项目和对话，跟踪任务进度并查看交付成果。\n安装前请准备好 Git、Node.js 22.16+ 和 npm，并保持联网。",
+               "Manage projects, conversations and deliveries in one place.\nInstall Git, Node.js 22.16+ and npm first, and stay online."),
+             29,222,582,50,10,ink);
+        Controls.Add(new Panel { BackColor = Color.FromArgb(236,230,246), Bounds = new Rectangle(32,286,576,1) });
+        status = Line(T("安装位置  ", "Install to ") + @"%LOCALAPPDATA%\Hivantoji\app",29,294,582,44,10,ink);
         desktopShortcut = new CheckBox {
             Text = T("创建桌面快捷方式","Create a desktop shortcut"), Checked = false,
-            AutoSize = true, ForeColor = ink, Location = new Point(34,356)
+            AutoSize = false, ForeColor = ink, Bounds = new Rectangle(32,342,420,40),
+            CheckAlign = ContentAlignment.MiddleLeft, TextAlign = ContentAlignment.MiddleLeft
         };
         Controls.Add(desktopShortcut);
-        install = ActionButton(T("一键安装","Install"),468,329,140,true);
+        install = ActionButton(T("一键安装","Install"),468,342,140,true);
+        install.Font = new Font(Font, FontStyle.Bold);
         if (!preview) {
             AcceptButton = install;
             install.Click += Install;
@@ -88,31 +97,60 @@ internal sealed partial class Setup : Form {
     }
 
     static string Find(string file) {
-        foreach (var entry in Environment.GetEnvironmentVariable("PATH").Split(';')) {
-            var dir = entry.Trim().Trim('"');
-            if (dir.Length < 3 || dir[1] != ':' || dir[2] != '\\') continue;
+        var dirs = new System.Collections.Generic.List<string>((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'));
+        if (file == "node.exe" || file == "npm.cmd") {
+            // Explorer shortcuts do not run the shell profile that activates fnm.
+            // Use its stable default alias, never a temporary multishell directory.
+            var fnm = Environment.GetEnvironmentVariable("FNM_DIR");
+            if (!String.IsNullOrEmpty(fnm)) dirs.Add(Path.Combine(fnm,"aliases","default"));
+            dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"fnm","aliases","default"));
+            dirs.Add(Path.Combine(Home,"fnm","aliases","default"));
+            dirs.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs"));
+        }
+        foreach (var entry in dirs) {
+            var dir = Environment.ExpandEnvironmentVariables(entry.Trim().Trim('"'));
+            if (dir.Length < 3 || dir[1] != ':' || (dir[2] != '\\' && dir[2] != '/')) continue;
             var path = Path.Combine(dir,file);
             if (File.Exists(path)) return path;
         }
-        throw new FileNotFoundException(file);
+        throw new FileNotFoundException(file,file);
+    }
+
+    sealed class CommandError : Exception {
+        public CommandError(string message) : base(message) {}
     }
 
     static string Run(string program, string args, string cwd) {
         var start = new ProcessStartInfo(program,args) { WorkingDirectory = cwd, UseShellExecute = false,
-            StandardOutputEncoding = System.Text.Encoding.UTF8, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, CreateNoWindow = true };
+            StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8,
+            RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, CreateNoWindow = true };
+        if (String.Equals(Path.GetFileName(program),"node.exe",StringComparison.OrdinalIgnoreCase))
+            start.EnvironmentVariables["PATH"] = Path.GetDirectoryName(program) + ";" + start.EnvironmentVariables["PATH"];
         foreach (string key in new System.Collections.ArrayList(start.EnvironmentVariables.Keys))
             if (key.StartsWith("GIT_",StringComparison.OrdinalIgnoreCase)) start.EnvironmentVariables.Remove(key);
         start.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
         start.EnvironmentVariables["GCM_INTERACTIVE"] = "never";
         using (var p = Process.Start(start)) {
             p.StandardInput.Close();
-            p.BeginErrorReadLine();
+            var errors = p.StandardError.ReadToEndAsync();
             var result = p.StandardOutput.ReadToEndAsync();
             if (!p.WaitForExit(300000)) {
                 p.Kill();
                 throw new TimeoutException();
             }
-            if (p.ExitCode != 0) throw new InvalidOperationException();
+            if (p.ExitCode != 0) {
+                // Only the CLI's public diagnostic belongs in Home. Never display
+                // raw child output, private browser URLs or credential material.
+                const string prefix = "Hivantoji · ";
+                foreach (var line in errors.Result.Split('\n')) {
+                    if (!line.StartsWith(prefix,StringComparison.Ordinal)) continue;
+                    string reason = line.Substring(prefix.Length).Trim();
+                    if (reason.Length > 0 && reason.Length <= 160 &&
+                        !System.Text.RegularExpressions.Regex.IsMatch(reason,@"(?i)https?:|127\.0\.0\.1|localhost|bearer|token|password|secret|api[-_ ]?key|[a-z0-9_-]{24,}"))
+                        throw new CommandError(reason);
+                }
+                throw new CommandError(T("命令未完成，退出码 ","Command failed with exit code ") + p.ExitCode);
+            }
             return result.Result.Trim();
         }
     }
@@ -168,7 +206,7 @@ internal sealed partial class Setup : Form {
                 Line(shortcutReady ? T("已创建桌面快捷方式。","Desktop shortcut created.") :
                     T("桌面快捷方式未创建，请检查同名文件或写入权限。",
                       "Check for a conflicting desktop shortcut or missing write access."),
-                    31,352,425,44,9,shortcutReady ? purple : ink);
+                    29,342,423,40,9,shortcutReady ? purple : ink);
             }
             status.Text = result.Contains("HIVANTOJI_NO_CLIENTS")
                 ? T("已安装。未发现客户端，安装客户端后请再次运行安装器。", "Installed. No client detected. Install a client and run setup again.")
@@ -194,6 +232,8 @@ internal sealed partial class Setup : Form {
             int remaining = 2;
             foreach (var window in new[] { setup, home }) {
                 window.Text += T(" · 预览"," · Preview");
+                foreach (Control control in window.Controls)
+                    if (control is Button || control is LinkLabel) control.Enabled = false;
                 window.StartPosition = FormStartPosition.Manual;
                 window.FormClosed += delegate { if (--remaining == 0) Application.ExitThread(); };
             }
@@ -213,6 +253,10 @@ internal sealed partial class Setup : Form {
         if (args.Length == 2 && args[0] == "--preview-ui") {
             chinese = args[1] == "zh";
             PreviewWindows();
+            return;
+        }
+        if (args.Length == 1 && (args[0] == "--hub" || args[0] == "--workspace")) {
+            LaunchHub();
             return;
         }
         bool preview = args.Length == 2 && (args[0] == "--preview" || args[0] == "--preview-home");

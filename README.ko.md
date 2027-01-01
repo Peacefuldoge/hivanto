@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#라이선스"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4"><img alt="Hivantoji v2.6.4" src="https://img.shields.io/badge/Hivantoji-v2.6.4-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0"><img alt="Hivantoji v2.7.0" src="https://img.shields.io/badge/Hivantoji-v2.7.0-6944c8?style=flat-square"></a>
   <a href="#설치-및-업그레이드"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,12 +17,11 @@
 **Codex, Antigravity, DeepSeek Harness 또는 WorkBuddy**에서 목표를 말하면 현재 클라이언트가 역할 분담을 맡습니다. 단일 클라이언트의 기본 서브 에이전트만 활용할 수도 있고, 구현·테스트·리뷰를 여러 클라이언트에 나누어 맡길 수도 있습니다. 워크벤치에서 협업 메시지, 격리된 Git worktree, 납품 결과를 실시간으로 확인하세요.
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4"><img src="docs/hivantoji-demo-25-en.gif" width="768" alt="CSV 내보내기 샘플 데이터 재생 · 팀 그래프, 멤버 간 메시지 및 납품 화면"></a><br>
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4">60초 v2.5.0 데모 영상 보기 (MP4, 샘플 데이터)</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe"><strong>Windows용 다운로드</strong></a> · <a href="CHANGELOG.md">변경 기록</a>
 </p>
 
 <p align="center">
-  <a href="#주요-기능"><strong>주요 기능</strong></a> ·
+  <a href="#tour"><strong>기능 둘러보기</strong></a> ·
   <a href="#설치-및-업그레이드"><strong>설치 및 업그레이드</strong></a> ·
   <a href="#ai-어시스턴트로-설치">AI로 설치</a> ·
   <a href="#첫-작업-시작하기">첫 작업</a> ·
@@ -32,16 +31,69 @@
   <a href="#기능-가이드">기능 가이드</a>
 </p>
 
-## 주요 기능
+<a id="tour"></a>
+## 기능 둘러보기
 
-- **크로스 클라이언트 구독 오케스트레이션** — 이미 로그인된 **Codex, Antigravity, DeepSeek Harness, WorkBuddy**를 그대로 활용합니다. 단독 실행, 네이티브 스웜, 단일 제공사 또는 다중 제공사 혼합 협업을 별도 프록시 없이 구성할 수 있습니다.
-- **네이티브 채팅 · 사이드 패널 · 워크스페이스** — MCP 및 MCP Apps를 통해 기존 클라이언트 안에서 **Conversation Panel**과 **Inline Card**를 바로 띄우고, 브라우저의 **Project Workspace**에서 여러 대화·배치·기록을 한눈에 관리합니다.
-- **체계적인 에이전트 팀 협업** — 계층적 위임, 멤버 간 직접 메시지, 실행 중 동적 역할 조정 및 클라이언트 간 핸드오프(Handoff)를 지원하며, 같은 대화 내에서 자동 후속 추가와 배치 인수인계 요약을 이어갑니다.
-- **병렬 Git Worktree 격리** — 각 코딩 멤버에게 독립된 `git worktree`를 할당하여 병렬 구현·테스트·리뷰 시 파일 충돌을 방지합니다. 변경 내역 확인, 정리 미리보기, 보존 브랜치에서의 worktree 복원을 지원합니다.
-- **저장소 없이 시작하는 자유 워크스페이스** — Git 저장소가 없어도 독립 공간에서 다중 대화 논의와 자료 정리를 시작할 수 있으며, 선정한 결과물을 승인된 프로젝트로 가져오거나 새 Git 프로젝트로 전환할 수 있습니다.
-- **AI 산출물 리뷰 및 Git 납품** — 줄 단위 Diff 확인, 로컬 행별 주석 작성 및 원본 채팅으로의 피드백 복사를 지원합니다. 깨끗한 베이스에서의 Fast-forward 병합과 GitHub CLI 기반 PR 생성·CI 추적·실패 Actions 재실행·병합까지 연결됩니다.
-- **Watch 모니터링 및 할당량 추적** — 로컬 Watch 모니터링(애니메이션 상태 표시 및 선택적 Dot 읽기 전용 요약)과 함께 리소스 패널에서 소요 시간, 토큰 사용량, 컨텍스트, 로그인된 클라이언트 계정 잔여 할당량을 확인합니다.
-- **앱 설치 없는 모바일 보기 및 승인** — 작업 배정 전 역할·예산·모델·추론 강도를 확인할 수 있습니다. 설정이 필요 없는 인메모리 임시 인증서 기반 LAN HTTPS 공유와 일회용 QR 코드로 휴대폰에서 진행 상황 확인, 모델/추론 강도 전환 및 의사결정 승인이 가능합니다.
+예시 데이터를 사용했습니다. GIF를 클릭하면 크게 볼 수 있습니다.
+
+<table>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>프로젝트 진행 상황 확인</h3>
+      <p>프로젝트와 자유 작업 공간을 한곳에서 확인하세요. 카드의 토끼를 누르면 최근 활동과 결정이 필요한 항목을 볼 수 있습니다.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="프로젝트 진행 상황 확인" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>이전 배치 찾기</h3>
+      <p><kbd>Ctrl</kbd> + <kbd>K</kbd>로 프로젝트, 대화, 배치와 파일을 검색하세요. CSV를 입력하면 보고서를 내보낸 배치를 바로 열 수 있습니다.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/search-en.gif"><img src="docs/tour/search-en.gif" alt="이전 배치 찾기" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>이어서 질문하기</h3>
+      <p>같은 대화에서 두 배치의 결과를 비교하고 어떤 테스트가 통과했는지 물어보세요. 데스크톱 대화는 요약을 CLI에 전달하며 원본 기록은 유지됩니다.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="이어서 질문하기" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>팀 협업 과정 다시 보기</h3>
+      <p>Codex가 작업을 나누고 Antigravity가 구현한 뒤 DeepSeek가 테스트합니다. 시간대를 옮겨 가며 메시지와 결과물을 확인하세요.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/team-en.gif"><img src="docs/tour/team-en.gif" alt="팀 협업 과정 다시 보기" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>저장소 없이 시작하기</h3>
+      <p>자유 작업 공간에서 계획을 작성하세요. 파일을 미리 보고 필요한 것만 프로젝트로 가져오면 나머지 초안과 대화는 그대로 남습니다.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/space-en.gif"><img src="docs/tour/space-en.gif" alt="저장소 없이 시작하기" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>코드 변경 줄에 수정 요청 남기기</h3>
+      <p>Git Diff에서 줄을 선택해 빠진 테스트를 알려 주세요. 주석은 배치별로 저장되고 에이전트에게 재작업을 요청할 수 있습니다.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/review-en.gif"><img src="docs/tour/review-en.gif" alt="코드 변경 줄에 수정 요청 남기기" width="100%"></a>
+    </td>
+  </tr>
+</table>
+
+**통합 작업 공간 열기** · `node bin/hivantoji.mjs hub --open --app`
 
 ## 설치 및 업그레이드
 
@@ -60,12 +112,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows 설치 프로그램
 
 1. [Git](https://git-scm.com/downloads)과 [Node.js 22.16+](https://nodejs.org/)(npm 포함)를 설치하고 새 터미널에서 `git --version`, `node --version`, `npm --version`을 확인하세요. 설치 프로그램에는 포함되어 있지 않습니다.
-2. Windows에서 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Hivantoji-Setup.exe)를 더블클릭하고 **Install**을 누릅니다. `%LOCALAPPDATA%\Hivantoji\app`에 다운로드·의존성 설치·클라이언트 감지·MCP 등록을 자동 수행합니다(미서명 EXE, 릴리스 페이지에 SHA-256 제공). 명령줄 설치용 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Install-Hivantoji.cmd)도 사용할 수 있습니다.
+2. Windows에서 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe)를 더블클릭하고 **Install**을 누릅니다. `%LOCALAPPDATA%\Hivantoji\app`에 다운로드·의존성 설치·클라이언트 감지·MCP 등록을 자동 수행합니다(미서명 EXE, 릴리스 페이지에 SHA-256 제공). 명령줄 설치용 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Install-Hivantoji.cmd)도 사용할 수 있습니다.
 3. **설치 시 프로젝트를 선택할 필요가 없습니다.** 최초 설치 시 작업 디렉터리 권한은 자동으로 부여되지 않으며, 재설치 시 기존 권한을 유지합니다. 협업을 위해 로그인된 클라이언트가 최소 1개 필요하며, 등록 완료 후 유휴 상태에서 클라이언트를 재시작하세요.
 
 ### 기존 설치 업그레이드
 
-> **v2.3.1 이하에서 업그레이드하는 경우**　구버전 업데이터는 저장소 리디렉션을 따르지 못합니다. 작업 종료 후 클라이언트를 닫고 [최신 릴리스](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4)에서 설치하세요. 기존 데이터 디렉터리는 유지됩니다. 기본 경로는 `~/.hivantoji`이며 기존 공간을 유지하려면 설치 전 환경 변수 `HIVANTOJI_HOME`을 이전 데이터 디렉터리의 절대 경로로 설정하세요.
+> **v2.3.1 이하에서 업그레이드하는 경우**　구버전 업데이터는 저장소 리디렉션을 따르지 못합니다. 작업 종료 후 클라이언트를 닫고 [최신 릴리스](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0)에서 설치하세요. 기존 데이터 디렉터리는 유지됩니다. 기본 경로는 `~/.hivantoji`이며 기존 공간을 유지하려면 설치 전 환경 변수 `HIVANTOJI_HOME`을 이전 데이터 디렉터리의 절대 경로로 설정하세요.
 
 Project Workspace의 **Settings → Version and updates**를 열거나 설치 디렉터리에서 `node bin/hivantoji.mjs update`를 실행하세요. [업그레이드 가이드](docs/features/updates.en.md)
 
@@ -228,11 +280,11 @@ HTTPS가 필수이며, 별도 인증서가 없으면 인메모리 임시 인증�
 
 ## 최근 릴리스
 
+**New in v2.7.0** · 통합 작업 공간에서 프로젝트를 전환하고 승인 대기 항목을 확인하세요. Ctrl+K로 이전 배치를 찾아 대화를 이어갈 수 있습니다. 검색과 로딩을 개선하고 저장, 승인, 재작업 및 Windows 바로 가기 문제를 수정했습니다. [변경 기록](CHANGELOG.md)
+
 **New in v2.6.4** · Diff 리뷰 단일 한도를 **10 MiB**로 확대하고 프로젝트/배치별 계층형 디스크 영속 저장(자동 정리 및 빈 디렉터리 회수)과 **원클릭 에이전트 재작업 배정**을 추가했습니다. 협업 그래프 노드에 실제 모델·추론 강도·Token 사용량을 표시하고, 그래프 및 리소스 화면에서 **순증(비캐시) Token**과 **캐시 포함 합계**를 구분 표시합니다. WorkBuddy 로컬 JSONL Token 집계를 수정하고, 무의미한 중간 재평가 라운드를 생략했으며, 워크벤치 이벤트/타임라인에서 커밋 해시를 숨겼습니다(Delivery 전용). 또한 `swarm_start` 시 Project Workspace 자동 열기와 사이드 패널의 대화 작업 동기화, UI 레이아웃 개선 및 6개 언어 README를 추가했습니다.
 
 **New in v2.6.3** · 리소스 화면에 WorkBuddy 로그인 계정 할당량 조회 기능을 추가했습니다(독립된 읽기 전용 자식 프로세스로 개인 크레딧 패키지 및 기업 무제한 플랜 지원, WorkBuddy 제공사 스타일 보완).
-
-**New in v2.6.2** · LAN 모바일 HTTPS 공유에 제로 설정 인메모리 임시 인증서를 추가했습니다(시작 시 메모리 생성, 연결 해제·만료 시 즉시 폐기). WorkBuddy / Codex 텍스트 논의 세션에서 외부 도구와 MCP 스키마를 비활성화하고 프롬프트 최적화 및 `turbo / helium` 경량 라우팅 확장을 통해 토큰 소비를 절감했습니다.
 
 ## 라이선스
 

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#授權說明"><img alt="程式碼授權 · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4"><img alt="Hivantoji v2.6.4" src="https://img.shields.io/badge/Hivantoji-v2.6.4-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0"><img alt="Hivantoji v2.7.0" src="https://img.shields.io/badge/Hivantoji-v2.7.0-6944c8?style=flat-square"></a>
   <a href="docs/features/install.md"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="MCP 原生對話" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.md"><img alt="Git 工作樹" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,12 +17,11 @@
 在 **Codex、Antigravity、DeepSeek Harness 或 WorkBuddy** 裡說出目標，由目前用戶端負責分工。可以只用它內建的子智能體，也可以讓不同用戶端分別開發、測試和審查。在工作台檢視協作訊息、獨立 Git 工作樹與交付結果。
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-zh.mp4"><img src="docs/hivantoji-demo-25-zh.gif" width="768" alt="CSV 匯出演示回放（範例資料）· 協作圖、成員直達訊息與交付驗收"></a><br>
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-zh.mp4">觀看 v2.5.0 的 60 秒演示影片（MP4，範例資料）</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe"><strong>下載 Windows 安裝程式</strong></a> · <a href="CHANGELOG.md">更新紀錄</a>
 </p>
 
 <p align="center">
-  <a href="#核心特性"><strong>核心特性</strong></a> ·
+  <a href="#tour"><strong>功能示範</strong></a> ·
   <a href="#安裝與升級"><strong>安裝與升級</strong></a> ·
   <a href="#用-ai-對話安裝">AI 對話安裝</a> ·
   <a href="docs/features/install.md#1-准备环境">手動安裝</a> ·
@@ -33,16 +32,69 @@
   <a href="#功能指南">功能指南</a>
 </p>
 
-## 核心特性
+<a id="tour"></a>
+## 功能示範
 
-- **跨用戶端自有訂閱編排** — 直接複用本機已登入的 **Codex、Antigravity、DeepSeek Harness 與 WorkBuddy**，依需求選擇獨立執行、用戶端原生蜂群、同廠商或跨廠商混編，無需另外設定模型中轉。
-- **原生對話、側欄與工作台** — 透過 MCP 與 MCP Apps 直接在原用戶端內展開**對話側欄**或**嵌入卡片**，也可在系統瀏覽器開啟**專案協作空間**統一管理多對話、多批次與歷史回放。
-- **有組織的團隊協作** — 主控自動拆分任務並管理相依性，支援巢狀委派、成員間直接互發訊息、執行中動態調整分工與跨端移交（Handoff），並在同一對話內自動續接或繼承批次交接摘要。
-- **並行 Git 工作樹隔離** — 為每名程式碼成員分配獨立的 `git worktree`，並行開發、測試與審查互不干擾；支援工作樹變更檢視、預演清理以及從保留分支還原工作樹。
-- **自由空間，無倉庫也能起步** — 還沒有 Git 倉庫時可先建立獨立自由空間展開多對話討論與資料整理，隨時將成員產出的候選成果匯入已授權專案，或一鍵轉為新專案並確認初始化 Git。
-- **交付審閱與 Git 整合** — 驗收後可在交付頁逐行檢視 Diff、對變更行撰寫批註並複製回原對話返工；支援乾淨基線快進合併，結合 GitHub CLI 推送建立 PR、追蹤 CI、重跑失敗 Actions 與確認合併。
-- **Watch 巡檢與資源額度** — 預設開啟本機 Watch 巡檢（小兔動畫呈現狀態，可選接入 Dot 唯讀摘要），並在資源面板統一追蹤批次耗時、Token 消耗、成員上下文與本機用戶端帳戶剩餘額度。
-- **手機免裝 App 檢視與審批** — 派發前可核對分工、執行預算、模型與思考強度；電腦端開啟區域網路 HTTPS 共享（內建零設定記憶體臨時憑證，斷開即毀），手機掃碼即可即時同步進度並直接調整模型／思考強度完成審批。
+示範使用範例資料，點選動圖可放大。
+
+<table>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>掌握專案進度</h3>
+      <p>把專案與自由空間放在同一頁。點選專案小兔查看成員動態與待決策事項，再開啟對應專案。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/hub-zh.gif"><img src="docs/tour/hub-zh.gif" alt="掌握專案進度" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>用關鍵字找回批次</h3>
+      <p>按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜尋專案、對話、批次和檔案。輸入「CSV」即可開啟上次匯出報表的協作面板。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/search-zh.gif"><img src="docs/tour/search-zh.gif" alt="用關鍵字找回批次" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>接著上次的討論</h3>
+      <p>對照兩次任務的結論，再問「通過了哪些測試？」。從桌面對話接續時，CLI 會帶入近期摘要，原始紀錄保持不變。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/chat-zh.gif"><img src="docs/tour/chat-zh.gif" alt="接著上次的討論" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>重播團隊協作過程</h3>
+      <p>讓 Codex 分工、Antigravity 實作、DeepSeek 補測試。拖曳時間軸查看成員訊息，再檢查工作流程與交付結果。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/team-zh.gif"><img src="docs/tour/team-zh.gif" alt="重播團隊協作過程" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>先在自由空間整理想法</h3>
+      <p>不用先建立儲存庫。預覽方案，勾選要匯入專案的檔案，其他草稿和對話仍會保留。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/space-zh.gif"><img src="docs/tour/space-zh.gif" alt="先在自由空間整理想法" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>直接在程式碼上提出修改</h3>
+      <p>展開 Git Diff，點選有問題的程式碼行並寫下測試需求。批註會隨批次儲存，確認後可派給代理重新處理。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/review-zh.gif"><img src="docs/tour/review-zh.gif" alt="直接在程式碼上提出修改" width="100%"></a>
+    </td>
+  </tr>
+</table>
+
+**開啟總控工作台** · `node bin/hivantoji.mjs hub --open --app`
 
 ## 安裝與升級
 
@@ -61,12 +113,12 @@
 ### Windows 安裝程式
 
 1. 自行安裝 [Git](https://git-scm.com/downloads) 和 [Node.js 22.16+](https://nodejs.org/)（含 npm）。在新終端機執行 `git --version`、`node --version` 和 `npm --version`，確認三者都在 PATH 中。安裝程式不捆綁這些工具。
-2. Windows 雙擊 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Hivantoji-Setup.exe)，點擊 **一鍵安裝**。連線安裝到 `%LOCALAPPDATA%\Hivantoji\app`，自動安裝專案相依套件、偵測用戶端並註冊 MCP。EXE 未簽章，發佈頁提供 SHA-256。也可以雙擊 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Install-Hivantoji.cmd) 使用命令列安裝。
+2. Windows 雙擊 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe)，點擊 **一鍵安裝**。連線安裝到 `%LOCALAPPDATA%\Hivantoji\app`，自動安裝專案相依套件、偵測用戶端並註冊 MCP。EXE 未簽章，發佈頁提供 SHA-256。也可以雙擊 [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Install-Hivantoji.cmd) 使用命令列安裝。
 3. **安裝時無需選擇專案。** 首次安裝不會授權任何工作目錄，重裝保留已有授權。協作需要至少一款已登入的用戶端。若未偵測到用戶端，安裝用戶端後重新執行安裝程式。註冊完成後在閒置時重啟用戶端。
 
 ### 升級已有安裝
 
-> **從 v2.3.1 或更早版本升級**　舊版更新器無法跟隨倉庫重新導向。請等任務結束，結束用戶端，從[新版發佈頁](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4)安裝 Hivantoji。請保留原資料目錄。新版預設使用 `~/.hivantoji`，如需沿用原空間，請在安裝前把環境變數 `HIVANTOJI_HOME` 設為原資料目錄的絕對路徑。重啟用戶端並確認新版 MCP 連線正常後，再移除舊項目。
+> **從 v2.3.1 或更早版本升級**　舊版更新器無法跟隨倉庫重新導向。請等任務結束，結束用戶端，從[新版發佈頁](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0)安裝 Hivantoji。請保留原資料目錄。新版預設使用 `~/.hivantoji`，如需沿用原空間，請在安裝前把環境變數 `HIVANTOJI_HOME` 設為原資料目錄的絕對路徑。重啟用戶端並確認新版 MCP 連線正常後，再移除舊項目。
 
 開啟專案協作空間的「設定 → 版本與更新」，或在安裝目錄執行 `node bin/hivantoji.mjs update`。[檢視升級指南](docs/features/updates.md)
 
@@ -242,11 +294,11 @@ node bin/hivantoji.mjs start --open --root "D:\Projects\MyProject"
 
 ## 最近更新
 
+**v2.7.0 新增** · 從總控工作台切換專案、查看待決策事項，用 Ctrl+K 找回舊批次並繼續對話。改善搜尋與多專案載入，修正任務儲存、審批、返工及 Windows 捷徑。 [更新紀錄](CHANGELOG.md)
+
 **v2.6.4 新增** · 審閱交付單次 Diff 上限提升至 **10 MiB**，行級批註依專案／批次分層持久化落盤（自動裁剪與空目錄回收）並支援**一鍵直接派發給 Agent 返工**；協作圖節點新增顯示實際模型、思考強度與 Token 用量，協作圖與資源頁區分展示**淨新增（非快取）Token** 與**含快取總計**；修復 WorkBuddy 本機工作階段 Token 統計；略過程式碼交付中無意義的波次評估輪次；工作台事件與時間線去識別化隱藏提交雜湊（僅交付頁可見）；MCP `swarm_start` 同步開啟專案協作空間並鎖定側欄與目前對話任務一致；最佳化審閱按鈕與「新建協作」抽屜排版，新增六語 README 切換與核心特性總覽。
 
 **v2.6.3 新增** · 資源頁新增 WorkBuddy 登入帳戶額度查詢，在獨立唯讀子程序中複用本機 CodeBuddy/WorkBuddy 登入狀態取得方案與剩餘積分（支援個人資源包彙總與企業不限量帳戶），並補全資源面板 WorkBuddy 廠商識別。
-
-**v2.6.2 新增** · 手機區域網路 HTTPS 共享支援純記憶體臨時憑證（未設定正式憑證時自動在記憶體產生、斷開或到期即毀，不落盤，實現零設定掃碼）；最佳化純文字討論 Token 消耗（為 WorkBuddy / Codex 純文字工作階段停用外部工具與 MCP 宣告，精簡討論指令，並擴展輕量模型自動識別至 `turbo / helium`）。
 
 ## 授權說明
 

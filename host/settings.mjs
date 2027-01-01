@@ -10,8 +10,67 @@ export const settingsPath=join(process.env.HIVANTOJI_HOME||join(homedir(),'.hiva
 const clients=['codex','antigravity','deepseek','workbuddy'];
 const envKeys=new Set(['SWARM_AGY','SWARM_CODEX','SWARM_DSH_BIN','SWARM_DSH_MODEL','SWARM_WORKBUDDY','WORKBUDDY_HOME','HIVANTOJI_PHONE_CERT','HIVANTOJI_PHONE_KEY','HIVANTOJI_PHONE_HOST','SWARM_LOCAL_URL',
   'SWARM_LOCAL_EFFORTS','SWARM_BRIDGE_CONFIG','SWARM_PYTHON','SWARM_CARGO','SWARM_TEST_TMPDIR','SWARM_DB']);
-const keys=['clients','allowDirs','scope','maxMembers','autoOpen','env'];
+const keys=['clients','allowDirs','scope','maxMembers','autoOpen','env','sources'];
 const strings=a=>Array.isArray(a)&&a.length>0&&a.every(s=>typeof s==='string'&&s.trim());
+const sourceIdRe=/^[A-Za-z0-9._-]{1,64}$/;
+const sourceCommonKeys=['id','name','type','enabled','allowNativeMcp','timeoutMs','maxBytes'];
+const sourceTypeKeys={
+  directory:[...sourceCommonKeys,'path','extensions'],
+  cli:[...sourceCommonKeys,'command','args','cwd'],
+  mcp:[...sourceCommonKeys,'command','args','cwd','tools']
+};
+const isPlainObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const isSafeLocalPath=p=>typeof p==='string'&&isAbsolute(p)&&!/^[/\\]{2}/.test(p)&&!/[\x00-\x1f]/.test(p);
+
+export function validateSource(s){
+  if(!isPlainObject(s))throw Error('外部源配置必须是对象');
+  if(!['directory','cli','mcp'].includes(s.type))throw Error('外部源 type 仅支持 directory、cli 或 mcp');
+  const allowedKeys=sourceTypeKeys[s.type];
+  if(Object.keys(s).some(k=>!allowedKeys.includes(k)))
+    throw Error(`外部源(${s.type})只接受 ${allowedKeys.join(', ')}`);
+  if(typeof s.id!=='string'||!sourceIdRe.test(s.id))
+    throw Error('外部源 id 需为 1–64 位字母、数字、点、下划线或连字符');
+  if(s.name!==undefined&&(typeof s.name!=='string'||!s.name.trim()||s.name.length>80||/[\x00-\x1f]/.test(s.name)))
+    throw Error('外部源 name 需为 1–80 位非空字符串');
+  if(s.enabled!==undefined&&typeof s.enabled!=='boolean')throw Error('外部源 enabled 需为布尔值');
+  if(s.allowNativeMcp!==undefined&&typeof s.allowNativeMcp!=='boolean')throw Error('外部源 allowNativeMcp 需为布尔值');
+  if(s.timeoutMs!==undefined&&(!Number.isInteger(s.timeoutMs)||s.timeoutMs<500||s.timeoutMs>15000))
+    throw Error('外部源 timeoutMs 必须为 500–15000 的整数');
+  if(s.maxBytes!==undefined&&(!Number.isInteger(s.maxBytes)||s.maxBytes<1024||s.maxBytes>524288))
+    throw Error('外部源 maxBytes 必须为 1024–524288 的整数');
+  if(s.type==='directory'){
+    if(!isSafeLocalPath(s.path))throw Error('directory 源 path 需为本机绝对路径');
+    if(s.extensions!==undefined&&(!Array.isArray(s.extensions)||!s.extensions.length||s.extensions.length>32||
+      s.extensions.some(e=>typeof e!=='string'||!/^\.[A-Za-z0-9_-]{1,16}$/.test(e))))
+      throw Error('directory 源 extensions 需为如 [".md",".txt"] 的扩展名列表');
+  }else if(s.type==='cli'){
+    if(typeof s.command!=='string'||!s.command.trim()||/[\x00-\x1f]/.test(s.command))
+      throw Error('cli 源 command 需为非空可执行命令');
+    if(!Array.isArray(s.args)||s.args.length>32||s.args.some(a=>typeof a!=='string'||/[\x00-\x1f]/.test(a)))
+      throw Error('cli 源 args 需为最多 32 项的字符串参数数组');
+    if(s.cwd!==undefined&&!isSafeLocalPath(s.cwd))throw Error('cli 源 cwd 需为本机绝对路径');
+  }else if(s.type==='mcp'){
+    if(typeof s.command!=='string'||!s.command.trim()||/[\x00-\x1f]/.test(s.command))
+      throw Error('mcp 源 command 需为非空可执行命令');
+    if(s.args!==undefined&&(!Array.isArray(s.args)||s.args.length>32||s.args.some(a=>typeof a!=='string'||/[\x00-\x1f]/.test(a))))
+      throw Error('mcp 源 args 需为最多 32 项的字符串参数数组');
+    if(s.cwd!==undefined&&!isSafeLocalPath(s.cwd))throw Error('mcp 源 cwd 需为本机绝对路径');
+    if(!Array.isArray(s.tools)||!s.tools.length||s.tools.length>16)
+      throw Error('mcp 源 tools 需为 1–16 项只读工具白名单');
+    const seenTools=new Set();
+    for(const t of s.tools){
+      if(!isPlainObject(t)||Object.keys(t).some(k=>!['name','argsTemplate'].includes(k)))
+        throw Error('mcp 工具白名单项仅接受 name 与 argsTemplate');
+      if(typeof t.name!=='string'||!t.name.trim()||t.name.length>128||/[\x00-\x1f]/.test(t.name))
+        throw Error('mcp 工具 name 无效');
+      if(seenTools.has(t.name))throw Error('mcp 工具白名单存在重复 name: '+t.name);
+      seenTools.add(t.name);
+      if(t.argsTemplate!==undefined&&!isPlainObject(t.argsTemplate))
+        throw Error('mcp 工具 argsTemplate 需为对象');
+    }
+  }
+  return {allowNativeMcp:false,enabled:true,...s};
+}
 
 export function validate(c){
   if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!keys.includes(k)))
@@ -27,6 +86,16 @@ export function validate(c){
   if(c.env!==undefined&&(!c.env||typeof c.env!=='object'||Array.isArray(c.env)||
     Object.entries(c.env).some(([k,v])=>!envKeys.has(k)||typeof v!=='string')))
     throw Error('env 仅接受受支持的 SWARM 配置字符串');
+  if(c.sources!==undefined){
+    if(!Array.isArray(c.sources)||c.sources.length>64)throw Error('sources 需为最多 64 项的外部源列表');
+    const seen=new Set();
+    c.sources=c.sources.map(src=>{
+      const normalized=validateSource(src);
+      if(seen.has(normalized.id))throw Error('sources 存在重复 id: '+normalized.id);
+      seen.add(normalized.id);
+      return normalized;
+    });
+  }
   return c;
 }
 
@@ -79,7 +148,8 @@ export async function configure(prev,args,refresh=false,failures){
     allowDirs:[...new Set((v['allow-dir']||prev.allowDirs||[]).map(p=>realpathSync.native(resolve(p))))],
     scope:v.scope||prev.scope||['.'],
     maxMembers:Number(v['max-members']??prev.maxMembers??4),
-    autoOpen:v.open?true:v['no-open']?false:prev.autoOpen??true,env:prev.env||{}
+    autoOpen:v.open?true:v['no-open']?false:prev.autoOpen??true,env:prev.env||{},
+    ...(prev.sources!==undefined?{sources:prev.sources}:{})
   });
   const flags=['--projects',...config.allowDirs.flatMap(p=>['--allow-dir',p]),...config.scope.flatMap(p=>['--scope',p]),
     '--max-members',String(config.maxMembers),...(config.autoOpen?[]:['--no-open'])];

@@ -86,7 +86,10 @@ test('Hivantoji MCP serves both tool families and isolates Bridge state by proje
   assert.equal(info.serverInfo.name,'hivantoji');
   send({ method:'notifications/initialized' });
   const { tools } = await request('tools/list',{});
-  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 13);
+  assert.equal(tools.filter(t => t.name.startsWith('swarm_')).length, 14);
+  const query = tools.find(t => t.name === 'swarm_query');
+  assert.equal(query.annotations.readOnlyHint, true);
+  assert.deepEqual(query.inputSchema.properties.scope.enum, ['current', 'authorized', 'all']);
   assert.deepEqual(tools.find(t=>t.name==='swarm_turn').inputSchema.required,['contextKey','intent']);
   const space = tools.find(t => t.name === 'swarm_space');
   assert.deepEqual(space.inputSchema.required, ['action']);

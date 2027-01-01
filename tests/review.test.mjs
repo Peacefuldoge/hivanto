@@ -9,6 +9,8 @@ import {MAX_DIFF_BYTES,buildReworkPrompt,deleteReview,listProjectReviews,loadNot
 import {batchPath,loadReviewRecord,manifestPath,projectReviewDir} from '../host/review-store.mjs';
 import {serve} from '../host/server.mjs';
 import {store} from '../host/store.mjs';
+import {manageProject} from '../host/projects.mjs';
+import {projectId} from '../host/sessions.mjs';
 
 function makeRepo(t,content){
   const dir=realpathSync.native(mkdtempSync(join(tmpdir(),'hivantoji-review-')));
@@ -101,29 +103,33 @@ test('buildReworkPrompt formats annotations and rejects empty notes',()=>{
   assert.match(prompt,/原任务目标：原始目标/);
 });
 
-test('review-rework persists notes and dispatches a new rework batch via server',async t=>{
+for(const hubMode of [false,true])test('review-rework persists notes and dispatches a new rework batch via '+(hubMode?'a cold Hub':'the project server'),async t=>{
   const {dir,root,entry,sha,id}=makeRepo(t,'export const x = 1;\n');
   const dbPath=join(dir,'tasks.sqlite');
   const seed=store(dbPath);
   entry.plan={goal:'CSV 导出',team:[{id:'codex',model:'gpt-5'}],tests:[]};
   seed.save(entry);
   seed.close();
-  let capturedPrompt='';
+  let capturedPrompt='',detected;
+  if(hubMode)await manageProject(['open',root],async()=>({}));
   const runtime={
     list:[{id:'codex',name:'Codex'}],
     scrub:String,
-    validate(){},
-    async probe(provider,model){return {id:provider,model:model||'gpt-5',efforts:[],models:['gpt-5'],source:'stub'};},
+    validate(spec){
+      assert.equal(detected,spec.model);
+      assert.equal(spec.effort,'');
+    },
+    async probe(provider,model){detected=model||'gpt-5';return {id:provider,model:model||'gpt-5',efforts:[],models:['gpt-5'],source:'stub'};},
     async native(_rt,req){
       capturedPrompt=req.goal;
       return {result:'已按批注修复',missing:0};
     }
   };
-  const host=await serve(runtime,dbPath,null,null,null,root);
+  const host=hubMode?await serve(runtime,':memory:',null,null,null,null,null,{hubMode,tasksFile:dbPath}):await serve(runtime,dbPath,null,null,null,root);
   t.after(async()=>{await host.close();});
 
   const origin=new URL(host.url).origin;
-  const res=await fetch(host.url+'review-rework',{
+  const res=await fetch(host.url+'review-rework'+(hubMode?'?projectId='+projectId(root):''),{
     method:'POST',
     headers:{'Content-Type':'application/json',Origin:origin},
     body:JSON.stringify({id,head:sha,notes:{'b/data.txt:1 (+)':'改为 const x = 2'}})

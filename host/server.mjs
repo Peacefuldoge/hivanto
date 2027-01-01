@@ -1,12 +1,17 @@
-import {postDecision,respond,raise} from './guard.mjs';
+import {projectRunner} from './project-runner.mjs';
+import {postDecision} from './guard.mjs';
 import {sharing} from './mobile.mjs';
-import {review,reviewable,loadNotes,saveNotes,recordRework,buildReworkPrompt} from './review.mjs';
+import {review,reviewable} from './review.mjs';
 import {createServer} from 'node:http';
-import {randomBytes} from 'node:crypto';
-import {readFileSync,realpathSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {existsSync,mkdirSync,readdirSync,readFileSync,realpathSync,renameSync,statSync,writeFileSync} from 'node:fs';
+import {homedir} from 'node:os';
+import {basename,dirname,isAbsolute,join,relative,resolve,sep} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {disabledWorkspaceChats} from './watch/conversations.mjs';
-import {control,watchNewBatch,watchForRun,list as watchList} from './watch/service.mjs';
+import {control,watchForRun,list as watchList} from './watch/service.mjs';
 import {bunnySvg,bunnyCss} from './watch/bunny.mjs';
 import {deliveryHtml,deliveryClient,deliveryStyle,workspaceDelivery} from './delivery.mjs';
 import {buildOutcome} from './outcome.mjs';
@@ -18,15 +23,18 @@ import {taskMaps} from './graph-stats.mjs';
 import {historyIndex} from './history-index.mjs';
 import {desktopHistory,workspaceHistory} from './desktop-history.mjs';
 import {projectId,aggregate,isWorkspaceSession,sessionFields} from './sessions.mjs';
-import {workspaceFor,workspaceInfo,activeSpace,spaceView,spaceCommand,captureDelivery,addInput} from './spaces.mjs';
+import {workspaceFor,workspaceInfo,spaceView,spaceCommand,addInput,spaces,ensureSpace,findSpace} from './spaces.mjs';
+import {projectEntries,manageProject,repositoryKind,privateSpacePath} from './projects.mjs';
+import {remoteSuggestionsReader,buildAutoMergedProjects,listGroups,getGroup,createGroup,renameGroup,addGroupMember,removeGroupMember,deleteGroup,detectGroupSuggestions,confirmSuggestion} from './project-groups.mjs';
+import {aggregateWatchStatus,getProjectBriefing,generateNarrativeSummary} from './project-bunny.mjs';
+import {normalizeLead,normalizeProjectChats,readChatStream,prepareChatReply,appendCliChatMessage} from './chat-stream.mjs';
+import {search as runGlobalSearch} from './query-engine.mjs';
+import {hivantojiHome} from './search-index.mjs';
+import {validate as validateSettings,validateSource} from './settings.mjs';
 import {resources,quotasFor} from './resources.mjs';
 import {progress,safeSuites} from './progress.mjs';
-import {develop} from './code.mjs';
-import {applyReassignment} from './reassign.mjs';
 import {options,bounds} from './planner.mjs';
-import {providers} from './providers.mjs';
-import {startTeam} from './team.mjs';
-import {startObservation} from './observation.mjs';
+import {providers,runTextTurn} from './providers.mjs';
 import {checkUpdate,setAutoUpdate} from './update.mjs';
 import {desktopStatus} from './desktop-update.mjs';
 
@@ -46,42 +54,593 @@ const pages = new Map([
   ['panel/panel.css',asset(panel+'panel.css')+'\n'+deliveryStyle]
 ]);
 
-export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRoot,desktopDir,{adminKey,onClose,phoneOptions}={}) {
+const QUOTA_TTL_MS=5*60*1000;
+const DISCOVERY_TTL_MS=30*1000;
+const QUOTA_CLIENTS=['codex','antigravity','deepseek','workbuddy'];
+const QUOTA_LABELS=Object.freeze({codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek',workbuddy:'WorkBuddy'});
+
+function normPathKey(p){
+  if(typeof p!=='string'||!p.trim())return '';
+  let resolved;
+  try{resolved=existsSync(p)?realpathSync.native(p):resolve(p);}
+  catch{resolved=resolve(p);}
+  return process.platform==='win32'?resolved.toLowerCase():resolved;
+}
+
+function isWithinDir(candidate,parent){
+  if(!candidate||!parent)return false;
+  const c=normPathKey(candidate),p=normPathKey(parent);
+  if(!c||!p)return false;
+  if(c===p)return true;
+  const rel=relative(p,c);
+  return Boolean(rel)&&!isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+sep);
+}
+
+function isAllowedByConfig(root,allowDirs){
+  if(!Array.isArray(allowDirs)||!allowDirs.length)return false;
+  return allowDirs.some(dir=>isWithinDir(root,dir));
+}
+
+function scanHistoricalRootsReadOnly(tasksFile,desktopDir){
+  const found=new Map(); // normKey -> {root, updated}
+  const files=[];
+  if(tasksFile&&existsSync(tasksFile))files.push(tasksFile);
+  if(desktopDir&&existsSync(desktopDir)){
+    try{
+      for(const name of readdirSync(desktopDir)){
+        if(/^chat-[a-f0-9]{24}\.sqlite$/.test(name))files.push(join(desktopDir,name));
+      }
+    }catch{}
+  }
+  for(const dbFile of files){
+    let db;
+    try{
+      db=new DatabaseSync(dbFile,{readOnly:true});
+      db.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=1000');
+      if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tasks'").get())continue;
+      const rows=db.prepare(`
+        SELECT json_extract(data,'$.root') AS root,
+               max(coalesce(json_extract(data,'$.run.end'),json_extract(data,'$.run.start'),0)) AS updated
+        FROM tasks
+        WHERE json_valid(data) AND json_extract(data,'$.root') IS NOT NULL
+        GROUP BY json_extract(data,'$.root')
+      `).all();
+      for(const r of rows){
+        if(typeof r.root!=='string'||!r.root.trim())continue;
+        if(/[\\/]\.swarm-local(?:[\\/]|$)/i.test(r.root))continue;
+        let real;
+        try{
+          if(!existsSync(r.root)||!statSync(r.root).isDirectory())continue;
+          real=realpathSync.native(r.root);
+        }catch{continue;}
+        if(privateSpacePath(real))continue;
+        const key=normPathKey(real);
+        const prev=found.get(key);
+        const updated=Number(r.updated)||0;
+        if(!prev||updated>prev.updated)found.set(key,{root:real,updated});
+      }
+    }catch{/* Strictly read-only best-effort; never fail Hub skeleton. */}
+    finally{try{db?.close();}catch{}}
+  }
+  return found;
+}
+
+const UUID_RE=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+function rowMatchesProject(dataObj,targetKey,targetPid){
+  if(!dataObj||typeof dataObj!=='object')return false;
+  if(typeof dataObj.root==='string'&&dataObj.root.trim()){
+    return normPathKey(dataObj.root)===targetKey;
+  }
+  const pid=dataObj.run?.projectId||dataObj.projectId;
+  if(typeof pid==='string'&&pid===targetPid)return true;
+  return false;
+}
+
+// Read only a project summary, never message bodies, full event logs, or
+// approval payloads. Data files can also be updated by other local processes.
+const CHAT_ROWS=`SELECT id,
+    json_extract(data,'$.run.sessionId') AS sessionId,
+    coalesce(nullif(json_extract(data,'$.lead'),''),json_extract(data,'$.plan.team[0].id'),json_extract(data,'$.team[0].id')) AS lead,
+    coalesce(json_extract(data,'$.run.mode'),json_extract(data,'$.mode')) AS mode,
+    json_extract(data,'$.run.status') AS status,
+    json_extract(data,'$.run.start') AS start,
+    json_extract(data,'$.run.end') AS end,
+    json_extract(data,'$.run.events[#-1].t') AS activity,
+    substr(coalesce(nullif(json_extract(data,'$.goal'),''),json_extract(data,'$.run.title')),1,512) AS title,
+    substr(json_extract(data,'$.handover'),1,1024) AS handover,
+    substr(json_extract(data,'$.run.result'),1,1024) AS result,
+    json_array_length(data,'$.commits') AS commits,
+    json_extract(data,'$.target') AS target,
+    json_extract(data,'$.checks[#-1].test.passed') AS passed,
+    json_extract(data,'$.checks[#-1].review.approved') AS approved,
+    json_extract(data,'$.run.sessionUsage.total') AS tokens,
+    json_extract(data,'$.run.sessionUsage.partial') AS partial,
+    json_extract(data,'$.run.needsInput') AS needsInput,
+    json_array_length(data,'$.run.guard.pending') AS pending,
+    json_extract(data,'$.run.inheritedFrom') AS inheritedFrom,
+    json_extract(data,'$.run.previousRunId') AS previousRunId
+  FROM tasks WHERE json_valid(data)
+    AND CASE WHEN trim(coalesce(json_extract(data,'$.root'),''))!=''
+      THEN matches_root(json_extract(data,'$.root'))
+      ELSE coalesce(nullif(json_extract(data,'$.run.projectId'),''),json_extract(data,'$.projectId'))=? END
+    AND json_extract(data,'$.run.id')=id`;
+
+function taskStamp(files){
+  try{
+    return files.map(file=>[file,...[file,file+'-wal'].map(path=>{
+      const st=statSync(path,{bigint:true,throwIfNoEntry:false});
+      return st?[st.ino,st.size,st.mtimeNs,st.ctimeNs].join(':'):'-';
+    })].join('|')).join('\n');
+  }catch{return null;}
+}
+
+// Never cache authorizations, open handles, mutable task state or failed reads.
+function hubChatReader(tasksFile,desktopDir,scrub=String){
+  const cache=new Map();
+  return function readProject(projRoot){
+    const files=tasksFile?[tasksFile]:[];
+    if(desktopDir){
+      try{
+        for(const name of readdirSync(desktopDir)){
+          if(/^chat-[a-f0-9]{24}\.sqlite$/.test(name))files.push(join(desktopDir,name));
+        }
+      }catch{/* No desktop history available. */}
+    }
+    const key=normPathKey(projRoot),pid=projectId(projRoot);
+    const stamp=taskStamp(files),prev=cache.get(key);
+    if(stamp!==null&&prev?.pid===pid&&prev.stamp===stamp&&Date.now()-prev.at<5000)return prev;
+    const matches=new Map(),rows=[],seenIds=new Set();
+    let complete=true;
+    for(const file of files){
+      if(!existsSync(file))continue;
+      let db;
+      const isDesktop=file!==tasksFile;
+      try{
+        db=new DatabaseSync(file,{readOnly:true});
+        db.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=500');
+        db.function('matches_root',raw=>{
+          if(!matches.has(raw))matches.set(raw,Number(normPathKey(raw)===key));
+          return matches.get(raw);
+        });
+        const tables=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(t=>t.name));
+        if(tables.has('tasks'))for(const r of db.prepare(CHAT_ROWS).iterate(pid)){
+          if(!UUID_RE.test(r.id)||seenIds.has(r.id))continue;
+          seenIds.add(r.id);
+          const lead=r.lead||'codex',sessionId=r.sessionId||null;
+          const origin=isDesktop||/^(codex|antigravity|deepseek|workbuddy):[a-f0-9]{24}$/.test(sessionId)?'native':'cli';
+          const rawTitle=scrub(String(r.title||''),96).replace(/[\p{C}\s]+/gu,' ').trim();
+          const safeTitle=!rawTitle||/[\\/@=<>]|bearer|token|password|secret|api[-_ ]?key|密钥|密码|口令|[A-Za-z0-9_-]{22,}/i.test(rawTitle)
+            ? (origin==='native'?`桌面 · ${lead} · ${r.id.slice(0,8)}`:`任务 ${r.id.slice(0,8)}`)
+            : rawTitle;
+          rows.push({
+            id:r.id,sessionId,origin,desktop:origin==='native',lead,
+            mode:r.mode||'solo',status:r.status||'idle',
+            start:Number(r.start)||0,end:Number.isFinite(r.end)?r.end:null,
+            activity:Number(r.activity||r.end||r.start)||0,
+            title:safeTitle,goal:rawTitle||safeTitle,
+            handover:typeof r.handover==='string'?scrub(r.handover,400):undefined,
+            result:typeof r.result==='string'?scrub(r.result,400):undefined,
+            delivery:r.commits!=null||r.target||r.passed!=null||r.approved!=null?{
+              hasDiff:Boolean(r.commits||r.target),branch:r.target||null,commitCount:r.commits||0,
+              passed:r.passed==null?null:Boolean(r.passed),approved:r.approved==null?null:Boolean(r.approved)
+            }:undefined,
+            tokens:r.tokens,partial:!!r.partial,needsInput:Boolean(r.needsInput||r.pending),
+            pendingDecisions:r.pending||0,inheritedFrom:r.inheritedFrom,previousRunId:r.previousRunId
+          });
+        }
+        if(!isDesktop&&tables.has('bridge_runs')){
+          const bridge=db.prepare(`SELECT id,json_extract(data,'$.provider') AS provider,
+            json_extract(data,'$.mode') AS mode,json_extract(data,'$.start') AS start,
+            json_extract(data,'$.end') AS end,substr(json_extract(data,'$.title'),1,128) AS title
+            FROM bridge_runs WHERE json_valid(data) AND json_extract(data,'$.projectId')=?`);
+          for(const r of bridge.iterate(pid)){
+            rows.push({id:'bridge-'+r.id,origin:'cli',desktop:false,lead:r.provider||'codex',
+              mode:r.mode||'federated',status:'archive',start:Number(r.start)||0,
+              end:Number.isFinite(r.end)?r.end:null,activity:Number(r.end||r.start)||0,
+              title:'Bridge · '+(r.title||r.id.slice(0,8))});
+          }
+        }
+      }catch{complete=false;}
+      finally{try{db?.close();}catch{}}
+    }
+    rows.sort((a,b)=>b.activity-a.activity||b.start-a.start);
+    const result={rows,pid,stamp,at:Date.now()};
+    if(complete&&rows.length<=5000&&stamp!==null&&stamp===taskStamp(files)){
+      cache.delete(key);
+      if(cache.size>=6)cache.delete(cache.keys().next().value);
+      cache.set(key,result);
+    }
+    return result;
+  };
+}
+
+function readHubProjectEntry(projRoot,id,tasksFile,desktopDir){
+  if(!projRoot||typeof id!=='string'||!id)return null;
+  const targetKey=normPathKey(projRoot);
+  const targetPid=projectId(projRoot);
+
+  function findInDb(dbFile,isDesktop){
+    if(!dbFile||!existsSync(dbFile))return null;
+    let db;
+    try{
+      db=new DatabaseSync(dbFile,{readOnly:true});
+      db.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=1000');
+      if(id.startsWith('bridge-')&&!isDesktop){
+        if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bridge_runs'").get())return null;
+        const row=db.prepare('SELECT data FROM bridge_runs WHERE json_valid(data) AND id=?').get(id.slice(7));
+        if(!row)return null;
+        const run=JSON.parse(row.data);
+        if(run?.projectId!==targetPid)return null;
+        return {entry:{archive:true,run:{...run,id,result:'Bridge 只读快照 · '+run.title+' · '+run.status}},remote:false};
+      }
+      if(!UUID_RE.test(id))return null;
+      if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tasks'").get())return null;
+      const row=db.prepare('SELECT data FROM tasks WHERE json_valid(data) AND id=?').get(id);
+      if(!row)return null;
+      const obj=JSON.parse(row.data);
+      if(obj?.run?.id!==id||!rowMatchesProject(obj,targetKey,targetPid))return null;
+      return {entry:obj,remote:isDesktop,sourceFile:dbFile};
+    }catch{return null;}
+    finally{try{db?.close();}catch{}}
+  }
+
+  const fromMain=findInDb(tasksFile,false);
+  if(fromMain)return fromMain;
+  if(desktopDir&&existsSync(desktopDir)){
+    try{
+      for(const name of readdirSync(desktopDir)){
+        if(!/^chat-[a-f0-9]{24}\.sqlite$/.test(name))continue;
+        const hit=findInDb(join(desktopDir,name),true);
+        if(hit)return hit;
+      }
+    }catch{}
+  }
+  return null;
+}
+
+function formatQuotaSummary(entry){
+  if(!entry||typeof entry!=='object')return '额度暂不可用，请检查客户端登录状态';
+  if(Array.isArray(entry.balances)&&entry.balances.length){
+    return entry.balances.map(b=>`${b.currency} ${Number(b.total??0).toFixed(2).replace(/\.00$/,'')}`).join(' · ');
+  }
+  if(Array.isArray(entry.windows)&&entry.windows.length){
+    return entry.windows.slice(0,3).map(w=>{
+      if(w.detail)return `${w.label?w.label+' ':''}${w.detail}`;
+      const pct=Number.isFinite(w.remaining)?`${Math.round(w.remaining)}%`:'—';
+      return `${w.label||w.group||'额度'} ${pct}`;
+    }).join(' · ');
+  }
+  if(entry.error)return String(entry.error);
+  return '额度暂不可用，请检查客户端登录状态';
+}
+
+function hubConfigPath(){
+  return join(hivantojiHome(),'config.json');
+}
+
+function readHubConfig(){
+  const file=hubConfigPath();
+  if(!existsSync(file))return {};
+  try{
+    return validateSettings(JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,'')));
+  }catch{
+    return {};
+  }
+}
+
+function writeHubConfig(next){
+  const validated=validateSettings(next);
+  const file=hubConfigPath();
+  mkdirSync(dirname(file),{recursive:true,mode:0o700});
+  const tmp=file+'.'+randomUUID();
+  writeFileSync(tmp,JSON.stringify(validated,null,2)+'\n',{flag:'wx',mode:0o600});
+  renameSync(tmp,file);
+  return validated;
+}
+
+function collectAuthorizedProjects(inventoryRoot,tasksFile,desktopDir,cache){
+  const byKey=new Map();
+  for(const p of projectEntries()){
+    const key=normPathKey(p.root);
+    if(!key||byKey.has(key))continue;
+    byKey.set(key,{
+      root:p.root,
+      alias:p.alias||null,
+      archived:!!p.archived,
+      updated:Number(p.updated)||0,
+      source:'projects.sqlite'
+    });
+  }
+  if(inventoryRoot){
+    const key=normPathKey(inventoryRoot);
+    if(key&&!byKey.has(key)){
+      byKey.set(key,{
+        root:inventoryRoot,
+        alias:null,
+        archived:false,
+        updated:Date.now(),
+        source:'current'
+      });
+    }
+  }
+  const cfg=readHubConfig();
+  const allowDirs=Array.isArray(cfg.allowDirs)?cfg.allowDirs:[];
+  if(allowDirs.length){
+    // 1) Any allowDir that is itself an existing Git repository
+    for(const dir of allowDirs){
+      try{
+        if(!existsSync(dir)||!statSync(dir).isDirectory())continue;
+        const real=realpathSync.native(dir);
+        if(privateSpacePath(real)||!existsSync(join(real,'.git')))continue;
+        const key=normPathKey(real);
+        if(!byKey.has(key)){
+          byKey.set(key,{root:real,alias:null,archived:false,updated:0,source:'allowDirs'});
+        }
+      }catch{}
+    }
+    // 2) Active/historical project roots from tasks.sqlite & chat-*.sqlite within allowDirs
+    const now=Date.now();
+    let hist=cache?.roots;
+    if(!hist||now-(cache.at||0)>=DISCOVERY_TTL_MS){
+      hist=scanHistoricalRootsReadOnly(tasksFile,desktopDir);
+      if(cache){cache.roots=hist;cache.at=now;}
+    }
+    for(const [key,info] of hist){
+      if(byKey.has(key))continue;
+      if(!isAllowedByConfig(info.root,allowDirs))continue;
+      byKey.set(key,{root:info.root,alias:null,archived:false,updated:info.updated||0,source:'history'});
+    }
+  }
+  return [...byKey.values()].sort((a,b)=>Number(a.archived)-Number(b.archived)||(b.updated-a.updated));
+}
+
+// Only the label shown next to a chat needs this. Write paths validate Git again.
+function displayKind(root,cache){
+  const kinds=cache.kinds??=new Map(),prev=kinds.get(root);
+  if(prev&&Date.now()-prev.at<5000)return prev.kind;
+  const kind=repositoryKind(root);
+  if(kinds.size>=100)kinds.delete(kinds.keys().next().value);
+  kinds.set(root,{kind,at:Date.now()});
+  return kind;
+}
+
+function resolveAuthorizedProject(pid,inventoryRoot,tasksFile,desktopDir,cache){
+  const all=collectAuthorizedProjects(inventoryRoot,tasksFile,desktopDir,cache);
+  if(!pid&&inventoryRoot){
+    const key=normPathKey(inventoryRoot);
+    const entry=all.find(p=>normPathKey(p.root)===key);
+    return {
+      id:projectId(inventoryRoot),
+      root:inventoryRoot,
+      name:entry?.alias||basename(inventoryRoot),
+      get kind(){return displayKind(inventoryRoot,cache);},
+      isSpace:false
+    };
+  }
+  if(!pid)return null;
+  const entry=all.find(p=>projectId(p.root)===pid);
+  if(entry){
+    return {
+      id:pid,
+      root:entry.root,
+      name:entry.alias||basename(entry.root),
+      get kind(){return displayKind(entry.root,cache);},
+      isSpace:false
+    };
+  }
+  const space=findSpace(pid);
+  if(space&&!space.archived){
+    return {
+      id:space.id,
+      root:space.root,
+      name:space.name,
+      kind:'free',
+      isSpace:true,
+      space
+    };
+  }
+  return null;
+}
+
+function lightweightWatchSummary(root){
+  let watches=[];
+  try{watches=watchList(root);}catch{}
+  const items=watches.map(w=>({
+    id:w.id,
+    runId:w.id,
+    chatId:w.id,
+    root,
+    lead:w.digest?.lead||'workspace',
+    mode:w.digest?.mode||null,
+    status:w.active?'running':w.health==='done'?'done':'idle',
+    checkedAt:w.checkedAt,
+    watch:w
+  }));
+  const agg=aggregateWatchStatus(items);
+  return {
+    items,
+    status:agg.status,
+    mood:agg.mood,
+    label:agg.label,
+    severity:agg.severity,
+    badgeCount:agg.badgeCount,
+    counts:agg.counts,
+    leads:agg.leads,
+    pendingDecisions:agg.items.filter(i=>i.status==='needs-decision').map(i=>({
+      runId:i.runId,
+      chatId:i.chatId,
+      lead:i.lead,
+      root,
+      updatedAt:i.updatedAt,
+      summary:i.guardReason||i.title||'等待决策'
+    })),
+    tokenCost:0
+  };
+}
+
+const OPEN_CLIENT_LEADS=new Set(['codex','antigravity','deepseek','workbuddy']);
+
+function findDesktopClientExecutable(lead,runtime){
+  const local=process.env.LOCALAPPDATA||join(homedir(),'AppData','Local');
+  const pf=process.env.ProgramFiles||'C:\\Program Files';
+  const pf86=process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)';
+  const clientInfo=runtime?.client?.(lead);
+  const candidates=[];
+  if(process.platform==='win32'){
+    if(lead==='deepseek'){
+      if(clientInfo?.electronNode&&clientInfo.command)candidates.push(clientInfo.command);
+      candidates.push(
+        join(local,'Programs','DeepSeek Harness','DeepSeek Harness.exe'),
+        join(pf,'DeepSeek Harness','DeepSeek Harness.exe')
+      );
+    }else if(lead==='antigravity'){
+      candidates.push(
+        join(local,'Programs','Antigravity','Antigravity.exe'),
+        join(local,'Programs','Google Antigravity','Antigravity.exe'),
+        join(pf,'Antigravity','Antigravity.exe'),
+        join(pf86,'Antigravity','Antigravity.exe')
+      );
+    }else if(lead==='codex'){
+      candidates.push(
+        join(local,'Programs','Codex','Codex.exe'),
+        join(local,'Microsoft','WindowsApps','Codex.exe'),
+        join(pf,'Codex','Codex.exe')
+      );
+    }else if(lead==='workbuddy'){
+      candidates.push(
+        join(local,'Programs','WorkBuddy','WorkBuddy.exe'),
+        join(local,'Programs','Tencent','WorkBuddy','WorkBuddy.exe'),
+        join(pf,'WorkBuddy','WorkBuddy.exe')
+      );
+    }
+    const exe=candidates.find(p=>p&&existsSync(p));
+    if(!exe)return null;
+    const args=(lead==='antigravity'||lead==='workbuddy')?['__ROOT__']:[];
+    return {command:exe,args};
+  }
+  if(process.platform==='darwin'){
+    const appNames={codex:'Codex',antigravity:'Antigravity',deepseek:'DeepSeek Harness',workbuddy:'WorkBuddy'};
+    const appPath=`/Applications/${appNames[lead]}.app`;
+    if(existsSync(appPath))return {command:'/usr/bin/open',args:['-a',appPath,'__ROOT__']};
+  }
+  return null;
+}
+
+function launchDesktopClient(lead,root,runtime){
+  const spec=findDesktopClientExecutable(lead,runtime);
+  if(!spec)return {launched:false,reason:'not_installed'};
+  const args=spec.args.map(a=>a==='__ROOT__'?root:a).filter(Boolean);
+  return new Promise((resolve,reject)=>{
+    const child=spawn(spec.command,args,{shell:false,detached:true,stdio:'ignore',windowsHide:false});
+    const timer=setTimeout(()=>{child.unref();resolve({launched:true});},400);
+    child.once('error',err=>{clearTimeout(timer);reject(err);});
+    child.once('exit',code=>{
+      clearTimeout(timer);
+      if(code===0||code===null)resolve({launched:true});
+      else reject(Error(`客户端退出码 ${code}`));
+    });
+  });
+}
+
+export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRoot,desktopDir,{adminKey,onClose,phoneOptions,hubMode=false,tasksFile:hubTasksFileOpt,narrativeGenerator,replyRunner,openClient}={}) {
   if(lead&&!runtime.list.some(p=>p.id===lead))throw Error('指定的主控不可用 · '+lead);
   // Internal schedulers keep the original exclusive owner lifecycle. A project
   // browser only leases the local scheduler for a job it actually starts.
-  const scoped=!!inventoryRoot&&file!==':memory:';
-  const db=scoped?workspaceHistory(file,inventoryRoot,runtime.scrub):store(file);
-  let writer;
-  function acquire(recover){
-    if(!scoped)return;
-    if(writer)throw Error('请先结束当前批次');
-    try{writer=store(file,{root:inventoryRoot,recover});}
-    catch(error){
-      if(error.errcode===5)throw Error('已有其他调度器正在使用此任务库，请稍后再试');
-      throw error;
+  // Hub browsing is read-only. Only explicit project actions lease a writer.
+  const scoped=!hubMode&&!!inventoryRoot&&file!==':memory:';
+  const db=hubMode?{list:()=>[],read:()=>null,close(){}}:(scoped?workspaceHistory(file,inventoryRoot,runtime.scrub):store(file));
+  const readOnlyTasksFile=hubTasksFileOpt||(file!==':memory:'?file:(process.env.SWARM_DB||fileURLToPath(new URL('../.swarm-local/tasks.sqlite',import.meta.url))));
+  const readOnlyDesktopDir=desktopDir||(hubTasksFileOpt||process.env.SWARM_DB?null:fileURLToPath(new URL('../.swarm-local/',import.meta.url)));
+  const projectHistory=hubChatReader(readOnlyTasksFile,readOnlyDesktopDir,runtime.scrub);
+  const sseSubs=new Map();
+  const discoveryCache={at:0,roots:null};
+  const remoteUrls=remoteSuggestionsReader();
+  const authorizedProjects=()=>collectAuthorizedProjects(inventoryRoot,readOnlyTasksFile,readOnlyDesktopDir,discoveryCache);
+  const resolveHubProj=pid=>resolveAuthorizedProject(pid,inventoryRoot,readOnlyTasksFile,readOnlyDesktopDir,discoveryCache);
+  async function searchHub({query,scopes,sources,limit,projectId:pid},json){
+    const proj=pid?resolveHubProj(pid):null;
+    if(pid&&!proj)return json({error:'项目不存在或未授权'},404);
+    const result=await runGlobalSearch({
+      query:query||'',scopes:Array.isArray(scopes)&&scopes.length?scopes:undefined,
+      sources:proj?[]:Array.isArray(sources)?sources:undefined,limit,
+      authorizedProjects:authorizedProjects(),
+      ...(proj?{allowedRoots:proj.isSpace?[]:[proj.root],allowedSpaces:proj.isSpace?[proj.id]:[]}:{}),
+      nativeMcp:false,swarmLocalDir:readOnlyDesktopDir,tasksDbPath:readOnlyTasksFile
+    });
+    return json(result);
+  }
+  let quotaCache=null;
+  async function readHubQuotas(force=false){
+    const now=Date.now();
+    if(!force&&quotaCache&&(now-quotaCache.updatedAt)<QUOTA_TTL_MS){
+      return {cached:true,updatedAt:quotaCache.updatedAt,ttlMs:QUOTA_TTL_MS,items:quotaCache.items};
     }
-  }
-  function release(){
-    writer?.close();
-    writer=undefined;
-  }
-  function track(job){
-    current=job;
-    if(scoped)job.finished.then(release,release);
+    const items=[];
+    if(typeof runtime.readQuota==='function'){
+      let map={};
+      try{
+        const res=await runtime.readQuota(QUOTA_CLIENTS,force);
+        if(res&&typeof res==='object')map=res;
+      }catch(e){
+        const msg=runtime.scrub(e?.message||'额度暂不可用，请检查客户端登录状态',120);
+        for(const id of QUOTA_CLIENTS){
+          items.push({client:id,label:QUOTA_LABELS[id]||id,ok:false,stale:false,plan:null,windows:[],balances:[],updatedAt:null,error:msg,summary:msg});
+        }
+        quotaCache={updatedAt:now,items};
+        return {cached:false,updatedAt:now,ttlMs:QUOTA_TTL_MS,items};
+      }
+      for(const id of QUOTA_CLIENTS){
+        const entry=map[id];
+        const windows=Array.isArray(entry?.windows)?entry.windows:[];
+        const balances=Array.isArray(entry?.balances)?entry.balances:[];
+        const hasData=windows.length>0||balances.length>0||Boolean(entry?.plan);
+        const error=typeof entry?.error==='string'&&entry.error?runtime.scrub(entry.error,120):(!hasData?'额度暂不可用，请检查客户端登录状态':null);
+        items.push({
+          client:id,
+          label:QUOTA_LABELS[id]||id,
+          ok:hasData&&!entry?.error,
+          stale:Boolean(entry?.stale),
+          plan:typeof entry?.plan==='string'&&entry.plan?entry.plan:null,
+          windows,
+          balances,
+          updatedAt:Number.isFinite(entry?.updatedAt)?entry.updatedAt:null,
+          error,
+          summary:formatQuotaSummary(entry||{error})
+        });
+      }
+    }else{
+      for(const id of QUOTA_CLIENTS){
+        const avail=runtime.list.some(p=>p.id===id);
+        const msg=avail?'额度查询未启用':'未检测到客户端';
+        items.push({client:id,label:QUOTA_LABELS[id]||id,ok:false,stale:false,plan:null,windows:[],balances:[],updatedAt:null,error:msg,summary:msg});
+      }
+    }
+    quotaCache={updatedAt:now,items};
+    return {cached:false,updatedAt:now,ttlMs:QUOTA_TTL_MS,items};
   }
   const desktop=desktopHistory(desktopDir,inventoryRoot);
   const index=scoped&&desktop?historyIndex(desktopDir,inventoryRoot,()=>{
     for(const res of clients)res.write('data: history\n\n');
   }):null;
   const repository=repositorySnapshot(inventoryRoot||code?.root);
-  function history(){
-    const local=db.list();
-    if(inventoryRoot){
+  let selectedRepository;
+  function repositoryFor(root){
+    if(!root||root===inventoryRoot)return repository;
+    if(selectedRepository?.root!==root)selectedRepository={root,view:repositorySnapshot(root)};
+    return selectedRepository.view;
+  }
+  function history(root=inventoryRoot){
+    const remote=!!root&&(hubMode||root!==inventoryRoot);
+    const scopedHistory=remote||scoped;
+    const source=remote?workspaceHistory(readOnlyTasksFile,root,runtime.scrub):db;
+    const native=remote?desktopHistory(readOnlyDesktopDir,root):desktop;
+    const local=source.list();
+    if(root){
       const titles=new Map();
       for(const row of local){
-        if(!scoped){
-          const sessionId=db.read(row.id)?.run?.sessionId;
+        if(!scopedHistory){
+          const sessionId=source.read(row.id)?.run?.sessionId;
           if(isWorkspaceSession(sessionId))row.sessionId=sessionId;
         }
         if(isWorkspaceSession(row.sessionId))titles.set(row.sessionId,row.title);
@@ -92,67 +651,64 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       }
     }
     const ids=new Set(local.map(t=>t.id));
-    const rows=desktop?local.concat((index?index.projectRows(desktop.list()):desktop.list()).filter(t=>!ids.has(t.id))):local;
-    if(scoped||desktop)rows.sort((a,b)=>(b.activity||b.end||b.start)-(a.activity||a.end||a.start));
-    if(!inventoryRoot||!rows.length)return rows;
+    const rows=native?local.concat((!remote&&index?index.projectRows(native.list()):native.list()).filter(t=>!ids.has(t.id))):local;
+    if(scopedHistory||native)rows.sort((a,b)=>(b.activity||b.end||b.start)-(a.activity||a.end||a.start));
+    if(!root||!rows.length)return rows;
     const executions=new Map(rows.map(t=>[t.id,t.executionId]));
     for(const row of rows)delete row.executionId;
     try{
-      const watches=new Map(watchList(inventoryRoot,executions).map(({id,...watch})=>[id,watch]));
+      const watches=new Map(watchList(root,executions).map(({id,...watch})=>[id,watch]));
       for(const row of rows)if(watches.has(row.id))row.watch=watches.get(row.id);
-      if(scoped){
+      if(scopedHistory){
         const disabled=disabledWorkspaceChats();
         for(const row of local)if(isWorkspaceSession(row.sessionId))row.autoWatch=!disabled.has(row.sessionId);
       }
     }catch{/* An unavailable Watch database must not hide project history. */}
     return rows;
   }
-  let current,origin,busy=false,closing=false,lastAccess=Date.now();
-  const active=()=>!!(busy||writer||current?.run.status==='running');
-  const compatible=state=>!!code&&state?.schema===4&&state.root===realpathSync.native(code.root)
-    &&JSON.stringify(state.plan)===JSON.stringify(code.plan);
+  let origin,closing=false,lastAccess=Date.now(),pageLoads=0;
   const clients=new Set();
-  const initial=inventoryRoot&&workspaceFor(inventoryRoot);
-  let workspaceKind=initial?.kind,recheck=Date.now()+5000;
-  function currentSpace(){
-    if(initial.kind==='free')activeSpace(initial.id);
-    if(Date.now()>=recheck){workspaceKind=undefined;recheck=Date.now()+5000;}
-    const s=workspaceFor(inventoryRoot,undefined,workspaceKind);
-    if(initial.registered&&!s.registered)throw Error('项目授权已移除');
-    workspaceKind=s.kind;
-    return s;
-  }
-  function persist(state){
-    if(initial&&state.kind!=='code'&&(initial.registered||scoped&&state.run.sessionId)){
-      try{captureDelivery(initial,state,state.maxMembers??Math.max(0,Object.keys(state.run.agents).length-1));}
-      catch{state.run.deliveryWarning='空间文件暂不可用，批次仍保留在历史中';}
+  const emit=(pid,message)=>{
+    for(const sub of sseSubs.values()){
+      if(sub.scope==='workspace'||!sub.projectId||sub.projectId===pid)sub.res.write('data: '+message+'\n\n');
     }
-    if(inventoryRoot&&!state.root)state.root=inventoryRoot;
-    if(scoped){
-      if(state.root!==inventoryRoot||!writer)throw Error('批次与当前项目不匹配');
-      state.run.projectId=projectId(inventoryRoot);
-    }
-    (scoped?writer:db).save(state);
-    if(onSave)onSave(state);
-    for(const res of clients)res.write('data: '+state.run.sequence+'\n\n');
-  }
-  if(!scoped){
-    const latest=db.list().find(t=>t.status!=='archive');
-    if(latest)current={run:db.read(latest.id).run};
-  }
-  const lookup=id=>{
-    if(!inventoryRoot||typeof id!=='string'||!/^[0-9a-f-]{36}$/.test(id))return;
-    const entry=db.read(id)||desktop?.read(id);
-    if(entry?.root===inventoryRoot&&entry.run.id===id&&!entry.archive)return entry;
   };
-  function decide(id,data){
-    if(initial)currentSpace();
-    if(current?.run.id===id&&current.run.status==='running')return respond(current.run,data);
-    const entry=lookup(id);
-    if(!entry)throw Error('批次不存在');
-    const source=db.read(id)?file:desktop?.source(id);
-    if(!source||source===':memory:')throw Error('批次已结束');
-    postDecision(source,entry.run,data);
+  const localRunner=hubMode?null:projectRunner({runtime,file,inventoryRoot,db,desktop,scoped,code,
+    onSave(state){onSave?.(state);emit(inventoryRoot?projectId(inventoryRoot):null,state.run.sequence);}});
+  const initial=localRunner?.initial;
+  const currentSpace=()=>localRunner.currentSpace();
+  // All projects share the installation's scheduler lock. Retain at most
+  // one delegated runner, and never create a writer on a read-only visit.
+  let delegated=null;
+  const active=()=>!!(localRunner?.active()||delegated?.runner.active());
+  const runnerFor=root=>root===inventoryRoot?localRunner:(delegated?.root===root?delegated.runner:null);
+  function delegate(proj){
+    if(delegated?.root===proj.root&&delegated.runner.active())return delegated.runner;
+    if(active())throw Error('已有任务运行，请先结束当前批次');
+    const root=proj.root;
+    const runner=projectRunner({runtime,file:readOnlyTasksFile,inventoryRoot:root,scoped:true,
+      db:workspaceHistory(readOnlyTasksFile,root,runtime.scrub),desktop:desktopHistory(readOnlyDesktopDir,root),
+      onSave(state){onSave?.(state);emit(proj.id,state.run.sequence);}});
+    delegated={root,runner};
+    return runner;
+  }
+  const allRoots=()=>[...authorizedProjects().map(p=>p.root),...spaces().filter(s=>!s.archived).map(s=>s.root)];
+  function batchSource(id,pid){
+    if(!UUID_RE.test(id))return;
+    const roots=pid?[resolveHubProj(pid)?.root].filter(Boolean):allRoots();
+    for(const root of roots){
+      const hit=readHubProjectEntry(root,id,readOnlyTasksFile,readOnlyDesktopDir);
+      if(hit?.sourceFile&&!hit.entry.archive)return {...hit,root};
+    }
+  }
+  const lookup=id=>hubMode?batchSource(id)?.entry:localRunner.lookup(id);
+  function decide(id,data,pid){
+    if(!hubMode&&(!pid||pid===projectId(inventoryRoot||'')))return localRunner.decide(id,data);
+    const hit=batchSource(id,pid);
+    if(!hit)throw Error('批次不存在或未授权');
+    const runner=runnerFor(hit.root);
+    if(runner?.current?.run.id===id)return runner.decide(id,data);
+    postDecision(hit.sourceFile,hit.entry.run,data);
   }
   const mobile=sharing(lookup,runtime.scrub,{...phoneOptions,decide});
   let publishing=false;
@@ -172,7 +728,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     if(adminKey&&req.method==='POST'&&req.url.startsWith('/admin/')){
       if(req.headers.origin!==undefined||req.headers['x-hivantoji-admin']!=='1'||
         req.headers.authorization!=='Bearer '+adminKey)return json({},403);
-      if(req.url==='/admin/status')return json({active:active()||publishing||mobile.enabled,clients:clients.size,url:origin+prefix});
+      if(req.url==='/admin/status')return json({active:active()||publishing||mobile.enabled,clients:clients.size,pageLoads,url:origin+prefix});
       if(req.url==='/admin/stop'){
         if(active()||publishing||mobile.enabled)return json({active:true},409);
         res.once('finish',()=>void close());
@@ -188,23 +744,67 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     try {
       if (req.method==='GET') {
         if (pages.has(route)) {
+          if(route===''&&req.method==='GET')pageLoads++;
           const type=route.endsWith('.js')?'text/javascript':route.endsWith('.css')?'text/css':'text/html';
           res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});
           return res.end(pages.get(route));
         }
-        if(route==='worktrees'&&inventoryRoot&&currentSpace().kind==='git'){
-          // Never accept a path from the browser. Only the startup project is visible.
-          const {inventory}=await import('./inventory.mjs');
-          try{return json(await inventory(inventoryRoot,{compact:true}));}
-          catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
+        if(route==='worktrees'){
+          const wtParams=new URLSearchParams(query);
+          const targetRoot=wtParams.get('projectId')?resolveHubProj(wtParams.get('projectId'))?.root:inventoryRoot;
+          if(targetRoot&&workspaceFor(targetRoot).kind==='git'){
+            const {inventory}=await import('./inventory.mjs');
+            try{return json(await inventory(targetRoot,{compact:true}));}
+            catch{return json({error:'无法读取 Git 工作树，请检查启动目录和 Git 版本。'},422);}
+          }
+          if(hubMode)return json({error:'项目不存在或不是 Git 仓库'},404);
         }
-        if(route==='mobile'&&inventoryRoot)return json(mobile.info());
-        if(route==='panel/mobile'&&inventoryRoot&&req.headers['x-swarm-view']==='1')return json(mobile.info());
-        if(route==='inventory-enabled')return json(!!inventoryRoot&&currentSpace().kind==='git');
-        if(route==='space'&&initial)return json(spaceView(currentSpace()));
-        if(route==='workspace')return json(initial?{...workspaceInfo(currentSpace()),watchAvailable:scoped,
-          free:initial.kind==='free'?initial.id:undefined,projectId:projectId(inventoryRoot),sharing:mobile.enabled,index:index?.status()}:{});
-        if(route==='update'&&inventoryRoot)return json(desktopStatus());
+        if(route==='mobile'&&(inventoryRoot||hubMode))return json(mobile.info());
+        if(route==='panel/mobile'&&(inventoryRoot||hubMode)&&req.headers['x-swarm-view']==='1')return json(mobile.info());
+        if(route==='inventory-enabled'){
+          const ieParams=new URLSearchParams(query);
+          const targetRoot=ieParams.get('projectId')?resolveHubProj(ieParams.get('projectId'))?.root:inventoryRoot;
+          return json(!!(targetRoot&&workspaceFor(targetRoot).kind==='git'));
+        }
+        if(route==='space'){
+          const spParams=new URLSearchParams(query);
+          const spId=spParams.get('projectId')||spParams.get('spaceId');
+          if(spId){
+            const proj=resolveHubProj(spId);
+            if(!proj)return json({error:'空间或项目不存在或未授权'},404);
+            return json(spaceView(workspaceFor(proj.root,undefined,proj.kind)));
+          }
+          if(initial)return json(spaceView(currentSpace()));
+        }
+        if(route==='workspace'){
+          const wsParams=new URLSearchParams(query);
+          const wsPid=wsParams.get('projectId');
+          if(wsPid){
+            const proj=resolveHubProj(wsPid);
+            if(!proj)return json({error:'项目不存在或未授权'},404);
+            const ws=workspaceFor(proj.root,undefined,proj.kind);
+            return json({...workspaceInfo(ws),mode:'project',hub:true,watchAvailable:true,
+              free:proj.isSpace?proj.id:undefined,projectId:proj.id,sharing:mobile.enabled});
+          }
+          return json(initial?{...workspaceInfo(currentSpace()),mode:'project',hub:true,watchAvailable:scoped,
+            free:initial.kind==='free'?initial.id:undefined,projectId:projectId(inventoryRoot),sharing:mobile.enabled,index:index?.status()}:
+            (hubMode?{mode:'hub',hub:true,name:'Workspace',kind:'hub',watchAvailable:false,sharing:mobile.enabled}:{}));
+        }
+        if(route==='update'&&(inventoryRoot||hubMode))return json(desktopStatus());
+        if(route==='hub/settings'){
+          const cfg=readHubConfig();
+          return json({
+            config:{
+              clients:Array.isArray(cfg.clients)?cfg.clients:[],
+              allowDirs:Array.isArray(cfg.allowDirs)?cfg.allowDirs:[],
+              scope:Array.isArray(cfg.scope)?cfg.scope:[],
+              maxMembers:cfg.maxMembers??4,
+              autoOpen:cfg.autoOpen??true
+            },
+            sources:Array.isArray(cfg.sources)?cfg.sources:[],
+            update:desktopStatus()
+          });
+        }
         if (route==='providers') return json(runtime.list);
         if(route==='lead')return json(lead||code?.plan.team[0].id||null);
         if (route==='code-plan') return json(code?{
@@ -213,19 +813,219 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           providers:code.plan.team.map(p=>p.id)
         }:null);
         if (route==='events') {
+          const params=new URLSearchParams(query);
+          const clientId=randomBytes(12).toString('hex');
+          const subScope=params.get('scope')===(hubMode?'workspace':'project')?params.get('scope'):(params.get('scope')||(hubMode?'workspace':'project'));
+          const subProjectId=params.get('projectId')||(inventoryRoot?projectId(inventoryRoot):null);
           res.writeHead(200,{'Content-Type':'text/event-stream','Connection':'keep-alive'});
           res.write(': connected\n\n');
+          res.write('event: ready\ndata: '+JSON.stringify({clientId,scope:subScope,projectId:subProjectId})+'\n\n');
           clients.add(res);
-          res.on('close',()=>clients.delete(res));
+          sseSubs.set(clientId,{res,scope:subScope,projectId:subProjectId});
+          res.on('close',()=>{clients.delete(res);sseSubs.delete(clientId);});
           return;
         }
-        if(route==='history')return json(history());
-        const localId=selected||current?.run.id||db.latest?.();
-        const local=localId?db.read(localId):null;
-        const remote=selected&&!local?desktop?.read(selected):null;
+        // --- Hub Read-Only Endpoints (zero .owner.sqlite lock acquisition) ---
+        if(route==='hub/skeleton'){
+          const started=Date.now();
+          const entries=authorizedProjects();
+          const freeSpaces=spaces();
+          const tier1=buildAutoMergedProjects({projects:entries,spaces:freeSpaces});
+          const groups=listGroups(entries);
+          const pendingDecisions=[];
+          const watches=new Map();
+          function cardWatch(root,pid,name){
+            const bunny=lightweightWatchSummary(root);
+            watches.set(root,bunny.items);
+            for(const d of bunny.pendingDecisions)pendingDecisions.push({...d,projectId:pid,projectName:name});
+            return bunny;
+          }
+          const projectCards=entries.map(p=>{
+            const pid=projectId(p.root);
+            const bunny=cardWatch(p.root,pid,p.alias||basename(p.root));
+            return {
+              id:pid,
+              root:p.root,
+              name:p.alias||basename(p.root),
+              kind:existsSync(join(p.root,'.git'))?'git':'folder',
+              archived:!!p.archived,
+              updated:Number(p.updated)||0,
+              bunny:{
+                status:bunny.status,
+                mood:bunny.mood,
+                label:bunny.label,
+                severity:bunny.severity,
+                badgeCount:bunny.badgeCount,
+                counts:bunny.counts,
+                leads:Object.keys(bunny.leads),
+                tokenCost:0
+              }
+            };
+          });
+          const spaceCards=freeSpaces.filter(s=>!s.archived).map(s=>{
+            const b=cardWatch(s.root,s.id,s.name);
+            return {id:s.id,spaceId:s.id,root:s.root,name:s.name,kind:'free',policy:s.policy,target:s.target,
+              archived:false,updated:Number(s.updated)||0,
+              bunny:{status:b.status,mood:b.mood,label:b.label,severity:b.severity,badgeCount:b.badgeCount,counts:b.counts,leads:Object.keys(b.leads),tokenCost:0}};
+          });
+          const groupCards=groups.map(g=>{
+            const watchItems=g.members.flatMap(m=>watches.get(m.type==='project'?m.key:m.root)||[]);
+            const agg=aggregateWatchStatus(watchItems);
+            return {
+              ...g,
+              bunny:{status:agg.status,mood:agg.mood,label:agg.label,severity:agg.severity,badgeCount:agg.badgeCount,counts:agg.counts,leads:Object.keys(agg.leads),tokenCost:0}
+            };
+          });
+          const cfg=readHubConfig();
+          const enabledSources=(cfg.sources||[]).filter(s=>s.enabled!==false).length;
+          return json({
+            mode:hubMode?'hub':'project',
+            currentProjectId:inventoryRoot?projectId(inventoryRoot):null,
+            projects:projectCards,
+            tier1,
+            groups:groupCards,
+            spaces:spaceCards,
+            pendingDecisions,
+            quotas:quotaCache?{cached:true,updatedAt:quotaCache.updatedAt,ttlMs:QUOTA_TTL_MS,items:quotaCache.items}:{cached:false,updatedAt:null,ttlMs:QUOTA_TTL_MS,items:[]},
+            sourcesCount:enabledSources,
+            tookMs:Date.now()-started
+          });
+        }
+        if(route==='hub/suggestions'){
+          const entries=authorizedProjects();
+          const gitRemoteUrls=await remoteUrls(entries);
+          return json({suggestions:detectGroupSuggestions({projects:entries,groups:listGroups(entries),gitRemoteUrls})});
+        }
+        if(route==='hub/quotas'){
+          const force=new URLSearchParams(query).get('force')==='1';
+          return json(await readHubQuotas(force));
+        }
+        if(route==='hub/sources'){
+          const cfg=readHubConfig();
+          return json({sources:Array.isArray(cfg.sources)?cfg.sources:[]});
+        }
+        if(route==='hub/search'){
+          const params=new URLSearchParams(query);
+          return await searchHub({query:params.get('q'),scopes:params.get('scopes')?.split(',').filter(Boolean),
+            sources:params.get('sources')?.split(',').filter(Boolean),limit:params.get('limit'),projectId:params.get('projectId')},json);
+        }
+        if(route==='hub/project-chats'){
+          const params=new URLSearchParams(query);
+          const proj=resolveHubProj(params.get('projectId'));
+          if(!proj)return json({error:'项目不存在或未授权'},404);
+          const leadFilter=params.get('lead')||'all';
+          const originFilter=params.get('origin')||'all';
+          const offset=Math.max(0,Number.parseInt(params.get('offset')||'0',10)||0);
+          const limit=Math.max(1,Math.min(100,Number.parseInt(params.get('limit')||'20',10)||20));
+          const q=(params.get('q')||'').trim().toLowerCase();
+          const history=projectHistory(proj.root);
+          let allChats=history.chats??=normalizeProjectChats(history.rows);
+          if(leadFilter&&leadFilter!=='all')allChats=allChats.filter(c=>c.lead===normalizeLead(leadFilter));
+          if(originFilter&&originFilter!=='all')allChats=allChats.filter(c=>c.origin===originFilter);
+          const runId=params.get('runId'),chatId=params.get('chatId');
+          if(runId)allChats=allChats.filter(c=>c.batches.some(b=>b.id===runId));
+          if(chatId)allChats=allChats.filter(c=>c.chatId===chatId);
+          if(q){
+            allChats=allChats.filter(c=>[c.chatId,c.title,c.lead,c.leadLabel,c.originLabel,...c.batches.flatMap(b=>[b.title,b.id])].join(' ').toLowerCase().includes(q));
+          }
+          const total=allChats.length;
+          const pageChats=allChats.slice(offset,offset+limit);
+          return json({
+            projectId:proj.id,
+            projectName:proj.name,
+            root:proj.root,
+            kind:proj.kind,
+            isSpace:proj.isSpace,
+            total,
+            offset,
+            limit,
+            hasMore:offset+pageChats.length<total,
+            chats:pageChats
+          });
+        }
+        if(route==='hub/project-bunny'){
+          const params=new URLSearchParams(query);
+          const groupId=params.get('groupId');
+          let target;
+          if(groupId){
+            target=getGroup(groupId,authorizedProjects());
+            if(!target)return json({error:'逻辑项目组不存在'},404);
+          }else{
+            const proj=resolveHubProj(params.get('projectId'));
+            if(!proj)return json({error:'项目不存在或未授权'},404);
+            target={id:proj.id,name:proj.name,roots:[proj.root],spaceIds:proj.isSpace?[proj.id]:[]};
+          }
+          const opts={tasksFile:readOnlyTasksFile,desktopDir:readOnlyDesktopDir};
+          const briefing=getProjectBriefing(target,opts);
+          const bunny={project:briefing.project,...briefing.bunny};
+          return json({bunny,briefing});
+        }
+        if(route==='hub/chat-stream'){
+          const params=new URLSearchParams(query);
+          const proj=resolveHubProj(params.get('projectId'));
+          if(!proj)return json({error:'项目不存在或未授权'},404);
+          const chatId=params.get('chatId');
+          if(!chatId)return json({error:'缺少 chatId'},400);
+          const originParam=params.get('origin')||undefined;
+          const leadParam=params.get('lead')||undefined;
+          const nativeSessionId=params.get('nativeSessionId')||undefined;
+          const limit=Math.max(1,Math.min(500,Number.parseInt(params.get('limit')||'200',10)||200));
+          const projRows=projectHistory(proj.root).rows;
+          const chatBatches=projRows.filter(r=>r.sessionId===chatId||`${r.origin}:${r.lead}:${r.id}`===chatId||r.id===chatId);
+          const stream=await readChatStream({
+            root:proj.root,
+            chatId,
+            origin:originParam,
+            lead:leadParam,
+            nativeSessionId,
+            limit,
+            batches:chatBatches
+          });
+          return json(stream);
+        }
+        if(route==='history'){
+          const pid=new URLSearchParams(query).get('projectId');
+          if(!pid)return json(history());
+          const proj=resolveHubProj(pid);
+          return proj?json(history(proj.root)):json({error:'项目不存在或未授权'},404);
+        }
+        const queryParams=new URLSearchParams(query);
+        const queryProjectId=queryParams.get('projectId');
+        let local=null,remote=null,entryRoot=inventoryRoot;
+        if(queryProjectId&&(hubMode||queryProjectId!==(inventoryRoot?projectId(inventoryRoot):null))){
+          const hubProj=resolveHubProj(queryProjectId);
+          if(hubProj&&selected){
+            const hit=readHubProjectEntry(hubProj.root,selected,readOnlyTasksFile,readOnlyDesktopDir);
+            if(hit){
+              entryRoot=hubProj.root;
+              if(hit.remote)remote=hit.entry;
+              else local=hit.entry;
+            }
+          }
+        }else if(hubMode&&selected){
+          // Embedded panel iframe calls panel/outcome?id=<batchId> without projectId:
+          // resolve strictly across authorized projects & active free spaces (read-only, zero lock).
+          const authRoots=[
+            ...collectAuthorizedProjects(inventoryRoot,readOnlyTasksFile,readOnlyDesktopDir,discoveryCache).map(p=>p.root),
+            ...spaces().filter(s=>!s.archived).map(s=>s.root)
+          ];
+          for(const r of authRoots){
+            const hit=readHubProjectEntry(r,selected,readOnlyTasksFile,readOnlyDesktopDir);
+            if(hit){
+              entryRoot=r;
+              if(hit.remote)remote=hit.entry;
+              else local=hit.entry;
+              break;
+            }
+          }
+        }else{
+          const localId=selected||localRunner?.current?.run.id||db.latest?.();
+          local=localId?db.read(localId):null;
+          remote=selected&&!local?desktop?.read(selected):null;
+        }
         const entry=local||remote;
         const view=entry?.run;
-        const watch=watchForRun(inventoryRoot,view,route==='status');
+        const watch=watchForRun(entryRoot,view,route==='status');
         if(route==='metrics')return view?json(summarize(view)):json({error:'没有可导出的批次'},404);
         if(route==='panel/quota'&&req.headers['x-swarm-view']==='1'){
           if(!entry||entry.archive)return json({});
@@ -245,7 +1045,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           if (!view) return json({runs:[]});
           const {result,...run}=remote?progress(remote):view;
           if(watch)run.watch=watch;
-          run.repository=await repository.refresh();
+          run.repository=await repositoryFor(entryRoot).refresh();
           if(!remote&&!entry.archive&&run.kind!=='code')run.resources=resources(entry);
           if(!remote&&run.kind==='code'){
             const safe=progress(entry);
@@ -272,23 +1072,36 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           const record=entry;
           const isCode=record?.kind==='code';
           const safe=isCode?progress(record):null;
-          const watchAvailable=!!(inventoryRoot&&record?.root===inventoryRoot&&!record.archive&&(remote||file!==':memory:')&&(status==='running'||watch));
+          const statusRoot=entryRoot||inventoryRoot;
+          const runner=runnerFor(statusRoot);
+          const current=runner?.current;
+          const delegatedProject=!!statusRoot&&(hubMode||statusRoot!==inventoryRoot);
+          const watchAvailable=!!(statusRoot&&record&&!record.archive&&(delegatedProject||(record.root===inventoryRoot&&(remote||file!==':memory:')))&&(status==='running'||watch));
           const conversationWatch=!!(view&&(isWorkspaceSession(view.sessionId)||sessionFields(view).sessionId));
-          const diagnostics=isCode?{reviewable:reviewable(record,inventoryRoot),acceptance:safe.acceptance,rejections:safe.rejections,reassignments:safe.reassignments}:{};
+          const diagnostics=isCode&&statusRoot?{reviewable:reviewable(record,statusRoot),acceptance:safe.acceptance,rejections:safe.rejections,reassignments:safe.reassignments}:{};
           const checks=isCode?record.checks.map(({sha,test,review})=>({
             sha,passed:test.passed,contractPassed:test.acceptance?.passed,approved:review?.approved,suites:safeSuites(test.suites)
           })):[];
           if(remote)return json({id,status,guard:view?.guard,routing:view?.routing,desktop:true,readOnly:true,...diagnostics,watch,watchAvailable,conversationWatch,checks,sessions,worktrees:worktrees(remote),
             result:'桌面对话记录 · 只读 · 请在原对话查看正文或继续任务',running:current?.run.status==='running'});
           const foreignOwner=status==='running'&&(current?.run.status!=='running'||current.run.id!==id);
-          const recoverable=scoped&&foreignOwner&&!entry.archive&&!active()&&schedulerIdle(file);
-          return json({id,guard:view?.guard,routing:view?.routing,status:entry?.archive?'archive':status,result,sessions,foreignOwner,recoverable,readOnly:!!entry?.archive||foreignOwner||record?.kind==='observation'||isCode&&!compatible(record),
+          const recoverable=(delegatedProject||scoped)&&foreignOwner&&!entry.archive&&!active()&&schedulerIdle(delegatedProject?readOnlyTasksFile:file);
+          return json({id,guard:view?.guard,routing:view?.routing,status:entry?.archive?'archive':status,result,sessions,foreignOwner,recoverable,readOnly:!!entry?.archive||foreignOwner||record?.kind==='observation'||isCode&&!runner?.compatible(record),
             graph:view?.graph,pending:isCode?Object.keys(record.pending||{}):[],phase:record?.phase,
             ...diagnostics,watch,watchAvailable,conversationWatch,checks,worktrees:worktrees(record),running:current?.run.status==='running'});
         }
       }
-      if(initial&&route==='space-input'&&req.method==='POST'&&req.headers.origin===origin&&
+      if(route==='space-input'&&req.method==='POST'&&req.headers.origin===origin&&
          req.headers['content-type']==='application/octet-stream'){
+        const spParams=new URLSearchParams(query);
+        const spId=spParams.get('projectId')||spParams.get('spaceId');
+        let targetSpace=initial?currentSpace():null;
+        if(spId){
+          const proj=resolveHubProj(spId);
+          if(!proj)return json({error:'空间或项目不存在或未授权'},404);
+          targetSpace=workspaceFor(proj.root);
+        }
+        if(!targetSpace)return json({error:'请先选择空间'},400);
         const chunks=[];
         let size=0;
         for await (const chunk of req){
@@ -296,8 +1109,8 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
           if(size>8*1024*1024)return json({error:'文件超过 8 MiB'},413);
           chunks.push(chunk);
         }
-        const name=new URLSearchParams(query).get('name');
-        return json({file:addInput(currentSpace(),name,Buffer.concat(chunks))});
+        const name=spParams.get('name');
+        return json({file:addInput(targetSpace,name,Buffer.concat(chunks))});
       }
       if (req.method!=='POST' || req.headers.origin!==origin ||
           req.headers['content-type']!=='application/json') return json({},403);
@@ -309,182 +1122,256 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
       }
       const data=JSON.parse(body);
       if(closing)return json({},409);
-      if(route==='space'&&initial)return json(spaceCommand(currentSpace(),data));
-      if(route==='decision'||route==='panel/decision'){decide(data.id,data);return json({accepted:true});}
-      if(inventoryRoot&&(route==='mobile'||route==='panel/mobile')){
+      if(route==='events/subscribe'){
+        const sub=typeof data.clientId==='string'?sseSubs.get(data.clientId):null;
+        if(!sub)return json({error:'SSE 连接不存在'},404);
+        sub.scope=data.scope==='project'?'project':'workspace';
+        sub.projectId=typeof data.projectId==='string'&&data.projectId?data.projectId:null;
+        return json({ok:true,clientId:data.clientId,scope:sub.scope,projectId:sub.projectId});
+      }
+      if(route==='hub/search')return await searchHub(data,json);
+      if(route==='hub/groups'){
+        const action=data.action;
+        if(action==='create')return json({group:createGroup(data.name,Array.isArray(data.members)?data.members:[],authorizedProjects())});
+        if(action==='rename')return json({group:renameGroup(data.id,data.name,authorizedProjects())});
+        if(action==='add-member')return json({group:addGroupMember(data.id,data.member,authorizedProjects())});
+        if(action==='remove-member')return json({group:removeGroupMember(data.id,data.member,authorizedProjects())});
+        if(action==='delete')return json(deleteGroup(data.id));
+        if(action==='confirm-suggestion')return json({group:confirmSuggestion(data.suggestion,data.name,authorizedProjects())});
+        return json({error:'不支持的项目组操作'},400);
+      }
+      if(route==='hub/projects'){
+        const action=data.action;
+        if(action==='create-space'){
+          const created=ensureSpace(null,data.name||undefined);
+          return json({space:created});
+        }
+        if(action==='open-folder'){
+          if(typeof data.path!=='string'||!data.path.trim())throw Error('请输入本机项目目录绝对路径');
+          const res=await manageProject(['open',data.path.trim()],async()=>({}));
+          return json({project:{id:projectId(res.root),root:res.root,name:basename(res.root),kind:repositoryKind(res.root)}});
+        }
+        if(action==='import-git'){
+          if(typeof data.path!=='string'||!data.path.trim())throw Error('请输入本机 Git 仓库绝对路径');
+          const res=await manageProject(['import',data.path.trim()],async()=>({}));
+          return json({project:{id:projectId(res.root),root:res.root,name:basename(res.root),kind:repositoryKind(res.root)}});
+        }
+        if(action==='create-group'){
+          return json({group:createGroup(data.name,Array.isArray(data.members)?data.members:[],authorizedProjects())});
+        }
+        return json({error:'不支持的项目操作'},400);
+      }
+      if(route==='hub/sources'){
+        const cfg=readHubConfig();
+        const currentSources=Array.isArray(cfg.sources)?[...cfg.sources]:[];
+        const action=data.action;
+        if(action==='upsert'){
+          const validated=validateSource(data.source);
+          const idx=currentSources.findIndex(s=>s.id===validated.id);
+          if(idx>=0)currentSources[idx]=validated;
+          else currentSources.push(validated);
+          const saved=writeHubConfig({...cfg,sources:currentSources});
+          return json({sources:saved.sources||[]});
+        }
+        if(action==='toggle'){
+          const idx=currentSources.findIndex(s=>s.id===data.id);
+          if(idx<0)return json({error:'外部源不存在'},404);
+          currentSources[idx]={...currentSources[idx],enabled:data.enabled!==false};
+          const saved=writeHubConfig({...cfg,sources:currentSources});
+          return json({sources:saved.sources||[]});
+        }
+        if(action==='delete'){
+          const next=currentSources.filter(s=>s.id!==data.id);
+          const saved=writeHubConfig({...cfg,sources:next});
+          return json({sources:saved.sources||[]});
+        }
+        return json({error:'不支持的外部源操作'},400);
+      }
+      if(route==='hub/project-bunny/narrative'){
+        if(data.explicit!==true&&data.confirmed!==true){
+          return json({error:'阶段汇报总结必须由用户显式触发，禁止后台自动调用模型'},400);
+        }
+        let target;
+        if(data.groupId){
+          target=getGroup(data.groupId,authorizedProjects());
+          if(!target)return json({error:'逻辑项目组不存在'},404);
+        }else{
+          const proj=resolveHubProj(data.projectId);
+          if(!proj)return json({error:'项目不存在或未授权'},404);
+          target={id:proj.id,name:proj.name,roots:[proj.root],spaceIds:proj.isSpace?[proj.id]:[]};
+        }
+        const briefing=getProjectBriefing(target,{tasksFile:readOnlyTasksFile,desktopDir:readOnlyDesktopDir});
+        const client=typeof data.client==='string'&&data.client?data.client:(runtime.list[0]?.id||'local');
+        if(!narrativeGenerator&&typeof runtime.turn!=='function'&&
+           (typeof runtime.open!=='function'||typeof runtime.probe!=='function'||!runtime.list.some(p=>p.id===client))){
+          return json({error:'当前没有可用的本机客户端来生成自然语言阶段总结'},503);
+        }
+        const generator=narrativeGenerator||(prompt=>runTextTurn(runtime,{id:client},prompt.system+'\n\n'+prompt.user,45000));
+        try{
+          const summary=await generateNarrativeSummary(briefing,{explicit:true,client,language:data.language||'zh-CN',generate:generator});
+          return json(summary);
+        }catch(err){
+          return json({error:runtime.scrub(err?.message||'生成阶段汇报失败',240)},502);
+        }
+      }
+      if(route==='hub/chat-reply'){
+        const proj=resolveHubProj(data.projectId);
+        if(!proj)return json({error:'项目不存在或未授权'},404);
+        const projRows=projectHistory(proj.root).rows;
+        const batches=projRows.filter(r=>r.sessionId===data.chatId||`${r.origin}:${r.lead}:${r.id}`===data.chatId||r.id===data.chatId)
+          .sort((a,b)=>b.activity-a.activity||b.start-a.start);
+        const stream=await readChatStream({
+          root:proj.root,
+          chatId:data.chatId,
+          origin:data.origin,
+          lead:data.lead,
+          nativeSessionId:data.nativeSessionId,
+          limit:30,
+          batches
+        });
+        const chat={
+          chatId:data.chatId,
+          sessionId:data.chatId,
+          origin:stream.origin,
+          lead:stream.lead,
+          nativeSessionId:stream.nativeSessionId,
+          root:proj.root,
+          title:data.title,
+          continuedFromNative:data.continuedFromNative,
+          batches
+        };
+        const prepared=prepareChatReply({chat,prompt:data.prompt,stream});
+        const dispatchPrompt=prepared.effectivePrompt;
+        const userRecord=appendCliChatMessage({
+          root:proj.root,
+          chatId:prepared.chatId,
+          role:'user',
+          text:prepared.prompt,
+          meta:{
+            continuedFromNative:prepared.continuedFromNative,
+            ...(prepared.handoverSummary?{handoverSummary:prepared.handoverSummary}:{})
+          }
+        });
+
+        let replyText='',replyModel=data.model||'';
+        try{
+          if(typeof replyRunner==='function'){
+            const out=await replyRunner({
+              lead:prepared.lead,
+              model:replyModel,
+              effort:data.effort||'',
+              prompt:dispatchPrompt,
+              rawPrompt:prepared.prompt,
+              cwd:proj.root,
+              prepared
+            });
+            replyText=typeof out==='string'?out:(typeof out?.text==='string'?out.text:'');
+            if(out&&typeof out==='object'&&typeof out.model==='string')replyModel=out.model;
+          }else{
+            const out=await runTextTurn(runtime,{id:prepared.lead,model:replyModel,effort:data.effort||''},dispatchPrompt);
+            replyText=out.text;
+            replyModel=out.model;
+          }
+          if(!String(replyText||'').trim())throw Error('主控返回了空回复');
+        }catch(err){
+          return json({
+            error:runtime.scrub(err?.message||'主控回复失败',240),
+            prepared,
+            message:userRecord,
+            dispatched:false
+          },502);
+        }
+
+        const assistantRecord=appendCliChatMessage({
+          root:proj.root,
+          chatId:prepared.chatId,
+          role:'assistant',
+          text:String(replyText).trim(),
+          meta:{
+            lead:prepared.lead,
+            ...(replyModel?{model:replyModel}:{}),
+            continuedFromNative:prepared.continuedFromNative
+          }
+        });
+        for(const res of clients)res.write('data: chat\n\n');
+        return json({prepared,message:userRecord,reply:assistantRecord,dispatched:true});
+      }
+      if(route==='hub/open-client'){
+        const targetLead=typeof data.lead==='string'?data.lead.trim().toLowerCase():'';
+        if(!OPEN_CLIENT_LEADS.has(targetLead))return json({error:'不支持的客户端类型'},400);
+        const proj=resolveHubProj(data.projectId);
+        if(!proj)return json({error:'项目不存在或未授权'},404);
+        const label=QUOTA_LABELS[targetLead]||targetLead;
+        try{
+          const out=typeof openClient==='function'
+            ? await openClient({lead:targetLead,root:proj.root,projectId:proj.id})
+            : await launchDesktopClient(targetLead,proj.root,runtime);
+          if(!out?.launched){
+            return json({error:`未检测到已安装的 ${label} 桌面应用，请确认安装或手动打开`},404);
+          }
+          return json({launched:true,lead:targetLead,label,projectId:proj.id});
+        }catch(err){
+          return json({error:runtime.scrub(err?.message||`无法打开 ${label} 桌面应用`,200)},502);
+        }
+      }
+      if(route==='space'){
+        const spParams=new URLSearchParams(query);
+        const spId=spParams.get('projectId')||spParams.get('spaceId')||data.projectId||data.spaceId;
+        if(spId){
+          const proj=resolveHubProj(spId);
+          if(!proj)return json({error:'空间或项目不存在或未授权'},404);
+          return json(spaceCommand(workspaceFor(proj.root),data));
+        }
+        if(initial)return json(spaceCommand(currentSpace(),data));
+      }
+      const targetId=new URLSearchParams(query).get('projectId')||data.projectId;
+      const remoteTarget=targetId&&(hubMode||!inventoryRoot||targetId!==projectId(inventoryRoot));
+      if(route==='decision'||route==='panel/decision'){decide(data.id,data,targetId);return json({accepted:true});}
+      if((inventoryRoot||hubMode)&&(route==='mobile'||route==='panel/mobile')){
         if(data.action==='stop'){mobile.stop();return json(mobile.info());}
         if(data.action==='start')return json(await mobile.start(data));
         return json({},400);
       }
-      if(inventoryRoot&&route==='review'){
+      if((inventoryRoot||hubMode)&&route==='review'){
         if(publishing)return json({error:'请稍后再试'},409);
+        const hit=remoteTarget||hubMode?batchSource(data.id,targetId):null;
+        const targetRoot=remoteTarget||hubMode?hit?.root:inventoryRoot;
+        const targetEntry=hit?.entry||(!remoteTarget&&!hubMode?lookup(data.id):null);
+        if(!targetRoot||!targetEntry)return json({error:'批次不存在或未授权'},404);
         publishing=true;
-        try{return json(await review(inventoryRoot,lookup(data.id),data));}
+        try{return json(await review(targetRoot,targetEntry,data));}
         finally{publishing=false;}
-      }
-      if(inventoryRoot&&route==='review-rework'){
-        if(currentSpace().kind!=='git')throw Error('当前空间不是 Git 项目');
-        const entry=lookup(data.id);
-        if(!reviewable(entry,inventoryRoot))throw Error('没有已验收的交付');
-        const head=entry.checks.at(-1).sha;
-        if(data.head!==head)throw Error('提交已改变，请刷新');
-        const savedNotes=data.notes!==undefined?saveNotes(inventoryRoot,entry.run.id,head,data.notes,{base:entry.base,target:entry.target}).notes:loadNotes(inventoryRoot,entry.run.id,head);
-        const reworkGoal=buildReworkPrompt(head,savedNotes,entry.goal);
-        if(active()||closing)return json({error:'已有任务运行，请先结束当前批次'},409);
-        const available=new Set(runtime.list.map(p=>p.id));
-        const origPlan=entry.plan||{};
-        const origTeam=Array.isArray(origPlan.team)?origPlan.team:[];
-        const canCode=origTeam.length>=2&&origTeam.every(p=>available.has(p.id))&&(origPlan.scope||origTeam.length===3);
-        const saveRework=watchNewBatch(file,state=>{
-          state.run.reworkOf=entry.run.id;
-          if(entry.run.sessionId)state.run.sessionId=entry.run.sessionId;
-          persist(state);
-        },data.watch);
-        acquire();
-        busy=true;
-        try{
-          if(canCode){
-            const change=Object.entries(savedNotes).map(([k,v])=>k+'：'+v).join('\n').slice(0,1200);
-            const reworkPlan={...origPlan,goal:reworkGoal,change};
-            const ctrl=new AbortController();
-            const job={pause:()=>ctrl.abort(),cancel:()=>ctrl.abort(Error('cancel'))};
-            const ready=Promise.withResolvers();
-            job.finished=develop(reworkPlan,runtime,state=>{
-              job.run=state.run;
-              saveRework(state);
-              ready.resolve();
-            },ctrl.signal,inventoryRoot,null,undefined,job).catch(e=>{
-              ready.reject(e);
-              console.error(runtime.scrub(e.message,300));
-            });
-            await ready.promise;
-            if(closing){job.pause();await job.finished;throw Error('服务正在关闭');}
-            track(job);
-            recordRework(inventoryRoot,entry.run.id,head,{reworkId:job.run.id,mode:'code',count:Object.keys(savedNotes).length});
-            return json({id:job.run.id,mode:'code',count:Object.keys(savedNotes).length});
-          }
-          const nativeIds=['codex','antigravity','deepseek','workbuddy'];
-          const leadSpec=origTeam.find(p=>available.has(p.id)&&nativeIds.includes(p.id))||
-            runtime.list.find(p=>nativeIds.includes(p.id));
-          if(!leadSpec)throw Error('当前没有可用的返工执行客户端');
-          const spec={id:leadSpec.id,...(leadSpec.model?{model:leadSpec.model}:{}),...(leadSpec.effort?{effort:leadSpec.effort}:{})};
-          runtime.validate?.(spec);
-          const observer=await startObservation({lead:spec.id,root:inventoryRoot},runtime,
-            {goal:reworkGoal.slice(0,1200),mode:'native',team:[spec],maxMembers:2},
-            {mode:'native',driver:'session',spec,maxMembers:2,nested:false},()=>{},{save:saveRework});
-          track({run:observer.snapshot().run,finished:observer.finished,cancel:()=>observer.close()});
-          recordRework(inventoryRoot,entry.run.id,head,{reworkId:current.run.id,mode:'native',count:Object.keys(savedNotes).length});
-          return json({id:current.run.id,mode:'native',count:Object.keys(savedNotes).length});
-        }catch(error){release();throw error;}finally{busy=false;}
       }
       if(index&&route==='history-index'){
         const result=index.configure(data,desktop.list());
         return result?json(result):json({error:'无法更新对话索引'},409);
       }
-      if(scoped&&route==='recover'){
-        const record=db.read(data.id);
-        if(!record||record.archive||record.run.status!=='running'||active()||closing||!schedulerIdle(file))
-          return json({error:'当前批次无法整理，请刷新后重试'},409);
-        acquire(data.id);
-        try{return json({id:data.id,status:db.read(data.id)?.run.status});}
-        finally{release();}
-      }
-      if(inventoryRoot&&route==='watch'){
-        const record=db.read(data.id);
-        const source=record?file:desktop?.source(data.id);
-        if(!source||source===':memory:'||(record&&record.root!==inventoryRoot))
-          return json({error:'请选择本项目的有效批次'},400);
-        const watch=await control(inventoryRoot,source,data.id,data.action,{alerts:data.alerts,confirmation:data.confirmation,feed:data.feed});
+      if((inventoryRoot||hubMode)&&route==='watch'){
+        let watchRoot=inventoryRoot,source=null;
+        if(inventoryRoot&&!remoteTarget){
+          const record=db.read(data.id);
+          source=record?file:desktop?.source(data.id);
+          if(!source||source===':memory:'||(record&&record.root!==inventoryRoot))
+            return json({error:'请选择本项目的有效批次'},400);
+        }else{
+          const hit=batchSource(data.id,targetId);
+          watchRoot=hit?.root;
+          source=hit?.sourceFile;
+          if(!watchRoot||!source)return json({error:'请选择本项目的有效批次'},400);
+        }
+        const watch=await control(watchRoot,source,data.id,data.action,{alerts:data.alerts,confirmation:data.confirmation,feed:data.feed});
         return json({watch});
       }
-      if(inventoryRoot&&route==='check-update'){await checkUpdate();return json(desktopStatus());}
-      if(inventoryRoot&&route==='auto-update'){setAutoUpdate(data.enabled);return json(desktopStatus());}
+      if((inventoryRoot||hubMode)&&route==='check-update'){await checkUpdate();return json(desktopStatus());}
+      if((inventoryRoot||hubMode)&&route==='auto-update'){setAutoUpdate(data.enabled);return json(desktopStatus());}
       if (route==='probe') return json(await runtime.probe(data.id,data.model));
-      const save=route==='start'||route==='code'?watchNewBatch(file,persist,data.watch):persist;
-      let prior=route==='resume'?db.read(data.id):null;
-      if(route==='resume'&&(!prior||prior.archive))throw Error('任务不可恢复');
-      if(code&&(route==='code'||(route==='resume'&&prior?.kind==='code'))){
-        if(active()||closing)return json({error:'已有任务运行'},409);
-        acquire();
-        busy=true;
-        try {
-          if(prior&&scoped)prior=db.read(data.id);
-          if(route==='resume'&&!prior)throw Error('任务不可恢复');
-          if(prior&&(!compatible(prior)||!['paused','failed'].includes(prior.run.status)))throw Error('原计划或仓库不匹配');
-          if(prior)raise(prior.run,data.limits);
-          if(prior&&code.reassign)applyReassignment(prior,code.reassign,runtime.list.map(p=>p.id));
-          const ctrl=new AbortController();
-          const job={pause:()=>ctrl.abort(),cancel:()=>ctrl.abort(Error('cancel'))};
-          const ready=Promise.withResolvers();
-          job.finished=develop(code.plan,runtime,state=>{
-            if(prior)delete state.run.watchPendingUntil;
-            else if(code.session)Object.assign(state.run,code.session.fields);
-            job.run=state.run;
-            save(state);
-            ready.resolve();
-          },ctrl.signal,code.root,prior,prior?undefined:code.pauseAfter,job).catch(e=>{
-            ready.reject(e);
-            console.error(runtime.scrub(e.message,300));
-          });
-          await ready.promise;
-          if(closing){job.pause();await job.finished;throw Error('服务正在关闭');}
-          track(job);
-          return json({id:job.run.id});
-        }catch(error){release();throw error;}finally{busy=false;}
-      }
-      if (route==='start'||route==='resume') {
-        if(initial)currentSpace();
-        let sessionId;
-        if(route==='start'&&data.conversation!==undefined){
-          if(!initial)throw Error('请先打开空间');
-          if(data.conversation==='new')sessionId='workspace:'+randomBytes(12).toString('hex');
-          else{
-            if(!isWorkspaceSession(data.conversation)||!history().some(r=>!r.desktop&&r.sessionId===data.conversation))
-              throw Error('请选择当前空间的工作台对话');
-            sessionId=data.conversation;
-          }
-        }
-        const record=state=>{
-          if(sessionId)state.run.sessionId=sessionId;
-          save(state);
-        };
-        if (active()||closing) return json({error:'请先结束当前批次'},409);
-        acquire();
-        busy=true;
-        try {
-          let checkpoint;
-          if(route==='resume'){
-            checkpoint=db.read(data.id);
-            if(['code','observation'].includes(checkpoint?.kind)||checkpoint?.archive||!['paused','failed'].includes(checkpoint?.run.status))throw Error('任务不可恢复');
-            raise(checkpoint.run,data.limits);
-            for(const spec of checkpoint.team)await runtime.probe(spec.id,spec.model);
-          }
-          if(closing)throw Error('服务正在关闭');
-          if(!checkpoint&&data.mode==='native'){
-            if(data.decisions||data.limits)throw Error('原生观察不支持执行护栏');
-            if(!Array.isArray(data.team)||data.team.length!==1||typeof data.goal!=='string'||!data.goal.trim()||data.goal.length>1200)
-              throw Error('原生模式请选择一名主控并说明目标');
-            const spec=data.team[0],maxMembers=data.maxMembers??2;
-            runtime.validate(spec);
-            if(!['deepseek','codex','antigravity','workbuddy'].includes(spec.id))throw Error('原生模式不支持此客户端');
-            if(!Number.isInteger(maxMembers)||maxMembers<1||maxMembers>8||data.nested&&maxMembers<2)
-              throw Error('成员上限应为 1–8，嵌套至少需要两名成员');
-            const observer=await startObservation({lead:spec.id,root:inventoryRoot},runtime,data,
-              {mode:'native',driver:'session',spec,maxMembers,nested:data.nested===true},()=>{},{save:record});
-            track({run:observer.snapshot().run,finished:observer.finished,cancel:()=>observer.close()});
-          }else track(startTeam(checkpoint||data,runtime,record,checkpoint));
-          current.finished.catch(()=>console.error('未能保存任务，请检查数据库与磁盘空间'));
-          return json({id:current.run.id});
-        }catch(error){release();throw error;}finally{busy=false;}
-      }
-      if (route==='cancel'||route==='pause') {
-        if(current?.run.status!=='running'||data.id!==current.run.id)throw Error('当前批次已改变，请刷新');
-        if(!current[route])throw Error('当前批次不支持此操作');
-        current[route]();
-        await current.finished;
-        return json({});
-      }
-      json({},404);
+      if(!['start','resume','pause','cancel','recover','code','review-rework'].includes(route))return json({},404);
+      if(!hubMode&&!remoteTarget)return await localRunner.dispatch(route,data,json);
+      if(!targetId)return json({error:'请先选择项目或自由空间'},400);
+      const proj=resolveHubProj(targetId);
+      if(!proj)return json({error:'项目不存在或未授权'},404);
+      if(route==='start')data.conversation??='new';
+      return await delegate(proj).dispatch(route,data,json);
     } catch(e) { json({error:runtime.scrub(e.message,240)},400); }
   });
   await new Promise((ok,fail)=>server.once('error',fail).listen(0,'127.0.0.1',ok));
@@ -493,31 +1380,35 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     if(closing)return;
     closing=true;
     mobile.stop();
-    if(current?.run.status==='running')(current.pause||current.cancel)();
     server.close();
     for(const res of clients)res.end();
     server.closeAllConnections();
     await index?.close();
-    try{await current?.finished;}finally{
-      release();
-      db.close?.();
-      onClose?.();
-    }
+    try{await Promise.all([localRunner?.close(),delegated?.runner.close()]);}
+    finally{onClose?.();}
   }
+  const latestRunner=()=>delegated?.runner.active()||!localRunner?delegated?.runner:localRunner;
   return {url:origin+prefix,close,
     get active(){return active()||publishing||mobile.enabled;},get clients(){return clients.size;},get lastAccess(){return lastAccess;},
-    append(update){return !closing&&current?.append?.(update);},
+    append(update){return !closing&&latestRunner()?.current?.append?.(update);},
     async handoff(input){
+      const current=latestRunner()?.current;
       if(closing||current?.run.status!=='running'||!current.handoff)throw Error('没有运行中的代码交付');
       return current.handoff(input);
     },
-    get finished(){return current?.finished;},snapshot:()=>current?.run.id?db.read(current.run.id):null};
+    get finished(){return latestRunner()?.current?.finished;},snapshot:()=>latestRunner()?.snapshot()??null};
 }
 
 export async function serveProject(root,lead,code,config){
   return serve(await providers(),process.env.SWARM_DB ||
     fileURLToPath(new URL('../.swarm-local/tasks.sqlite',import.meta.url)),code,lead,undefined,realpathSync.native(root),
     process.env.SWARM_DB?undefined:fileURLToPath(new URL('../.swarm-local/',import.meta.url)),config);
+}
+
+export async function serveHub(config){
+  return serve(await providers(),':memory:',null,null,null,null,
+    process.env.SWARM_DB?undefined:fileURLToPath(new URL('../.swarm-local/',import.meta.url)),
+    {...config,hubMode:true,tasksFile:process.env.SWARM_DB||fileURLToPath(new URL('../.swarm-local/tasks.sqlite',import.meta.url))});
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {

@@ -3,6 +3,8 @@
   const $=id=>document.getElementById(id);
   const ROOT='/root';
   const federated=document.documentElement.hasAttribute('data-federated');
+  const project=federated&&new URLSearchParams(location.search).get('projectId');
+  const scopedUrl=path=>project?path+(path.includes('?')?'&':'?')+'projectId='+encodeURIComponent(project):path;
   const embedded=document.documentElement.hasAttribute('data-embedded') && window.workstation;
   const glyphs={
     system:'M2 4h20v13H2z M12 17v4 M8 21h8',
@@ -123,7 +125,7 @@
       try{
         const init=payload?{method:'POST',headers:{'X-Swarm-View':'1','Content-Type':'application/json'},body:JSON.stringify(payload)}
           :{headers:{'X-Swarm-View':'1'}};
-        const res=await fetch('mobile',{...init,cache:'no-store'});
+        const res=await fetch(scopedUrl('mobile'),{...init,cache:'no-store'});
         if(res.status===403||res.status===404){phoneBtn.hidden=true;phonePanel.hidden=true;return;}
         const body=await res.json().catch(()=>({}));
         if(!res.ok)throw Error(body.error||'手机共享操作失败');
@@ -423,7 +425,7 @@
           if(action==='continue'&&pickers.size){
             payload.models=Object.fromEntries([...pickers.entries()].map(([id,{mSel,eSel}])=>[id,{model:mSel.value,effort:eSel.value}]));
           }
-          const res=await fetch('decision',{method:'POST',headers:{'X-Swarm-View':'1','Content-Type':'application/json'},body:JSON.stringify(payload)});
+          const res=await fetch(scopedUrl('decision'),{method:'POST',headers:{'X-Swarm-View':'1','Content-Type':'application/json'},body:JSON.stringify(payload)});
           if(!res.ok){
             const j=await res.json().catch(()=>({}));
             throw Error(j.error||'提交失败，请刷新重试');
@@ -479,7 +481,7 @@
     decisionState.runId=run.id;
     decisionState.fetching=true;
     decisionState.lastAt=now;
-    fetch('decision?id='+encodeURIComponent(run.id),{headers:{'X-Swarm-View':'1'},cache:'no-store'})
+    fetch(scopedUrl('decision?id='+encodeURIComponent(run.id)),{headers:{'X-Swarm-View':'1'},cache:'no-store'})
       .then(r=>r.ok?r.json():null)
       .then(data=>{if(data&&state.run?.id===run.id)renderDecisionBox(data);})
       .catch(()=>{})
@@ -1049,7 +1051,7 @@
     const timeout=setTimeout(()=>controller.abort(),45000);
     const url='quota?id='+encodeURIComponent(state.run.id)+(force?'&force=1':'');
     try{
-      const response=await fetch(url,{headers:{'X-Swarm-View':'1'},cache:'no-store',signal:controller.signal});
+      const response=await fetch(scopedUrl(url),{headers:{'X-Swarm-View':'1'},cache:'no-store',signal:controller.signal});
       if(!response.ok)throw Error();
       const next=await response.json();
       if(quotaRequest===controller)quotas=next;

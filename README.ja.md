@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#ライセンス"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4"><img alt="Hivantoji v2.6.4" src="https://img.shields.io/badge/Hivantoji-v2.6.4-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0"><img alt="Hivantoji v2.7.0" src="https://img.shields.io/badge/Hivantoji-v2.7.0-6944c8?style=flat-square"></a>
   <a href="#インストールとアップグレード"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,12 +17,11 @@
 **Codex、Antigravity、DeepSeek Harness、または WorkBuddy** から目標を伝えるだけで、現在のクライアントが役割分担を行います。単一クライアントのネイティブエージェントだけを使うことも、実装・テスト・レビューを複数クライアントで分担することも可能です。ワークベンチ上で会話、独立した Git worktree、納品前の変更内容をリアルタイムに確認できます。
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4"><img src="docs/hivantoji-demo-25-en.gif" width="768" alt="CSV エクスポートのサンプルデータ再生 · チームグラフ、メンバー間メッセージ、納品ビュー"></a><br>
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4">60 秒の v2.5.0 デモ動画を見る（MP4、サンプルデータ）</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe"><strong>Windows 版をダウンロード</strong></a> · <a href="CHANGELOG.md">変更履歴</a>
 </p>
 
 <p align="center">
-  <a href="#主な機能"><strong>主な機能</strong></a> ·
+  <a href="#tour"><strong>操作デモ</strong></a> ·
   <a href="#インストールとアップグレード"><strong>インストールとアップグレード</strong></a> ·
   <a href="#ai-アシスタントでインストール">AI でインストール</a> ·
   <a href="#最初のタスク">最初のタスク</a> ·
@@ -32,16 +31,69 @@
   <a href="#機能ガイド">機能ガイド</a>
 </p>
 
-## 主な機能
+<a id="tour"></a>
+## 操作デモ
 
-- **クライアント横断の既存サブスクリプション編排** — ログイン済みの **Codex、Antigravity、DeepSeek Harness、WorkBuddy** をそのまま活用。単体実行、ネイティブスウォーム、同一プロバイダまたは複数プロバイダ混在の分担を中継プロキシなしで実行できます。
-- **ネイティブチャット・サイドパネル・ワークスペース** — MCP と MCP Apps により元のクライアント内で **Conversation Panel** や **Inline Card** を開けるほか、ブラウザの **Project Workspace** で複数チャット・バッチ・履歴を一元管理できます。
-- **組織的なマルチエージェント協調** — 階層的な委任、メンバー間の直接メッセージ、実行中の計画変更やクライアント横断ハンドオフに対応。同一チャット内での追加指示やバッチ間の引き継ぎ要約も自動でつながります。
-- **並列 Git Worktree 分離** — コーディング担当メンバーごとに独立した `git worktree` を割り当て、並列実装・テスト・レビューでの衝突を防止。変更確認、クリーンアップのプレビュー、保存ブランチからの復元に対応します。
-- **リポジトリ不要のフリーワークスペース** — Git リポジトリを作る前から独立スペースで複数チャットによる議論や資料整理が可能。成果物を選んで認可済みプロジェクトへ取り込んだり、そのまま新規 Git プロジェクト化できます。
-- **AI 出力のレビューと Git 納品** — 行単位の Diff 確認やローカル行コメント注釈をチャットへ戻して修正依頼可能。クリーンなベースからの Fast-forward マージに加え、GitHub CLI 連携で PR 作成、CI 監視、失敗 Actions の再実行、マージまで完結します。
-- **Watch 監視とクォータ管理** — ローカル Watch 監視（アニメーション付きステータス表示および任意の Dot 読み取り専用サマリー）に加え、リソース画面で所要時間、トークン消費、コンテキスト、各クライアントの残クォータを確認できます。
-- **アプリ不要のスマホ閲覧・承認** — 派発前に分担・予算・モデル・思考強度を確認可能。設定不要のインメモリ一時証明書による LAN HTTPS 共有とワンタイム QR コードで、スマホから進捗監視・モデル/思考強度の切替・意思決定の承認が行えます。
+サンプルデータを使用しています。画像をクリックすると拡大できます。
+
+<table>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>複数のプロジェクトを見渡す</h3>
+      <p>プロジェクトとフリーワークスペースを一覧表示。カードのウサギを選ぶと、最近の作業や判断が必要な項目を確認できます。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="複数のプロジェクトを見渡す" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>過去のバッチを探す</h3>
+      <p><kbd>Ctrl</kbd> + <kbd>K</kbd> でプロジェクト、会話、バッチ、ファイルを横断検索。「CSV」と入力し、前回の出力を担当したバッチを開きます。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/search-en.gif"><img src="docs/tour/search-en.gif" alt="過去のバッチを探す" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>会話の続きを質問する</h3>
+      <p>同じ会話で複数の結果を確認し、どのテストが通ったかを質問できます。デスクトップからの引き継ぎでは CLI に要約を渡し、元のログを残します。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="会話の続きを質問する" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>チームの作業を再生する</h3>
+      <p>Codex が分担を決め、Antigravity が実装し、DeepSeek がテストする様子を再生。メッセージや納品結果も確認できます。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/team-en.gif"><img src="docs/tour/team-en.gif" alt="チームの作業を再生する" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>リポジトリなしで始める</h3>
+      <p>フリーワークスペースで計画をまとめ、プレビューで選んだファイルだけをプロジェクトに取り込めます。下書きと会話は元の場所に残ります。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/space-en.gif"><img src="docs/tour/space-en.gif" alt="リポジトリなしで始める" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>変更行から修正を依頼する</h3>
+      <p>Git Diff で行を選び、足りないテストについてコメントします。注釈はバッチごとに保存され、エージェントに修正を依頼できます。</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/review-en.gif"><img src="docs/tour/review-en.gif" alt="変更行から修正を依頼する" width="100%"></a>
+    </td>
+  </tr>
+</table>
+
+**総合ワークスペースを開く** · `node bin/hivantoji.mjs hub --open --app`
 
 ## インストールとアップグレード
 
@@ -60,12 +112,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows インストーラー
 
 1. [Git](https://git-scm.com/downloads) と [Node.js 22.16+](https://nodejs.org/)（npm 含む）をインストールし、新しいターミナルで `git --version`、`node --version`、`npm --version` を確認してください。インストーラーには同梱されていません。
-2. Windows で [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Hivantoji-Setup.exe) をダブルクリックし、**Install** をクリックします。`%LOCALAPPDATA%\Hivantoji\app` にダウンロード・依存導入・クライアント検出・MCP 登録を行います（未署名 EXE、リリースページに SHA-256 あり）。コマンドライン版の [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Install-Hivantoji.cmd) も利用できます。
+2. Windows で [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe) をダブルクリックし、**Install** をクリックします。`%LOCALAPPDATA%\Hivantoji\app` にダウンロード・依存導入・クライアント検出・MCP 登録を行います（未署名 EXE、リリースページに SHA-256 あり）。コマンドライン版の [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Install-Hivantoji.cmd) も利用できます。
 3. **セットアップ時のプロジェクト選択は不要です。** 初回インストールで作業ディレクトリが自動認可されることはなく、再インストール時も既存認可を保持します。協調にはサインイン済みクライアントが 1 つ以上必要です。登録後はアイドル時にクライアントを再起動してください。
 
 ### 既存インストールのアップグレード
 
-> **v2.3.1 以前からのアップグレード**　旧アップデータはリポジトリのリダイレクトに追従できません。タスク完了後にクライアントを閉じ、[最新リリース](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4)から導入してください。旧データディレクトリは保持されます。既定は `~/.hivantoji` で、既存スペースを引き継ぐ場合はセットアップ前に環境変数 `HIVANTOJI_HOME` を旧ディレクトリの絶対パスに設定してください。
+> **v2.3.1 以前からのアップグレード**　旧アップデータはリポジトリのリダイレクトに追従できません。タスク完了後にクライアントを閉じ、[最新リリース](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0)から導入してください。旧データディレクトリは保持されます。既定は `~/.hivantoji` で、既存スペースを引き継ぐ場合はセットアップ前に環境変数 `HIVANTOJI_HOME` を旧ディレクトリの絶対パスに設定してください。
 
 Project Workspace の **Settings → Version and updates** を開くか、インストール先で `node bin/hivantoji.mjs update` を実行します。[アップグレードガイド](docs/features/updates.en.md)
 
@@ -228,11 +280,11 @@ HTTPS が必須で、カスタム証明書未設定時はインメモリ一時�
 
 ## 最近のリリース
 
+**New in v2.7.0** · 総合ワークスペースでプロジェクトを切り替え、承認待ちの項目を確認できます。Ctrl+K で過去のバッチを検索して会話を再開できます。検索と読み込みを高速化し、保存、承認、修正依頼、Windows ショートカットの不具合を修正しました。 [変更履歴](CHANGELOG.md)
+
 **New in v2.6.4** · 納品レビューの単一 Diff 上限を **10 MiB** に拡張し、プロジェクト／バッチ別の永続化注釈保存（自動トリミング・空ディレクトリ回収対応）および**ワンクリックでのエージェント再作業派発**を追加。チームグラフノードに実モデル・思考強度・Token 消費を表示し、グラフおよびリソース画面で**純増（非キャッシュ）Token** と**キャッシュ込み合計**を分離表示。WorkBuddy のローカル JSONL Token 集計を修正し、無意味な波次再評価ラウンドを省略、ワークベンチのイベント／タイムラインからコミットハッシュを非表示（Delivery 専用）にしました。また `swarm_start` 時の Project Workspace 自動起動とサイドパネルの会話タスク同期、UI レイアウト改善、6 言語 README を追加しました。
 
 **New in v2.6.3** · リソース画面に WorkBuddy サインイン済みアカウントのクォータ照会を追加（独立した読み取り専用子プロセスで個人クレジットパックおよび企業無制限プランに対応）し、WorkBuddy プロバイダ表示を補完しました。
-
-**New in v2.6.2** · LAN スマホ共有向けにゼロ設定のインメモリ一時 HTTPS 証明書を追加（開始時にメモリ内で生成し切断・期限切れ時に破棄）。WorkBuddy / Codex のテキスト議論セッションで外部ツールと MCP スキーマを無効化し、プロンプト精簡と `turbo / helium` への軽量ルーティング拡張によりトークン消費を削減しました。
 
 ## ライセンス
 

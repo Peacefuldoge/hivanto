@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {binding,controls} from '../host/native.mjs';
+import {approveFixturePlan,codeRequest} from './managed-code-fixture.mjs';
 
 // Hold a model mid-response. The simulated provider can still return a valid
 // late delivery after cancellation, which must never reach the checkout.
@@ -46,7 +47,7 @@ async function fixture(t,lead,reply){
         close(){this.closed++;},
         async ask(prompt,signal){
           if(!this.requests.length)onSession();
-          const request=JSON.parse(prompt.split('\n').at(-1));
+          const request=codeRequest(prompt);
           this.requests.push(request);
           this.signal=signal;
           if(request.checkpoint)return '{"action":"keep"}';
@@ -97,6 +98,7 @@ test('live handoff fences stale replies and commits ordered units once without s
     return {files:{'a.mjs':'export const a=777;','b.mjs':'export const b=777;'}};
   });
   const {id}=await api.start({goal:'sum',jobs,tests:jobs[2].files,adaptive:true});
+  await approveFixturePlan(api,config.file,id);
   await until(api,()=>source&&peer);
   const change={id,member:'M1',provider:'codex'};
   const observer=await controls(config,rt);
@@ -159,7 +161,7 @@ test('a unique rework turn transfers to Antigravity with its previous commit and
   let rework,plan,reviews=0;
   const path='sum.test.mjs';
   const jobs=[{id:'M1',provider:'deepseek',task:'test',files:[path],dependsOn:[]}];
-  const {api,read}=await fixture(t,'deepseek',async(session,request,signal)=>{
+  const {api,config,read}=await fixture(t,'deepseek',async(session,request,signal)=>{
     if(request.sha){
       const approved=++reviews>1;
       return {sha:request.sha,approved,issues:approved?[]:[{file:path,reason:'include negatives'}]};
@@ -176,7 +178,8 @@ test('a unique rework turn transfers to Antigravity with its previous commit and
     await retired.hold(signal);
     throw Error('retired');
   });
-  await api.start({goal:'sum',mode:'homogeneous',jobs,tests:[path]});
+  const {id}=await api.start({goal:'sum',mode:'homogeneous',jobs,tests:[path]});
+  await approveFixturePlan(api,config.file,id);
   const before=await until(api,()=>rework);
   const result=await api.handoff({provider:'antigravity'});
   assert.equal(result.transfer.member,'M1');
@@ -220,6 +223,7 @@ test('a rejected replacement unit lets peers finish and resumes at the rejected 
     return {files:{'b.mjs':"import {a} from './a.mjs'; export const b=a+1;"}};
   });
   const {id}=await api.start({goal:'verify',jobs,tests:jobs[1].files});
+  await approveFixturePlan(api,config.file,id);
   await until(api,()=>source&&peer);
   await api.handoff({provider:'codex',member:'M1'});
   const rejected=await until(api,s=>s.rejections?.length);
@@ -247,7 +251,7 @@ test('a transfer delegates within the remaining seats, then the parent finishes 
   const gate1=gate();
   let source,parent,child;
   const paths=['one.mjs','two.mjs','both.test.mjs'];
-  const {api,sessions}=await fixture(t,'codex',async(session,r,signal)=>{
+  const {api,config,sessions}=await fixture(t,'codex',async(session,r,signal)=>{
     if(r.sha)return {sha:r.sha,approved:true,issues:[]};
     if(session.spec.id==='deepseek'){
       source=session;
@@ -275,6 +279,7 @@ test('a transfer delegates within the remaining seats, then the parent finishes 
   });
   const jobs=[{id:'M1',provider:'deepseek',files:paths,dependsOn:[],task:'two'}];
   const {id}=await api.start({goal:'two',maxMembers:2,jobs,tests:[paths[2]]});
+  await approveFixturePlan(api,config.file,id);
   await until(api,()=>source);
   await api.handoff({provider:'codex'});
   const done=await api.status({waitSeconds:35});

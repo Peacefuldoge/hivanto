@@ -40,7 +40,8 @@ function renderDelivery(card){
     const sig=runId+'|'+card.status+'|'+(card.run.events?.length||0)+'|'+(st.redacted?'1':'0');
     if(st.sig!==sig&&st.pending!==sig){
       st.pending=sig;
-      const url='outcome?id='+encodeURIComponent(runId)+(st.redacted?'':'&raw=1');
+      const pid=new URLSearchParams(location.search).get('projectId');
+      const url='outcome?id='+encodeURIComponent(runId)+(st.redacted?'':'&raw=1')+(pid?'&projectId='+encodeURIComponent(pid):'');
       fetch(url,{headers:{'X-Swarm-View':'1'},cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
         if(st.pending===sig)st.pending='';
         if(!data||st.runId!==runId||(data.redacted!==st.redacted))return;

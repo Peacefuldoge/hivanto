@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#lesen"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4"><img alt="Hivantoji v2.6.4" src="https://img.shields.io/badge/Hivantoji-v2.6.4-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0"><img alt="Hivantoji v2.7.0" src="https://img.shields.io/badge/Hivantoji-v2.7.0-6944c8?style=flat-square"></a>
   <a href="#pemasangan-dan-naik-taraf"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,12 +17,11 @@
 Mulakan dalam **Codex, Antigravity, DeepSeek Harness atau WorkBuddy**. Gunakan ejen terbina dalam klien semasa atau bahagikan pelaksanaan, ujian dan semakan merentas beberapa klien. Pantau perbualan, setiap Git worktree terasing dan perubahan kod sebelum menerima penyerahan.
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4"><img src="docs/hivantoji-demo-25-en.gif" width="768" alt="Ulang tayang eksport CSV dengan data sampel · graf pasukan, mesej terus dan penyerahan"></a><br>
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4">Tonton demo v2.5.0 selama 60 saat (MP4, data sampel)</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe"><strong>Muat turun untuk Windows</strong></a> · <a href="CHANGELOG.md">Log perubahan</a>
 </p>
 
 <p align="center">
-  <a href="#ciri-utama"><strong>Ciri utama</strong></a> ·
+  <a href="#tour"><strong>Demo fungsi</strong></a> ·
   <a href="#pemasangan-dan-naik-taraf"><strong>Pemasangan & naik taraf</strong></a> ·
   <a href="#pasang-dengan-pembantu-ai">Pasang dengan AI</a> ·
   <a href="#tugasan-pertama-anda">Tugasan pertama</a> ·
@@ -32,16 +31,69 @@ Mulakan dalam **Codex, Antigravity, DeepSeek Harness atau WorkBuddy**. Gunakan e
   <a href="#panduan-ciri">Panduan ciri</a>
 </p>
 
-## Ciri utama
+<a id="tour"></a>
+## Demo fungsi
 
-- **Orkestrasi Merentas Klien dengan Langganan Sendiri** — Guna semula klien **Codex, Antigravity, DeepSeek Harness dan WorkBuddy** yang sudah dilog masuk. Jalankan secara solo, gunakan native swarm klien, atau agihkan pelaksanaan, ujian dan semakan merentas penyedia tanpa proksi tambahan.
-- **Sembang Natif, Panel Sisi & Ruang Kerja** — Kekal dalam klien asal melalui MCP dan MCP Apps dengan **Conversation Panel** serta **Inline Card**, atau buka **Project Workspace** di pelayar untuk menyemak pelbagai perbualan, kelompok (batch) dan sejarah.
-- **Orkestrasi Pasukan Ejen Tersusun** — Menyokong delegasi bertingkat, mesej terus antara ahli, pelarasan pelan semasa berjalan dan serah tugas (handoff) merentas klien, bersama kesinambungan kelompok dan ringkasan serahan automatik dalam sembang yang sama.
-- **Pengasingan Git Worktree Selari** — Setiap ahli pengekodan mendapat `git worktree` berasingan supaya kerja selari tidak bercanggah. Semak perubahan, pratonton pembersihan dan pulihkan worktree daripada cabang terpelihara.
-- **Ruang Bebas Tanpa Repositori** — Mula berbincang sebelum mencipta repositori Git. Susun perbincangan berbilang sembang dan fail rujukan dalam ruang terurus, kemudian import hasil terpilih ke projek dibenarkan atau tukarkannya menjadi repositori Git baharu.
-- **Semakan Output AI & Penyerahan Git** — Semak Diff baris demi baris, tambah anotasi setempat pada baris berubah dan salin maklum balas ke sembang asal. Sahkan cantuman fast-forward dari asas bersih, atau gunakan GitHub CLI untuk cipta PR, pantau CI, ulang semula Actions gagal dan cantumkan PR.
-- **Pemantauan Watch & Penjejakan Kuota** — Pemantauan Watch setempat terbina dalam (petunjuk status animasi serta ringkasan baca sahaja Dot pilihan) di samping paparan Sumber untuk tempoh, penggunaan token, tetingkap konteks dan kuota akaun klien.
-- **Paparan & Kelulusan Telefon Tanpa Aplikasi** — Semak agihan tugas, bajet, model dan tahap penaakulan sebelum penghantaran. Kongsi kelompok melalui LAN HTTPS dengan sijil sementara dalam memori tanpa konfigurasi, dan imbas kod QR sekali guna untuk memantau kemajuan, menukar model/tahap penaakulan serta meluluskan keputusan dari telefon.
+Demo ini menggunakan data contoh. Klik GIF untuk membesarkannya.
+
+<table>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Pantau kemajuan projek</h3>
+      <p>Lihat projek dan ruang kerja bebas pada satu halaman. Pilih arnab pada kad projek untuk menyemak aktiviti terkini dan perkara yang memerlukan keputusan anda.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="Pantau kemajuan projek" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Cari kelompok terdahulu</h3>
+      <p>Tekan <kbd>Ctrl</kbd> + <kbd>K</kbd> untuk mencari projek, perbualan, kelompok dan fail. Taip CSV untuk membuka kelompok yang mengeksport laporan.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/search-en.gif"><img src="docs/tour/search-en.gif" alt="Cari kelompok terdahulu" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Sambung perbualan</h3>
+      <p>Bandingkan hasil dua kelompok dan tanya ujian yang lulus. CLI menggunakan ringkasan terkini apabila anda menyambung perbualan desktop dan mengekalkan rekod asal.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="Sambung perbualan" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Main semula kerja pasukan</h3>
+      <p>Lihat Codex membahagikan tugas, Antigravity menulis kod dan DeepSeek menjalankan ujian. Gerakkan garis masa untuk menyemak mesej dan hasil kerja.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/team-en.gif"><img src="docs/tour/team-en.gif" alt="Main semula kerja pasukan" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Mulakan tanpa repositori</h3>
+      <p>Tulis pelan dalam ruang kerja bebas. Pratonton fail dan pilih yang hendak diimport ke dalam projek. Draf lain dan perbualan kekal di tempat asal.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/space-en.gif"><img src="docs/tour/space-en.gif" alt="Mulakan tanpa repositori" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Minta perubahan pada baris kod</h3>
+      <p>Pilih baris dalam Git Diff dan tambah komen tentang ujian yang diperlukan. Komen disimpan bersama kelompok untuk dihantar kepada ejen bagi kerja semula.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/review-en.gif"><img src="docs/tour/review-en.gif" alt="Minta perubahan pada baris kod" width="100%"></a>
+    </td>
+  </tr>
+</table>
+
+**Buka hab ruang kerja** · `node bin/hivantoji.mjs hub --open --app`
 
 ## Pemasangan dan naik taraf
 
@@ -60,12 +112,12 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Pemasang Windows
 
 1. Pasang [Git](https://git-scm.com/downloads) dan [Node.js 22.16+](https://nodejs.org/) (termasuk npm). Sahkan `git --version`, `node --version` dan `npm --version` dalam terminal baharu. Pemasang tidak menyertakan alat ini.
-2. Pada Windows, klik dua kali [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Hivantoji-Setup.exe) dan klik **Install**. Ia memuat turun Hivantoji ke `%LOCALAPPDATA%\Hivantoji\app`, memasang kebergantungan, mengesan klien dan mendaftar MCP (EXE tidak ditandatangani; SHA-256 disediakan di halaman keluaran). Alternatif baris arahan [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Install-Hivantoji.cmd) turut tersedia.
+2. Pada Windows, klik dua kali [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe) dan klik **Install**. Ia memuat turun Hivantoji ke `%LOCALAPPDATA%\Hivantoji\app`, memasang kebergantungan, mengesan klien dan mendaftar MCP (EXE tidak ditandatangani; SHA-256 disediakan di halaman keluaran). Alternatif baris arahan [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Install-Hivantoji.cmd) turut tersedia.
 3. **Tiada projek perlu dipilih semasa pemasangan.** Pemasangan baharu tidak memberi kebenaran kepada mana-mana folder kerja, dan pemasangan semula mengekalkan kebenaran sedia ada. Sekurang-kurangnya satu klien yang dilog masuk diperlukan. Mulakan semula klien setelah pendaftaran selesai.
 
 ### Naik taraf pemasangan sedia ada
 
-> **Naik taraf daripada v2.3.1 atau lebih awal?** Pengemas kini lama tidak dapat mengikuti lencongan repositori. Tunggu tugasan selesai, tutup klien dan pasang daripada [keluaran baharu](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4). Direktori data lama dikekalkan. Laluan lalai ialah `~/.hivantoji`; untuk mengekalkan ruang lama, tetapkan pemboleh ubah persekitaran `HIVANTOJI_HOME` ke laluan mutlak direktori lama sebelum pemasangan.
+> **Naik taraf daripada v2.3.1 atau lebih awal?** Pengemas kini lama tidak dapat mengikuti lencongan repositori. Tunggu tugasan selesai, tutup klien dan pasang daripada [keluaran baharu](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0). Direktori data lama dikekalkan. Laluan lalai ialah `~/.hivantoji`; untuk mengekalkan ruang lama, tetapkan pemboleh ubah persekitaran `HIVANTOJI_HOME` ke laluan mutlak direktori lama sebelum pemasangan.
 
 Buka **Settings → Version and updates** dalam Project Workspace atau jalankan `node bin/hivantoji.mjs update` dalam direktori pemasangan. [Panduan naik taraf](docs/features/updates.en.md)
 
@@ -228,11 +280,11 @@ Panduan ciri terperinci tersedia dalam bahasa Inggeris dan Cina Ringkas.
 
 ## Keluaran terkini
 
+**New in v2.7.0** · Tukar projek dan semak keputusan tertunda dalam hab ruang kerja. Gunakan Ctrl+K untuk mencari kelompok lama dan menyambung perbualan. Carian dan pemuatan projek kini lebih pantas. Masalah penyimpanan, kelulusan, kerja semula dan pintasan Windows telah dibaiki. [Log perubahan](CHANGELOG.md)
+
 **New in v2.6.4** · Meningkatkan had Diff tunggal kepada **10 MiB**, menambah storan anotasi berterusan tersusun mengikut projek/kelompok (dengan pemangkasan automatik dan pembersihan direktori kosong) serta **penghantaran semula kerja satu klik kepada ejen**; nod graf kolaborasi kini memaparkan model sebenar, tahap penaakulan dan penggunaan Token dengan pemisahan **Token bersih (bukan cache)** daripada jumlah termasuk cache; membaiki pengiraan Token sesi JSONL setempat WorkBuddy; melangkau pusingan penilaian semula tanpa kesan; menyembunyikan hash komit daripada acara meja kerja (hanya dipaparkan di tab Delivery); menyegerakkan `swarm_start` untuk membuka Project Workspace serta mengikat panel sisi kepada tugas sembang aktif; menambah baik susun atur UI dan menambah README 6 bahasa.
 
 **New in v2.6.3** · Menambah semakan kuota akaun WorkBuddy yang dilog masuk dalam paparan Sumber melalui proses anak baca sahaja terasing (menyokong pakej kredit peribadi dan pelan perusahaan tanpa had) serta melengkapkan gaya penyedia WorkBuddy.
-
-**New in v2.6.2** · Menambah sijil HTTPS sementara dalam memori tanpa konfigurasi untuk perkongsian telefon LAN (dijana dalam memori apabila dimulakan dan dimusnahkan apabila terputus/tamat tempoh); mengurangkan penggunaan token bagi perbincangan teks semata-mata dengan menyahaktifkan alat luaran dan skema MCP pada sesi teks WorkBuddy / Codex, meringkaskan gesaan dan meluaskan penghalaan ringan kepada model `turbo` dan `helium`.
 
 ## Lesen
 

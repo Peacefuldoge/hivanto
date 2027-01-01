@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#licensing"><img alt="Code license · MPL-2.0" src="https://img.shields.io/badge/code-MPL--2.0-6944c8?style=flat-square"></a>
-  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4"><img alt="Hivantoji v2.6.4" src="https://img.shields.io/badge/Hivantoji-v2.6.4-6944c8?style=flat-square"></a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0"><img alt="Hivantoji v2.7.0" src="https://img.shields.io/badge/Hivantoji-v2.7.0-6944c8?style=flat-square"></a>
   <a href="#install-and-upgrade"><img alt="Node.js 22.16+" src="https://img.shields.io/badge/Node.js-22.16%2B-27835c?style=flat-square"></a>
   <a href="host/README.md"><img alt="Native MCP chat" src="https://img.shields.io/badge/MCP-Native_chat-8058b8?style=flat-square"></a>
   <a href="docs/features/worktrees.en.md"><img alt="Git worktrees" src="https://img.shields.io/badge/Git-worktree-a56426?style=flat-square"></a>
@@ -17,12 +17,11 @@
 Start in **Codex, Antigravity, DeepSeek Harness or WorkBuddy**. Use one client’s native agents or split implementation, testing and review across clients. Follow the conversation, check each worktree and see what changed before accepting a delivery.
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4"><img src="docs/hivantoji-demo-25-en.gif" width="768" alt="CSV export replay with sample data · team graph, direct messages and delivery"></a><br>
-  <a href="https://raw.githubusercontent.com/Peacefuldoge/hivantoji/demo-v2.5.0/Hivantoji-demo-en.mp4">Watch the 60-second v2.5.0 demo (MP4, sample data)</a>
+  <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe"><strong>Download for Windows</strong></a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
+  <a href="#tour"><strong>Product tour</strong></a> ·
   <a href="#install-and-upgrade"><strong>Install and upgrade</strong></a> ·
   <a href="#install-with-an-ai-assistant">Install with AI</a> ·
   <a href="#your-first-task">Your first task</a> ·
@@ -32,16 +31,69 @@ Start in **Codex, Antigravity, DeepSeek Harness or WorkBuddy**. Use one client�
   <a href="#feature-guides">Feature guides</a>
 </p>
 
-## Features
+<a id="tour"></a>
+## Product tour
 
-- **Cross-Harness Orchestration** — Reuse your signed-in **Codex, Antigravity, DeepSeek Harness and WorkBuddy** clients. Run solo, invoke a client’s native swarm, or split implementation, testing and review across providers without extra proxies.
-- **Native Chat, Panel & Workspace** — Stay in your native client via MCP and MCP Apps with a live **Conversation Panel** and **Inline Card**, or open **Project Workspace** in your browser to browse chats, batches and history across clients.
-- **Orchestrate Agent Teams** — Coordinate hierarchical delegation, direct peer-to-peer member messages, mid-run plan adjustments and live cross-client handoffs, with automatic batch follow-ups and handover summaries in the same chat.
-- **Parallel Git Worktrees** — Isolate every coding member in its own `git worktree` so parallel implementation, testing and review never collide. Inspect changes, preview cleanup and restore worktrees from preserved branches.
-- **Free Workspaces** — Start before you have a repository. Organize multi-chat discussions and reference files in a managed workspace, then import selected outputs into an authorized project or turn them into a new Git repo.
-- **Review AI Output & Git Delivery** — Inspect line-by-line diffs, annotate changed lines locally and copy feedback back into the chat. Confirm fast-forward merges from a clean base, or use GitHub CLI to push PRs, track CI, rerun failed Actions and merge.
-- **Watch & Quota Tracking** — Built-in local Watch monitoring (with animated status cues and optional read-only Dot summaries) alongside a Resources view for duration, token usage, context windows and signed-in client account quotas.
-- **Zero-App Phone View & Approvals** — Review assignments, budgets, models and reasoning effort before dispatch. Share a batch over LAN HTTPS using zero-config in-memory ephemeral certificates and scan a one-use QR code to monitor progress, switch models/effort and approve decisions from your phone.
+These demos use sample data. Select a GIF to enlarge it.
+
+<table>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>See what needs your attention</h3>
+      <p>Open the hub to see projects and free workspaces together. Select the bunny on a project card to check recent activity and pending decisions before opening the project.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/hub-en.gif"><img src="docs/tour/hub-en.gif" alt="See what needs your attention" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Find the exact run</h3>
+      <p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search projects, chats, batches and files. Search for “CSV” and jump straight to the run that exported the report.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/search-en.gif"><img src="docs/tour/search-en.gif" alt="Find the exact run" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Ask a follow-up</h3>
+      <p>Read the results of two batches in one chat, then ask which tests passed. When you continue a desktop chat, the CLI carries over a short summary and leaves the original log intact.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/chat-en.gif"><img src="docs/tour/chat-en.gif" alt="Ask a follow-up" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Replay the handoff</h3>
+      <p>Watch Codex assign the work, Antigravity implement the change and DeepSeek test it. Scrub through the messages, then check the workflow and delivery.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/team-en.gif"><img src="docs/tour/team-en.gif" alt="Replay the handoff" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Start without a repository</h3>
+      <p>Draft a plan in a free workspace. Preview the files and choose which ones to import into a project. The other drafts and the conversation stay in place.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/space-en.gif"><img src="docs/tour/space-en.gif" alt="Start without a repository" width="100%"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="44%" valign="middle">
+      <h3>Request a change on the diff</h3>
+      <p>Select a changed line and ask for a missing test. Hivantoji saves the comment with the batch so you can send it to an agent for another pass.</p>
+    </td>
+    <td width="56%" valign="middle">
+      <a href="docs/tour/review-en.gif"><img src="docs/tour/review-en.gif" alt="Request a change on the diff" width="100%"></a>
+    </td>
+  </tr>
+</table>
+
+**Open the workspace hub** · `node bin/hivantoji.mjs hub --open --app`
 
 ## Install and upgrade
 
@@ -60,18 +112,18 @@ Do not grant access to any new projects or directories. Report the version, regi
 ### Windows installer
 
 1. Install [Git](https://git-scm.com/downloads) and [Node.js 22.16+](https://nodejs.org/) with npm. Verify `git --version`, `node --version` and `npm --version` in a new terminal. The installer does not bundle these tools.
-2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.6.4/Install-Hivantoji.cmd).
+2. On Windows double-click [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Hivantoji-Setup.exe) and click **Install**. The unsigned online installer downloads Hivantoji to `%LOCALAPPDATA%\Hivantoji\app`, installs dependencies and registers MCP for detected clients. The release includes SHA-256 checksums and a command-line alternative, [Install-Hivantoji.cmd](https://github.com/Peacefuldoge/hivantoji/releases/download/v2.7.0/Install-Hivantoji.cmd).
 3. **No project is required during setup.** A fresh install grants access to no working directories. Reinstalling preserves existing grants. Collaboration requires a signed-in client. If none is detected, install one and rerun setup. Restart registered clients when idle.
 
 ### Upgrade an existing installation
 
-> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.6.4). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
+> **Upgrading from v2.3.1 or earlier?** Wait for tasks to finish, close your clients and install Hivantoji from the [new release](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.7.0). The old updater cannot follow the repository redirect. Keep your old data directory. The new default is `~/.hivantoji`. To reuse existing spaces, set `HIVANTOJI_HOME` to the absolute path of your previous data directory before setup. Restart your clients and verify the new MCP connection before removing the old entry.
 
 Open **Settings → Version and updates** in Project Workspace, or run `node bin/hivantoji.mjs update` from the installation directory. [Upgrade guide](docs/features/updates.en.md)
 
 ### Launch Hivantoji
 
-Click **Open home** after installation or launch Hivantoji from the Windows Start menu. The v2.5.0 installer also offers **Create a desktop shortcut**, unchecked by default.
+Click **Open home** after installation or launch Hivantoji from the Windows Start menu. The installer also offers **Create a desktop shortcut**, unchecked by default.
 
 ![Hivantoji project home](installer/home-en.png)
 
@@ -98,6 +150,7 @@ Find the coordinator and agent in **Graph**. Open **Messages** to check the foll
 
 | View | Use it to | Ask in your project chat |
 | --- | --- | --- |
+| **Workspace Hub** | Search across projects, group workspaces and check approvals and quotas | Click **Open Workspace** on Windows or run `node bin/hivantoji.mjs hub --open --app`. |
 | **Project Workspace** | Browse chats, batches, delivery and Watch across clients in your default browser or start a collaboration | “Open Hivantoji Project Workspace in my browser.” |
 | **Conversation Panel** | Follow work alongside the coordinator within its authorized scope | “Open the Hivantoji side panel.” |
 | **Inline Card** | See the team graph, messages and delivery in a message | “Show this collaboration as an inline card.” Requires an MCP Apps host. |
@@ -233,13 +286,11 @@ The feature guides are available in English and Simplified Chinese. Use the lang
 
 ## Recent releases
 
+**New in v2.7.0** · Switch projects and check pending decisions in the workspace hub. Press Ctrl+K to find a past batch and continue the conversation. This release also speeds up search and project loading and fixes saving, approvals, rework and Windows shortcuts. [Changelog](CHANGELOG.md)
+
 **New in v2.6.4** · Raised single-diff review cap to **10 MiB**, added organized per-project/per-batch persistent annotation storage (`reviews/<projectId>/manifest.json` + `batches/<runId>.json` with automatic pruning & empty-dir cleanup), and added **one-click rework dispatch** directly to agents; collaboration graph nodes now show actual model, reasoning effort and token usage, with **net (non-cached) tokens** separated from cached totals across Graph and Resources; fixed WorkBuddy local JSONL token accounting; skipped provably no-op reassessment rounds; redacted commit SHAs from workbench events/timeline (shown only in Delivery); synced `swarm_start` to open Project Workspace and keep the side panel bound to the active chat run; polished Review actions, New Collaboration drawer layout, and added 6-language READMEs with a top Features overview.
 
 **New in v2.6.3** · Added WorkBuddy signed-in account quota lookup in the Resources view via an isolated read-only child process (supporting personal credit packages and unlimited enterprise plans) and added WorkBuddy provider styling in the resources panel.
-
-**New in v2.6.2** · Added zero-config in-memory ephemeral HTTPS certificates for LAN phone sharing (generated in memory on start and destroyed on disconnect/expiry when custom certs are not configured); reduced token usage in text-only discussions by disabling tools/MCP schemas on WorkBuddy and Codex discussion sessions, tightening peer prompts, and extending lightweight routing to `turbo` and `helium` models.
-
-
 
 ## Licensing
 

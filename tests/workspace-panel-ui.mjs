@@ -22,7 +22,7 @@ try{
       const run={id,kind:'code',mode:'federated',start:1,status:'done',end:8,title:'代码交付',
         sessionId:'codex:'+(first?'a':'b').repeat(24),
         agents:{'/root':{name:'codex'},'/root/M1':{name:'deepseek',parent:'/root'}},
-        graph:[{id:'M1',provider:'deepseek',files:['private.js'],dependsOn:[],task:'private task'}],
+        graph:[{id:'M1',provider:'deepseek',files:['C:/private.js'],dependsOn:[],task:'CSV check token=private-task'}],
         events:[
           {kind:'start',who:'/root',seq:1,t:1},{kind:'start',who:'/root/M1',seq:2,t:2},
           {kind:'message',who:'/root/M1',to:'/root',seq:3,t:3,text:'交付 '+sha},
@@ -32,12 +32,12 @@ try{
         for(const i of [2,3]){
           const id='M'+i,who='/root/'+id;
           run.agents[who]={name:'codex',parent:'/root'};
-          run.graph.push({id,provider:'codex',files:['private.py'],dependsOn:['M1']});
+          run.graph.push({id,provider:'codex',files:['C:/private.py'],dependsOn:['M1']});
           run.events.splice(-1,0,{kind:'message',who,to:'/root/M1',seq:3+i,t:3+i,text:'private'});
         }
         run.events.at(-1).seq=7;
       }
-      const entry={root,kind:'code',lead:'codex',phase:'done',run,goal:'private goal',target:'swarm/abcdef123456',
+      const entry={root,kind:'code',lead:'codex',phase:'done',run,goal:'Export CSV password=private-goal',target:'swarm/abcdef123456',
         commits:[{id:'M1',sha}],checks:[{sha,test:{passed:true,log:'private log'},review:{approved:true,issues:[]}}],
         git:{target:{head:sha}}};
       db.prepare('INSERT INTO tasks VALUES(?,?)').run(id,JSON.stringify(entry));
@@ -66,6 +66,27 @@ try{
   assert.equal(await panel.locator('.timebar').isVisible(),false);
   assert.equal(await panel.locator('#tabs button').count(),6);
   assert.match(await panel.locator('#deliveryView').innerText(),/abc01234/);
+  // The summary is fetched separately. Check the panel's allow-listed projection
+  // and wait for the summary itself before testing its default redaction.
+  const state=await fetch(host.url+'panel/state?id='+a,{headers:{'X-Swarm-View':'1'}});
+  assert.equal(state.status,200);
+  const {runs}=await state.json();
+  assert.equal(runs[0].id,a);
+  assert.doesNotMatch(JSON.stringify(runs[0].delivery),/private|11111111|Export CSV|CSV check/);
+  const redacted=panel.locator('[data-action="toggle-redact"][aria-checked="true"]');
+  await redacted.waitFor();
+  const summary=panel.locator('.outcome-sheet');
+  assert.match(await summary.innerText(),/Export CSV/);
+  assert.match(await summary.innerText(),/CSV check/);
+  assert.doesNotMatch(await panel.locator('#board').innerText(),/private|11111111/);
+  await redacted.click();
+  const raw=panel.locator('[data-action="toggle-redact"][aria-checked="false"]');
+  await raw.waitFor();
+  const revealed=await summary.innerText();
+  for(const value of ['private-goal','private-task','C:/private.js'])assert.ok(revealed.includes(value),value);
+  assert.doesNotMatch(await panel.locator('#board').innerText(),/private log|11111111/);
+  await raw.click();
+  await redacted.waitFor();
   assert.doesNotMatch(await panel.locator('#board').innerText(),/private|11111111/);
   await panel.locator('[data-tab=map]').click();
   await panel.locator('[data-member="/root/M1"]').click();

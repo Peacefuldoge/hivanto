@@ -10,6 +10,34 @@ export const bridge = env.SWARM_BRIDGE_HOME || fileURLToPath(new URL('../bridge'
 export const load = name => import(pathToFileURL(join(bridge, 'src', name + '.js')));
 export const delivery=()=>load('delivery');
 
+// Hub requests are single, text-only turns. The caller supplies the bounded
+// history explicitly. No client process or model conversation stays open.
+export async function runTextTurn(runtime, spec, prompt, timeoutMs = 120000) {
+  const signal = AbortSignal.timeout(timeoutMs);
+  let result;
+  let model = spec.model || '';
+  if (typeof runtime.turn === 'function') {
+    result = await runtime.turn(spec, prompt, signal);
+  } else {
+    if (typeof runtime.probe !== 'function' || typeof runtime.open !== 'function' ||
+        !runtime.list.some(p => p.id === spec.id)) {
+      throw Error(`客户端 ${spec.id} 不可用，请检查本机安装或登录状态`);
+    }
+    const probed = await runtime.probe(spec.id, model);
+    signal.throwIfAborted();
+    model = probed.model || model;
+    const session = runtime.open({id:spec.id, model, effort:spec.effort || ''}, () => {}, false, undefined, {textOnly:true});
+    try {
+      result = await session.ask(prompt, signal);
+    } finally {
+      await session.close?.();
+    }
+  }
+  const text = typeof result === 'string' ? result : result?.text;
+  if (typeof text !== 'string' || !text.trim()) throw Error('主控返回了空回复');
+  return {text, model:result?.model || model};
+}
+
 export function localApi(base) {
   const url = new URL(base);
   if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.username ||
