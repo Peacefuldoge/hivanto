@@ -6,6 +6,7 @@ import { launch, scrub } from './process.js';
 import { version } from './config.js';
 import { codexUsage } from './usage.js';
 import { runAcp } from './acp.js';
+import { runClaude } from './claude.js';
 import { sourceDraft } from './source-draft.js';
 
 // One ephemeral, read-only app-server thread per mailbox. Ignore unrelated notifications.
@@ -151,7 +152,7 @@ export function resident({provider, model, effort, timeoutMs=180000, onSession=(
           return wake.promise;
         }
       };
-      await (provider.kind==='codex'?codex(ctx):runAcp(ctx));
+      await (provider.kind==='codex'?codex(ctx):provider.kind==='claude'?runClaude(ctx):runAcp(ctx));
       if(!failure) throw Error('会话意外结束');
     } finally { await rmdir(cwd).catch(()=>{}); }
   }

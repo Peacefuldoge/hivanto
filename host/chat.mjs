@@ -116,6 +116,31 @@ async function registerStdio(conn,kimi){
   await rename(temp,path);
   console.log('已更新 '+name+' MCP 配置 · '+path+(original?'（备份在 '+temp+'.bak）':''));
 }
+// Claude Code rewrites this file while it runs. Only its own CLI edits it.
+export const claudeConfig=()=>join(process.env.CLAUDE_CONFIG_DIR||homedir(),'.claude.json');
+export function claudeEntry(text,conn){
+  const data=text?.trim()?JSON.parse(text.replace(/^\uFEFF/,'')):{};
+  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Claude Code 配置必须为 JSON 对象');
+  const previous=data.mcpServers?.hivantoji;
+  if(!previous)return {};
+  if(!Array.isArray(previous.args)||previous.args[1]!=='mcp'||previous.args[2]!=='claude'||
+    !/(^|[\\/])hivantoji\.mjs$/.test(previous.args[0]))throw Error('Claude Code 已有同名自定义服务，未覆盖');
+  return {previous,current:previous.command===conn.command&&JSON.stringify(previous.args)===JSON.stringify(conn.args)};
+}
+async function registerClaude(conn,run){
+  const text=await readFile(claudeConfig(),'utf8').catch(e=>{if(e.code!=='ENOENT')throw e;return '';});
+  const {previous,current}=claudeEntry(text,conn);
+  if(current)return console.log('Claude Code MCP 配置已是最新。');
+  const env=Object.entries(previous?.env||{}).flatMap(([k,v])=>['-e',k+'='+v]);
+  const add=({command,args})=>run(['mcp','add','--scope','user','hivantoji',...env,'--',command,...args]);
+  if(previous)await run(['mcp','remove','--scope','user','hivantoji']);
+  try{await add(conn);}
+  catch(e){
+    if(previous)await add(previous);
+    throw e;
+  }
+  console.log('请重新打开 Claude Code 会话以加载 Hivantoji MCP 服务。');
+}
 export async function launch(args){
   const print=args.includes('--config'),register=args.includes('--register');
   const flags=args.filter(a=>!['--config','--register'].includes(a));
@@ -149,6 +174,11 @@ export async function launch(args){
     child.once('error',fail).once('exit',code=>code===0?ok():fail(Error('客户端退出 · '+code)));
   });
   if(lead==='codex')return run(register?['mcp','add','hivantoji','--',conn.command,...conn.args]:codexFlags(conn));
+  if(lead==='claude'){
+    if(client.kind!=='claude')throw Error('自定义 Claude 智能体不支持注册，请移除同名配置');
+    if(register)return registerClaude(conn,argv=>run([...client.args,...argv]));
+    return run([...client.args,'--mcp-config',JSON.stringify({mcpServers:{hivantoji:conn}})]);
+  }
   if(lead==='kimi'||lead==='opencode'){
     const argv=client.args.at(-1)==='acp'?client.args.slice(0,-1):client.args;
     if(lead==='opencode'){

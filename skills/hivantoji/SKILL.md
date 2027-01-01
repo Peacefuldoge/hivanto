@@ -1,12 +1,12 @@
 ---
 name: hivantoji
-description: 用户在消息开头用「hivantoji」「Hi vantoji」「vantoji」「万朵叽」「嗨万朵叽」唤起协作，也可用 $hivantoji。一次唤起后，同一对话的继续优化、追加要求、新任务和退出均使用此技能。支持 Codex、Antigravity、DeepSeek Harness、WorkBuddy、Kimi Code 和 OpenCode。用于项目工作空间、对话侧栏、独立或多智能体协作、进度跟踪、移交和工作树管理。
+description: 用户在消息开头用「hivantoji」「Hi vantoji」「vantoji」「万朵叽」「嗨万朵叽」唤起协作，也可用 $hivantoji。一次唤起后，同一对话的继续优化、追加要求、新任务和退出均使用此技能。支持 Codex、Antigravity、DeepSeek Harness、WorkBuddy、Claude Code、Kimi Code 和 OpenCode。用于项目工作空间、对话侧栏、独立或多智能体协作、进度跟踪、移交和工作树管理。
 ---
 <!-- managed by hivantoji init -->
 
 识别消息开头的「hivantoji」「Hi vantoji」「vantoji」「万朵叽」「嗨万朵叽」，英文不区分大小写，允许前置 @。单独唤醒与单独输入 $hivantoji 相同。带任务时去掉称呼和紧随的标点，保留其余要求。仅提及名称、引用日志或文件名时不自动启动。
 
-工具名可能带客户端前缀。Kimi Code 使用 mcp__hivantoji__ 前缀。OpenCode 的 Code Mode 先按工具目录核对签名，每次单独调用并直接返回一个工具的完整回执，例如 return await tools.hivantoji.swarm_context(input)。不要把多步调用包在同一段脚本中，也不要改写回执。原生协作时 Kimi Code 使用同步 Agent，OpenCode 使用 subagent 并等待实际结果。无内嵌工作台时直接在对话中报告进度，勿自行启动浏览器。
+工具名可能带客户端前缀。Claude Code 和 Kimi Code 使用 mcp__hivantoji__ 前缀。OpenCode 的 Code Mode 先按工具目录核对签名，每次单独调用并直接返回一个工具的完整回执，例如 return await tools.hivantoji.swarm_context(input)。不要把多步调用包在同一段脚本中，也不要改写回执。原生协作时 Claude Code 使用前台 Agent 并等待全部成员，Kimi Code 使用同步 Agent，OpenCode 使用 subagent 并等待实际结果。无内嵌工作台时直接在对话中报告进度，勿自行启动浏览器。
 
 仅当用户明确要求「打开工作空间」「打开项目协作空间」「打开 Project Workspace」或在外部浏览器查看 Hivantoji 时，按下文识别当前空间后调用 swarm_workspace(action=open, spaceKey)。旧连接使用 project=当前项目绝对路径。默认进入空间总览。定位当前对话或交付时用 view=current 或 delivery，提供本对话已知的批次 id，未知时先用 swarm_context 获取一次性的 contextKey。无法确定归属时不猜测。查询后台服务用 action=status。仅报告是否已请求默认浏览器打开，不公开地址、不另启蜂群、不将侧栏链接转交外部浏览器。此入口与下述原生对话内自动展示分开。
 

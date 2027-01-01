@@ -1,5 +1,10 @@
 # 更新日志 · Changelog
 
+## 未发布
+
+- 接入 Claude Code，支持 MCP 注册、模型与思考强度选择、对话、协作成员、代码交付、单层原生委派、对话历史和任务监控。对话和代码草稿不提供工具，项目任务中个人规则未放行的操作需在面板批准。暂不显示账户额度。
+- Connect Claude Code through its installed CLI as a lead or a worker, with dashboard approvals, native delegation and history.
+
 ## [v2.8.2](https://github.com/Peacefuldoge/hivantoji/releases/tag/v2.8.2) · 2027-01-01
 
 - 总控文件管理按名称或路径检索，显示类型、大小和引用项目，可增减项目授权。

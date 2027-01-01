@@ -213,7 +213,7 @@ function configureMode(){
   const lead=rows[0].client.value;
   $('primaryClient').value=lead;
   $('runMode').querySelector('[value="native"]').disabled=lead==='local';
-  const noNested=['kimi','opencode'].includes(lead);
+  const noNested=['claude','kimi','opencode'].includes(lead);
   $('nativeNested').disabled=noNested;
   if(noNested)$('nativeNested').checked=false;
   for(const b of document.querySelectorAll('[data-mode]')){

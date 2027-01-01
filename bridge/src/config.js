@@ -85,6 +85,34 @@ export function acpClient(id) {
   return { command: undefined, args: ['acp'] };
 }
 
+// Claude Code speaks its own stream-json protocol instead of ACP. Recent npm
+// packages ship a native binary, older ones a JavaScript entry point.
+export function claudeClient() {
+  const override = process.env.SWARM_CLAUDE;
+  const bin = win ? 'claude.exe' : 'claude';
+  const dirs = [
+    dirname(process.execPath),
+    resolve(dirname(process.execPath), '..', 'lib'),
+    process.env.APPDATA && join(process.env.APPDATA, 'npm'),
+    ...(process.env.PATH || '').split(delimiter).map(dir => dir.replace(/^"|"$/g, '')),
+  ].filter(dir => dir && isAbsolute(dir));
+  const candidates = override ? [override] : [
+    locate('claude'),
+    join(homedir(), '.local', 'bin', bin),
+    ...dirs.flatMap(dir => ['bin/claude.exe', 'cli.js'].map(entry =>
+      join(dir, 'node_modules', '@anthropic-ai', 'claude-code', entry))),
+  ];
+  for (const path of candidates) {
+    if (!path || !isAbsolute(path)) continue;
+    if (/\.[cm]?js$/i.test(path)) {
+      try {
+        if (statSync(path, { throwIfNoEntry: false })?.isFile()) return { command: process.execPath, args: [path] };
+      } catch { /* An inaccessible PATH entry is not a usable installation. */ }
+    } else if (executable(path)) return { command: path, args: [] };
+  }
+  return { command: undefined, args: [] };
+}
+
 const agent = z.strictObject({
   name: z.string().trim().min(1).max(60),
   command: z.string().refine(isAbsolute, '请填写受信任的绝对可执行文件路径'),
@@ -134,6 +162,10 @@ export function settings({ root = process.cwd(), file, demo = false } = {}) {
       if (providers.has(id)) continue;
       const { command, args } = acpClient(id);
       add(id, name, 'acp', command, args);
+    }
+    if (!providers.has('claude')) {
+      const { command, args } = claudeClient();
+      add('claude', 'Claude Code', 'claude', command, args);
     }
   }
   return {

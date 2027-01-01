@@ -19,7 +19,7 @@ export function actionFor(run){
   if(run.driver==='reported')return nativeActions.reported;
   const lead=run.agents['/root'].name;
   const tools={codex:'spawn_agent / send_message / wait_agent',deepseek:'subagent (omit provider and model to inherit defaults) / send_message / wait_agent',
-    kimi:'Agent (synchronous only, one at a time)',opencode:'subagent (wait for a final result for each task)',
+    claude:'Agent (foreground, wait for every result) / SendMessage',kimi:'Agent (synchronous only, one at a time)',opencode:'subagent (wait for a final result for each task)',
     workbuddy:'the available native subagent tool',antigravity:'invoke_subagent for code work, send_message / manage_subagents'};
   const panel=lead==='deepseek'?' Keep the Hivantoji sidebar visible. Avoid task and timeline tools that cover the panel when possible.':'';
   const isolate=run.isolate?' Use assignments in spawn order, including nested workers. Give EACH agent its own exact cwd and branch in its initial instructions. Use absolute paths in that worktree for all edits, and run tests there. The coordinator must keep the source checkout read-only. If the native client cannot access a worktree, stop and report it, never write to the source instead. Preserve worktrees. Do not commit, merge or push without authorization.':'';
@@ -176,7 +176,7 @@ export async function startObservation(config,rt,input,policy,notify,externalSto
           if(!watcher){
             const create=rt.createWatcher||(await import('./watch-'+lead+'.mjs')).createWatcher;
             if(settled)return;
-            watcher=await create({receiptRoot:root,root:['deepseek','kimi','opencode'].includes(lead)&&input.clientRoot||root,id:run.id,start:run.start,emit,
+            watcher=await create({receiptRoot:root,root:['deepseek','claude','kimi','opencode'].includes(lead)&&input.clientRoot||root,id:run.id,start:run.start,emit,
               expectedSession:config.session?.fields?.sessionId});
           }
           const info=await watcher.poll();

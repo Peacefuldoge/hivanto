@@ -31,6 +31,7 @@ Windows 也可以下载 [Hivantoji-Setup.exe](https://github.com/Peacefuldoge/hi
 | Antigravity | 安装桌面端和支持 ACP、MCP 的 [Antigravity CLI](https://antigravity.google/docs/getting-started/?platform=windows)，运行 `agy login`。仅安装桌面端时可能缺少 CLI。可以将可信的 `agy.exe` 放在 PATH 或 `$HOME\.hivantoji\bin`，也可用 `SWARM_AGY` 指定绝对路径。 |
 | DeepSeek Harness | 先运行桌面端并登录，生成 desktop 配置。需要支持 ACP 和 `dsh plugin --profile desktop` 的版本，实测 0.4.0-rc.2。 |
 | WorkBuddy | 安装 WorkBuddy 桌面端即可作为主控注册到 `~/.workbuddy/mcp.json`；如需作为 ACP 协作成员被调度，运行 `npm install -g @tencent-ai/codebuddy-code` 安装官方 CLI 并执行 `codebuddy` 登录（`/login`），也可用 `SWARM_WORKBUDDY` 指定绝对路径。 |
+| Claude Code | 安装并登录 Claude Code CLI，原生安装和 npm 安装均可。若程序不在 PATH 中，可用 `SWARM_CLAUDE` 指定可执行文件路径。自定义配置目录使用 `CLAUDE_CONFIG_DIR`。权限与限制见[说明](../v2.8.md#claude-code)。 |
 | Kimi Code | 安装并登录 Kimi Code CLI。若程序不在 PATH 中，可用 `SWARM_KIMI` 指定可执行文件路径。 |
 | OpenCode | 安装 OpenCode 并配置模型。可用 `SWARM_OPENCODE` 指定可执行文件路径。 |
 | 本机模型 | 启动支持 Chat Completions 的 vLLM 或 Ollama 服务。在总控选择本机模型，详见[模型配置](../v2.8.md#vllm-与-qwen4)。 |

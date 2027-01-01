@@ -5,7 +5,7 @@ import {aggregate,isWorkspaceSession,sessionFields,sessionColumns,projectId} fro
 import {labels} from './modes.mjs';
 
 const token=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
-const sources=['deepseek','antigravity','codex','workbuddy','kimi','opencode'];
+const sources=['deepseek','antigravity','codex','workbuddy','claude','kimi','opencode'];
 const condition="json_valid(data) AND json_extract(data,'$.root')=? AND json_extract(data,'$.run.id')=id";
 
 function query(file,fn){

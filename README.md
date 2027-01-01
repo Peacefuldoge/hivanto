@@ -14,7 +14,7 @@
 
 <p align="center"><strong>万朵叽 · 从自由讨论到项目交付的跨客户端多智能体协作</strong></p>
 
-在 **Codex、Antigravity、DeepSeek Harness、WorkBuddy、Kimi Code 或 OpenCode** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
+在 **Codex、Antigravity、DeepSeek Harness、WorkBuddy、Claude Code、Kimi Code 或 OpenCode** 里说出目标，由当前客户端负责分工。可以只用它自带的子智能体，也可以让不同客户端分别开发、测试和审查。在工作台查看协作消息、独立 Git 工作树和交付结果。
 
 <p align="center">
   <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe"><strong>下载 Windows 安装器</strong></a> · <a href="CHANGELOG.md">更新日志</a>
@@ -143,7 +143,7 @@
 
 **从一句话开始。** 在总控选择项目或新建自由空间，输入目标，选好客户端和模型后发送。只有支持思考强度的模型才会显示档位。对话开头可使用 `hivantoji`、`Hi vantoji`、`vantoji`、`万朵叽` 或 `嗨万朵叽` 唤醒协作设置。
 
-[配置 Kimi Code、OpenCode 和本机模型](docs/v2.8.md) · [了解首页额度和任务提醒](docs/v2.8.md#首页账户额度)
+[配置 Claude Code、Kimi Code、OpenCode 和本机模型](docs/v2.8.md) · [了解首页额度和任务提醒](docs/v2.8.md#首页账户额度)
 
 **没有仓库也能开始。** 从首页点「新建空间」，在浏览器点「新建协作」，选择客户端和模型，输入讨论目标，例如「请从开发和测试两个角度列出首版发布清单」。运行真实任务会消耗模型额度。
 

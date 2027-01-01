@@ -124,7 +124,7 @@ test('Hivantoji MCP serves both tool families and isolates Bridge state by proje
   for (const tool of tools) assert.ok(tool.inputSchema.properties.project);
   const handoff = tools.find(t => t.name === 'swarm_handoff');
   assert.deepEqual(handoff.inputSchema.required, ['provider']);
-  assert.deepEqual(handoff.inputSchema.properties.provider.enum, ['codex', 'antigravity', 'kimi', 'opencode', 'local']);
+  assert.deepEqual(handoff.inputSchema.properties.provider.enum, ['codex', 'antigravity', 'claude', 'kimi', 'opencode', 'local']);
   assert.equal(handoff.annotations.readOnlyHint, false);
   async function call(name, project, args = {}, error = false) {
     const result = await request('tools/call', { name, arguments: { project, ...args } });

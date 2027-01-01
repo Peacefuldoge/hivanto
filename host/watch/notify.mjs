@@ -36,7 +36,7 @@ function metadata({code,member,at,mode,phase,lead}){
   if(typeof member==='string'&&/^M[1-8]$/.test(member))body.member=member;
   if(['solo','native','homogeneous','federated'].includes(mode))body.mode=mode;
   if(['plan','work','test','review','decision','done','observe'].includes(phase))body.phase=phase;
-  if(['codex','deepseek','antigravity','workbuddy','kimi','opencode','local'].includes(lead))body.lead=lead;
+  if(['codex','deepseek','antigravity','workbuddy','claude','kimi','opencode','local'].includes(lead))body.lead=lead;
   return body;
 }
 

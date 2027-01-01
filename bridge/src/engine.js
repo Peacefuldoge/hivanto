@@ -10,6 +10,7 @@ import { scrub } from './process.js';
 import { runCodex } from './codex.js';
 import { memberLabel } from './members.js';
 import { runAcp } from './acp.js';
+import { runClaude } from './claude.js';
 
 const id = () => randomBytes(6).toString('hex');
 export const terminal = (s) => ['succeeded', 'failed', 'cancelled', 'blocked'].includes(s);
@@ -31,6 +32,7 @@ async function simulate(ctx) {
 export async function dispatch(ctx) {
   if (ctx.provider.kind === 'demo') return simulate(ctx);
   if (ctx.provider.kind === 'codex') return runCodex(ctx);
+  if (ctx.provider.kind === 'claude') return runClaude(ctx);
   return runAcp(ctx);
 }
 

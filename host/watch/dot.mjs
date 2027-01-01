@@ -66,7 +66,7 @@ function counters(raw={}){
   const summary={};
   for(const [key,options] of Object.entries({
     mode:['native','solo','homogeneous','federated'],
-    lead:['codex','antigravity','deepseek','workbuddy','kimi','opencode','local'],
+    lead:['codex','antigravity','deepseek','workbuddy','claude','kimi','opencode','local'],
     phase:['plan','observe','work','test','review','decision','done','summary','discuss','report']
   }))if(options.includes(raw[key]))summary[key]=raw[key];
   for(const key of ['members','active','pending','waiting','committed','checks','pendingMessages'])

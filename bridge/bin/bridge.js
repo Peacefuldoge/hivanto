@@ -7,6 +7,7 @@ import { settings, home, version, win } from '../src/config.js';
 import { Engine, terminal } from '../src/engine.js';
 import { web, message } from '../src/web.js';
 import { runAcp } from '../src/acp.js';
+import { runClaude } from '../src/claude.js';
 import { createPanel } from '../src/panel.js';
 
 const help =
@@ -57,9 +58,9 @@ async function doctor(cfg, probe) {
   for (const p of cfg.providers.values()) {
     const row = { id: p.id, protocol: p.kind, available: p.available };
     if (['antigravity', 'codex'].includes(p.id)) row.auth = await auth(p);
-    if (probe && p.kind === 'acp' && p.available) {
+    if (probe && ['acp', 'claude'].includes(p.kind) && p.available) {
       try {
-        row.session = await runAcp(
+        row.session = await (p.kind === 'claude' ? runClaude : runAcp)(
           { provider: p, cwd: cfg.project, signal: AbortSignal.timeout(40000), event: () => {} },
           { probe: true }
         );

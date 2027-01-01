@@ -20,12 +20,13 @@ export function nativeAnswer(text){
 // or MCP access is approved. Only the requested delegation is in scope.
 export async function runNative(rt,{lead,goal,inheritedContext,limit,nested=false,model,effort},signal,emit){
   const provider=rt.client(lead);
-  if(!provider?.available||!['codex','deepseek','antigravity','workbuddy','kimi','opencode'].includes(lead))
+  if(!provider?.available||!['codex','deepseek','antigravity','workbuddy','claude','kimi','opencode'].includes(lead))
     throw Error('该客户端没有可用的原生适配器');
-  if(nested&&['kimi','opencode'].includes(lead))throw Error(provider.name+' 当前只支持单层原生委派');
+  if(nested&&['claude','kimi','opencode'].includes(lead))throw Error(provider.name+' 当前只支持单层原生委派');
   const journal=lead==='deepseek'||lead==='opencode';
   const createWatcher=lead==='opencode'?createOpenCode:createDeepSeek;
   const {runAcp}=await load('acp');
+  const {runClaude}=await load('claude');
   const {codex}=await load('resident');
   const stop=new AbortController();
   const combined=AbortSignal.any([stop.signal,signal,AbortSignal.timeout(300000)]);
@@ -52,6 +53,7 @@ export async function runNative(rt,{lead,goal,inheritedContext,limit,nested=fals
   };
   const scan=()=>{scanning=scanning.then(()=>watcher.poll()).catch(err=>stop.abort(err));return scanning;};
   const tool=lead==='codex'?'spawn_agent':lead==='antigravity'?'swarm (action add)':
+    lead==='claude'?'Agent（仅用 subagent_type="hivantoji-member"，不得指定模型，run_in_background 设为 false）':
     lead==='kimi'?'Agent（仅用 subagent_type="hivantoji-member"，前台同步执行，禁止 AgentSwarm）':
     lead==='opencode'?'subagent（仅用 agent="general"，不得指定模型、复用会话或嵌套）':'subagent';
   const policy='仅用本客户端的原生 '+tool+' 进行文字协作，至少派一名子智能体。'+
@@ -97,10 +99,12 @@ export async function runNative(rt,{lead,goal,inheritedContext,limit,nested=fals
       if(child.depth>1||child.parentID!==sessionId)stop.abort(Error('本批次未启用嵌套'));
     },
     onTool(u){
-      if(lead==='kimi'&&u.sessionUpdate==='tool_call'&&u.title==='Agent'){
+      if(['claude','kimi'].includes(lead)&&u.sessionUpdate==='tool_call'&&u.title==='Agent'){
         delegated.add(u.toolCallId);
         if(delegated.size>limit)stop.abort(Error('原生会话超过人数上限'));
       }
+      if(lead==='claude'&&u.rawInput&&(u.rawInput.subagent_type!=='hivantoji-member'||u.rawInput.model))
+        stop.abort(Error('Claude Code 请求了未授权的原生成员配置'));
       if(lead==='kimi'&&delegated.has(u.toolCallId)&&u.rawInput?.subagent_type&&
           (u.rawInput.subagent_type!=='hivantoji-member'||u.rawInput.run_in_background||u.rawInput.model))
         stop.abort(Error('Kimi Code 请求了未授权的原生成员配置'));
@@ -120,7 +124,7 @@ export async function runNative(rt,{lead,goal,inheritedContext,limit,nested=fals
     review,next:review};
   try{
     combined.throwIfAborted();
-    await (lead==='codex'?codex(ctx):runAcp(ctx));
+    await (lead==='codex'?codex(ctx):provider.kind==='claude'?runClaude(ctx):runAcp(ctx));
     combined.throwIfAborted();
     let count=events.count,missing=events.missing,allDone=events.allDone;
     if(watcher){
@@ -135,7 +139,7 @@ export async function runNative(rt,{lead,goal,inheritedContext,limit,nested=fals
       }else for(const e of backup)emit(e);
     }
     if(!members&&events.failed)throw Error(events.failed);
-    if(['kimi','opencode'].includes(lead)&&(!allDone||missing||count<delegated.size||events.failed))
+    if(['claude','kimi','opencode'].includes(lead)&&(!allDone||missing||count<delegated.size||events.failed))
       throw Error(provider.name+' 未确认全部原生成员完成');
     if(lead==='antigravity'){
       const extra=await reconcileSession({sessionId,expectedCount:count,expectedNames:events.names,emit:collect});

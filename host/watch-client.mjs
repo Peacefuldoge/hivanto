@@ -14,6 +14,7 @@ function counters(lead,raw){
   if(!raw)return;
   const [other,cached,write,output]=lead==='opencode'?
     [raw.tokens_input,raw.tokens_cache_read,raw.tokens_cache_write,raw.tokens_output]:
+    lead==='claude'?[raw.input_tokens,raw.cache_read_input_tokens??0,raw.cache_creation_input_tokens??0,raw.output_tokens]:
     [raw.inputOther,raw.inputCacheRead,raw.inputCacheCreation,raw.output];
   if(![other,cached,write,output].every(n=>Number.isSafeInteger(n)&&n>=0))return;
   const input=other+cached+write;
@@ -53,7 +54,7 @@ export function clientWatcher(lead,{root,receiptRoot=root,id,sessionId,expectedS
     const found=find(true);
     if(!found)return {bound:false};
     const {row,match}=found;
-    members.set(lead==='kimi'?'main':current,'lead');
+    members.set(lead==='opencode'?current:'main','lead');
     let terminal,missing=0,leadUsage;
     if(lead==='opencode'&&row.record.time_idle>=(sessionId?start:match.time))terminal=idle(row.record);
     for(const event of row.events.slice(match?.index||0)){

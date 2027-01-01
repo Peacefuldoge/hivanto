@@ -123,7 +123,7 @@ export function projectRunner({runtime,file,inventoryRoot,db,desktop,scoped,code
           recordRework(inventoryRoot,entry.run.id,head,{reworkId:job.run.id,mode:'code',count:Object.keys(savedNotes).length});
           return json({id:job.run.id,mode:'code',count:Object.keys(savedNotes).length});
         }
-        const nativeIds=['codex','antigravity','deepseek','workbuddy','kimi','opencode'];
+        const nativeIds=['codex','antigravity','deepseek','workbuddy','claude','kimi','opencode'];
         const leadSpec=origTeam[0]&&available.has(origTeam[0].id)&&nativeIds.includes(origTeam[0].id)?origTeam[0]:null;
         if(!leadSpec)throw Error('当前没有可用的返工执行客户端');
         // A reopened review can be the first request of a fresh runtime.
@@ -216,7 +216,7 @@ export function projectRunner({runtime,file,inventoryRoot,db,desktop,scoped,code
             throw Error('原生模式请选择一名主控并说明目标');
           const spec=data.team[0],maxMembers=data.maxMembers??2;
           runtime.validate(spec);
-          if(!['deepseek','codex','antigravity','workbuddy','kimi','opencode'].includes(spec.id))throw Error('原生模式不支持此客户端');
+          if(!['deepseek','codex','antigravity','workbuddy','claude','kimi','opencode'].includes(spec.id))throw Error('原生模式不支持此客户端');
           if(!Number.isInteger(maxMembers)||maxMembers<1||maxMembers>8||data.nested&&maxMembers<2)
             throw Error('成员上限应为 1–8，嵌套至少需要两名成员');
           const observer=await startObservation({lead:spec.id,root:inventoryRoot},runtime,data,

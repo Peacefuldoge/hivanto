@@ -156,7 +156,7 @@ function walkTextFiles(rootDir,extensions=DEFAULT_EXTS,onError){
 }
 
 function sessionLead(id){
-  return typeof id==='string'?/^(codex|deepseek|antigravity|workbuddy|kimi|opencode):/.exec(id)?.[1]||null:null;
+  return typeof id==='string'?/^(codex|deepseek|antigravity|workbuddy|claude|kimi|opencode):/.exec(id)?.[1]||null:null;
 }
 
 function extractTaskText(state){

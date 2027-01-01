@@ -46,6 +46,7 @@ export async function providers() {
   const {settings} = await load('config');
   const {resident} = await load('resident');
   const {runAcp} = await load('acp');
+  const {runClaude} = await load('claude');
   const {scrub,launch} = await load('process');
   const config = settings({file:env.SWARM_BRIDGE_CONFIG});
   const registry = config.providers;
@@ -112,11 +113,11 @@ export async function providers() {
     } else {
       const cwd = await mkdtemp(join(tmpdir(),'swarm-probe-'));
       try {
-        const info = await runAcp({provider:p, cwd, model:requested,
+        const info = await (p.kind==='claude'?runClaude:runAcp)({provider:p, cwd, model:requested,
           preferredModel:id==='deepseek'?(env.SWARM_DSH_MODEL||'["deepseek-account","deepseek-flash"]'):undefined,
           signal:AbortSignal.timeout(60000), event(){}}, {probe:true});
         ({models,model,efforts=[]} = info);
-        source = ['kimi','opencode'].includes(id)
+        source = p.kind==='claude' ? 'Claude Code 会话公布，未验证登录与额度' : ['kimi','opencode'].includes(id)
           ? p.name + (info.agent?.version ? ' ' + info.agent.version : '') + ' · ACP 会话公布，未验证额度'
           : 'ACP 会话公布';
       } finally { await rmdir(cwd).catch(()=>{}); }
