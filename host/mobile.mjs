@@ -34,7 +34,8 @@ export function sameNetwork({address,netmask},ip){
   return privateIP(ip)&&!((ipv4(ip)^ipv4(address))&ipv4(netmask));
 }
 
-const states=['running','paused','done','failed','stop','idle'];
+const states=['running','paused','done','failed','stop','idle','archive'];
+const idleState=()=>({run:{status:'idle',agents:{},events:[]},phase:''});
 const clean=s=>String(s).replace(/https?:\/\/\S+|(?:[A-Za-z]:[\\/]|\/)[^\s]+|[\w.+-]+@[\w.-]+|(?:bearer|password|secret|token|api[_-]?key|密钥|密码)\s*[:=]?\s*\S+|[\w-]{28,}/gi,'…').slice(0,320);
 export function phoneView(state,includeText=false,scrub=String){
   const {run,kind}=state;
@@ -83,20 +84,30 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
     const cfg=currentTls();
     const hasCert=!!(cfg.cert&&cfg.key);
     return {configured:hasCert||allowEphemeral,ephemeral:!hasCert&&allowEphemeral,interfaces:interfaces().map(({name,address})=>({name,address})),active:active&&{
-      id:active.id,control:active.control,ephemeral:!!active.ephemeral,expires:active.expires,paired:!!active.session,qr:active.session?undefined:active.qr,address:active.address}};
+      id:active.id||'',standby:!active.id,control:active.control,ephemeral:!!active.ephemeral,expires:active.expires,paired:!!active.session,qr:active.session?undefined:active.qr,address:active.address}};
   }
-  async function start({id,address,minutes,includeText,control=false}){
+  async function start({id='',address,minutes,includeText,control=false}){
     const iface=interfaces().find(x=>x.address===address);
-    if(opening||active||!iface||![15,30,60,120,'unlimited'].includes(minutes)||!read(id))throw Error('请选择有效的批次和局域网地址，或先断开当前共享');
-    const state=read(id),epoch=state?.run.guard?.epoch;
+    const targetId=typeof id==='string'?id:'';
+    const state=targetId?read(targetId):(read(undefined)||idleState());
+    if(opening||active||!iface||![15,30,60,120,'unlimited'].includes(minutes)||!state)throw Error('请选择有效的批次和局域网地址，或先断开当前共享');
+    const epoch=state?.run.guard?.epoch;
     if(typeof control!=='boolean'||control&&(!decide||!epoch||state.run.status!=='running'||![30,60,'unlimited'].includes(minutes)))throw Error('审批仅限运行中的受管批次，选择 30 分钟、60 分钟或无限制');
     const cfg=currentTls();
-    const credentialsForHost=cfg.cert&&cfg.key?credentials(address,cfg):
-      allowEphemeral?generateEphemeralTls(address,minutes==='unlimited'?7*86400000:minutes*60000+300000,now()):
-      credentials(address,cfg);
+    const makeEphemeral=()=>generateEphemeralTls(address,minutes==='unlimited'?7*86400000:minutes*60000+300000,now());
+    let credentialsForHost;
+    if(cfg.cert&&cfg.key){
+      try{credentialsForHost=credentials(address,cfg);}
+      catch(e){
+        if(!allowEphemeral)throw e;
+        credentialsForHost=makeEphemeral();
+      }
+    }else{
+      credentialsForHost=allowEphemeral?makeEphemeral():credentials(address,cfg);
+    }
     opening=true;
     const key=()=>randomBytes(32).toString('base64url');
-    const share={id,address,control,ephemeral:!!credentialsForHost.ephemeral,pairBy:now()+120000,expires:minutes==='unlimited'?null:now()+minutes*60000,ticket:key()};
+    const share={id:targetId,address,control,ephemeral:!!credentialsForHost.ephemeral,pairBy:now()+120000,expires:minutes==='unlimited'?null:now()+minutes*60000,ticket:key()};
     let host,cache,stamp;
     let server;
     try{server=share.server=createServer({...credentialsForHost,minVersion:'TLSv1.2',maxHeaderSize:4096},async(req,res)=>{
@@ -126,8 +137,8 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
           req.setEncoding('utf8');
           for await(const chunk of req){body+=chunk;if(body.length>4096)return reply(413);}
           const data=JSON.parse(body);
-          if(active!==share||expired(share)||data.epoch!==epoch||read(id)?.run.guard?.epoch!==epoch)return reply(403);
-          decide(id,data);
+          if(active!==share||expired(share)||data.epoch!==epoch||read(targetId)?.run.guard?.epoch!==epoch)return reply(403);
+          decide(targetId,data);
           cache=null;
           return reply(202,'{}');
         }catch{return reply(409);}
@@ -135,7 +146,7 @@ export function sharing(read,scrub,{interfaces=lan,allowed=sameNetwork,now=Date.
       if(req.url!=='/snapshot')return reply(403);
       try{
         if(!cache||now()-stamp>=750){
-          const state=read(id);
+          const state=targetId?read(targetId):(read(undefined)||idleState());
           if(!state)return reply(410);
           const g=state.run.guard;
           if(control&&g?.epoch!==epoch)return reply(410);

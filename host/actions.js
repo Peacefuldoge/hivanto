@@ -16,7 +16,8 @@
       if(active?.qr)$('shareQR').src=active.qr;
       else $('shareQR').removeAttribute('src');
       if(active){
-        $('phoneNote').textContent=tr(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+(active.expires===null?tr('无限制'):new Date(active.expires).toLocaleTimeString())+(active.ephemeral?' · '+tr('临时证书（断开即毁，首次打开请点继续访问）'):'');
+        const tag=active.id?active.id.slice(0,8):tr('待命');
+        $('phoneNote').textContent=tr(active.paired?'手机已连接':'请用手机相机扫码')+' · '+tag+' · '+active.address+' · '+(active.expires===null?tr('无限制'):new Date(active.expires).toLocaleTimeString())+(active.ephemeral?' · '+tr('临时证书（断开即毁，首次打开请点继续访问）'):'');
       }else{
         const list=JSON.stringify(interfaces);
         if(networkList!==list){
@@ -25,16 +26,19 @@
           $('nic').replaceChildren(...interfaces.map(x=>new Option(x.address+' · '+x.name,x.address)));
           if(interfaces.some(x=>x.address===selected))$('nic').value=selected;
         }
-        $('phoneNote').textContent=!configured?tr('手机共享已关闭，请配置 HTTPS 证书与私钥（参见 v2.5 指南）'):interfaces.length?tr('当前批次')+' · '+shareId.slice(0,8)+(ephemeral?' · '+tr('将自动生成临时内存 HTTPS 证书（断开即毁）'):''):tr('未发现可用的私有 IPv4 地址');
+        const label=shareId?tr('当前批次')+' · '+shareId.slice(0,8):tr('待命共享 · 扫码后自动同步最新批次');
+        $('phoneNote').textContent=!configured?tr('手机共享已关闭，请配置 HTTPS 证书与私钥（参见 v2.5 指南）'):interfaces.length?label+(ephemeral?' · '+tr('将自动生成临时内存 HTTPS 证书（断开即毁）'):''):tr('未发现可用的私有 IPv4 地址');
       }
     }catch(e){$('phoneNote').textContent=e.message;}
     finally{checking=false;$('shareStart').disabled=false;}
   }
   $('ttl').onchange=()=>{$('ttlHint').hidden=$('ttl').value!=='unlimited';};
-  $('phoneOpen').addEventListener('click',()=>{
-    shareId=currentId;
+  function openPhoneDrawer(){
+    shareId=currentId||'';
+    const running=Boolean(shareId)&&$('status')?.dataset.status==='running';
     $('messageBody').checked=false;
     $('approvePhone').checked=false;
+    $('approvePhone').disabled=!running;
     $('approvePhone').onchange=()=>{const control=$('approvePhone').checked;
       $('shareStart').textContent=tr(control?'开启审批共享':'开启只读共享');
       for(const option of $('ttl').options)option.disabled=control&&!['30','60','unlimited'].includes(option.value);
@@ -45,7 +49,9 @@
     $('ttl').onchange();
     $('phoneForm').hidden=$('shareQR').hidden=true;
     void phone();
-  });
+  }
+  $('phoneOpen').addEventListener('click',openPhoneDrawer);
+  $('hubPhoneOpen')?.addEventListener('click',openPhoneDrawer);
   $('shareStart').onclick=()=>phone({action:'start',id:shareId,address:$('nic').value,minutes:$('ttl').value==='unlimited'?'unlimited':Number($('ttl').value),control:$('approvePhone').checked,includeText:$('messageBody').checked});
   $('shareStop').onclick=()=>phone({action:'stop'});
   $('stopSharing').onclick=async()=>{

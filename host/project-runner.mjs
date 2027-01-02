@@ -63,11 +63,11 @@ export function projectRunner({runtime,file,inventoryRoot,db,desktop,scoped,code
     const latest=db.list().find(t=>t.status!=='archive');
     if(latest)current={run:db.read(latest.id).run};
   }
-  const lookup=id=>{
+  const lookup=(id,{includeArchive=false}={})=>{
     if(typeof id!=='string'||!/^[0-9a-f-]{36}$/.test(id))return;
     if(inventoryRoot){
       const entry=db.read(id)||desktop?.read(id);
-      if(entry?.root===inventoryRoot&&entry.run.id===id&&!entry.archive)return entry;
+      if(entry?.root===inventoryRoot&&entry.run.id===id&&(includeArchive||!entry.archive))return entry;
       return;
     }
   };

@@ -462,7 +462,7 @@ function renderBatchStatus(state,project){
   const {status,result,running,id,sessions={},readOnly}=state;
   currentId=id;
   showGuard(state);
-  $('phoneOpen').hidden=!id||!project.projectId||status==='archive';
+  $('phoneOpen').hidden=!id||!project.projectId;
   $('reviewOpen').hidden=!state.reviewable;
   watchControls(state);
   $('status').textContent=names[status];

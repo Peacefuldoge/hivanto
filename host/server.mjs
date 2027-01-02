@@ -720,15 +720,25 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     return runner;
   }
   const allRoots=()=>[...authorizedProjects().map(p=>p.root),...spaces().filter(s=>!s.archived).map(s=>s.root)];
-  function batchSource(id,pid){
+  function batchSource(id,pid,{includeArchive=false}={}){
     if(!UUID_RE.test(id))return;
     const roots=pid?[resolveHubProj(pid)?.root].filter(Boolean):allRoots();
     for(const root of roots){
       const hit=readHubProjectEntry(root,id,readOnlyTasksFile,readOnlyDesktopDir);
-      if(hit?.sourceFile&&!hit.entry.archive)return {...hit,root};
+      if(hit?.sourceFile&&(includeArchive||!hit.entry.archive))return {...hit,root};
     }
   }
   const lookup=id=>hubMode?batchSource(id)?.entry:localRunner.lookup(id);
+  const mobileLookup=id=>{
+    if(id){
+      if(!hubMode){
+        const localHit=localRunner.lookup(id,{includeArchive:true});
+        if(localHit)return localHit;
+      }
+      return batchSource(id,null,{includeArchive:true})?.entry;
+    }
+    return localRunner?.snapshot?.()||delegated?.runner.snapshot?.()||null;
+  };
   function decide(id,data,pid){
     if(!hubMode&&(!pid||pid===projectId(inventoryRoot||'')))return localRunner.decide(id,data);
     const hit=batchSource(id,pid);
@@ -737,7 +747,7 @@ export async function serve(runtime,file=':memory:',code,lead,onSave,inventoryRo
     if(runner?.current?.run.id===id)return runner.decide(id,data);
     postDecision(hit.sourceFile,hit.entry.run,data);
   }
-  const mobile=sharing(lookup,runtime.scrub,{...phoneOptions,decide});
+  const mobile=sharing(mobileLookup,runtime.scrub,{...phoneOptions,decide});
   let publishing=false;
   const prefix='/'+randomBytes(24).toString('hex')+'/';
   const server=createServer(async(req,res)=>{

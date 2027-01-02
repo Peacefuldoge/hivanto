@@ -139,7 +139,8 @@
         else $('phoneQr').removeAttribute('src');
         if(active){
           const exp=active.expires===null?'无限制':hh(active.expires);
-          $('phoneStatus').textContent=(active.paired?'手机已连接':'请用手机相机扫码')+' · '+active.id.slice(0,8)+' · '+active.address+' · '+exp+(active.ephemeral?' · 临时证书（断开即毁，首次打开请点继续访问）':'');
+          const tag=active.id?active.id.slice(0,8):'待命';
+          $('phoneStatus').textContent=(active.paired?'手机已连接':'请用手机相机扫码')+' · '+tag+' · '+active.address+' · '+exp+(active.ephemeral?' · 临时证书（断开即毁，首次打开请点继续访问）':'');
         }else{
           const sig=JSON.stringify(interfaces);
           if(phoneNet!==sig){
@@ -160,7 +161,14 @@
       const open=phonePanel.hidden;
       phonePanel.hidden=!open;
       phoneBtn.setAttribute('aria-expanded',String(open));
-      if(open){$('about').hidden=true;void updatePhone();}
+      if(open){
+        const running=state.run?.status==='running';
+        if(!running)$('phoneApprove').checked=false;
+        $('phoneApprove').disabled=!running;
+        syncPhoneTtl();
+        $('about').hidden=true;
+        void updatePhone();
+      }
     };
     $('closePhone').onclick=()=>{phonePanel.hidden=true;phoneBtn.setAttribute('aria-expanded','false');};
     $('phoneStart').onclick=()=>updatePhone({

@@ -4,7 +4,7 @@ const en=!/^zh/i.test(navigator.language),tw=/TW|HK|Hant/i.test(navigator.langua
 const t=(zh,english,trad=zh)=>en?english:tw?trad:zh;
 document.documentElement.lang=t('zh-CN','en','zh-TW');
 const labels={running:t('进行中','Running','進行中'),paused:t('已暂停','Paused','已暫停'),done:t('已完成','Done'),
-  stop:t('已停止','Stopped'),idle:t('待命','Idle'),failed:t('失败','Failed','失敗')};
+  stop:t('已停止','Stopped'),idle:t('待命','Idle'),failed:t('失败','Failed','失敗'),archive:t('只读快照','Archived','唯讀快照')};
 const phases={plan:t('规划','Planning','規劃'),work:t('执行','Working','執行'),test:t('测试','Testing','測試'),
   review:t('审查','Reviewing','審查'),decision:t('决策','Decision','決策'),summary:t('汇总','Summary','彙總')};
 const messages={
@@ -49,6 +49,12 @@ function render(s){
   }else top.append(el('small',s.expires===null?t('只读 · 无限制','Read only · No time limit','唯讀 · 無限制'):
     t('只读 · 到期 ','Read only · Expires ','唯讀 · 到期 ')+clock(s.expires)));
   if(s.tested!==null)top.append(el('p',t('测试','Tests','測試')+(s.tested?' ✓':' ×')+'   '+t('审查','Review','審查')+(s.approved===null?' …':s.approved?' ✓':' ×')));
+  if(s.status==='idle'&&!s.agents.length){
+    top.append(el('p',t('当前无运行中的任务，启动新协作后将自动同步。','No active run right now. New work will sync automatically.','目前無執行中的任務，啟動新協作後將自動同步。')));
+    main.replaceChildren(top);
+    foot.textContent=t('每 2 秒同步','Syncs every 2s','每 2 秒同步');
+    return;
+  }
   main.replaceChildren(top,el('h2',t('协作成员','Agents','協作成員')));
   for(const a of s.agents){
     const card=el('article','');

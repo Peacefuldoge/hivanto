@@ -191,7 +191,7 @@ test('weak-signal suggestions, manual project groups, in-page project creation, 
   assert.equal(del.body.sources.length,0);
 });
 
-test('quota summary invokes createQuotaReader array signature, formats 6-client data, and uses 5-min TTL cache',async t=>{
+test('quota summary invokes createQuotaReader array signature, formats 7-client data, and uses 5-min TTL cache',async t=>{
   let calls=0;
   const receivedArgs=[];
   const {openHub}=setupFixture(t);
@@ -204,6 +204,7 @@ test('quota summary invokes createQuotaReader array signature, formats 6-client 
         codex:{plan:'plus',windows:[{group:'Codex',label:'5 小时',remaining:70,resetsAt:1893456000000}],updatedAt:1000},
         antigravity:{windows:[{group:'Gemini',label:'每周',remaining:50,resetsAt:null}],updatedAt:1000},
         deepseek:{balances:[{currency:'CNY',normal:7.5,bonus:1.25,total:8.75}],updatedAt:1000},
+        claude:{plan:'Max',windows:[{group:'claude',label:'5 小时',remaining:85,resetsAt:null}],updatedAt:1000},
         kimi:{windows:[{group:'kimi',label:'每周',remaining:65,resetsAt:null}],updatedAt:1000},
         opencode:{stats:{sessions:3,input:440,output:200,prompts:7},updatedAt:1000},
         workbuddy:{plan:'体验版',windows:[{group:'WorkBuddy',label:'积分',remaining:93.75,resetsAt:null,detail:'1,500 / 1,600 Credits'}],updatedAt:1000}
@@ -216,8 +217,8 @@ test('quota summary invokes createQuotaReader array signature, formats 6-client 
   assert.equal(first.body.cached,false);
   assert.equal(first.body.ttlMs,300000);
   assert.equal(calls,1);
-  assert.deepEqual(receivedArgs[0],{ids:['codex','antigravity','deepseek','workbuddy','kimi','opencode'],force:false});
-  assert.equal(first.body.items.length,6);
+  assert.deepEqual(receivedArgs[0],{ids:['codex','antigravity','deepseek','workbuddy','claude','kimi','opencode'],force:false});
+  assert.equal(first.body.items.length,7);
 
   const byClient=Object.fromEntries(first.body.items.map(i=>[i.client,i]));
   assert.equal(byClient.codex.ok,true);
@@ -227,6 +228,9 @@ test('quota summary invokes createQuotaReader array signature, formats 6-client 
   assert.match(byClient.antigravity.summary,/每周 50%/);
   assert.equal(byClient.deepseek.ok,true);
   assert.match(byClient.deepseek.summary,/CNY 8\.75/);
+  assert.equal(byClient.claude.label,'Claude Code');
+  assert.equal(byClient.claude.plan,'Max');
+  assert.match(byClient.claude.summary,/5 小时 85%/);
   assert.equal(byClient.kimi.label,'Kimi Code');
   assert.match(byClient.kimi.summary,/每周 65%/);
   assert.equal(byClient.opencode.label,'OpenCode');

@@ -123,6 +123,31 @@ test('phone fails closed without TLS and enforces approval durations (30m, 60m, 
     auto.stop();
     assert.equal(auto.info().active,undefined);
   }finally{auto.stop();}
+
+  // Non-running batches (done / archive) and standby (no active batch) can still generate read-only QR codes.
+  let current=null;
+  const standby=sharing(id=>id==='done1'?{run:{status:'done',agents:{'/root':{name:'codex'}},events:[]}}:
+    id==='arch1'?{run:{status:'archive',agents:{'/root':{name:'codex'}},events:[]}}:current,String,{
+    interfaces:()=>[{name:'Loopback',address:'127.0.0.1',netmask:'255.0.0.0'}],
+    allowed:()=>true,
+    ephemeral:true,
+    decide(){}
+  });
+  try{
+    const idleStarted=await standby.start({id:'',address:'127.0.0.1',minutes:15,control:false});
+    assert.equal(idleStarted.active.standby,true);
+    assert.match(idleStarted.active.qr,/^data:image\//);
+    standby.stop();
+    await assert.rejects(standby.start({id:'',address:'127.0.0.1',minutes:30,control:true}),/审批/);
+    for(const bid of ['done1','arch1']){
+      const fin=await standby.start({id:bid,address:'127.0.0.1',minutes:15,control:false});
+      assert.equal(fin.active.id,bid);
+      assert.match(fin.active.qr,/^data:image\//);
+      standby.stop();
+      await assert.rejects(standby.start({id:bid,address:'127.0.0.1',minutes:30,control:true}),/审批/);
+    }
+    await assert.rejects(standby.start({id:'missing-id',address:'127.0.0.1',minutes:15,control:false}),/请选择有效的批次/);
+  }finally{standby.stop();}
 });
 const start=(extra={},rt=runtime)=>startTeam({goal:'demo',team,...extra},rt);
 import {lightSelection} from '../host/routing.mjs';
