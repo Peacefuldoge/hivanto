@@ -156,10 +156,9 @@ Find the coordinator and agent in **Graph**. Open **Messages** to check the foll
 
 | View | Use it to | Ask in your project chat |
 | --- | --- | --- |
-| **Workspace Hub** | Search across projects, group workspaces and check approvals and quotas | Click **Open Workspace** on Windows or run `node bin/hivantoji.mjs hub --open --app`. |
-| **Project Workspace** | Browse chats, batches, delivery and Watch across clients in your default browser or start a collaboration | “Open Hivantoji Project Workspace in my browser.” |
-| **Conversation Panel** | Follow work alongside the coordinator within its authorized scope | “Open the Hivantoji side panel.” |
-| **Inline Card** | See the team graph, messages and delivery in a message | “Show this collaboration as an inline card.” Requires an MCP Apps host. |
+| **Workspace Hub** (Primary) | Search across projects, start chats, inspect team graphs, review diffs, manage files and check quotas | Click **Open Workspace** on Windows or run `node bin/hivantoji.mjs hub --open --app`. |
+| **Companion Panel** | Follow live progress and approvals beside a host client chat, then jump into Workspace Hub in one click | “Open the Hivantoji side panel.” |
+| **Inline Card** | See a compact collaboration summary inside a message | “Show this collaboration as an inline card.” Requires an MCP Apps host. |
 
 **Find an earlier chat.** Project Workspace groups old batches by verified launch receipts. In **Settings → Local chats**, enable **Show native chat titles** to search by the original name from Codex, Antigravity or DeepSeek Harness. Filter activity by client and status, then check duration, known tokens and Watch in one row. [How history works](docs/features/workbench.en.md#project-workspace)
 

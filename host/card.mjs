@@ -42,7 +42,7 @@ function embedded(inline){
       '<b id="projectStatus"></b><span id="batchStatus"></span></div></div>'+
       '<div id="historyNote" hidden><span id="pinnedStatus"></span><button id="goCurrent" type="button">回到当前</button></div>'+
       '</section><section id="sessionBar"')
-    .replace('<details id="inheritance"', '<div id="sideModel" translate="no" hidden></div></section><details id="inheritance"')
+    .replace('<details id="inheritance"', '<div id="sideFooter"><div id="sideModel" translate="no" hidden></div><button id="openWorkbench" type="button" hidden>在工作台打开 →</button></div></section><details id="inheritance"')
     .replace('</body>',()=>'<script>'+client+'</script></body>');
 }
 export const sidePage=embedded(false);
@@ -62,15 +62,35 @@ export function saveDocument(file,summary){
   renameSync(temp,file);
 }
 
-export async function sidePanel(snapshot,onFrame,readQuota,readOutcome,decisionApi,mobileApi){
+export async function sidePanel(snapshot,onFrame,readQuota,readOutcome,decisionApi,mobileApi,workbenchApi){
   const prefix='/'+randomBytes(18).toString('hex')+'/';
   const peers=new Set();
   const frames=new Map();
   let address,rendered=null,page=sidePage,loaded=release;
   const server=createServer(async(req,res)=>{
     if(req.headers.host!==address||!req.url.startsWith(prefix)||
-      (req.method!=='GET'&&!(req.method==='POST'&&[prefix+'decision',prefix+'mobile'].includes(req.url)))){
+      (req.method!=='GET'&&!(req.method==='POST'&&[prefix+'decision',prefix+'mobile',prefix+'open-workbench'].includes(req.url)))){
       res.writeHead(404);res.end();return;
+    }
+    if(req.method==='POST'&&req.url===prefix+'open-workbench'){
+      if(req.headers['x-swarm-view']!=='1'||req.headers.origin!=='http://'+address||
+        !String(req.headers['content-type']||'').startsWith('application/json')||
+        typeof workbenchApi?.open!=='function'){
+        res.writeHead(403);res.end();return;
+      }
+      try{
+        let body='';
+        req.setEncoding('utf8');
+        for await(const chunk of req){body+=chunk;if(body.length>4096){res.writeHead(413);res.end();return;}}
+        const data=body?JSON.parse(body):{};
+        await workbenchApi.open(typeof data.id==='string'?data.id:undefined);
+        res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+        res.end(JSON.stringify({opened:true}));
+      }catch(e){
+        res.writeHead(400,{'Content-Type':'application/json','Cache-Control':'no-store'});
+        res.end(JSON.stringify({error:e?.message||'无法打开工作台'}));
+      }
+      return;
     }
     if(req.url===prefix+'mobile'){
       if(req.headers['x-swarm-view']!=='1'||!mobileApi||(req.method==='POST'&&
@@ -187,6 +207,7 @@ export async function sidePanel(snapshot,onFrame,readQuota,readOutcome,decisionA
         loaded=update.current;
       }
       if(json)card={...snapshot(req.headers['x-hivantoji-history']==='1'),update,viewVersion:loaded,
+        ...(typeof workbenchApi?.open==='function'&&{workbenchAvailable:true}),
         ...(/^v\d+\.\d+\.\d+$/.test(process.env.HIVANTOJI_PREVIEW)&&{preview:process.env.HIVANTOJI_PREVIEW})};
       body=json?JSON.stringify(card):page;
     }

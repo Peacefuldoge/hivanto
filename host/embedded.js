@@ -37,6 +37,30 @@
   }
   const cards=new WeakMap();
   let frame,paint,latest;
+  function syncWorkbench(available){
+    if(inline)return;
+    const openBtn=document.getElementById('openWorkbench');
+    if(!openBtn)return;
+    openBtn.hidden=!available;
+    if(!openBtn.dataset.bound){
+      openBtn.dataset.bound='1';
+      openBtn.addEventListener('click',async()=>{
+        openBtn.disabled=true;
+        const prev=openBtn.textContent;
+        openBtn.textContent='正在打开…';
+        try{
+          const res=await fetch('open-workbench',{method:'POST',headers:{'X-Swarm-View':'1','Content-Type':'application/json'},
+            body:JSON.stringify({id:current?.run?.id||''})});
+          if(!res.ok)throw Error();
+          openBtn.textContent='已在工作台打开';
+        }catch{
+          openBtn.textContent='打开失败';
+        }finally{
+          setTimeout(()=>{openBtn.textContent=prev;openBtn.disabled=false;},1800);
+        }
+      });
+    }
+  }
   function showContext(run){
     const byId=id=>document.getElementById(id);
     const set=(id,value)=>{
@@ -54,6 +78,7 @@
     const name=String(model||'').replace(/^(gpt-[0-9.]+)-/i,'$1 ');
     const client=({codex:'Codex',claude:'Claude Code',kimi:'Kimi Code',opencode:'OpenCode',deepseek:'DeepSeek',antigravity:'Antigravity',workbuddy:'WorkBuddy'})[lead.name]||lead.name;
     set('sideModel',[client,name,lead.effort].filter(Boolean).join('  ·  '));
+    syncWorkbench(current.workbenchAvailable);
     if(inline)return;
     const buddy=byId('sideBuddy');
     if(!buddy.firstChild)buddy.append(byId('watch').querySelector('svg').cloneNode(true));
@@ -102,6 +127,7 @@
       current=await response.json();
       lastUpdate=Date.now();
       frame=response.headers.get('X-Swarm-Frame');
+      syncWorkbench(current.workbenchAvailable);
     }
     const line=document.getElementById('releaseLine');
     const update=current.update;

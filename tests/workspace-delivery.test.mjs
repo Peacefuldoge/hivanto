@@ -144,3 +144,22 @@ test('sidePanel exposes loopback mobile QR endpoint and places phone button befo
   assert.equal(stopRes.status,200);
   assert.equal((await stopRes.json()).active,null);
 });
+
+test('sidePanel companion exposes open-workbench jump action with same-origin guard',async t=>{
+  assert.ok(sidePage.includes('id="openWorkbench"'));
+  let openedId=null;
+  const side=await sidePanel(
+    ()=>({status:'done',phase:'done',lead:'codex',commits:0,nodes:[],checks:[],run:{id:'r-jump',status:'done',agents:{},events:[]}}),
+    undefined,undefined,undefined,undefined,undefined,
+    {open:id=>{openedId=id;}}
+  );
+  t.after(()=>side.close());
+  const snap=await (await fetch(side.url+'snapshot',{headers:{'X-Hivantoji-History':'1'}})).json();
+  assert.equal(snap.workbenchAvailable,true);
+  assert.equal((await fetch(side.url+'open-workbench',{method:'POST'})).status,403);
+  const origin=new URL(side.url).origin;
+  const res=await fetch(side.url+'open-workbench',{method:'POST',headers:{Origin:origin,'X-Swarm-View':'1','Content-Type':'application/json'},body:JSON.stringify({id:'r-jump'})});
+  assert.equal(res.status,200);
+  assert.equal((await res.json()).opened,true);
+  assert.equal(openedId,'r-jump');
+});

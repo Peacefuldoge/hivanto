@@ -227,6 +227,8 @@ export async function controls(config,rt){
           info:()=>phone.info(),
           start:data=>phone.start({...data,id:data.id||id}),
           stop:()=>{phone.stop();return phone.info();}
+        },{
+          open:runId=>workspace(root,{action:'open',view:'current',id:runId||id},rt.openBrowser)
         }));
       }
       const panel=await panels.get(id);

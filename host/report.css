@@ -101,10 +101,12 @@
   [data-workspace] .report .sheet:last-of-type:nth-of-type(odd){grid-column:1/-1}
 }
 
-/* Embedded webview and compact MCP card share a single task header. */
-[data-embedded] body{background:radial-gradient(ellipse at 78% 0%,color-mix(in srgb,var(--blue) 8%,transparent),transparent 430px),var(--bg)}
-[data-embedded] .mast{min-height:56px}
-[data-embedded] #releaseLine{margin:0 0 8px;font-size:11px}
+/* Embedded webview and compact MCP card share a single companion header. */
+[data-embedded]{overflow-x:clip}
+[data-embedded] body{background:radial-gradient(ellipse at 78% 0%,color-mix(in srgb,var(--blue) 8%,transparent),transparent 430px),var(--bg);overflow-x:clip}
+[data-embedded] #app,[data-embedded] #board,[data-embedded] .graph-card,[data-embedded] .timebar,[data-embedded] #inspector{max-width:100%;min-width:0;box-sizing:border-box}
+[data-embedded] .mast{min-height:46px;flex-wrap:wrap;gap:6px;padding-block:8px}
+[data-embedded] #releaseLine{margin:0 0 6px;font-size:11px;opacity:.8}
 #sideContext{
   --group-color:#8e60df;position:relative;isolation:isolate;overflow:hidden;
   margin-bottom:10px;padding:12px 14px;border-radius:18px;
@@ -120,20 +122,32 @@
 @keyframes panelDrift{to{transform:translate(16px,4px) rotate(-7deg)}}
 #activity #sideIdentity{flex-wrap:nowrap;gap:10px}
 #sideBuddy{flex:none}
-#sideBuddy svg{width:64px;height:60px}
+#sideBuddy svg{width:56px;height:52px}
 #sideScope{display:grid;min-width:0;line-height:1.5;gap:1px}
 #sideScope>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sideGroups{font-weight:650;color:var(--blue);font-size:11px}
 #sideProject{font-weight:700;font-size:16px;color:var(--ink)}
 #sideContext .runbar{margin:0;gap:7px;flex-wrap:wrap}
 #sideContext :is(#runPicker,#sessionPicker){background:var(--surface);border:1px solid var(--line);border-radius:10px}
-#sideModel{width:fit-content;max-width:100%;padding:3px 9px;margin-top:9px;border-radius:8px;font-size:12px;font-weight:600;
+#sideFooter{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px}
+#sideFooter:not(:has(>:not([hidden]))){display:none}
+#sideModel{width:fit-content;max-width:100%;padding:3px 9px;border-radius:8px;font-size:12px;font-weight:600;
   background:var(--blue-soft);color:var(--blue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#openWorkbench{margin-left:auto;padding:5px 11px;border-radius:9px;border:0;font-size:12px;font-weight:600;color:#fff;
+  background:linear-gradient(113deg,#5853d5,#7752dc 85%);box-shadow:0 2px 8px #4837b626;cursor:pointer;white-space:nowrap}
+#openWorkbench:hover:not(:disabled){filter:brightness(1.08)}
+#openWorkbench:disabled{opacity:.7;cursor:default}
 [data-embedded] :is(#tabs,#watch,.map-wrap){border-radius:14px}
 [data-embedded] #tabs button[aria-selected=true]{box-shadow:0 2px 8px #5836d31a}
+@media(max-width:520px){
+  [data-embedded] .mast .brand h1 span{display:none}
+  [data-embedded] #tabs{gap:2px;justify-content:space-between;flex-wrap:wrap}
+  [data-embedded] #tabs button{padding:6px 7px;font-size:12px;min-width:0}
+  [data-embedded] .timebar{flex-wrap:wrap;gap:6px}
+}
 @media(max-width:440px){
   #sideContext{padding:10px;border-radius:15px}
-  #sideBuddy svg{width:66px;height:59px}
+  #sideBuddy svg{width:52px;height:48px}
   #sideContext .runbar .select-run{flex:1 1 100%;min-width:0;max-width:100%}
   #sideContext #sessionBar .select-run{min-width:0;max-width:100%}
   #sideContext #follow{margin-left:auto}
