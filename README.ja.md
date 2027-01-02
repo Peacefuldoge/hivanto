@@ -14,7 +14,7 @@
 
 <p align="center"><strong>最初の議論からプロジェクト納品まで、クライアント横断でエージェントを協調</strong></p>
 
-**Codex、Antigravity、DeepSeek Harness、WorkBuddy、Kimi Code、または OpenCode** から目標を伝えるだけで、現在のクライアントが役割分担を行います。単一クライアントのネイティブエージェントだけを使うことも、実装・テスト・レビューを複数クライアントで分担することも可能です。ワークベンチ上で会話、独立した Git worktree、納品前の変更内容をリアルタイムに確認できます。
+**Codex、Antigravity、DeepSeek Harness、WorkBuddy、Claude Code、Kimi Code、または OpenCode** から目標を伝えるだけで、現在のクライアントが役割分担を行います。単一クライアントのネイティブエージェントだけを使うことも、実装・テスト・レビューを複数クライアントで分担することも可能です。ワークベンチ上で会話、独立した Git worktree、納品前の変更内容をリアルタイムに確認できます。
 
 <p align="center">
   <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe"><strong>Windows 版をダウンロード</strong></a> · <a href="CHANGELOG.md">変更履歴</a>

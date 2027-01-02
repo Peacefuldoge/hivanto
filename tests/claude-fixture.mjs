@@ -64,15 +64,16 @@ for await(const line of createInterface({input:process.stdin})){
     send({type:'control_response',response:{subtype:'success',request_id:msg.request_id,response:{
       account:{email:'PRIVATE'},models:[{value:'default',supportedEffortLevels:['low']},{value:'demo/pro',supportedEffortLevels:['low','high']}]}}});
   }else if(msg.type==='control_response'){
-    const {behavior}=msg.response.response,{id,name}=pending;
+    const {behavior,updatedInput}=msg.response.response,{id,name}=pending;
     send({type:'user',parent_tool_use_id:null,message:{content:[{type:'tool_result',tool_use_id:id,is_error:behavior!=='allow',content:'PRIVATE'}]}});
-    say(name+' '+behavior);result();
+    say(name+' '+behavior+(name==='Read'?' '+(updatedInput&&typeof updatedInput==='object'?'object':'missing'):''));result();
   }else if(msg.type==='user'){
     const text=msg.message.content[0].text;
     send({type:'system',subtype:'init',model:'demo'});
     turn++;
     if(text==='hang'){serial++;delta('waiting');continue;}
     if(text==='die')process.exit(1);
+    if(text==='empty'){result();continue;}
     if(text==='forbidden'||text==='login'){
       const status=text==='login'?401:403;
       serial++;
@@ -81,9 +82,16 @@ for await(const line of createInterface({input:process.stdin})){
     }else if(text==='refuse'){say('partial');result({stop_reason:'refusal'});}
     else if(text==='code'){say('{"files":{"a.js":','"const password = 3;"}}');result();}
     else if(text==='edit')ask('Edit',{file_path:join(process.cwd(),'a.js'),old_string:'PRIVATE',new_string:'PRIVATE'});
+    else if(text==='noinput')ask('Read',undefined);
     else if(text==='long')ask('Bash',{command:'echo '+'x'.repeat(3000)});
     else if(text.includes('HIVANTOJI_FINAL')){
       const goal=text.split('\n')[1];
+      if(goal==='task-error'){
+        const id=use('Task',{subagent_type:'hivantoji-member',prompt:'PRIVATE'});
+        send({type:'user',parent_tool_use_id:null,message:{content:[{type:'tool_result',tool_use_id:id,is_error:true,content:'boom'}]}});
+        say('HIVANTOJI_FINAL result');result();
+        continue;
+      }
       const finish=delegate({subagent_type:goal==='foreign'?'general-purpose':'hivantoji-member',prompt:'PRIVATE'},goal==='failed'?'failed':goal==='quiet'?'quiet':'completed');
       if(goal==='background'){
         // The coordinator can yield first, then wakes up on the member's result.

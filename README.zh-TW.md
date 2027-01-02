@@ -14,7 +14,7 @@
 
 <p align="center"><strong>萬朵嘰 · 從自由討論到專案交付的跨用戶端多智能體協作</strong></p>
 
-在 **Codex、Antigravity、DeepSeek Harness、WorkBuddy、Kimi Code 或 OpenCode** 裡說出目標，由目前用戶端負責分工。可以只用它內建的子智能體，也可以讓不同用戶端分別開發、測試和審查。在工作台檢視協作訊息、獨立 Git 工作樹與交付結果。
+在 **Codex、Antigravity、DeepSeek Harness、WorkBuddy、Claude Code、Kimi Code 或 OpenCode** 裡說出目標，由目前用戶端負責分工。可以只用它內建的子智能體，也可以讓不同用戶端分別開發、測試和審查。在工作台檢視協作訊息、獨立 Git 工作樹與交付結果。
 
 <p align="center">
   <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe"><strong>下載 Windows 安裝程式</strong></a> · <a href="CHANGELOG.md">更新紀錄</a>

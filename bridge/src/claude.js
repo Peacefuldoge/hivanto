@@ -147,7 +147,7 @@ export async function runClaude(ctx, { probe = false } = {}) {
     approvals.delete(request_id);
     if (closed || ctrl.signal.aborted) return;
     send({ type: 'control_response', response: { subtype: 'success', request_id,
-      response: allow ? { behavior: 'allow', updatedInput: request.input } : { behavior: 'deny', message: '用户未批准此操作' } } });
+      response: allow ? { behavior: 'allow', updatedInput: request.input || {} } : { behavior: 'deny', message: '用户未批准此操作' } } });
   }
   function delegated(update) {
     ctx.onTool?.({ name: 'Agent', ...update });
@@ -198,7 +198,7 @@ export async function runClaude(ctx, { probe = false } = {}) {
       if (block.type !== 'tool_result' || !tools.has(block.tool_use_id)) continue;
       const name = tools.get(block.tool_use_id);
       ctx.event('tool', (block.is_error ? '失败' : '完成') + ' · ' + name);
-      if (block.is_error && name === 'Agent') delegated({ toolCallId: block.tool_use_id, status: 'failed' });
+      if (block.is_error && (name === 'Agent' || name === 'Task')) delegated({ toolCallId: block.tool_use_id, status: 'failed' });
     }
   }
   function partial({ parent_tool_use_id, event }) {
@@ -281,6 +281,7 @@ export async function runClaude(ctx, { probe = false } = {}) {
       active = Promise.withResolvers();
       apiError = undefined;
       current = undefined;
+      wrote = false;
       send({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] }, parent_tool_use_id: null, session_id: '' });
       await active.promise;
       active = undefined;

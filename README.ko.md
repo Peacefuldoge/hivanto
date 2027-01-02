@@ -14,7 +14,7 @@
 
 <p align="center"><strong>첫 논의부터 프로젝트 납품까지, 클라이언트 간 멀티 에이전트 협업 오케스트레이션</strong></p>
 
-**Codex, Antigravity, DeepSeek Harness, WorkBuddy, Kimi Code 또는 OpenCode**에서 목표를 말하면 현재 클라이언트가 역할 분담을 맡습니다. 단일 클라이언트의 기본 서브 에이전트만 활용할 수도 있고, 구현·테스트·리뷰를 여러 클라이언트에 나누어 맡길 수도 있습니다. 워크벤치에서 협업 메시지, 격리된 Git worktree, 납품 결과를 실시간으로 확인하세요.
+**Codex, Antigravity, DeepSeek Harness, WorkBuddy, Claude Code, Kimi Code 또는 OpenCode**에서 목표를 말하면 현재 클라이언트가 역할 분담을 맡습니다. 단일 클라이언트의 기본 서브 에이전트만 활용할 수도 있고, 구현·테스트·리뷰를 여러 클라이언트에 나누어 맡길 수도 있습니다. 워크벤치에서 협업 메시지, 격리된 Git worktree, 납품 결과를 실시간으로 확인하세요.
 
 <p align="center">
   <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe"><strong>Windows용 다운로드</strong></a> · <a href="CHANGELOG.md">변경 기록</a>

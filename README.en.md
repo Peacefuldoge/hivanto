@@ -140,7 +140,7 @@ For a source install, run `node bin/hivantoji.mjs setup` from the install direct
 
 ## Your first task
 
-**Start with one message.** Pick a project or a free workspace in the hub. Select a client and model. Reasoning effort appears when the model exposes it. Begin a message with `hivantoji`, `Hi vantoji`, `vantoji`, `万朵叽` or `嗨万朵叽` to open the collaboration settings. [Connect Kimi Code, OpenCode or a local model](docs/features/install.en.md#local-models).
+**Start with one message.** Pick a project or a free workspace in the hub. Select a client and model. Reasoning effort appears when the model exposes it. Begin a message with `hivantoji`, `Hi vantoji`, `vantoji`, `万朵叽` or `嗨万朵叽` to open the collaboration settings. [Connect Claude Code, Kimi Code, OpenCode or a local model](docs/features/install.en.md#local-models).
 
 **Start without a repository.** Choose **New workspace** on the home screen, create a collaboration in the browser, select clients and models, and enter a goal such as “Draft a release checklist from the development and testing perspectives.” Live tasks use model credits.
 

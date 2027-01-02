@@ -18,7 +18,7 @@ import {discoverSession} from '../host/session-discovery.mjs';
 import {scanHistory} from '../host/history-scan.mjs';
 import {readChatStream} from '../host/chat-stream.mjs';
 import {createWatcher} from '../host/watch-claude.mjs';
-import {settings} from '../bridge/src/config.js';
+import {claudeClient,settings} from '../bridge/src/config.js';
 import {checkPlan} from '../bridge/src/plan.js';
 import {claudeArgs,runClaude} from '../bridge/src/claude.js';
 import {Engine} from '../bridge/src/engine.js';
@@ -47,6 +47,7 @@ test('Claude Code lists models without account details and streams a restricted 
   assert.deepEqual(text,['demo/pro high true 1 ','first','demo/pro high true 2 ','second']);
   assert.deepEqual(usage.map(({input,output,cached,total,used,size})=>[input,output,cached,total,used,size]),
     [[124,11,20,135,135,8192],[248,22,40,270,135,8192]]);
+  await assert.rejects(chat.ask('empty',timeout()),/未返回结果/);
   const code=rt.open(spec,()=>{},true);
   t.after(()=>code.close());
   assert.equal(JSON.parse(await code.ask('code',timeout())).files['a.js'],'const password = 3;');
@@ -95,6 +96,7 @@ test('Claude Code project jobs expose only the needed tools and wait for dashboa
   assert.equal(task.usage.total,135);
   assert.doesNotMatch(JSON.stringify(engine.snapshot()),/PRIVATE/);
   assert.equal((await settle('edit',false))[1].output,'Edit deny');
+  assert.equal((await settle('noinput',true))[1].output,'Read allow object');
   const [long,denied]=await settle('long',true);
   assert.ok(long.refused,'a truncated command cannot be approved');
   assert.equal(denied.output,'Bash deny');
@@ -114,6 +116,7 @@ test('Claude Code native work settles every authorized member before accepting t
   assert.deepEqual(readdirSync(join(profile,'projects')),[],'member metadata of private sessions is cleared');
   await assert.rejects(runNative(rt,{...opts,goal:'foreign'},timeout(),()=>{}),/未授权/);
   await assert.rejects(runNative(rt,{...opts,goal:'failed'},timeout(),()=>{}),/未确认/);
+  await assert.rejects(runNative(rt,{...opts,goal:'task-error'},timeout(),()=>{}),/没有收到 claude 原生子智能体的创建回执/);
   const args=claudeArgs({native:{},workspace:'scratch'});
   assert.equal(args[args.indexOf('--tools')+1],'Agent,Read');
   assert.equal(args[args.indexOf('--disallowedTools')+1],'Read(//**)');
@@ -204,12 +207,15 @@ function transcript({background=false,finished=true}={}){
   const reply=(mid,stop_reason,...content)=>({type:'assistant',message:{id:mid,role:'assistant',content,stop_reason,usage}});
   const data=JSON.stringify({project:root,lead:'claude',mode,id});
   const notice='<task-notification>\n<task-id>worker</task-id>\n<status>completed</status>\n</task-notification>';
+  const partialUsage={...usage,output_tokens:1};
   const rows=[
     {type:'custom-title',customTitle:'Fixture'},
     user('<command-name>/clear</command-name>'),
     user([{type:'text',text:'question'}]),
-    reply('a','tool_use',{type:'thinking',thinking:'PRIVATE'},{type:'tool_use',id:'c',name:'mcp__hivantoji__swarm_start',input:{}}),
+    {type:'assistant',message:{id:'a',role:'assistant',content:[{type:'thinking',thinking:'PRIVATE'}],stop_reason:null,usage:partialUsage}},
+    reply('a','tool_use',{type:'tool_use',id:'c',name:'mcp__hivantoji__swarm_start',input:{}}),
     user([{type:'tool_result',tool_use_id:'c',content:[{type:'text',text:data}]}]),
+    {type:'assistant',message:{id:'b',role:'assistant',content:[{type:'thinking',thinking:'PRIVATE'}],stop_reason:null,usage:partialUsage}},
     reply('b','tool_use',{type:'tool_use',id:'d',name:'Agent',input:{prompt:'PRIVATE'}}),
     user([{type:'tool_result',tool_use_id:'d',content:[{type:'text',text:'PRIVATE'}]}],
       {toolUseResult:{status:background?'async_launched':'completed',agentId:'worker'}}),
@@ -229,7 +235,7 @@ function transcript({background=false,finished=true}={}){
 
 test('Claude transcripts require a genuine receipt from the same project',async()=>{
   const opts=transcript(),{rows,save,root,native,id}=opts;
-  const call=rows[3].message.content[1],receipt=rows[4].message.content[0];
+  const call=rows[4].message.content[0],receipt=rows[5].message.content[0];
   call.name='mcp__unrelated__swarm_start';
   rows[2].message.content[0].text=receipt.content[0].text;
   save();
@@ -241,10 +247,10 @@ test('Claude transcripts require a genuine receipt from the same project',async(
   save();
   assert.equal(await discoverSession(context),undefined);
   receipt.is_error=false;
-  rows[4].forkedFrom={sessionId:'x'};
+  rows[5].forkedFrom={sessionId:'x'};
   save();
   assert.equal(await discoverSession(context),undefined);
-  delete rows[4].forkedFrom;
+  delete rows[5].forkedFrom;
   save();
   assert.equal(await discoverSession(context),native);
   // Distinct paths may share a folder name. Only the recorded cwd decides.
@@ -270,6 +276,7 @@ for(const background of [false,true])
     await watch.poll();
     assert.deepEqual(events.filter(e=>e.kind!=='usage'),[{kind:'spawn',id:'M1',parent:'lead'},{kind:'done',id:'M1'}]);
     assert.equal(events.find(e=>e.kind==='usage'&&e.id==='M1').usage.total,135);
+    assert.equal(events.find(e=>e.kind==='usage'&&e.id==='lead').usage.output,background?33:22);
     assert.doesNotMatch(JSON.stringify(events),/PRIVATE|worker/);
     watch.close();
     assert.equal((await createWatcher({...opts,expectedSession:sessionKey('claude','other')}).poll()).bound,false);
@@ -288,4 +295,21 @@ test('Claude batches stay open while a background member is running and stop on 
 test('a missing Claude executable reports a clear error',async()=>{
   await assert.rejects(runClaude({provider:{name:'Claude Code',command:join(home,'absent')},cwd:home,signal:timeout(),
     workspace:'scratch',prompt:'x',event(){},session(){},write(){}}),/无法启动/);
+});
+
+test('claudeClient discovers npm installs under fnm default alias when PATH is absent',()=>{
+  const appData=temp(),entry=join(appData,'fnm','aliases','default','node_modules','@anthropic-ai','claude-code','cli.js');
+  mkdirSync(join(appData,'fnm','aliases','default','node_modules','@anthropic-ai','claude-code'),{recursive:true});
+  writeFileSync(entry,'');
+  const prev={SWARM_CLAUDE:process.env.SWARM_CLAUDE,APPDATA:process.env.APPDATA,PATH:process.env.PATH};
+  try{
+    delete process.env.SWARM_CLAUDE;
+    process.env.APPDATA=appData;
+    process.env.PATH='';
+    const found=claudeClient();
+    assert.ok(found.command);
+    if(found.args[0]===entry)assert.equal(found.command,process.execPath);
+  }finally{
+    Object.assign(process.env,prev);
+  }
 });

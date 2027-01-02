@@ -94,12 +94,13 @@ export function claudeClient() {
     dirname(process.execPath),
     resolve(dirname(process.execPath), '..', 'lib'),
     process.env.APPDATA && join(process.env.APPDATA, 'npm'),
+    process.env.APPDATA && join(process.env.APPDATA, 'fnm', 'aliases', 'default'),
     ...(process.env.PATH || '').split(delimiter).map(dir => dir.replace(/^"|"$/g, '')),
   ].filter(dir => dir && isAbsolute(dir));
   const candidates = override ? [override] : [
     locate('claude'),
     join(homedir(), '.local', 'bin', bin),
-    ...dirs.flatMap(dir => ['bin/claude.exe', 'cli.js'].map(entry =>
+    ...dirs.flatMap(dir => ['bin/' + bin, 'cli.js'].map(entry =>
       join(dir, 'node_modules', '@anthropic-ai', 'claude-code', entry))),
   ];
   for (const path of candidates) {
