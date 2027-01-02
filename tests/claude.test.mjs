@@ -19,6 +19,7 @@ import {scanHistory} from '../host/history-scan.mjs';
 import {readChatStream} from '../host/chat-stream.mjs';
 import {createWatcher} from '../host/watch-claude.mjs';
 import {claudeClient,settings} from '../bridge/src/config.js';
+import {normalizeQuota,quotaClients} from '../host/quota.mjs';
 import {checkPlan} from '../bridge/src/plan.js';
 import {claudeArgs,runClaude} from '../bridge/src/claude.js';
 import {Engine} from '../bridge/src/engine.js';
@@ -311,5 +312,37 @@ test('claudeClient discovers npm installs under fnm default alias when PATH is a
     if(found.args[0]===entry)assert.equal(found.command,process.execPath);
   }finally{
     Object.assign(process.env,prev);
+  }
+});
+
+test('claudeClient discovers Claude Desktop bundled binary in newest version order and quota normalizes Claude windows',()=>{
+  assert.ok(quotaClients.includes('claude'));
+  const normalized=normalizeQuota('claude',{
+    plan:'Max',
+    five_hour:{utilization:12.5,resets_at:'2027-01-02T15:00:00.000Z'},
+    seven_day:{utilization:40,resets_at:'2027-01-08T00:00:00.000Z'},
+    extra_usage:{is_enabled:true,used_credits:250,monthly_limit:5000,currency:'USD'}
+  });
+  assert.equal(normalized.plan,'Max');
+  assert.deepEqual(normalized.windows.map(w=>[w.label,w.remaining]),[['5 小时',87.5],['每周',60],['加量包',95]]);
+  assert.equal(normalized.windows[2].detail,'USD 47.50 / 50.00');
+  if(process.platform==='win32'){
+    const local=temp();
+    const older=join(local,'Claude-Data','claude_pkg','claude-code','2.1.99','aaa','claude.exe');
+    const newer=join(local,'Claude-Data','claude_pkg','claude-code','2.1.335','bbb','claude.exe');
+    mkdirSync(join(local,'Claude-Data','claude_pkg','claude-code','2.1.99','aaa'),{recursive:true});
+    mkdirSync(join(local,'Claude-Data','claude_pkg','claude-code','2.1.335','bbb'),{recursive:true});
+    writeFileSync(older,'');writeFileSync(newer,'');
+    const prev={SWARM_CLAUDE:process.env.SWARM_CLAUDE,LOCALAPPDATA:process.env.LOCALAPPDATA,APPDATA:process.env.APPDATA,PATH:process.env.PATH};
+    try{
+      delete process.env.SWARM_CLAUDE;
+      process.env.LOCALAPPDATA=local;
+      process.env.APPDATA=temp();
+      process.env.PATH='';
+      const found=claudeClient();
+      assert.equal(found.command,newer);
+    }finally{
+      Object.assign(process.env,prev);
+    }
   }
 });

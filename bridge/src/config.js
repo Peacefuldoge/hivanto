@@ -1,4 +1,4 @@
-import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs';
+import { accessSync, constants, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -85,6 +85,56 @@ export function acpClient(id) {
   return { command: undefined, args: ['acp'] };
 }
 
+function compareVersionDesc(a, b) {
+  const pa = a.split('.').map((n) => Number.parseInt(n, 10));
+  const pb = b.split('.').map((n) => Number.parseInt(n, 10));
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (Number.isFinite(pb[i]) ? pb[i] : -1) - (Number.isFinite(pa[i]) ? pa[i] : -1);
+    if (d !== 0) return d;
+  }
+  return b.localeCompare(a);
+}
+
+// Claude Desktop bundles its own claude-code CLI binary (MSIX Store under
+// %LOCALAPPDATA%\Claude-Data\claude_*\claude-code\<ver>\<hash>\claude.exe or
+// standard desktop app under %APPDATA%\Claude\claude-code).
+function claudeDesktopBins(bin) {
+  const roots = [];
+  if (win) {
+    const localData = process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Claude-Data');
+    if (localData) {
+      try {
+        for (const d of readdirSync(localData, { withFileTypes: true })) {
+          if (d.isDirectory() && /^claude_/i.test(d.name)) roots.push(join(localData, d.name, 'claude-code'));
+        }
+      } catch { /* Optional Claude Desktop MSIX data folder */ }
+    }
+    if (process.env.APPDATA) roots.push(join(process.env.APPDATA, 'Claude', 'claude-code'));
+  } else if (process.platform === 'darwin') {
+    roots.push(join(homedir(), 'Library', 'Application Support', 'Claude', 'claude-code'));
+  }
+  const found = [];
+  for (const base of roots) {
+    let versions;
+    try {
+      versions = readdirSync(base, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => d.name)
+        .sort(compareVersionDesc);
+    } catch { continue; }
+    for (const ver of versions) {
+      const verDir = join(base, ver);
+      found.push(join(verDir, bin));
+      try {
+        for (const sub of readdirSync(verDir, { withFileTypes: true })) {
+          if (sub.isDirectory()) found.push(join(verDir, sub.name, bin));
+        }
+      } catch { /* Ignore unreadable version dir */ }
+    }
+  }
+  return found;
+}
+
 // Claude Code speaks its own stream-json protocol instead of ACP. Recent npm
 // packages ship a native binary, older ones a JavaScript entry point.
 export function claudeClient() {
@@ -102,6 +152,7 @@ export function claudeClient() {
     join(homedir(), '.local', 'bin', bin),
     ...dirs.flatMap(dir => ['bin/' + bin, 'cli.js'].map(entry =>
       join(dir, 'node_modules', '@anthropic-ai', 'claude-code', entry))),
+    ...claudeDesktopBins(bin),
   ];
   for (const path of candidates) {
     if (!path || !isAbsolute(path)) continue;

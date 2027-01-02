@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createInterface} from 'node:readline';
 
-export const quotaClients=Object.freeze(['codex','antigravity','deepseek','workbuddy','kimi','opencode']);
+export const quotaClients=Object.freeze(['codex','antigravity','deepseek','workbuddy','claude','kimi','opencode']);
 const supported=new Set(quotaClients);
 const unavailable='额度暂不可用，请检查客户端登录状态';
 const name=s=>typeof s==='string'&&/^[\p{L}\d ._()+-]{1,64}$/u.test(s)?s:'';
@@ -103,6 +103,25 @@ export function normalizeQuota(id,data,plan){
         resetsAt:null,detail:`${formatCount(left)} / ${formatCount(total)} Credits`});
       return {windows,...(planLabel&&{plan:planLabel})};
     }
+  }else if(id==='claude'&&data&&typeof data==='object'){
+    const planLabel=name(data.plan||plan);
+    for(const [key,label] of [['five_hour','5 小时'],['seven_day','每周'],['seven_day_sonnet','每周 Sonnet'],['seven_day_opus','每周 Opus']]){
+      const meter=data[key];
+      const used=Number(meter?.utilization);
+      if(!Number.isFinite(used)||used<0||used>100)continue;
+      windows.push({group:'claude',label,
+        remaining:Math.max(0,Math.min(100,Math.round((100-used)*100)/100)),
+        resetsAt:typeof meter?.resets_at==='string'?reset(Date.parse(meter.resets_at)):null});
+    }
+    const extra=data.extra_usage;
+    if(extra?.is_enabled&&Number.isFinite(extra.used_credits)&&Number.isFinite(extra.monthly_limit)&&extra.monthly_limit>0){
+      const cur=['USD','CNY','EUR'].includes(extra.currency)?extra.currency:'USD';
+      const left=Math.max(0,extra.monthly_limit-extra.used_credits);
+      windows.push({group:'claude',label:'加量包',
+        remaining:Math.max(0,Math.min(100,Math.round(left/extra.monthly_limit*10000)/100)),
+        resetsAt:null,detail:`${cur} ${(left/100).toFixed(2)} / ${(extra.monthly_limit/100).toFixed(2)}`});
+    }
+    if(planLabel)plan=planLabel;
   }
   if(!windows.length)throw Error(unavailable);
   return {windows,...(name(plan)&&{plan})};
@@ -226,6 +245,46 @@ async function goUsage(){
   console.log(JSON.stringify({usage}));
 }
 
+// Run in an isolated child process using Claude Code's OAuth credentials.
+// No credential files or tokens cross into the Hivantoji host process.
+async function claudeQuota(){
+  const {readFileSync,existsSync}=require('node:fs');
+  const {execFileSync}=require('node:child_process');
+  const {homedir}=require('node:os');
+  const {join}=require('node:path');
+  let raw='';
+  const file=join(process.env.CLAUDE_CONFIG_DIR||join(homedir(),'.claude'),'.credentials.json');
+  if(existsSync(file))raw=readFileSync(file,'utf8');
+  else if(process.platform==='darwin'){
+    try{raw=execFileSync('security',['find-generic-password','-s','Claude Code-credentials','-w'],{encoding:'utf8',timeout:4000,stdio:['ignore','pipe','ignore']});}
+    catch{process.exit(1);}
+  }
+  if(!raw.trim())process.exit(1);
+  const oauth=JSON.parse(raw)?.claudeAiOauth;
+  const token=oauth?.accessToken;
+  if(typeof token!=='string'||!token.trim())process.exit(1);
+  const res=await fetch('https://api.anthropic.com/api/oauth/usage',{
+    redirect:'error',signal:AbortSignal.timeout(10000),
+    headers:{Authorization:'Bearer '+token,'anthropic-beta':'oauth-2025-04-20',Accept:'application/json'}
+  });
+  if(!res.ok)process.exit(1);
+  const data=await res.json();
+  const project=m=>m&&typeof m==='object'?{utilization:m.utilization,resets_at:m.resets_at}:undefined;
+  const sub=typeof oauth.subscriptionType==='string'?oauth.subscriptionType.trim():'';
+  const plan=sub?sub[0].toUpperCase()+sub.slice(1):'';
+  const extra=data?.extra_usage;
+  console.log(JSON.stringify({claude:{
+    plan,
+    five_hour:project(data?.five_hour),
+    seven_day:project(data?.seven_day),
+    seven_day_sonnet:project(data?.seven_day_sonnet),
+    seven_day_opus:project(data?.seven_day_opus),
+    ...(extra&&typeof extra==='object'&&{extra_usage:{
+      is_enabled:Boolean(extra.is_enabled),used_credits:extra.used_credits,monthly_limit:extra.monthly_limit,currency:extra.currency
+    }})
+  }}));
+}
+
 function readStream(child,id,stats=false){
   return new Promise((resolve,reject)=>{
     const {stdout,stdin}=child.proc;
@@ -248,6 +307,8 @@ function readStream(child,id,stats=false){
           if(msg.wallet)resolve(normalizeQuota(id,msg.wallet));
         }else if(id==='workbuddy'){
           if(msg.workbuddy)resolve(normalizeQuota(id,msg.workbuddy));
+        }else if(id==='claude'){
+          if(msg.claude)resolve(normalizeQuota(id,msg.claude));
         }else if(msg.method&&msg.id!=null){
           send({id:msg.id,error:{code:-32601,message:'Unsupported'}});
         }else if(msg.id===1){
@@ -275,6 +336,7 @@ function readStream(child,id,stats=false){
 
 async function query(client,id,launch){
   if(!(client?.available||(id==='workbuddy'&&client?.desktop))||typeof launch!=='function')throw Error(unavailable);
+  if(id==='claude')return probe(process.execPath,['-e','('+claudeQuota.toString()+')().catch(()=>process.exit(1))'],id,launch,{});
   if(id==='kimi'||id==='opencode'){
     const args=client.args||[];
     if(args.at(-1)!=='acp')throw Error(unavailable);
