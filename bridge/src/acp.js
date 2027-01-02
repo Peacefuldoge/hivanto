@@ -55,6 +55,8 @@ export async function permission(ctx, { params, signal }) {
   return option ? { outcome: { outcome: 'selected', optionId: option.optionId } } : cancelled;
 }
 
+const quotaRe = /(?:quota|billing|insufficient[_ ]?(?:quota|balance|credit|funds)|usage[_ ]?limit|rate[_ ]?limit|429|额度|余额不足|欠费)/i;
+
 function observe(ctx, state, u) {
   // OpenCode multiplexes child updates onto the lead's session. Never mix
   // their replies, usage, private tool calls or config into the lead's turn.
@@ -65,8 +67,14 @@ function observe(ctx, state, u) {
   }
   switch (u.sessionUpdate) {
     case 'session_info_update': {
-      const retry = u._meta?.['opencode/retry'];
-      if (Number.isInteger(retry?.attempt)) ctx.event('progress', 'OpenCode 重试 · ' + retry.attempt);
+      const retry = u._meta?.['opencode/retry'] || u._meta?.retry;
+      if (Number.isInteger(retry?.attempt)) {
+        const detail = scrub(retry.message || retry.error || '', 300);
+        ctx.event('progress', ctx.provider.name + ' 重试 · ' + retry.attempt);
+        if ((quotaRe.test(detail) && retry.attempt >= 2) || retry.attempt >= 3) {
+          state.fail?.(new Error(ctx.provider.name + ' 额度不足或请求受限，已停止重试' + (detail ? ' · ' + detail : '')));
+        }
+      }
       break;
     }
     case 'usage_update':
@@ -135,6 +143,12 @@ async function exchange(ctx, probe, { args, envPatch }) {
     endSession,
     cancelSent;
   const state = { tools: new Map(), receiving: false, commands: [] };
+  const abortedByError = Promise.withResolvers();
+  abortedByError.promise.catch(() => {});
+  state.fail = (err) => {
+    abortedByError.reject(err);
+    void child.dispose(0);
+  };
   const commandsReady = new Promise((resolve) => {
     state.ready = resolve;
   });
@@ -228,7 +242,10 @@ async function exchange(ctx, probe, { args, envPatch }) {
       if (managed && text.trimStart().startsWith('/'))
         throw new Error('请使用普通任务文本，禁止将斜杠命令作为任务发送');
       state.messageId = undefined;
-      const res = await agent.request('session/prompt', { sessionId: sid, prompt: [{ type: 'text', text }] });
+      const res = await Promise.race([
+        agent.request('session/prompt', { sessionId: sid, prompt: [{ type: 'text', text }] }),
+        abortedByError.promise,
+      ]);
       if (state.usage) await state.usage.finish(res);
       if (res.stopReason !== 'end_turn') throw new Error('ACP 回合未完成 · ' + res.stopReason);
       if (ctx.next && !ctx.swarm) {

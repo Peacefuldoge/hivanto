@@ -70,12 +70,16 @@ function usageOf(u) {
   return { total: input + output, input, output, cached, ...(count(reasoning) && { reasoning }) };
 }
 
+const quotaPattern = /(?:quota|billing|insufficient[_ ]?(?:quota|balance|credit|funds)|usage[_ ]?limit|rate[_ ]?limit|credit[_ ]?balance|额度|余额不足|欠费)/i;
+
 // A failed request can still arrive as subtype "success" with is_error set.
 function failure(msg, code) {
-  const status = msg.api_error_status;
-  const text = scrub(typeof msg.result === 'string' && msg.result || msg.errors?.join('\n') || '', 500);
+  const status = msg.api_error_status ?? msg.error_status;
+  const text = scrub(typeof msg.result === 'string' && msg.result || msg.errors?.join('\n') || msg.error || '', 500);
   if (status === 401 || code === 'authentication_failed')
     return new Error('Claude Code 需要登录，请在本机运行 claude 并完成登录后重试');
+  if (status === 402 || (quotaPattern.test(text) && status !== 403))
+    return new Error('Claude 账户额度不足（' + (status || 'quota') + '）' + (text && ' · ' + text));
   if (status === 403) return new Error('Claude 服务拒绝了请求（403），请检查账户或网关权限' + (text && ' · ' + text));
   if (status === 429) return new Error('Claude 额度或请求频率受限（429）' + (text && ' · ' + text));
   return new Error('Claude 回合未完成 · ' + (text || msg.subtype || '未知原因'));
@@ -104,7 +108,7 @@ export async function runClaude(ctx, { probe = false } = {}) {
   ready.promise.catch(() => {});
   const approvals = new Map(), tools = new Map(), running = new Set(), spent = new Map();
   const streamed = new Set();
-  let active, closed, sid, turn = 0, sum, last, apiError, current, wrote = false;
+  let active, closed, sid, turn = 0, retries = 0, sum, last, apiError, current, wrote = false;
 
   function stop(reason) {
     closed ??= reason;
@@ -256,7 +260,16 @@ export async function runClaude(ctx, { probe = false } = {}) {
         if (msg.subtype === 'init' && !sid) {
           sid = msg.session_id;
           ctx.session(sid, ctx.model || msg.model);
-        } else if (msg.subtype === 'api_retry') ctx.event('progress', 'Claude 正在重试');
+        } else if (msg.subtype === 'api_retry') {
+          retries = Number.isInteger(msg.attempt) ? msg.attempt : retries + 1;
+          const status = msg.error_status ?? msg.api_error_status;
+          const detail = scrub(typeof msg.error === 'string' ? msg.error : msg.message || '', 300);
+          ctx.event('progress', 'Claude 正在重试 · ' + retries);
+          if ([401, 402, 403].includes(status) || quotaPattern.test(detail) || (status === 429 && retries >= 2) || retries >= 3) {
+            stop(failure({ ...msg, api_error_status: status || (retries >= 2 ? 429 : undefined), result: detail || '重试次数过多，账户可能已无可用额度' }, apiError));
+            void child.dispose(0);
+          }
+        }
         else if (msg.subtype === 'task_started' || msg.subtype === 'task_notification') task(msg);
       }
     } catch (error) { stop(error); }
@@ -281,6 +294,7 @@ export async function runClaude(ctx, { probe = false } = {}) {
       active = Promise.withResolvers();
       apiError = undefined;
       current = undefined;
+      retries = 0;
       wrote = false;
       send({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] }, parent_tool_use_id: null, session_id: '' });
       await active.promise;

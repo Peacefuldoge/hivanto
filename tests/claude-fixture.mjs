@@ -74,6 +74,11 @@ for await(const line of createInterface({input:process.stdin})){
     if(text==='hang'){serial++;delta('waiting');continue;}
     if(text==='die')process.exit(1);
     if(text==='empty'){result();continue;}
+    if(text==='quota-loop'){
+      send({type:'system',subtype:'api_retry',attempt:1,error_status:429,error:'rate_limit_error'});
+      send({type:'system',subtype:'api_retry',attempt:2,error_status:429,error:'rate_limit_error'});
+      continue;
+    }
     if(text==='forbidden'||text==='login'){
       const status=text==='login'?401:403;
       serial++;

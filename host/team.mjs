@@ -226,8 +226,9 @@ export function startTeam({goal,team,mode,inheritedContext,limits,decisions,maxT
   const finished=execute().catch(e=>{
     run.status=pause?'paused':signal.aborted?'stop':'failed';
     ctrl.abort();
-    for(const id of active.keys())log(id,'stop','回合中断');
-    run.result=run.guard.reason?'已熔断 · '+run.guard.reason:pause?'已暂停，可从检查点继续':run.status==='stop'?'已取消':runtime.scrub(e.message,400);
+    const errText=runtime.scrub(e.message,400);
+    for(const id of active.keys())log(id,run.status==='failed'?'failed':'stop',run.status==='failed'?errText:'回合中断');
+    run.result=run.guard.reason?'已熔断 · '+run.guard.reason:pause?'已暂停，可从检查点继续':run.status==='stop'?'已取消':errText;
     log('lead',run.status==='failed'?'failed':'stop',run.result);
   }).finally(async()=>{
     gate.close();

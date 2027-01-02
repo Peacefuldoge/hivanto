@@ -19,7 +19,8 @@ export async function codex(ctx) {
     '-c','web_search="disabled"'], cwd, {standaloneCodex:true});
   const lines = createInterface({input:child.proc.stdout,crlfDelay:Infinity});
   const pending = new Map();
-  let serial = 0, thread, active, closed, usage;
+  const quotaRe = /(?:UsageLimitExceeded|InsufficientQuota|quota|billing|insufficient[_ ]?(?:quota|balance|credit)|usage[_ ]?limit|rate[_ ]?limit|额度|余额不足|欠费)/i;
+  let serial = 0, thread, active, closed, usage, retries = 0;
   function stop(reason) {
     closed ??= reason;
     for (const p of pending.values()) p.reject(closed);
@@ -67,6 +68,19 @@ export async function codex(ctx) {
         ctx.native?.usage?.(data.threadId, data.tokenUsage);
       return;
     }
+    if (msg.method==='error') {
+      const err=data?.error||data||{};
+      const text=scrub(err.message||'',400);
+      const code=String(err.codexErrorInfo||err.code||'');
+      const status=err.httpStatusCode;
+      retries++;
+      if (data?.willRetry===false || [401,402,403].includes(status) || quotaRe.test(code+' '+text) || (status===429 && retries>=2) || retries>=3) {
+        const prefix=status===429||quotaRe.test(code+' '+text)?'Codex 账户额度不足或请求频率受限': 'Codex 执行异常';
+        active.reject(Error(prefix+(text?' · '+text:'')));
+        active=null;
+      }
+      return;
+    }
     if (msg.method==='turn/started' && data.turn?.id && !active.id) active.id=data.turn.id;
     if (!active.id || (data.turnId ?? data.turn?.id)!==active.id) return;
     if (msg.method==='thread/tokenUsage/updated' && data.tokenUsage?.total)
@@ -96,6 +110,7 @@ export async function codex(ctx) {
     if (ctx.onUsage) usage=codexUsage(thread,ctx.onUsage);
     let text=ctx.prompt;
     while(text) {
+      retries=0;
       const reply=Promise.withResolvers();
       active=reply;
       await Promise.all([request('turn/start',{threadId:thread,...(effort && {effort}),

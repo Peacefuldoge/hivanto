@@ -56,7 +56,7 @@ test('Claude Code lists models without account details and streams a restricted 
 
 test('Claude Code failures never count as answers and cancellation ends the turn',async()=>{
   await rt.probe('claude',spec.model);
-  for(const [prompt,error] of [['login',/需要登录/],['forbidden',/403/],['refuse',/refusal/],['die',/已断开/],['/clear',/斜杠/]]){
+  for(const [prompt,error] of [['login',/需要登录/],['forbidden',/403/],['refuse',/refusal/],['die',/已断开/],['/clear',/斜杠/],['quota-loop',/429|额度/]]){
     const chat=rt.open(spec,()=>{},false,undefined,{textOnly:true});
     await assert.rejects(chat.ask(prompt,timeout()),e=>error.test(e.message)&&!/SECRET/.test(e.message));
     await chat.close();

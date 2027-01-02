@@ -329,7 +329,7 @@ export async function develop(plan,rt,save,signal,root=process.cwd(),resume=null
       }
       catch(error){
         if(!(error instanceof bridge.DeliveryRejection))
-          log(id,stop.aborted?'stop':'failed',stop.aborted?'交付已停止':'成员交付未完成');
+          log(id,stop.aborted?'stop':'failed',stop.aborted?'交付已停止':rt.scrub(error?.message||'成员交付未完成',300));
         throw error;
       }
     }
