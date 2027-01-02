@@ -120,5 +120,5 @@ export function resources({run,usage={},nativeUsage={},models,team}){
 export function quotasFor(run,readQuota,force){
   if(!readQuota||!run.resources)return {};
   const providers=new Set(Object.values(run.resources.agents).map(a=>a.provider));
-  return readQuota(['codex','deepseek','antigravity','workbuddy','kimi','opencode'].filter(id=>providers.has(id)),force);
+  return readQuota(['codex','deepseek','antigravity','workbuddy','claude','kimi','opencode'].filter(id=>providers.has(id)),force);
 }

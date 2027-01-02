@@ -43,8 +43,9 @@ h1 .brandZh{font-weight:550}
 }
 .quick-tools>.ic{grid-area:folder;color:var(--muted)}
 .quick-tools select,.quick-lead select,#quickDiscover{
-  font-size:13px;color:var(--ink);width:100%;min-width:0;height:34px;border:1px solid transparent;
-  border-radius:9px;background-color:var(--bg);padding:4px 8px;text-overflow:ellipsis
+  font-size:13px;color:var(--ink);width:100%;min-width:0;max-width:100%;height:34px;border:1px solid transparent;
+  border-radius:9px;background-color:var(--bg);padding:4px 8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
 .quick-lead select{width:auto;max-width:73%}
 #quickProject{grid-area:project;background-color:transparent;padding-left:2px}
@@ -55,15 +56,20 @@ h1 .brandZh{font-weight:550}
 .quick-tools:has(#quickEffort[hidden]) :is(#quickModel,#quickDiscover){grid-column-end:effort-end}
 #quickSend{grid-area:send;display:flex;gap:8px;align-items:center;justify-content:center;min-height:38px;padding:7px 16px;font-size:14px}
 @container (width < 690px){
-  .quick-tools{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(92px,.78fr);
+  .quick-tools{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.78fr);
     grid-template-areas:"project project send" "client model effort"}
   .quick-tools>.ic{display:none}
   #quickSend{padding:6px 8px;font-size:13px}
   .quick-tools select,#quickDiscover{padding:3px 5px;font-size:12px}
 }
 @container (width < 435px){
-  .quick-tools{grid-template-columns:minmax(0,1.35fr) minmax(96px,1fr);
+  .quick-tools{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
     grid-template-areas:"project client" "model effort" "send send"}
+}
+@container (width < 320px){
+  .quick-tools{grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"project" "client" "model" "effort" "send"}
+  .quick-tools:has(#quickEffort[hidden]) :is(#quickModel,#quickDiscover){grid-column-end:auto}
 }
 #replyTools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;font-size:12px}
 #replyTools>*{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

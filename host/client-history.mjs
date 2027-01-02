@@ -157,7 +157,7 @@ function claudeNotice(r){
 function claudeTurn(rows,row,members,since){
   const byCall=new Map([...members.values()].filter(m=>m.meta?.toolUseId).map(m=>[m.meta.toolUseId,m]));
   const open=new Set(),settled=new Set(),spawned=new Set(),notified=new Set();
-  const details=new Map(),metered=new Set();
+  const details=new Map(),metered=new Map();
   const load=m=>{
     if(!details.has(m.id))details.set(m.id,claudeRows(read(m.path),since));
     return details.get(m.id);
@@ -183,7 +183,11 @@ function claudeTurn(rows,row,members,since){
       if(notice)finish(notice.id,notice.outcome,time);
       if(r.type==='assistant'){
         const {id,usage,stop_reason:reason}=r.message||{};
-        if(main&&usage&&!metered.has(id)){metered.add(id);row.events.push({kind:'usage',raw:usage,time});}
+        if(main&&usage){
+          const prev=id&&metered.get(id);
+          if(prev){prev.raw=usage;prev.time=time;}
+          else{const ev={kind:'usage',raw:usage,time};if(id)metered.set(id,ev);row.events.push(ev);}
+        }
         for(const block of blocks(r))if(delegation(block)){
           const member=byCall.get(block.id);
           calls.set(block.id,member?.id);

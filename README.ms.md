@@ -14,7 +14,7 @@
 
 <p align="center"><strong>Selaraskan ejen merentas klien daripada perbincangan awal hingga penyerahan projek</strong></p>
 
-Mulakan dalam **Codex, Antigravity, DeepSeek Harness, WorkBuddy, Kimi Code atau OpenCode**. Gunakan ejen terbina dalam klien semasa atau bahagikan pelaksanaan, ujian dan semakan merentas beberapa klien. Pantau perbualan, setiap Git worktree terasing dan perubahan kod sebelum menerima penyerahan.
+Mulakan dalam **Codex, Antigravity, DeepSeek Harness, WorkBuddy, Claude Code, Kimi Code atau OpenCode**. Gunakan ejen terbina dalam klien semasa atau bahagikan pelaksanaan, ujian dan semakan merentas beberapa klien. Pantau perbualan, setiap Git worktree terasing dan perubahan kod sebelum menerima penyerahan.
 
 <p align="center">
   <a href="https://github.com/Peacefuldoge/hivantoji/releases/download/v2.8.2/Hivantoji-Setup.exe"><strong>Muat turun untuk Windows</strong></a> · <a href="CHANGELOG.md">Log perubahan</a>
